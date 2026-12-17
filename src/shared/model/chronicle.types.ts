@@ -41,6 +41,7 @@ export interface SourceRef {
 }
 
 export interface Heraldry {
+  emblem: 'elendil' | 'white-tree' | 'stewards' | 'eorl' | 'durin' | 'white-hand' | 'red-eye';
   title: string;
   /** Textual description of the device from the books, used to draw original woodcut heraldry. */
   blazon: string;

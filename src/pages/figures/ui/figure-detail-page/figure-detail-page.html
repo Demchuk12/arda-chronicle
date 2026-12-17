@@ -31,7 +31,12 @@
           @if (f.heraldry; as h) {
             <dt>Геральдика</dt>
             <dd>
-              <strong>{{ h.title }}</strong> — {{ h.blazon }}
+              <figure class="heraldry">
+                <img [src]="'heraldry/' + h.emblem + '.svg'" alt="" width="144" height="128" />
+                <figcaption>
+                  <strong>{{ h.title }}</strong> — {{ h.blazon }}
+                </figcaption>
+              </figure>
             </dd>
           }
         </dl>

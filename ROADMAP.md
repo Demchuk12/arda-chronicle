@@ -17,7 +17,8 @@ Each milestone ends with a working deploy.
       on the map (bottom sheet on mobile); "show on map".
 - [x] **M4 — Battles.** Tactical maps for the 8 battles, 3–6 phases each, CSS transitions,
       keyboard and swipe, autoplay, reduced motion.
-- [ ] **M5 — Finish.** Ornaments, woodcut heraldry, final contours drawn in Figma.
+- [x] **M5 — Finish.** Archive ornaments, seven woodcut SVG plates, original atlas contours,
+      and placeholder page removal.
 - [ ] **M6+ — Other eras**, one at a time: Second Age, First Age, Lamps and Trees, Fourth Age.
 
 ## MVP content (Third Age)

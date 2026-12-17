@@ -293,6 +293,7 @@ export const FELLOWSHIP_AND_HOBBITS: readonly Figure[] = [
       'Возз\u2019єднане королівство Арнору і Ґондору',
     ],
     heraldry: {
+      emblem: 'elendil',
       title: 'Стяг Еленділа',
       blazon:
         'На чорному полі — Біле Дерево у цвіті під сімома семипроменевими зорями й срібною крилатою короною.',

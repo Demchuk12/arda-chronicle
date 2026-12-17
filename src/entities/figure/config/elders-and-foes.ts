@@ -93,6 +93,7 @@ export const ELDERS_FOES_AND_KINGS: readonly Figure[] = [
     lifeNote: 'Мая Курумо з почту Ауле; прибув у Середзем\u2019я бл. ТЕ 1000.',
     allegiance: ['Істарі (колишній голова)', 'Біла Рада (колишній голова)', 'Ізенґард'],
     heraldry: {
+      emblem: 'white-hand',
       title: 'Знак Білої Руки',
       blazon: 'Біла долоня на чорному полі — знак військ Ізенґарду.',
     },
@@ -136,6 +137,7 @@ export const ELDERS_FOES_AND_KINGS: readonly Figure[] = [
       'Мая з почту Ауле, згодом головний слуга Морґота; у ТЕ 3019 не зник остаточно, але втратив здатність коли-небудь знову втілитися.',
     allegiance: ['Мордор'],
     heraldry: {
+      emblem: 'red-eye',
       title: 'Багряне Око',
       blazon: 'Безвіке червоне Око у полум\u2019ї на чорному полі.',
     },
@@ -223,6 +225,7 @@ export const ELDERS_FOES_AND_KINGS: readonly Figure[] = [
     died: at('TA', 2),
     allegiance: ['Нуменор (Вірні)', 'Ґондор', 'Арнор'],
     heraldry: {
+      emblem: 'white-tree',
       title: 'Дім Еленділа',
       blazon: 'Біле Дерево, врятоване Ісілдуром із Нуменору, під сімома зорями.',
     },
@@ -312,6 +315,7 @@ export const ELDERS_FOES_AND_KINGS: readonly Figure[] = [
     died: at('TA', 2545),
     allegiance: ['Еотеод', 'Роган'],
     heraldry: {
+      emblem: 'eorl',
       title: 'Дім Еорла',
       blazon: 'Білий кінь на зеленому полі — на честь Феларофа, батька меарасів.',
     },

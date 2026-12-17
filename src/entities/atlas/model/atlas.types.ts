@@ -29,10 +29,7 @@ export interface MountainRange {
 
 export interface Forest {
   id: string;
-  cx: number;
-  cy: number;
-  rx: number;
-  ry: number;
+  points: readonly Point[];
 }
 
 export interface Place {

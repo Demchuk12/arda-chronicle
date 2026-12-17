@@ -64,9 +64,22 @@ body {
 }
 
 .ac-page-head {
+  position: relative;
   padding-block-end: var(--vd-space-4);
   border-block-end: 2px solid var(--ac-ink);
   margin-block-end: var(--vd-space-6);
+
+  &::after {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    inline-size: 5.5rem;
+    block-size: 1rem;
+    background-color: var(--ac-muted);
+    mask: url('/ornaments/pen-flourish.svg') center / contain no-repeat;
+    pointer-events: none;
+    content: '';
+  }
 
   h1 {
     margin: var(--vd-space-1) 0 0;

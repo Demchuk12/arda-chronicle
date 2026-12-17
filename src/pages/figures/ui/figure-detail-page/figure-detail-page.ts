@@ -12,6 +12,7 @@ import { RouteMap } from '@widgets/route-map';
   selector: 'ac-figure-detail-page',
   imports: [RouterLink, ChronicleText, RouteMap],
   templateUrl: './figure-detail-page.html',
+  styleUrl: './figure-detail-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FigureDetailPage {

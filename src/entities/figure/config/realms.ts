@@ -13,6 +13,7 @@ export const REALMS_FIGURES: readonly Figure[] = [
     died: at('TA', 3019),
     allegiance: ['Ґондор', 'Братство Персня'],
     heraldry: {
+      emblem: 'stewards',
       title: 'Стяг Намісників Ґондору',
       blazon: 'Чисте біле полотнище без гербів і написів — знак очікування повернення короля.',
     },
@@ -54,6 +55,7 @@ export const REALMS_FIGURES: readonly Figure[] = [
     died: at('FO', 82),
     allegiance: ['Ґондор', 'Слідопити Ітілієну'],
     heraldry: {
+      emblem: 'stewards',
       title: 'Стяг Намісників Ґондору',
       blazon: 'Чисте біле полотнище; як Князь Ітілієну зберігав вірність Білому Дереву.',
     },
@@ -95,6 +97,7 @@ export const REALMS_FIGURES: readonly Figure[] = [
     died: at('TA', 3019),
     allegiance: ['Ґондор'],
     heraldry: {
+      emblem: 'stewards',
       title: 'Стяг Намісників Ґондору',
       blazon: 'Чисте біле полотнище без знаків, символ влади, що чекає на повернення короля.',
     },
@@ -135,6 +138,7 @@ export const REALMS_FIGURES: readonly Figure[] = [
     died: at('TA', 3019),
     allegiance: ['Роган'],
     heraldry: {
+      emblem: 'eorl',
       title: 'Стяг Дому Еорла',
       blazon: 'Білий кінь у бігу на зеленому полі.',
     },
@@ -177,6 +181,7 @@ export const REALMS_FIGURES: readonly Figure[] = [
       'Рік смерті в книгах не зазначено; прожила довге життя в Ітілієні як дружина Фарамира.',
     allegiance: ['Роган', 'Ґондор'],
     heraldry: {
+      emblem: 'eorl',
       title: 'Дім Еорла',
       blazon: 'Білий кінь на зеленому полі.',
     },
@@ -216,6 +221,7 @@ export const REALMS_FIGURES: readonly Figure[] = [
     died: at('FO', 63),
     allegiance: ['Роган'],
     heraldry: {
+      emblem: 'eorl',
       title: 'Стяг Дому Еорла',
       blazon: 'Білий кінь у бігу на зеленому полі.',
     },
@@ -252,6 +258,7 @@ export const REALMS_FIGURES: readonly Figure[] = [
     died: at('TA', 2941),
     allegiance: ['Дім Дюріна', 'Еребор'],
     heraldry: {
+      emblem: 'durin',
       title: 'Знак Дому Дюріна',
       blazon: 'Ковадло й молот під короною та сімома зорями.',
     },
@@ -290,6 +297,7 @@ export const REALMS_FIGURES: readonly Figure[] = [
     died: at('TA', 3019),
     allegiance: ['Залізні пагорби', 'Еребор'],
     heraldry: {
+      emblem: 'durin',
       title: 'Дім Дюріна',
       blazon: 'Ковадло й молот під короною та сімома зорями.',
     },

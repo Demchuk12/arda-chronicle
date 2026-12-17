@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PLACEHOLDER_ATLAS } from '@entities/atlas';
+import { ATLAS_GEOGRAPHY } from '@entities/atlas';
 import { placeBySlug, type PlaceEntry } from '@entities/place';
 import { formatParam, type ArdaDate } from '@shared/lib';
 
@@ -18,10 +18,10 @@ export class RouteMap {
   readonly date = input<ArdaDate>();
   readonly caption = input('На карті');
 
-  protected readonly width = PLACEHOLDER_ATLAS.width;
-  protected readonly height = PLACEHOLDER_ATLAS.height;
-  protected readonly coast = PLACEHOLDER_ATLAS.coasts.find((c) => c.id === 'middle-earth')?.d ?? '';
-  protected readonly rivers = PLACEHOLDER_ATLAS.rivers;
+  protected readonly width = ATLAS_GEOGRAPHY.width;
+  protected readonly height = ATLAS_GEOGRAPHY.height;
+  protected readonly coast = ATLAS_GEOGRAPHY.coasts.find((c) => c.id === 'middle-earth')?.d ?? '';
+  protected readonly rivers = ATLAS_GEOGRAPHY.rivers;
 
   protected readonly places = computed<readonly PlaceEntry[]>(() =>
     this.placeSlugs()

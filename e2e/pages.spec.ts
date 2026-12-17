@@ -52,3 +52,28 @@ test('tactical battle map switches phases by button, keyboard, and autoplay togg
     'true',
   );
 });
+
+test('figure pages display each of the seven heraldic plates alongside its blazon', async ({
+  page,
+}) => {
+  const plates = [
+    ['aragorn', 'elendil', 'Біле Дерево у цвіті'],
+    ['isildur', 'white-tree', 'під сімома зорями'],
+    ['faramir', 'stewards', 'Чисте біле полотнище'],
+    ['eowyn', 'eorl', 'Білий кінь на зеленому полі'],
+    ['thorin', 'durin', 'Ковадло й молот'],
+    ['saruman', 'white-hand', 'Біла долоня на чорному полі'],
+    ['sauron', 'red-eye', 'Безвіке червоне Око'],
+  ];
+
+  for (const [slug, emblem, blazon] of plates) {
+    await page.goto('/postati/' + slug);
+    const plate = page.locator('figure').filter({ hasText: blazon });
+    await expect(plate.locator('figcaption')).toBeVisible();
+    const image = plate.locator('img');
+    await expect(image).toHaveAttribute('src', 'heraldry/' + emblem + '.svg');
+    await expect
+      .poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+  }
+});

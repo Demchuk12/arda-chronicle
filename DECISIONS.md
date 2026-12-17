@@ -54,3 +54,10 @@
   tracking units by ID lets CSS animate movement and opacity between phases, with transitions
   disabled under `prefers-reduced-motion: reduce`. Sides use both color and fill/stroke contrast
   (cinnabar outline vs solid ink) plus standard military unit symbols.
+- **Engraved heraldry beside the blazon.** Figure data names an emblem independently of its caption,
+  so figures can share a drawing even when their descriptions differ. The seven SVG plates use
+  fixed print colours for their heraldic fields in both themes. The adjacent blazon describes
+  each plate in text. The drawn page ornament is decorative and has no written meaning.
+- **Final atlas contours share the original coordinate system.** The coastlines, borders,
+  tributaries, ridges and individual groves are drawn for this sheet using the existing locations
+  as anchors. The late coastline and rivers are shared with the inset route maps.

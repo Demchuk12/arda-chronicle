@@ -1,5 +1,5 @@
 import { ARTIFACTS } from '@entities/artifact';
-import { PLACEHOLDER_ATLAS } from '@entities/atlas';
+import { ATLAS_GEOGRAPHY } from '@entities/atlas';
 import { BATTLES, BATTLE_MARKERS } from '@entities/battle';
 import { ERA_ENTRIES } from '@entities/era';
 import { EVENTS } from '@entities/event';
@@ -110,9 +110,9 @@ describe('Chronicle data integrity', () => {
     for (const place of PLACES) {
       expect(place.sources.length, `place:${place.slug} must have sources`).toBeGreaterThan(0);
       expect(place.coords[0]).toBeGreaterThanOrEqual(0);
-      expect(place.coords[0]).toBeLessThanOrEqual(PLACEHOLDER_ATLAS.width);
+      expect(place.coords[0]).toBeLessThanOrEqual(ATLAS_GEOGRAPHY.width);
       expect(place.coords[1]).toBeGreaterThanOrEqual(0);
-      expect(place.coords[1]).toBeLessThanOrEqual(PLACEHOLDER_ATLAS.height);
+      expect(place.coords[1]).toBeLessThanOrEqual(ATLAS_GEOGRAPHY.height);
       expectOrderedExistence(place.exists, `place:${place.slug}.exists`);
       expectValidTextLinks(place.summary, `place:${place.slug}.summary`);
       expectValidTextLinks(place.retelling, `place:${place.slug}.retelling`);
@@ -301,13 +301,13 @@ describe('Chronicle data integrity', () => {
   });
 
   it('validates placeholder atlas contour intervals', () => {
-    for (const coast of PLACEHOLDER_ATLAS.coasts) {
+    for (const coast of ATLAS_GEOGRAPHY.coasts) {
       expectOrderedExistence(coast.exists, `coast:${coast.id}`);
     }
-    for (const realm of PLACEHOLDER_ATLAS.realms) {
+    for (const realm of ATLAS_GEOGRAPHY.realms) {
       expectOrderedExistence(realm.exists, `realm:${realm.id}`);
     }
-    for (const label of PLACEHOLDER_ATLAS.labels) {
+    for (const label of ATLAS_GEOGRAPHY.labels) {
       expectOrderedExistence(label.exists, `label:${label.id}`);
     }
   });
