@@ -1,0 +1,21 @@
+<header class="header">
+  <a class="brand" routerLink="/">Хроніки Арди</a>
+  <nav aria-label="Розділи">
+    <ul class="nav">
+      @for (item of nav; track item.link) {
+        <li>
+          <a
+            [routerLink]="item.link"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: item.exact }"
+            >{{ item.label }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+</header>
+<main class="main">
+  <router-outlet />
+</main>

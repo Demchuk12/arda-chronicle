@@ -1,0 +1,17 @@
+import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+
+@Component({
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  selector: 'ac-root',
+  styleUrl: './app.scss',
+  templateUrl: './app.html',
+})
+export class App {
+  protected readonly nav = [
+    { link: '/', label: 'Карта', exact: true },
+    { link: '/bytvy', label: 'Битви', exact: false },
+    { link: '/postati', label: 'Постаті', exact: false },
+    { link: '/artefakty', label: 'Артефакти', exact: false },
+  ];
+}

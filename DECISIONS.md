@@ -1,0 +1,18 @@
+# Decisions
+
+- **Inline SVG, not Leaflet/MapLibre.** The world is fictional: no projection or tiles are needed,
+  and SVG elements can be clicked, styled with tokens and animated with CSS. Pan/zoom via `d3-zoom`.
+- **Map objects carry a `[from, to]` interval** instead of one map per era, so the slider can show any
+  year. Coastlines are the exception: one layer per geological period, crossfaded.
+- **Dates are `{ era, year }`**, converted to one number only for comparison; the Years of the Lamps
+  and of the Trees get a nominal span marked as approximate.
+- **Data in typed TS files**, not Markdown: the compiler and an integrity test catch broken slugs
+  without a content build step.
+- **SPA without SSR**: a personal project, search ranking is not a goal. Vercel rewrites every
+  non-file path to `index.html`.
+- **Themes on Vadem's knobs.** Accent hue 75 (gold). Neutral hue is overridden per color scheme
+  (80 parchment, 255 night ink) because Vadem derives it from the accent by default. `data-theme`
+  is `auto`; a manual switch can come later.
+- **EB Garamond from `@fontsource`** (OFL, Cyrillic) replaces Vadem's Manrope via `--vd-font-sans`.
+  No Tengwar font: none has a clear license; Tengwar-like decoration is drawn as SVG.
+- **One placeholder page for every route in M0**; real pages replace it milestone by milestone.
