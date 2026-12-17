@@ -1,0 +1,14 @@
+.link {
+  color: var(--ac-cinnabar);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ac-cinnabar) 45%, transparent);
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    text-decoration-color: var(--ac-cinnabar);
+  }
+}
+
+.term {
+  border-block-end: 1px dotted var(--ac-rule);
+}

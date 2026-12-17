@@ -1,0 +1,124 @@
+<article class="ac-page">
+  <a class="ac-back" routerLink="/postati">← Усі постаті</a>
+
+  @if (figure(); as f) {
+    <header class="ac-page-head">
+      <div class="ac-rubric small-caps">Постать · {{ raceLabels[f.race] }}</div>
+      <h1 class="small-caps" [title]="f.name.original">{{ f.name.uk }}</h1>
+      <p class="ac-subtitle">
+        {{ f.name.original }}
+        @if (f.name.aliases?.length) {
+          —
+          @for (alias of f.name.aliases; track alias.uk; let last = $last) {
+            <span [title]="alias.original">{{ alias.uk }}</span>
+            @if (!last) {
+              ,
+            }
+          }
+        }
+      </p>
+    </header>
+
+    <div class="ac-split">
+      <div>
+        <dl class="ac-facts">
+          <dt>Народ</dt>
+          <dd>{{ raceLabels[f.race] }}</dd>
+          <dt>Роки</dt>
+          <dd>{{ lifeSpan() }}</dd>
+          <dt>Належність</dt>
+          <dd>{{ f.allegiance.join(', ') }}</dd>
+          @if (f.heraldry; as h) {
+            <dt>Геральдика</dt>
+            <dd>
+              <strong>{{ h.title }}</strong> — {{ h.blazon }}
+            </dd>
+          }
+        </dl>
+
+        <section class="ac-section">
+          <h2 class="small-caps">Життєпис</h2>
+          <p class="ac-prose"><ac-chronicle-text [text]="f.retelling" /></p>
+          @if (f.note) {
+            <p class="ac-note">{{ f.note }}</p>
+          }
+        </section>
+
+        @if (f.timeline.length) {
+          <section class="ac-section">
+            <h2 class="small-caps">Хронологія</h2>
+            <div class="ac-table-wrap">
+              <table class="ac-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Рік</th>
+                    <th scope="col">Подія</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of f.timeline; track $index) {
+                    <tr>
+                      <td class="ac-date-col">{{ formatShort(item.date) }}</td>
+                      <td><ac-chronicle-text [text]="item.text" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (battles().length) {
+          <section class="ac-section">
+            <h2 class="small-caps">Битви</h2>
+            <ul class="ac-inline-list">
+              @for (b of battles(); track b.slug) {
+                <li>
+                  <a class="ac-link" [routerLink]="['/bytvy', b.slug]" [title]="b.name.original"
+                    >{{ b.name.uk }} ({{ formatShort(b.date) }})</a
+                  >
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (artifacts().length) {
+          <section class="ac-section">
+            <h2 class="small-caps">Артефакти</h2>
+            <ul class="ac-inline-list">
+              @for (a of artifacts(); track a.slug) {
+                <li>
+                  <a
+                    class="ac-link"
+                    [routerLink]="['/artefakty', a.slug]"
+                    [title]="a.name.original"
+                    >{{ a.name.uk }}</a
+                  >
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <section class="ac-section">
+          <h2 class="small-caps">Джерела</h2>
+          <ul class="ac-sources">
+            @for (src of f.sources; track $index) {
+              <li>{{ bookTitles[src.book] }} — {{ src.section }}</li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <aside class="ac-aside">
+        <ac-route-map [placeSlugs]="f.placeSlugs" [date]="mapDate()" caption="Шлях на карті" />
+      </aside>
+    </div>
+  } @else {
+    <header class="ac-page-head">
+      <h1 class="small-caps">Постать не знайдено</h1>
+    </header>
+    <p class="ac-prose">Запису «{{ slug() }}» немає в реєстрі Третьої епохи.</p>
+  }
+</article>

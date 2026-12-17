@@ -1,0 +1,82 @@
+<article class="ac-page">
+  <nav class="ac-filters" aria-label="Епохи">
+    <div class="ac-chips">
+      @for (item of allEras; track item.slug) {
+        <a
+          class="ac-chip"
+          [routerLink]="['/epokhy', item.slug]"
+          [attr.aria-current]="item.slug === slug() ? 'page' : null"
+          >{{ item.name.uk }}</a
+        >
+      }
+    </div>
+  </nav>
+
+  @if (era(); as e) {
+    <header class="ac-page-head">
+      <div class="ac-rubric small-caps">Епоха · {{ meta()?.short }}</div>
+      <h1 class="small-caps" [title]="e.name.original">{{ e.name.uk }}</h1>
+      <p class="ac-subtitle">{{ e.name.original }}</p>
+    </header>
+
+    @if (meta(); as m) {
+      <dl class="ac-facts">
+        <dt>Позначення</dt>
+        <dd>{{ m.short }}</dd>
+        <dt>Тривалість</dt>
+        <dd>{{ m.approximate ? 'близько ' : '' }}{{ m.length }} років</dd>
+        <dt>Карта</dt>
+        <dd>
+          <a class="ac-link" routerLink="/" [queryParams]="mapParams()">Показати на карті →</a>
+        </dd>
+      </dl>
+    }
+
+    <section class="ac-section">
+      <h2 class="small-caps">Огляд</h2>
+      <p class="ac-prose"><ac-chronicle-text [text]="e.retelling" /></p>
+    </section>
+
+    @if (events().length) {
+      <section class="ac-section">
+        <h2 class="small-caps">Ключові події</h2>
+        <div class="ac-table-wrap">
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th scope="col">Рік</th>
+                <th scope="col">Подія</th>
+                <th scope="col">Зміст</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ev of events(); track ev.slug) {
+                <tr>
+                  <td class="ac-date-col">{{ formatShort(ev.date) }}</td>
+                  <td [title]="ev.name.original">
+                    <strong>{{ ev.name.uk }}</strong>
+                  </td>
+                  <td><ac-chronicle-text [text]="ev.summary" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <section class="ac-section">
+      <h2 class="small-caps">Джерела</h2>
+      <ul class="ac-sources">
+        @for (src of e.sources; track $index) {
+          <li>{{ bookTitles[src.book] }} — {{ src.section }}</li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <header class="ac-page-head">
+      <h1 class="small-caps">Епоху не знайдено</h1>
+    </header>
+    <p class="ac-prose">Запису «{{ slug() }}» немає в хроніці.</p>
+  }
+</article>

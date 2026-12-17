@@ -1,0 +1,76 @@
+<article class="ac-page">
+  <header class="ac-page-head">
+    <div class="ac-rubric small-caps">Реєстр · Третя епоха</div>
+    <h1 class="small-caps">Артефакти</h1>
+    <p class="ac-subtitle">
+      Персні Влади, мечі, палантіри й реліквії давніх епох ({{ filtered().length }}).
+    </p>
+  </header>
+
+  <div class="ac-filters">
+    <label class="vd-visually-hidden" for="artifacts-search">Пошук артефакту</label>
+    <input
+      id="artifacts-search"
+      type="search"
+      class="ac-search"
+      placeholder="Пошук за назвою або оригіналом…"
+      [value]="query()"
+      (input)="setQuery($event)"
+    />
+    <div class="ac-chips" role="group" aria-label="Фільтр за видом">
+      <button
+        type="button"
+        class="ac-chip"
+        [attr.aria-pressed]="selectedKind() === null"
+        (click)="selectedKind.set(null)"
+      >
+        Усі
+      </button>
+      @for (kind of kinds; track kind) {
+        <button
+          type="button"
+          class="ac-chip"
+          [attr.aria-pressed]="selectedKind() === kind"
+          (click)="selectedKind.set(kind)"
+        >
+          {{ kindLabels[kind] }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (filtered().length) {
+    <div class="ac-table-wrap">
+      <table class="ac-table">
+        <thead>
+          <tr>
+            <th scope="col">Артефакт</th>
+            <th scope="col">Вид</th>
+            <th scope="col">Творець</th>
+            <th scope="col">Стисло</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (artifact of filtered(); track artifact.slug) {
+            <tr>
+              <td>
+                <a
+                  class="ac-link"
+                  [routerLink]="['/artefakty', artifact.slug]"
+                  [title]="artifact.name.original"
+                  >{{ artifact.name.uk }}</a
+                >
+                <div class="ac-orig">{{ artifact.name.original }}</div>
+              </td>
+              <td>{{ kindLabels[artifact.kind] }}</td>
+              <td [title]="artifact.makerName.original">{{ artifact.makerName.uk }}</td>
+              <td>{{ artifact.summary }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="ac-prose">За цим запитом артефактів не знайдено.</p>
+  }
+</article>

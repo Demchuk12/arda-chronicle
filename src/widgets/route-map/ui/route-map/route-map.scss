@@ -1,0 +1,98 @@
+.inset {
+  margin: 0;
+  border: 1px solid var(--ac-rule);
+  background: var(--ac-paper);
+  padding: var(--vd-space-3);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--vd-space-2);
+  margin-block-end: var(--vd-space-2);
+  color: var(--ac-muted);
+}
+
+.open-map {
+  color: var(--ac-cinnabar);
+  font-size: var(--vd-text-sm);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.frame {
+  border: 1px solid var(--ac-ink);
+  padding: 3px;
+}
+
+.svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--ac-rule);
+}
+
+.sea {
+  fill: var(--ac-sea);
+}
+
+.land {
+  fill: var(--ac-paper);
+  stroke: var(--ac-ink);
+  stroke-width: 3;
+}
+
+.river {
+  fill: none;
+  stroke: var(--ac-water);
+  stroke-width: 4;
+  opacity: 0.7;
+}
+
+.route {
+  fill: none;
+  stroke: var(--ac-cinnabar);
+  stroke-width: 6;
+  stroke-dasharray: 18 12;
+  stroke-linecap: round;
+}
+
+.dot {
+  fill: var(--ac-cinnabar);
+  stroke: var(--ac-paper);
+  stroke-width: 4;
+}
+
+.label {
+  fill: var(--ac-ink);
+  font-size: 36px;
+  font-family: var(--vd-font-sans);
+}
+
+.stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vd-space-1) var(--vd-space-3);
+  margin: var(--vd-space-3) 0 0;
+  padding: var(--vd-space-2) 0 0;
+  border-block-start: 1px solid var(--ac-rule);
+  list-style: none;
+  font-size: var(--vd-text-sm);
+
+  a {
+    color: var(--ac-ink);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ac-cinnabar);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+}

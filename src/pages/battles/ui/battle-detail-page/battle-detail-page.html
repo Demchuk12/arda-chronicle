@@ -1,0 +1,138 @@
+<article class="ac-page">
+  <a class="ac-back" routerLink="/bytvy">← Усі битви</a>
+
+  @if (battle(); as b) {
+    <header class="ac-page-head">
+      <div class="ac-rubric small-caps">Битва · {{ b.dateLabel ?? formatShort(b.date) }}</div>
+      <h1 class="small-caps" [title]="b.name.original">{{ b.name.uk }}</h1>
+      <p class="ac-subtitle">{{ b.name.original }}</p>
+    </header>
+
+    <ac-battle-map [battle]="b" />
+
+    <div class="ac-split">
+      <div>
+        <dl class="ac-facts">
+          <dt>Дата</dt>
+          <dd>{{ b.dateLabel ?? formatShort(b.date) }}</dd>
+          @if (place(); as p) {
+            <dt>Місце</dt>
+            <dd>
+              <a class="ac-link" [routerLink]="['/mistsia', p.slug]" [title]="p.name.original">{{
+                p.name.uk
+              }}</a>
+            </dd>
+          }
+          <dt>Підсумок</dt>
+          <dd>{{ b.outcome }}</dd>
+        </dl>
+
+        <section class="ac-section">
+          <h2 class="small-caps">Сторони й полководці</h2>
+          <div class="ac-table-wrap">
+            <table class="ac-table">
+              <thead>
+                <tr>
+                  <th scope="col">Сторона</th>
+                  <th scope="col">Полководці</th>
+                  <th scope="col">Сили</th>
+                  <th scope="col">Втрати</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (side of b.sides; track side.name) {
+                  <tr>
+                    <td>
+                      <strong>{{ side.name }}</strong>
+                    </td>
+                    <td>
+                      <ul class="ac-inline-list">
+                        @for (cSlug of side.commanderSlugs; track cSlug) {
+                          @if (figureBySlug(cSlug); as fig) {
+                            <li>
+                              <a
+                                class="ac-link"
+                                [routerLink]="['/postati', fig.slug]"
+                                [title]="fig.name.original"
+                                >{{ fig.name.uk }}</a
+                              >
+                            </li>
+                          }
+                        }
+                        @for (other of side.otherCommanders ?? []; track other.uk) {
+                          <li [title]="other.original">{{ other.uk }}</li>
+                        }
+                        @if (!side.commanderSlugs.length && !side.otherCommanders?.length) {
+                          <li>—</li>
+                        }
+                      </ul>
+                    </td>
+                    <td>{{ side.forces ?? '—' }}</td>
+                    <td>{{ side.losses ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ac-section">
+          <h2 class="small-caps">Перебіг битви</h2>
+          <p class="ac-prose"><ac-chronicle-text [text]="b.retelling" /></p>
+          @if (b.note) {
+            <p class="ac-note">{{ b.note }}</p>
+          }
+        </section>
+
+        <section class="ac-section">
+          <h2 class="small-caps">Етапи</h2>
+          <div class="ac-table-wrap">
+            <table class="ac-table">
+              <thead>
+                <tr>
+                  <th scope="col">№</th>
+                  <th scope="col">Етап</th>
+                  <th scope="col">Опис</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (phase of b.phases; track phase.title; let i = $index) {
+                  <tr>
+                    <td class="ac-date-col">{{ i + 1 }}</td>
+                    <td>
+                      <strong>{{ phase.title }}</strong>
+                    </td>
+                    <td><ac-chronicle-text [text]="phase.summary" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ac-section">
+          <h2 class="small-caps">Джерела</h2>
+          <ul class="ac-sources">
+            @for (src of b.sources; track $index) {
+              <li>{{ bookTitles[src.book] }} — {{ src.section }}</li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <aside class="ac-aside">
+        <ac-route-map
+          [placeSlugs]="[b.placeSlug]"
+          [connect]="false"
+          [date]="b.date"
+          caption="Місце битви"
+        />
+      </aside>
+    </div>
+  } @else {
+    <header class="ac-page-head">
+      <h1 class="small-caps">Битву не знайдено</h1>
+    </header>
+    <p class="ac-prose">Запису «{{ slug() }}» немає в реєстрі битв.</p>
+  }
+</article>

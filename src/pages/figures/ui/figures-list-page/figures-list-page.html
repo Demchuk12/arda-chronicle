@@ -1,0 +1,76 @@
+<article class="ac-page">
+  <header class="ac-page-head">
+    <div class="ac-rubric small-caps">Реєстр · Третя епоха</div>
+    <h1 class="small-caps">Постаті</h1>
+    <p class="ac-subtitle">
+      Правителі, воїни, хранителі перснів і супутники Війни Персня ({{ filtered().length }}).
+    </p>
+  </header>
+
+  <div class="ac-filters">
+    <label class="vd-visually-hidden" for="figures-search">Пошук постаті</label>
+    <input
+      id="figures-search"
+      type="search"
+      class="ac-search"
+      placeholder="Пошук за ім'ям або оригіналом…"
+      [value]="query()"
+      (input)="setQuery($event)"
+    />
+    <div class="ac-chips" role="group" aria-label="Фільтр за народом">
+      <button
+        type="button"
+        class="ac-chip"
+        [attr.aria-pressed]="selectedRace() === null"
+        (click)="selectedRace.set(null)"
+      >
+        Усі
+      </button>
+      @for (race of races; track race) {
+        <button
+          type="button"
+          class="ac-chip"
+          [attr.aria-pressed]="selectedRace() === race"
+          (click)="selectedRace.set(race)"
+        >
+          {{ raceLabels[race] }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (filtered().length) {
+    <div class="ac-table-wrap">
+      <table class="ac-table">
+        <thead>
+          <tr>
+            <th scope="col">Постать</th>
+            <th scope="col">Народ</th>
+            <th scope="col">Роки</th>
+            <th scope="col">Стисло</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (figure of filtered(); track figure.slug) {
+            <tr>
+              <td>
+                <a
+                  class="ac-link"
+                  [routerLink]="['/postati', figure.slug]"
+                  [title]="figure.name.original"
+                  >{{ figure.name.uk }}</a
+                >
+                <div class="ac-orig">{{ figure.name.original }}</div>
+              </td>
+              <td>{{ raceLabels[figure.race] }}</td>
+              <td class="ac-date-col">{{ lifeSpan(figure) }}</td>
+              <td>{{ figure.summary }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="ac-prose">За цим запитом постатей не знайдено.</p>
+  }
+</article>

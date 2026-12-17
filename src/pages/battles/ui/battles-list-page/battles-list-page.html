@@ -1,0 +1,82 @@
+<article class="ac-page">
+  <header class="ac-page-head">
+    <div class="ac-rubric small-caps">Літопис війн · Третя епоха</div>
+    <h1 class="small-caps">Битви</h1>
+    <p class="ac-subtitle">
+      Вісім вирішальних битв Третьої епохи від Ірисних полів до Чорної Брами.
+    </p>
+  </header>
+
+  <section class="ac-section">
+    <div class="ac-table-wrap">
+      <table class="ac-table">
+        <thead>
+          <tr>
+            <th scope="col">Рік</th>
+            <th scope="col">Битва</th>
+            <th scope="col">Місце</th>
+            <th scope="col">Підсумок</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (battle of battles; track battle.slug) {
+            <tr>
+              <td class="ac-date-col">{{ formatShort(battle.date) }}</td>
+              <td>
+                <a
+                  class="ac-link"
+                  [routerLink]="['/bytvy', battle.slug]"
+                  [title]="battle.name.original"
+                  >{{ battle.name.uk }}</a
+                >
+                <div class="ac-orig">{{ battle.name.original }}</div>
+              </td>
+              <td>
+                @if (placeBySlug(battle.placeSlug); as place) {
+                  <a
+                    class="ac-link"
+                    [routerLink]="['/mistsia', place.slug]"
+                    [title]="place.name.original"
+                    >{{ place.name.uk }}</a
+                  >
+                }
+              </td>
+              <td>{{ battle.outcome }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ac-section">
+    <h2 class="small-caps">Інші зіткнення на карті</h2>
+    <div class="ac-table-wrap">
+      <table class="ac-table">
+        <thead>
+          <tr>
+            <th scope="col">Рік</th>
+            <th scope="col">Бій</th>
+            <th scope="col">Стисло</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (marker of markers; track marker.slug) {
+            <tr>
+              <td class="ac-date-col">{{ formatShort(marker.date) }}</td>
+              <td>
+                <a
+                  class="ac-link"
+                  [routerLink]="['/mistsia', marker.placeSlug]"
+                  [title]="marker.name.original"
+                  >{{ marker.name.uk }}</a
+                >
+              </td>
+              <td><ac-chronicle-text [text]="marker.summary" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</article>

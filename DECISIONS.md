@@ -40,3 +40,17 @@
   existence spans, several spans for a thing destroyed and rebuilt (Barad-dûr).
 - **Palette**: Vadem's semantic colours (`--vd-color-bg`, `-text`, `-text-muted`, `-text-accent`,
   `-border`) are pinned to the atlas palette; the map reads `--ac-*` custom properties.
+- **Globally unique slugs and `[[slug|label]]` prose links.** Every entity across `era`, `event`,
+  `place`, `battle`, `figure`, and `artifact` owns a unique slug (e.g., city `fornost` vs battle
+  `battle-of-fornost`), so inline `[[slug]]` links resolve unambiguously without type prefixes.
+  Links also accept `[[slug|label]]` so Ukrainian prose can inflect linked nouns naturally by case.
+- **Shared chronicle types and cross-entity integrity.** `Interval` and `Existence` live in
+  `@shared/lib`, `NameEntry` and `SourceRef` in `@shared/model`, and the single canonical names
+  dictionary in `@shared/config` (`NAMES`). Each entity slice stays independent under FSD; the
+  atlas page composes the map from placeholder contours plus `PLACES` and `BATTLES` +
+  `BATTLE_MARKERS`, and `src/app/data-integrity.spec.ts` validates all cross-entity references.
+- **Tactical battle maps use stable unit IDs with CSS `transform` transitions.** Each of the 8
+  battles defines original pen-and-ink SVG terrain (`800×480`) and unit positions per phase;
+  tracking units by ID lets CSS animate movement and opacity between phases, with transitions
+  disabled under `prefers-reduced-motion: reduce`. Sides use both color and fill/stroke contrast
+  (cinnabar outline vs solid ink) plus standard military unit symbols.

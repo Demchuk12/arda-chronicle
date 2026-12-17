@@ -1,0 +1,51 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { artifactBySlug } from '@entities/artifact';
+import { battleBySlug } from '@entities/battle';
+import { figureBySlug, RACE_LABELS } from '@entities/figure';
+import { formatShort } from '@shared/lib';
+import { BOOK_TITLES } from '@shared/model';
+import { ChronicleText } from '@widgets/chronicle-text';
+import { RouteMap } from '@widgets/route-map';
+
+@Component({
+  selector: 'ac-figure-detail-page',
+  imports: [RouterLink, ChronicleText, RouteMap],
+  templateUrl: './figure-detail-page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FigureDetailPage {
+  readonly slug = input.required<string>();
+
+  protected readonly raceLabels = RACE_LABELS;
+  protected readonly bookTitles = BOOK_TITLES;
+  protected readonly formatShort = formatShort;
+
+  protected readonly figure = computed(() => figureBySlug(this.slug()));
+
+  protected readonly lifeSpan = computed(() => {
+    const f = this.figure();
+    if (!f) return '';
+    const parts: string[] = [];
+    if (f.born) parts.push(`нар. ${formatShort(f.born)}`);
+    if (f.died) parts.push(`пом. ${formatShort(f.died)}`);
+    if (f.departed) parts.push(`відплив за Море ${formatShort(f.departed)}`);
+    if (f.lifeNote) parts.push(f.lifeNote);
+    return parts.join(' · ') || '—';
+  });
+
+  protected readonly battles = computed(() =>
+    (this.figure()?.battleSlugs ?? []).map((s) => battleBySlug(s)).filter((b) => b !== undefined),
+  );
+
+  protected readonly artifacts = computed(() =>
+    (this.figure()?.artifactSlugs ?? [])
+      .map((s) => artifactBySlug(s))
+      .filter((a) => a !== undefined),
+  );
+
+  protected readonly mapDate = computed(() => {
+    const f = this.figure();
+    return f?.timeline[f.timeline.length - 1]?.date ?? f?.died ?? f?.departed ?? f?.born;
+  });
+}

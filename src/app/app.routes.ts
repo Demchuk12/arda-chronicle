@@ -1,12 +1,6 @@
 import { Routes } from '@angular/router';
 
 const SITE = 'Хроніки Арди';
-const page = (path: string, heading: string): Routes[number] => ({
-  path,
-  title: path ? `${heading} · ${SITE}` : SITE,
-  data: { heading },
-  loadComponent: () => import('@pages/placeholder').then((m) => m.PlaceholderPage),
-});
 
 export const routes: Routes = [
   {
@@ -14,13 +8,45 @@ export const routes: Routes = [
     title: SITE,
     loadComponent: () => import('@pages/atlas').then((m) => m.AtlasPage),
   },
-  page('bytvy', 'Битви'),
-  page('bytvy/:slug', 'Битва'),
-  page('postati', 'Постаті'),
-  page('postati/:slug', 'Постать'),
-  page('artefakty', 'Артефакти'),
-  page('artefakty/:slug', 'Артефакт'),
-  page('mistsia/:slug', 'Місце'),
-  page('epokhy/:slug', 'Епоха'),
+  {
+    path: 'bytvy',
+    title: `Битви · ${SITE}`,
+    loadComponent: () => import('@pages/battles').then((m) => m.BattlesListPage),
+  },
+  {
+    path: 'bytvy/:slug',
+    title: `Битва · ${SITE}`,
+    loadComponent: () => import('@pages/battles').then((m) => m.BattleDetailPage),
+  },
+  {
+    path: 'postati',
+    title: `Постаті · ${SITE}`,
+    loadComponent: () => import('@pages/figures').then((m) => m.FiguresListPage),
+  },
+  {
+    path: 'postati/:slug',
+    title: `Постать · ${SITE}`,
+    loadComponent: () => import('@pages/figures').then((m) => m.FigureDetailPage),
+  },
+  {
+    path: 'artefakty',
+    title: `Артефакти · ${SITE}`,
+    loadComponent: () => import('@pages/artifacts').then((m) => m.ArtifactsListPage),
+  },
+  {
+    path: 'artefakty/:slug',
+    title: `Артефакт · ${SITE}`,
+    loadComponent: () => import('@pages/artifacts').then((m) => m.ArtifactDetailPage),
+  },
+  {
+    path: 'mistsia/:slug',
+    title: `Місце · ${SITE}`,
+    loadComponent: () => import('@pages/places').then((m) => m.PlaceDetailPage),
+  },
+  {
+    path: 'epokhy/:slug',
+    title: `Епоха · ${SITE}`,
+    loadComponent: () => import('@pages/eras').then((m) => m.EraDetailPage),
+  },
   { path: '**', redirectTo: '' },
 ];

@@ -1,0 +1,42 @@
+@if (places().length) {
+  <figure class="inset">
+    <figcaption class="head">
+      <span class="small-caps">{{ caption() }}</span>
+      <a class="open-map" routerLink="/" [queryParams]="mapParams()">Показати на карті →</a>
+    </figcaption>
+    <div class="frame">
+      <svg class="svg" [attr.viewBox]="'220 60 1580 1240'" role="img" [attr.aria-label]="caption()">
+        <rect x="0" y="0" [attr.width]="width" [attr.height]="height" class="sea" />
+        <path [attr.d]="coast" class="land" />
+        @for (river of rivers; track river.id) {
+          <path [attr.d]="river.d" class="river" />
+        }
+        @if (routePath()) {
+          <path [attr.d]="routePath()" class="route" />
+        }
+        @for (place of places(); track place.slug) {
+          <g class="stop">
+            <circle [attr.cx]="place.coords[0]" [attr.cy]="place.coords[1]" r="14" class="dot" />
+            <text
+              [attr.x]="place.labelSide === 'end' ? place.coords[0] - 22 : place.coords[0] + 22"
+              [attr.y]="place.coords[1] + 10"
+              [attr.text-anchor]="place.labelSide"
+              class="label"
+            >
+              {{ place.name.uk }}
+            </text>
+          </g>
+        }
+      </svg>
+    </div>
+    <ul class="stops">
+      @for (place of places(); track place.slug) {
+        <li>
+          <a [routerLink]="['/mistsia', place.slug]" [title]="place.name.original">{{
+            place.name.uk
+          }}</a>
+        </li>
+      }
+    </ul>
+  </figure>
+}
