@@ -6,8 +6,8 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
 ## Where things stand
 
 - **Done:** M0 (skeleton, deploy), design round (direction В "atlas" chosen), M1 (map engine).
-- **Branches:** `main` has M0 and the design docs. `m1-map-engine` has M1, pushed, **not merged**;
-  ask the owner before opening a PR or merging. Vercel deploys `main` to production
+- **Branches:** everything is on `main` (M1 merged from `m1-map-engine`). Work on a new branch
+  per milestone and ask the owner before merging. Vercel deploys `main` to production
   (https://arda-chronicle.vercel.app) and every branch to a preview
   (`arda-chronicle-git-<branch>-demchuk12s-projects.vercel.app`). Vercel project
   `prj_VxX6q0xlR5OBqpbaROuwPXu6mP2z`, team `team_1FCcWYyJLZUg7U9Xbz4bc4d8`.
