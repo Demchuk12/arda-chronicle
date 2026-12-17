@@ -1,56 +1,97 @@
+import {
+  ANCIENT_LAND,
+  OUTER_LANDS,
+  LAKES,
+  FAR_SHORE,
+  ISLANDS,
+  WORLD_RANGES,
+  WORLD_LABELS,
+} from './world';
+import {
+  BELERIAND,
+  BELERIAND_FORESTS,
+  BELERIAND_LABELS,
+  BELERIAND_RANGES,
+  BELERIAND_RIVERS,
+  BELERIAND_SHORE,
+} from './beleriand';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
 
+import {
+  AMAN,
+  ERESSEA,
+  NUMENOR,
+  WEST_FORESTS,
+  WEST_LABELS,
+  WEST_RANGES,
+  WEST_RIVERS,
+} from './west';
+
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): Interval[] => [{ from, to }];
-const START = at('YL', 1);
+const START = at('YT', 1);
 
 const EASTERN_SHORE =
-  'L3000 -1000 V2400 H1710 C1632 2110 1505 1850 1488 1616 S1447 1454 1394 1382 ' +
-  'L1378 1351 Q1326 1326 1298 1332 L1266 1312 Q1242 1302 1218 1309 L1188 1289 ' +
-  'Q1156 1295 1138 1284 L1115 1293 1071 1281 Q1031 1268 1021 1246 L986 1254 ' +
-  'Q964 1279 942 1277 L915 1305 893 1302 Q867 1334 836 1328 L804 1342 757 1322';
+  FAR_SHORE +
+  'L1378 1351 Q1352 1318 1320 1330 L1298 1332 1279 1310 1257 1314 1243 1298 1218 1309 ' +
+  'L1209 1288 1201 1303 1188 1289 1179 1304 1163 1280 1152 1294 1138 1284 ' +
+  'L1127 1263 1104 1279 Q1077 1271 1064 1232 L1051 1229 1033 1177 ' +
+  'Q1024 1159 1005 1169 L1011 1204 998 1246 988 1261 958 1244 965 1226 ' +
+  'Q929 1213 926 1188 L908 1184 916 1158 897 1148 899 1129 855 1112 ' +
+  'Q822 1090 793 1109 L774 1100 752 1119 723 1116 692 1136 652 1131 ' +
+  'L618 1152 586 1142 563 1154 524 1148 493 1164 ';
 
 export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   width: 2000,
   height: 1400,
   coasts: [
+    ANCIENT_LAND,
+    ...ISLANDS,
+    ...OUTER_LANDS,
     {
       id: 'beleriand',
-      d:
-        'M-184 -1000 ' +
-        EASTERN_SHORE +
-        ' Q698 1324 659 1298 L600 1296 572 1268 Q524 1274 492 1248 L454 1259 405 1246 ' +
-        'Q383 1216 353 1207 L317 1215 278 1188 Q235 1191 207 1168 L153 1142 139 1106 ' +
-        'Q78 1092 54 1042 L18 1022 Q3 992 7 964 L-29 943 Q-56 923 -66 895 L-55 875 ' +
-        'Q-94 863 -99 830 L-102 774 Q-88 750 -107 718 L-91 687 -125 654 Q-152 621 -141 593 ' +
-        'L-176 563 -168 513 Q-139 465 -163 423 L-150 383 -171 334 Q-190 315 -186 271 Z',
-      exists: span(START, at('FA', 587)),
+      d: 'M-279 -58 L-85 -193 115 -148 ' + EASTERN_SHORE + BELERIAND_SHORE + LAKES,
+      exists: BELERIAND,
     },
     {
       id: 'middle-earth',
       d:
-        'M238 -1000 ' +
+        'M192 129 Q156 88 179 20 L163 -8 201 -70 215 -114 242 -152 ' +
         EASTERN_SHORE +
-        ' Q728 1304 733 1278 L710 1264 718 1238 Q687 1225 671 1191 L648 1183 ' +
-        'Q648 1161 615 1159 L599 1128 570 1122 Q544 1103 547 1088 L526 1065 523 1043 ' +
-        'Q490 1027 489 996 L460 982 475 951 Q466 933 445 918 L428 884 Q405 861 417 834 ' +
-        'L397 804 Q402 783 385 765 L381 729 361 709 363 679 Q340 667 347 643 L324 624 ' +
-        'Q296 610 300 580 L279 562 Q253 559 235 540 L214 538 204 514 Q232 524 257 510 ' +
-        'L281 518 Q312 521 337 509 Q305 496 279 498 L250 490 219 499 227 475 ' +
-        'Q255 459 270 437 L293 428 302 400 Q294 378 277 372 L280 344 Q257 314 261 281 ' +
-        'L248 259 251 227 236 204 Q247 177 230 146 L228 111 Q211 84 226 54 L220 17 232 -16 Z',
+        'Q512 1138 555 1120 L556 1109 591 1093 Q618 1070 630 1035 L609 1019 596 1030 569 1016 ' +
+        'Q555 991 523 968 L540 941 524 930 533 911 514 905 485 877 476 852 ' +
+        'L457 857 432 841 423 815 402 809 416 794 401 777 393 729 370 714 ' +
+        'Q371 683 358 667 L335 663 343 648 331 620 305 611 313 584 280 579 ' +
+        'Q252 565 235 540 L214 538 204 514 Q232 524 257 510 L281 518 Q312 521 337 509 ' +
+        'Q305 496 279 498 L250 490 219 499 227 475 249 454 262 463 282 423 ' +
+        'L302 400 Q294 378 277 372 L280 344 Q257 314 261 281 L248 259 263 222 ' +
+        'Q295 233 315 208 L345 225 365 208 392 214 419 190 451 197 ' +
+        'Q503 186 509 157 L551 149 566 111 601 76 585 54 594 33 562 29 ' +
+        'L574 -7 532 -39 512 -25 486 -50 Q419 -70 373 -34 L343 -50 308 -15 ' +
+        'Q273 -8 278 35 L253 60 244 96 222 90 219 119 192 129Z ' +
+        LAKES,
       exists: span(at('FA', 588)),
     },
+    AMAN,
+    ERESSEA,
+    NUMENOR,
+  ],
+  roads: [
     {
-      id: 'numenor',
-      d:
-        'M219 854 Q235 841 241 860 L244 893 Q244 908 263 917 L287 919 307 910 ' +
-        'Q328 906 324 926 L302 942 270 954 Q260 961 268 982 L279 1004 281 1026 ' +
-        'Q271 1043 260 1025 L245 1012 Q229 989 213 1002 L186 1029 Q166 1045 163 1029 ' +
-        'L170 1001 181 980 Q186 962 168 957 L145 948 125 931 Q116 912 138 912 ' +
-        'L163 919 183 914 Q204 905 205 884 Z',
-      exists: span(at('SA', 32), at('SA', 3319)),
+      id: 'east-road',
+      d: 'M336 512 Q392 474 450 506 L524 524 548 532 Q621 497 660 496 L736 480 Q829 496 864 444',
+      exists: span(at('TA', 1)),
+    },
+    {
+      id: 'greenway',
+      d: 'M532 336 Q604 394 660 496 Q701 582 711 692 L770 762 876 840 968 888 Q1094 865 1184 896 L1236 940',
+      exists: span(at('TA', 1)),
+    },
+    {
+      id: 'gondor-road',
+      d: 'M1236 940 Q1264 931 1288 944 L1372 956 M1236 940 Q1174 1042 1004 1018 T796 1096',
+      exists: span(at('SA', 3320)),
     },
   ],
   realms: [
@@ -66,12 +107,11 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       id: 'gondor',
       d:
         'M755 984 Q775 962 825 956 L879 930 912 939 953 919 1007 925 1043 909 ' +
-        'L1082 914 1126 898 1164 905 1202 895 1229 870 Q1256 863 1274 895 L1330 918 ' +
-        'L1360 953 1341 997 Q1352 1034 1328 1084 L1314 1144 1292 1186 1304 1251 ' +
-        'L1279 1314 1244 1304 1218 1309 1188 1289 Q1156 1295 1138 1284 L1115 1293 ' +
-        '1071 1281 Q1031 1268 1021 1246 L986 1254 Q964 1279 942 1277 L915 1305 893 1302 ' +
-        'Q867 1334 836 1328 L804 1342 757 1322 Q770 1296 753 1268 L768 1233 758 1203 ' +
-        'Q783 1165 775 1137 L791 1098 766 1052 Z',
+        'L1082 914 1145 913 1202 895 1229 870 Q1256 863 1274 895 L1330 918 ' +
+        'L1360 953 1341 997 Q1352 1034 1328 1084 L1314 1144 1292 1186 1304 1251 L1279 1310 ' +
+        'L1218 1291 1188 1274 1138 1261 1104 1261 1076 1217 1033 1161 992 1158 981 1237 ' +
+        'L968 1237 937 1179 906 1115 856 1096 793 1091 752 1105 692 1119 652 1116 618 1131 ' +
+        'L563 1154 493 1164 556 1109 Q685 1053 755 984Z',
       exists: span(at('SA', 3320)),
     },
     {
@@ -86,6 +126,23 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
   ],
   rivers: [
+    { id: 'carnen', width: 2.3, d: 'M1720 148 Q1682 235 1731 298 T1677 423' },
+    { id: 'celduin-mouth', width: 2.6, d: 'M1677 423 Q1705 452 1698 485 T1744 547' },
+    { id: 'harnen', width: 2.8, d: 'M1461 1129 Q1410 1216 1458 1269 T1394 1382' },
+    {
+      id: 'greyflood',
+      width: 3.2,
+      d: 'M952 432 Q915 503 864 510 T783 595 Q765 671 712 693 T683 827 Q664 878 619 889 T523 968',
+    },
+    { id: 'bruinen', width: 2.1, d: 'M947 388 Q901 403 881 443 T864 510' },
+    {
+      id: 'harad-south',
+      width: 3,
+      d: 'M1609 1642 Q1562 1692 1511 1671 T1435 1745 Q1392 1801 1343 1785 T1239 1782',
+    },
+
+    ...BELERIAND_RIVERS,
+    ...WEST_RIVERS,
     {
       id: 'anduin',
       d:
@@ -105,8 +162,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       id: 'baranduin',
       d:
         'M591 322 C625 376 600 413 626 459 Q649 493 609 533 ' +
-        'C589 553 613 592 603 625 S647 691 624 737 613 794 587 822 ' +
-        'Q548 855 557 890 C569 926 536 945 541 983 Q543 1028 523 1043',
+        'C589 553 613 592 603 625 S570 676 555 703 Q543 736 493 743 T416 794',
       width: 3.6,
     },
     {
@@ -129,8 +185,17 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       d: 'M1553 147 Q1525 168 1543 185 Q1558 200 1548 224 Q1541 246 1567 265 T1582 311 Q1591 353 1631 369 T1677 423',
       width: 2.6,
     },
+    {
+      id: 'early-mouths',
+      exists: BELERIAND,
+      width: 2.8,
+      d: 'M416 794 Q371 843 363 916 T271 1117 M523 968 Q482 1029 449 1031 T379 1182',
+    },
   ],
   ranges: [
+    ...WORLD_RANGES,
+    ...BELERIAND_RANGES,
+    ...WEST_RANGES,
     {
       id: 'misty',
       points: [
@@ -229,11 +294,19 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       size: 15,
     },
     {
-      id: 'blue',
+      id: 'blue-north',
+      exists: BELERIAND,
       points: [
         [362, 133],
         [382, 170],
         [369, 209],
+        [387, 246],
+      ],
+      size: 16,
+    },
+    {
+      id: 'blue',
+      points: [
         [387, 246],
         [396, 293],
         [381, 331],
@@ -257,6 +330,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
   ],
   forests: [
+    ...BELERIAND_FORESTS,
+    ...WEST_FORESTS,
     {
       id: 'greenwood',
       points: [
@@ -384,14 +459,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
   ],
   labels: [
-    {
-      id: 'beleriand',
-      text: 'БЕЛЕРІАНД',
-      x: 225,
-      y: 700,
-      kind: 'region',
-      exists: span(START, at('FA', 587)),
-    },
+    ...WORLD_LABELS,
+    ...BELERIAND_LABELS,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
     {
@@ -405,24 +474,17 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'mordor',
       text: 'МОРДОР',
-      x: 1612,
-      y: 1040,
+      x: 1575,
+      y: 1091,
       kind: 'region',
       exists: span(at('SA', 1000), at('TA', 3019)),
     },
-    {
-      id: 'numenor',
-      text: 'НУМЕНОР',
-      x: 226,
-      y: 817,
-      kind: 'region',
-      exists: span(at('SA', 32), at('SA', 3319)),
-    },
+    ...WEST_LABELS,
     {
       id: 'greenwood',
       text: 'Зеленолісся',
       x: 1360,
-      y: 595,
+      y: 385,
       kind: 'feature',
       exists: span(START, at('TA', 1049)),
     },
@@ -430,12 +492,12 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       id: 'mirkwood',
       text: 'Лихолісся',
       x: 1360,
-      y: 595,
+      y: 385,
       kind: 'feature',
       exists: span(at('TA', 1050)),
     },
     { id: 'misty', text: 'Мглисті гори', x: 819, y: 240, kind: 'feature' },
-    { id: 'belegaer', text: 'Белегаер', x: 200, y: 780, kind: 'sea', exists: span(at('FA', 588)) },
+    { id: 'belegaer', text: 'Белегаер', x: 200, y: 780, kind: 'sea', exists: span(at('SA', 3320)) },
     { id: 'belfalas', text: 'Белфаласька затока', x: 1080, y: 1372, kind: 'sea' },
   ],
 };

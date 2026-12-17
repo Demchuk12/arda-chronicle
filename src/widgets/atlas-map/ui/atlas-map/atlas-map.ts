@@ -1,28 +1,46 @@
+import { arrangeLabels } from '../../lib/labels';
+import { SceneCaptionComponent } from '../scene-caption/scene-caption';
+import { MapLegend } from '../map-legend/map-legend';
+import { Journey, type SceneCaption } from '../../lib/journey';
 import {
   Component,
-  DestroyRef,
   ElementRef,
+  afterRenderEffect,
   afterNextRender,
-  computed,
+  signal,
   inject,
+  DestroyRef,
+  untracked,
+  computed,
   input,
   output,
   viewChild,
 } from '@angular/core';
-import { battleShownAt, existsAt, type Atlas } from '@entities/atlas';
-import type { ArdaDate } from '@shared/lib';
+import { WORLD, type CameraKeyframe, battleShownAt, existsAt, type Atlas } from '@entities/atlas';
+import { compareDates, type ArdaDate } from '@shared/lib';
 import { select } from 'd3-selection';
-import { zoom, type ZoomBehavior } from 'd3-zoom';
+import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
 import { forestPath, rangePath } from '../../lib/glyphs';
 
 const LABEL_GAP = 16;
 
 @Component({
   selector: 'ac-atlas-map',
+  imports: [MapLegend, SceneCaptionComponent],
+  host: { '(document:keydown.escape)': 'skip()' },
   templateUrl: './atlas-map.html',
   styleUrl: './atlas-map.scss',
 })
 export class AtlasMap {
+  readonly trip = input<{ from: ArdaDate; to: ArdaDate }>();
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  protected readonly caption = signal<SceneCaption | null>(null);
+  protected readonly rendered = signal(false);
+  private readonly journey = signal<Journey | undefined>(undefined);
+  private view: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
+  private readonly lamps = computed(() => this.date().era === 'YL');
+  readonly cartouche = input.required<HTMLElement>();
+  readonly west = input(0);
   readonly atlas = input.required<Atlas>();
   readonly date = input.required<ArdaDate>();
   readonly selected = input<string | null>(null);
@@ -38,15 +56,47 @@ export class AtlasMap {
   protected readonly realms = computed(() =>
     this.atlas().realms.map((r) => ({ ...r, shown: existsAt(r.exists, this.date()) })),
   );
-  protected readonly mountains = computed(() => this.atlas().ranges.map(rangePath).join(' '));
-  protected readonly forests = computed(() => this.atlas().forests.map(forestPath).join(' '));
+  private readonly ranges = computed(() =>
+    (this.lamps() ? [] : this.atlas().ranges).map((range) => ({ ...range, d: rangePath(range) })),
+  );
+  protected readonly roads = computed(() =>
+    this.atlas().roads.filter((road) => existsAt(road.exists, this.date())),
+  );
+  protected readonly rivers = computed(() =>
+    (this.lamps() ? [] : this.atlas().rivers).filter((river) =>
+      existsAt(river.exists, this.date()),
+    ),
+  );
+  protected readonly mountains = computed(() =>
+    this.ranges()
+      .filter((range) => existsAt(range.exists, this.date()))
+      .map((range) => range.d)
+      .join(' '),
+  );
+  private readonly groves = computed(() =>
+    (this.lamps() ? [] : this.atlas().forests).map((forest) => ({
+      ...forest,
+      d: forestPath(forest),
+    })),
+  );
+  protected readonly forests = computed(() =>
+    this.groves()
+      .filter((forest) => existsAt(forest.exists, this.date()))
+      .map((forest) => forest.d)
+      .join(' '),
+  );
+  private readonly firstAge = computed(() => this.date().era === 'FA');
+  private readonly island = computed(() => this.date().era === 'SA' && this.west() !== 0);
   protected readonly labels = computed(() =>
-    this.atlas().labels.map((l) => ({ ...l, shown: existsAt(l.exists, this.date()) })),
+    this.atlas().labels.map((l) => ({
+      ...l,
+      shown: (!this.lamps() || !!l.exists) && existsAt(l.exists, this.date()),
+    })),
   );
   protected readonly places = computed(() =>
     this.atlas().places.map((p) => ({
       ...p,
-      shown: existsAt(p.exists, this.date()),
+      shown: !this.lamps() && existsAt(p.exists, this.date()),
       labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
     })),
   );
@@ -59,19 +109,111 @@ export class AtlasMap {
     })),
   );
 
+  protected skip() {
+    this.journey()?.skip();
+  }
+
+  private focusSelected?: () => void;
+  private layoutFrame = 0;
+  private readonly scheduleLabels = () => {
+    cancelAnimationFrame(this.layoutFrame);
+    this.layoutFrame = requestAnimationFrame(() =>
+      arrangeLabels(this.layer().nativeElement, this.cartouche()),
+    );
+  };
+
   constructor() {
-    const destroyRef = inject(DestroyRef);
+    const destroy = inject(DestroyRef);
+    afterRenderEffect(() => {
+      this.date();
+      this.selected();
+      if (!this.caption()) this.scheduleLabels();
+    });
     afterNextRender(() => {
+      document.fonts.addEventListener('loadingdone', this.scheduleLabels);
+      destroy.onDestroy(() => {
+        document.fonts.removeEventListener('loadingdone', this.scheduleLabels);
+        cancelAnimationFrame(this.layoutFrame);
+      });
+      const canvas = this.canvas().nativeElement;
+      const fail = () => {
+        this.journey()?.dispose();
+        this.journey.set(undefined);
+        this.caption.set(null);
+        this.rendered.set(false);
+      };
+      const lost = (event: Event) => {
+        event.preventDefault();
+        fail();
+      };
+      const init = async () => {
+        if (!canvas.getContext('webgl2', { antialias: false, alpha: false })) return;
+        try {
+          const { createRelief } = await import('../../lib/relief');
+          if (destroy.destroyed) return;
+          const relief = createRelief(canvas, this.atlas(), fail, () => this.journey()?.redraw());
+          this.journey.set(
+            new Journey(
+              relief,
+              () => this.view,
+              () => canvas.clientWidth / Math.max(1, canvas.clientHeight),
+              (v) => this.caption.set(v),
+              (v) => this.rendered.set(v),
+            ),
+          );
+        } catch (error) {
+          console.error(error);
+          fail();
+        }
+      };
+      canvas.addEventListener('webglcontextlost', lost);
+      canvas.addEventListener('webglcontextrestored', init);
+      void init();
+      destroy.onDestroy(() => {
+        canvas.removeEventListener('webglcontextlost', lost);
+        canvas.removeEventListener('webglcontextrestored', init);
+        this.journey()?.dispose();
+      });
+    });
+
+    afterRenderEffect((onCleanup) => {
+      const west = this.west();
       const svg = this.svg().nativeElement;
       const layer = this.layer().nativeElement;
-      const { width, height } = this.atlas();
+      const { height } = this.atlas();
+      const width = this.atlas().width - west;
       const zoomer = zoom<SVGSVGElement, unknown>()
-        .scaleExtent([1, 8])
+        .scaleExtent([0.36, west ? 24 : 12])
         .translateExtent([
-          [0, 0],
-          [width, height],
+          [west ? WORLD.x : 0, WORLD.y],
+          [WORLD.x + WORLD.width, WORLD.y + WORLD.height],
         ])
-        .on('zoom', (event) => layer.setAttribute('transform', event.transform.toString()));
+        .on('zoom', (event) => {
+          const [[x, y], [right, bottom]] = visible();
+          const transform = event.transform;
+          this.view = {
+            x: transform.invertX((x + right) / 2),
+            y: transform.invertY((y + bottom) / 2),
+            span: (right - x) / transform.k,
+            tilt: 0,
+          };
+          const journey = untracked(this.journey);
+          if (event.sourceEvent) journey?.skip();
+          journey?.redraw();
+          layer.setAttribute('transform', transform.toString());
+          layer.classList.toggle(
+            'regional',
+            transform.k >= 2 || (bottom - y) / transform.k <= 1250,
+          );
+          const scale = this.view.span / Math.max(1, svg.clientWidth);
+          layer.style.setProperty('--label-size', Math.min(39, Math.max(3, scale * 14)) + 'px');
+          layer.style.setProperty(
+            '--type-scale',
+            String(Math.min(1.5, Math.max(0.1, scale * 0.54))),
+          );
+          layer.classList.toggle('local', scale < 1.5);
+          this.scheduleLabels();
+        });
       this.zoomer = zoomer;
       const selection = select(svg);
       // The sheet's own proportions differ from the map's, so the visible area, in map units,
@@ -81,31 +223,88 @@ export class AtlasMap {
         if (aspect < width / height) {
           const h = width / aspect;
           return [
-            [0, (height - h) / 2],
-            [width, (height + h) / 2],
+            [west, (height - h) / 2],
+            [west + width, (height + h) / 2],
           ];
         }
         const w = height * aspect;
         return [
-          [(width - w) / 2, 0],
-          [(width + w) / 2, height],
+          [west + (width - w) / 2, 0],
+          [west + (width + w) / 2, height],
         ];
       };
       zoomer.extent(visible);
-      selection.call(zoomer);
-      // A sheet narrower than the map (a phone) starts zoomed to fill its height.
-      const aspect = svg.clientWidth / Math.max(1, svg.clientHeight);
-      if (aspect < width / height) selection.call(zoomer.scaleTo, width / height / aspect);
-      const resize = new ResizeObserver(() => selection.call(zoomer.translateBy, 0, 0));
-      resize.observe(svg);
-      destroyRef.onDestroy(() => {
-        resize.disconnect();
-        selection.on('.zoom', null);
+      selection.call(zoomer).call(zoomer.transform, zoomIdentity);
+      const lamps = this.lamps(),
+        first = this.firstAge(),
+        island = this.island();
+      let initial = true;
+      const focusSelected = () => {
+        const selected = this.selected();
+        if (!selected) return;
+        const place = this.places().find((item) => item.slug === selected && item.shown);
+        if (!place) return;
+        const [[left, top], [right, bottom]] = visible();
+        const narrow = svg.clientWidth < 740;
+        selection.call(zoomer.translateTo, place.x, place.y, [
+          left + (right - left) * (narrow ? 0.5 : 0.39),
+          top + (bottom - top) * (narrow ? 0.36 : 0.51),
+        ]);
+      };
+      const fit = () => {
+        const aspect = svg.clientWidth / Math.max(1, svg.clientHeight);
+        const span = Math.max(width, height * aspect);
+        const focus = (x: number, y: number, visibleWidth: number) => {
+          selection.call(zoomer.scaleTo, span / visibleWidth);
+          selection.call(zoomer.translateTo, x, y);
+        };
+        if (lamps) focus(400, 790, Math.max(2250, aspect * 2700));
+        else if (first) focus(16, 528, Math.max(965, aspect * 1190));
+        else if (island && aspect < 1.2) focus(-460, 714, Math.max(560, aspect * 700));
+        else if (west && aspect < 1) focus(-1040, 700, Math.max(990, aspect * 1800));
+        else if (aspect < width / height && !west) focus(1000, 700, height * aspect);
+        else selection.call(zoomer.transform, zoomIdentity);
+      };
+      fit();
+      untracked(focusSelected);
+      selection.on('wheel.fit pointerdown.fit', () => (initial = false));
+      let lastWidth = svg.clientWidth;
+      const resize = new ResizeObserver(() => {
+        if (initial && Math.abs(svg.clientWidth - lastWidth) > 1) fit();
+        else selection.call(zoomer.translateBy, 0, 0);
+        lastWidth = svg.clientWidth;
+        focusSelected();
       });
+      resize.observe(svg);
+      this.focusSelected = focusSelected;
+      onCleanup(() => {
+        resize.disconnect();
+        selection.on('.zoom', null).on('.fit', null);
+      });
+    });
+    afterRenderEffect(() => {
+      if (this.selected()) untracked(() => this.focusSelected?.());
+    });
+    let consumed: ReturnType<typeof this.trip>;
+    afterRenderEffect(() => {
+      const journey = this.journey();
+      const date = this.date();
+      const trip = this.trip();
+      const visible = new Set(
+        this.places()
+          .filter((p) => p.shown)
+          .map((p) => p.slug),
+      );
+      if (!journey) return;
+      const start =
+        trip && consumed !== trip && !compareDates(date, trip.to) ? trip.from : undefined;
+      if (start) consumed = trip;
+      void journey.show(date, start, visible);
     });
   }
 
   protected zoomBy(factor: number): void {
+    this.skip();
     if (this.zoomer) select(this.svg().nativeElement).call(this.zoomer.scaleBy, factor);
   }
 }

@@ -11,7 +11,7 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
   battle maps for all 8 Third Age battles).
 - **M5:** Seven woodcut SVG plates, archive ornament, original atlas contours, and placeholder
   slice removal.
-- **Branches:** PR #1 brings M2–M5 from `m2-data-model` to `main`. Vercel deploys `main` to production
+- **Branches:** PR #1 merged M2–M5 into `main`. Vercel deploys `main` to production
   (https://arda-chronicle.vercel.app) and every branch to a preview
   (`arda-chronicle-git-<branch>-demchuk12s-projects.vercel.app`). Vercel project
   `prj_VxX6q0xlR5OBqpbaROuwPXu6mP2z`, team `team_1FCcWYyJLZUg7U9Xbz4bc4d8`.
@@ -35,14 +35,14 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
   - `era/` — 6 eras (`ERA_ENTRIES`, `eraEntryBySlug`).
   - `place/` — 29 Third Age places (`PLACES`, `placeBySlug`) with sourced dates (Bree SA 1, Fornost
     fell TA 1974, etc.).
-  - `event/` — 11 key Third Age events (`EVENTS`, `eventBySlug`).
+  - `event/` — 6 Second Age and 11 Third Age events (`EVENTS`, `eventBySlug`).
   - `battle/` — 8 full Third Age battles (`BATTLES`) with 4-phase tactical maps
     (`config/tactical-maps.ts`) + 2 map-only markers (`BATTLE_MARKERS`: Fords of Isen, Bywater).
   - `figure/` — 27 Third Age figures split across `fellowship.ts`, `realms.ts`,
     `elders-and-foes.ts` (`FIGURES`, `figureBySlug`).
   - `artifact/` — 10 Third Age artifacts with owner histories (`ARTIFACTS`, `artifactBySlug`).
 - `src/widgets/`:
-  - `atlas-map/` — main SVG map with d3-zoom, existence fading, legend, place selection.
+  - `atlas-map/` — Three.js relief and SVG map with d3-zoom, existence fading, legend, place selection.
   - `time-scale/` — "Лік років" scale bar on Vadem `vdSlider`.
   - `chronicle-text/` — resolves `[[slug]]` / `[[slug|label]]` into `<a routerLink>` + original
     name tooltip.
@@ -63,9 +63,29 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
   editorial primitives (ruled tables, fact lists, filter chips, and page-head flourish).
 - `public/heraldry/` — seven original SVG plates selected by `Heraldry.emblem` on figure pages.
 
-## Next: M6+ — Other eras
+## In progress: M6 — Detailed world atlas and Second Age
 
-Add content for Second Age, First Age, Lamps & Trees, and Fourth Age one era at a time.
+Local development on `codex/arda-west`. The production branch remains at M5.
+`entities/atlas/model/world-history.ts` defines seven states and six reversible crossings.
+`widgets/atlas-map/lib/journey.ts` controls playback, `relief.ts` manages GPU resources,
+`landscape.ts` holds the shaders and `terrain.worker.ts` generates fields off the main thread.
+The Beleriand pilot includes a rolling regional field, flood arrival timing in
+`lib/flood.ts`, and SVG label placement in `lib/labels.ts`. Review the Meres and Andram
+near (55, 655) at close zoom. Check the island framing on a phone at SA 3300.
+The source paths live in the atlas configs including `world.ts`. To review, open `/?t=FA-472`,
+compare FA 587/588, SA 3319/3320 and TA 3019/3020, then jump between Lamps and Fourth Age.
+Profile on physical mobile and desktop GPUs before signing off performance. The visual
+recording uses sampled browser frames and cannot establish real-time frame rates.
+
+Read the world atlas acceptance criteria in ROADMAP.md. The M5 sheet is a starting point.
+The owner requires a detailed map with credible continental silhouettes including Aman and
+Valinor. The reference applies only to the map. Continue the regional detail, eastern and
+southern coastlines and Second Age content. The First Age opens on Beleriand.
+`config/beleriand.ts` and `config/west.ts` in the atlas entity hold the historical layers.
+At SA 3300 the wider sheet includes Aman, Valinor, Tol Eressëa and Númenor. Review its
+regional layer against _The Silmarillion_, chapter 14, before adding local settlements.
+Use https://lotrproject.com/family-tree/ as a secondary reference for navigating relationships
+between figures. Keep the book sources and original artwork rules.
 
 ## Things that will bite
 

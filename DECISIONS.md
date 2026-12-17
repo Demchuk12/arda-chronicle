@@ -1,9 +1,13 @@
 # Decisions
 
-- **Inline SVG, not Leaflet/MapLibre.** The world is fictional: no projection or tiles are needed,
-  and SVG elements can be clicked, styled with tokens and animated with CSS. Pan/zoom via `d3-zoom`.
-- **Map objects carry a `[from, to]` interval** instead of one map per era, so the slider can show any
-  year. Coastlines are the exception: one layer per geological period, crossfaded.
+- **Three.js relief with an SVG overlay.** The atlas loads the renderer on demand. SVG owns
+  accessible controls, labels and the flat fallback. Both use the same atlas coordinates and
+  d3-zoom transform. The camera tilts only during a transition, with map labels hidden.
+- **Annual visibility and geological changes.** Objects carry inclusive date intervals. A worker
+  rasterizes original paths into elevation, forest and river fields per distinct landscape.
+  Interpolating height against sea level exposes or floods terrain. The removal of Aman uses
+  a separate cut late in the Downfall. Trees and Beleriand share a field, as do the two
+  post-Downfall states. Light and vegetation can change independently of the coast.
 - **Dates are `{ era, year }`**, converted to one number only for comparison; the Years of the Lamps
   and of the Trees get a nominal span marked as approximate.
 - **Data in typed TS files**, not Markdown: the compiler and an integrity test catch broken slugs
@@ -34,8 +38,8 @@
   country, not the drawing's edge. A sheet narrower than the map (a phone) starts zoomed to fill
   its height and pans sideways.
 - **Each year owns a slice `[start, end)` of its era on the time scale**, so the last year of one
-  era and the first of the next never share a position. The range input has 10,000 steps (about a
-  year per step in the Third Age); era buttons jump to each era's default year.
+  era and the first of the next never share a position. The range input has 20,000 steps for
+  annual navigation and era buttons jump to each era's default year.
 - **Battles stay marked from their year to the end of their era**; other map objects follow their
   existence spans, several spans for a thing destroyed and rebuilt (Barad-dûr).
 - **Palette**: Vadem's semantic colours (`--vd-color-bg`, `-text`, `-text-muted`, `-text-accent`,
@@ -47,7 +51,7 @@
 - **Shared chronicle types and cross-entity integrity.** `Interval` and `Existence` live in
   `@shared/lib`, `NameEntry` and `SourceRef` in `@shared/model`, and the single canonical names
   dictionary in `@shared/config` (`NAMES`). Each entity slice stays independent under FSD; the
-  atlas page composes the map from placeholder contours plus `PLACES` and `BATTLES` +
+  atlas page composes the map from atlas contours plus `PLACES` and `BATTLES` +
   `BATTLE_MARKERS`, and `src/app/data-integrity.spec.ts` validates all cross-entity references.
 - **Tactical battle maps use stable unit IDs with CSS `transform` transitions.** Each of the 8
   battles defines original pen-and-ink SVG terrain (`800×480`) and unit positions per phase;
@@ -58,6 +62,52 @@
   so figures can share a drawing even when their descriptions differ. The seven SVG plates use
   fixed print colours for their heraldic fields in both themes. The adjacent blazon describes
   each plate in text. The drawn page ornament is decorative and has no written meaning.
-- **Final atlas contours share the original coordinate system.** The coastlines, borders,
+- **M5 regional contours share the original coordinate system.** The coastlines, borders,
   tributaries, ridges and individual groves are drawn for this sheet using the existing locations
   as anchors. The late coastline and rivers are shared with the inset route maps.
+
+- **World reconstruction.** M5 is a regional baseline. The atlas must include the changing
+  continental outlines of Arda. Follow the geographical descriptions in _The Silmarillion_
+  (Of Valinor and the Two Trees, Of Eldamar and the Princes of the Eldalië, Akallabêth)
+  and _Unfinished Tales_ (A Description of the Island of Númenor). The exact western coastline
+  and distances across the Great Sea are interpretive. Keep Valinor inside Aman and distinguish
+  the removal of the West from the drowning of Númenor. Annual layers include the year of
+  the event, so the changed world first appears in SA 3320.
+
+- **Geographical uncertainty.** The owner approved _Ambarkanta_ as a supplementary reference
+  for early Arda. Use _The Silmarillion_ (Of Beleriand and Its Realms) for regional review.
+  Continental distances, early coastlines, the far East and South and all elevations are
+  artistic estimates. The atlas is an original reconstruction. No source maps were traced.
+- **Event boundaries.** Use FA 588 for the aftermath of the War of Wrath, SA 1 for the
+  emergence of Númenor (settlement follows in SA 32), SA 3320 for the aftermath of the
+  Downfall and TA 3020 for the aftermath of the fall of Barad-dûr. The two earliest
+  transitions use era boundaries on the approximate scale.
+- **Playback.** Preview dates while dragging and play on commit. A single crossing takes
+  5–8 seconds. Multiple crossings share eight seconds in traversal order. Escape, skip and
+  reduced motion resolve to the chosen date. Direct links open at rest.
+- **Shoreline review.** Map V in the [Ambarkanta overview](https://tolkiengateway.net/wiki/Ambarkanta_maps)
+  informs the relative position of the Dark Land and the Lands of the Sun. Their appearance
+  on the pre-Downfall sheet is an editorial reconstruction. The later sheet omits them
+  because their later outlines are uncertain. Check the enclosed [Icebay of Forochel](https://www.encyclopedia-of-arda.com/c/capeofforochel.php),
+  the west-facing [Bay of Eldanna](https://www.encyclopedia-of-arda.com/a/andustar.html) and the
+  narrow inlet north of [Hyarrostar](https://www.encyclopedia-of-arda.com/s/southeastlands.php)
+  when revising the paths. The same paths feed the SVG and terrain worker. Alpha coverage
+  preserves partially filled edge pixels. Rivers use SVG at rest and the terrain field during
+  tilted shots. The browser test samples land and water on both sides of the Downfall.
+- **Beleriand as the regional pilot.** The Andram ridge crosses the break between the Falls
+  and the Gates of Sirion. The [Meres of Sirion](https://www.encyclopedia-of-arda.com/m/meresofsirion.html)
+  follow the confluence with Aros, upstream of the [Gates](https://www.encyclopedia-of-arda.com/g/gatesofsirion.html).
+  The high point at (251, 336) stays on land as Himring becomes Himling. Preserve the
+  First Age viewport across FA 587/588 for direct comparison. The channels, relief and order
+  of inundation are an artistic reconstruction.
+- **Local terrain.** Keep one replaceable high-resolution window over the world field.
+  Generate it after pan or zoom settles, using the same coordinates and geometry as SVG.
+  Blend the window at its edges. During flight the renderer uses the whole-world fields.
+  At rest software WebGL redraws in response to changes, without continuous ambient motion.
+- **Flood timing.** The worker starts at the open sea, excludes land that survives and
+  calculates arrival costs using local elevation, channels and travel distance. Only the
+  source fields for Beleriand and Númenor need an arrival texture. Reverse playback samples
+  the same progression. This is a visual model with no physical time or depth units.
+- **Montage selection.** For more than three crossings, prioritize the two inundations
+  and the fall of the Lamps. Preserve chronological ordering and resolve all geography
+  and markers to the exact requested year on completion or skip.

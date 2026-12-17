@@ -53,7 +53,14 @@ export const ERA_ENTRIES: readonly EraEntry[] = [
     summary: 'Розквіт і загибель Нуменору, викування Перснів Влади та Останній Союз проти Саурона.',
     retelling:
       'У Другій епосі едайн отримали острів Нуменор, а в Середзем\u2019ї ельфи-ковалі під проводом Келебрімбора створили Персні Влади, після чого [[sauron]] таємно викував [[one-ring|Єдиний Перстень]]. Наприкінці епохи Нуменор загинув у морі, а вцілілі Вірні заснували Арнор і Ґондор та разом з ельфами здолали [[sauron|Саурона]] у Війні Останнього Союзу.',
-    keyEvents: [],
+    keyEvents: [
+      'event-numenor-settled',
+      'event-ring-forged',
+      'event-eregion-falls',
+      'event-downfall',
+      'event-realms-in-exile',
+      'event-last-alliance',
+    ],
     sources: [
       { book: 'silmarillion', section: 'Акаллабет; Про Персні Влади і Третю епоху' },
       { book: 'lotr-appendices', section: 'Додаток Б «Літопис літ (Друга епоха)»' },

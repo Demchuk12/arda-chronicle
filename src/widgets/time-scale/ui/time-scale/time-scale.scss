@@ -25,7 +25,7 @@
 
 .era {
   flex: 1 1 0;
-  min-inline-size: 0;
+  min-inline-size: max-content;
   padding: var(--vd-space-1) 0;
   border: 0;
   background: none;
@@ -34,8 +34,7 @@
   font-size: var(--vd-text-sm);
   text-align: center;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
   cursor: pointer;
 
   &[aria-pressed='true'] {
@@ -98,6 +97,6 @@
 
 @media (width < 40rem) {
   .era {
-    font-size: var(--vd-text-xs);
+    font-size: clamp(10px, 3.2vw, 13px);
   }
 }

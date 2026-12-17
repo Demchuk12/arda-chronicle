@@ -1,0 +1,167 @@
+import { floodArrival } from './flood';
+import type { TerrainWindow } from './terrain-field';
+import { existsAt, WORLD, type Atlas, type GeographyState } from '@entities/atlas';
+import type { ArdaDate } from '@shared/lib';
+
+const dates: Record<GeographyState, ArdaDate> = {
+  lamps: { era: 'YL', year: 1 },
+  trees: { era: 'YT', year: 1 },
+  beleriand: { era: 'FA', year: 472 },
+  remnants: { era: 'FA', year: 590 },
+  numenor: { era: 'SA', year: 3300 },
+  exile: { era: 'TA', year: 3019 },
+  renewed: { era: 'FO', year: 1 },
+};
+
+// Two chamfer sweeps give a continuous distance to both sides of every shoreline.
+function distances(
+  mask: Uint8ClampedArray,
+  width: number,
+  height: number,
+  inside: boolean,
+  propagate = false,
+) {
+  const field = new Float32Array(width * height);
+  for (let i = 0; i < field.length; i++) field[i] = mask[i * 4 + 3] > 127 === inside ? 0 : 65535;
+  for (const direction of [1, -1]) {
+    const stride = direction * width;
+    for (let row = 1; row < height; row++) {
+      const y = direction === 1 ? row : height - 1 - row;
+      for (let col = 1; col < width - 1; col++) {
+        const i = y * width + (direction === 1 ? col : width - 1 - col);
+        const old = field[i];
+        field[i] = Math.min(
+          field[i],
+          field[i - direction] + 1,
+          field[i - stride] + 1,
+          field[i - stride - 1] + 1.414,
+          field[i - stride + 1] + 1.414,
+        );
+        if (propagate && old > field[i]) {
+          const nearest =
+            field[i - direction] + 1 <= field[i] + 0.001
+              ? i - direction
+              : field[i - stride] + 1 <= field[i] + 0.001
+                ? i - stride
+                : field[i - stride - 1] < field[i - stride + 1]
+                  ? i - stride - 1
+                  : i - stride + 1;
+          mask[i * 4] = mask[nearest * 4];
+        }
+      }
+    }
+  }
+  return field;
+}
+
+function bake(atlas: Atlas, state: GeographyState, width: number, region?: TerrainWindow) {
+  const area = region ?? WORLD;
+  const height = Math.round((width * area.height) / area.width);
+  const scale = width / area.width;
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.scale(scale, scale);
+  ctx.translate(-area.x, -area.y);
+  ctx.fillStyle = 'white';
+  ctx.strokeStyle = 'white';
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const read = () => {
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    ctx.clearRect(area.x, area.y, area.width, area.height);
+    return pixels;
+  };
+  const date = dates[state];
+  for (const coast of atlas.coasts)
+    if (existsAt(coast.exists, date)) ctx.fill(new Path2D(coast.d), 'evenodd');
+  const land = read();
+  const seaDistance = distances(land, width, height, false);
+  const landDistance = distances(land, width, height, true);
+  if (state !== 'lamps') {
+    for (const range of atlas.ranges) {
+      if (!existsAt(range.exists, date)) continue;
+      ctx.strokeStyle = 'rgb(' + Math.min(255, range.size * 12) + ' 0 0)';
+      ctx.beginPath();
+      for (const [x, y] of range.points) ctx.lineTo(x, y);
+      const [x, y] = range.points[0];
+      if (range.points.length === 1) ctx.lineTo(x + 0.1, y);
+      ctx.lineWidth = range.size * 0.45;
+      ctx.stroke();
+    }
+  }
+  const ridgeMask = read();
+  const ridge = distances(ridgeMask, width, height, true, true);
+  if (state !== 'lamps') {
+    for (const forest of atlas.forests) {
+      if (!existsAt(forest.exists, date)) continue;
+      for (const [x, y] of forest.points) {
+        ctx.beginPath();
+        ctx.arc(x, y, 17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.strokeStyle = 'white';
+  const trees = distances(read(), width, height, true);
+  if (state !== 'lamps')
+    for (const river of atlas.rivers) {
+      if (!existsAt(river.exists, date)) continue;
+      ctx.lineWidth = river.width;
+      ctx.stroke(new Path2D(river.d));
+    }
+  const streams = read();
+  const valley = distances(streams, width, height, true);
+  const floodState = !region && (state === 'beleriand' || state === 'numenor');
+  const elevation = floodState ? new Int16Array(width * height) : undefined;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const coverage = land[i * 4 + 3] / 255;
+    const distance = seaDistance[i] - landDistance[i];
+    const shore = (distance - Math.sign(distance) + coverage - 0.5) / scale;
+    const x = (i % width) / scale + area.x;
+    const y = Math.floor(i / width) / scale + area.y;
+    const foothills = Math.sin(x * 0.055 + y * 0.093) * 0.14 + Math.sin(x * 0.12 - y * 0.037) * 0.1;
+    const profile = ridgeMask[4 * i] / 255;
+    const peak = Math.max(0, 1 - ridge[i] / (scale * (26 + 59 * profile)));
+    const channel = Math.max(0, 1 - valley[i] / (scale * 13));
+    const lowland = Math.min(16, shore * 0.26) * (1 - 0.17 * channel);
+    const summit = peak * peak * (15 + 70 * profile) * (1 + foothills) * (1 - 0.32 * channel);
+    const altitude =
+      shore < 0 ? Math.max(-100, shore * 0.55) : lowland + Math.min(1, shore / 36) * summit;
+    if (elevation) elevation[i] = Math.floor(altitude * (1 - 0.7 * channel));
+    const packed = Math.min(65535, Math.round(32768 + altitude * 256));
+    pixels[4 * i] = packed >> 8;
+    pixels[4 * i + 1] = packed & 255;
+    pixels[4 * i + 2] = Math.max(0, 255 - (trees[i] / scale) * 8);
+    pixels[4 * i + 3] = streams[4 * i + 3];
+  }
+  let arrival: Uint8Array | undefined;
+  if (elevation) {
+    const date = dates[state === 'beleriand' ? 'remnants' : 'exile'];
+    for (const coast of atlas.coasts)
+      if (existsAt(coast.exists, date)) ctx.fill(new Path2D(coast.d), 'evenodd');
+    const future = read();
+    const submerged = new Uint8Array(elevation.length);
+    for (let i = 0; i < submerged.length; i++) {
+      if (future[i * 4 + 3] < 128 && elevation[i] >= 0) submerged[i] = 1;
+    }
+    arrival = floodArrival(
+      width,
+      elevation,
+      submerged,
+      Math.round(scale * (state === 'beleriand' ? 680 : 72)),
+    );
+  }
+  return { width, height, pixels, region, arrival };
+}
+
+self.onmessage = ({
+  data,
+}: {
+  data: { atlas: Atlas; state: GeographyState; width: number; region?: TerrainWindow };
+}) => {
+  const field = bake(data.atlas, data.state, data.width, data.region);
+  const transfer = [field.pixels.buffer];
+  if (field.arrival) transfer.push(field.arrival.buffer as ArrayBuffer);
+  self.postMessage({ state: data.state, ...field }, { transfer });
+};

@@ -4,7 +4,71 @@ import type { ChronicleEvent } from '../model/event.types';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 
+const secondAgeSource = {
+  book: 'lotr-appendices',
+  section: 'Додаток Б «Літопис літ (Друга епоха)»',
+} as const;
+
 export const EVENTS: readonly ChronicleEvent[] = [
+  {
+    slug: 'event-numenor-settled',
+    name: NAMES['event-numenor-settled'],
+    date: at('SA', 32),
+    summary:
+      'За зорею Еаренділа едайн перепливли Велике море й оселилися на острові між Аманом і Середзем’ям. Першим королем Нуменору став Елрос.',
+    figures: [],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Акаллабет' }],
+  },
+  {
+    slug: 'event-ring-forged',
+    name: NAMES['event-ring-forged'],
+    date: at('SA', 1600),
+    summary:
+      'Близько цього року [[sauron]] викував [[one-ring|Єдиний Перстень]] у вогні [[orodruin|Ородруїну]]. Коли він надягнув його, ельфи збагнули задум Володаря Мордору й зняли свої персні.',
+    figures: ['sauron'],
+    artifacts: ['one-ring'],
+    placeSlug: 'orodruin',
+    sources: [secondAgeSource],
+  },
+  {
+    slug: 'event-eregion-falls',
+    name: NAMES['event-eregion-falls'],
+    date: at('SA', 1697),
+    summary:
+      'Військо [[sauron|Саурона]] спустошило Ереґіон. Келебрімбор загинув, а [[elrond]] відступив на північ і заснував [[rivendell|Рівендел]].',
+    figures: ['sauron', 'elrond'],
+    placeSlug: 'rivendell',
+    sources: [secondAgeSource],
+  },
+  {
+    slug: 'event-downfall',
+    name: NAMES['event-downfall'],
+    date: at('SA', 3319),
+    summary:
+      'Ар-Фаразон висадив військо на берегах Аману. Нуменор поглинуло море, а Аман і Тол Ерессеа опинилися поза межами світу, досяжного для смертних. Кораблі Вірних буря винесла до Середзем’я.',
+    figures: ['isildur', 'sauron'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Акаллабет' }],
+  },
+  {
+    slug: 'event-realms-in-exile',
+    name: NAMES['event-realms-in-exile'],
+    date: at('SA', 3320),
+    summary:
+      'Еленділ заснував Арнор на півночі. На півдні його сини [[isildur]] та Анаріон правили Ґондором зі спільної столиці в [[osgiliath|Осґіліаті]].',
+    figures: ['isildur'],
+    placeSlug: 'osgiliath',
+    sources: [secondAgeSource],
+  },
+  {
+    slug: 'event-last-alliance',
+    name: NAMES['event-last-alliance'],
+    date: at('SA', 3441),
+    summary:
+      'У бою із [[sauron|Сауроном]] загинули Ґіл-ґалад та Еленділ. [[isildur]] уламком [[narsil-anduril|Нарсіла]] відтяв [[one-ring|Єдиний Перстень]] від руки поваленого ворога.',
+    figures: ['isildur', 'sauron'],
+    artifacts: ['one-ring', 'narsil-anduril'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
+  },
   {
     slug: 'event-gladden-fields',
     name: NAMES['event-gladden-fields'],

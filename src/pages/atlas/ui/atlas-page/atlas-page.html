@@ -1,17 +1,31 @@
 <div class="area">
   <ac-atlas-map
     [atlas]="atlas"
+    [cartouche]="cartouche"
+    [west]="showWest() ? -1780 : 0"
     [date]="date()"
+    [trip]="preview() ? undefined : trip()"
     [selected]="selected()"
     (placeSelect)="togglePlace($event)"
   />
-  <div class="cartouche">
+  <div #cartouche class="cartouche" [class.world]="showWest()">
     <div class="sheet small-caps">Аркуш {{ sheet() }}</div>
-    <h1 class="title small-caps">Середзем'я</h1>
+    <h1 class="title small-caps">{{ showWest() ? 'Арда' : "Середзем'я" }}</h1>
+    @if (showWest()) {
+      <small>Географічна реконструкція</small>
+    }
     <div class="when">{{ when() }}</div>
   </div>
+  @if (notice()) {
+    <div role="status" class="notice">{{ notice() }}</div>
+  }
   @if (selectedPlace(); as p) {
     <ac-place-panel [place]="p" (closed)="clearPlace()" />
   }
 </div>
-<ac-time-scale class="scale" [date]="date()" (dateChange)="setDate($event)" />
+<ac-time-scale
+  class="scale"
+  [date]="date()"
+  (preview)="preview.set($event)"
+  (dateChange)="setDate($event)"
+/>

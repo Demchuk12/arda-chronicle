@@ -19,7 +19,46 @@ Each milestone ends with a working deploy.
       keyboard and swipe, autoplay, reduced motion.
 - [x] **M5 — Finish.** Archive ornaments, seven woodcut SVG plates, original atlas contours,
       and placeholder page removal.
-- [ ] **M6+ — Other eras**, one at a time: Second Age, First Age, Lamps and Trees, Fourth Age.
+- [ ] **M6 — Detailed world atlas and Second Age.** Build out the western world first, then
+      complete the continental geography and the Second Age archive.
+- [ ] **M7+ — Other eras**, one at a time: First Age, Lamps and Trees, Fourth Age.
+
+## M6 atlas progress
+
+- [x] Original world and regional path layers including a dedicated Beleriand view.
+- [x] Date boundaries, reversible events and a combined montage.
+- [x] Worker-built terrain, lazy Three.js rendering, SVG interaction and fallback.
+- [x] Camera movement, water, clouds, scene lighting, skip and reduced motion.
+- [x] Beleriand pilot with Andram and Sirion detail, a local elevation window and
+      sea-connected inundation timing. Initial collision avoidance and mobile framing.
+- [ ] Review other regions at close zoom, compare before/after at fixed landmarks,
+      and validate remaining labels on physical devices.
+- [ ] Cartographic review against the books, especially the scale of the West, the
+      conjectural coastlines and local detail at high zoom.
+- [ ] Profile 60 fps on desktop and 30 fps on mobile hardware. Check label collisions.
+- [ ] Complete the Second Age archive.
+
+## World atlas acceptance criteria
+
+- The map itself must read as a detailed geographical atlas at world, regional and local scales.
+  Use https://middle-earth-interactive-map.web.app/ as a reference for cartographic density,
+  winding rivers, coast detail, relief and lettering only. Draw all paths independently.
+- Show the outline of the world and its continents for each period. Include Aman with Valinor
+  west of the Pelóri, the Bay of Eldamar and Tol Eressëa, the Great Sea, Númenor, Beleriand,
+  Middle-earth including its eastern and southern reaches, and the other lands described for
+  that period. Document gaps in the books and label conjectural reconstructions.
+- Check relative positions, distances and directions against book descriptions. Draw peninsulas,
+  capes, inlets, islands, drainage basins, lakes, ridges, passes and irregular forest edges.
+  A schematic arrangement of markers and repeated terrain symbols is insufficient.
+- At closer zoom reveal local names, settlements, roads, tributaries and terrain detail. Verify
+  legibility and hit targets on desktop and phone, including areas under the legend and cartouche.
+- The First Age needs a dedicated, clearly drawn Beleriand. Show its coastline from the north
+  through the Falas to the Bay and Isle of Balar, the Sirion and Gelion basins, Doriath,
+  Ossiriand, the northern mountain belts and the land lost in the War of Wrath. Open that era
+  focused on Beleriand with the wider world accessible by zooming out.
+- Review before and after the drowning of Beleriand and the Downfall of Númenor. Check coast,
+  relief, labels, routes and visible places together. Preserve access to the historical West
+  through the time scale.
 
 ## MVP content (Third Age)
 
