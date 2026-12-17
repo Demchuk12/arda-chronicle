@@ -4,13 +4,13 @@ import { expect, test } from '@playwright/test';
 const ROUTES = [
   ['/', "Середзем'я"],
   ['/bytvy', 'Битви'],
-  ['/bytvy/pelennor', 'Битва: pelennor'],
+  ['/bytvy/pelennor', 'Пеленнор'],
   ['/postati', 'Постаті'],
-  ['/postati/aragorn', 'Постать: aragorn'],
+  ['/postati/aragorn', 'Араґорн II'],
   ['/artefakty', 'Артефакти'],
-  ['/artefakty/one-ring', 'Артефакт: one-ring'],
-  ['/mistsia/minas-tirith', 'Місце: minas-tirith'],
-  ['/epokhy/third-age', 'Епоха: third-age'],
+  ['/artefakty/one-ring', 'Єдиний Перстень'],
+  ['/mistsia/minas-tirith', 'Мінас-Тіріт'],
+  ['/epokhy/third-age', 'Третя епоха'],
 ] as const;
 
 for (const scheme of ['light', 'dark'] as const) {

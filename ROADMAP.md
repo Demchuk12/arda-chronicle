@@ -10,14 +10,15 @@ Each milestone ends with a working deploy.
       a ~2000×1400 coordinate system, pan/zoom with `d3-zoom`, time slider snapping to eras with
       years inside, objects fading by their `[from, to]` interval, coastline layer per geological
       period, map state in the URL (`?t=TA-3019&place=…`). Placeholder contours.
-- [ ] **M2 — Data.** Typed TS entities (era, event, place, battle, figure, artifact) linked by
+- [x] **M2 — Data.** Typed TS entities (era, event, place, battle, figure, artifact) linked by
       slug, `[[slug]]` links in texts, date model `{ era, year }`, names dictionary `names.ts`,
       integrity test. Third Age content: 8 battles, 27 figures, 10 artifacts.
-- [ ] **M3 — Pages.** Figure, artifact, place and era pages; lists with filters; place side panel
+- [x] **M3 — Pages.** Figure, artifact, place and era pages; lists with filters; place side panel
       on the map (bottom sheet on mobile); "show on map".
-- [ ] **M4 — Battles.** Tactical maps for the 8 battles, 3–6 phases each, CSS transitions,
+- [x] **M4 — Battles.** Tactical maps for the 8 battles, 3–6 phases each, CSS transitions,
       keyboard and swipe, autoplay, reduced motion.
-- [ ] **M5 — Finish.** Ornaments, woodcut heraldry, final contours drawn in Figma.
+- [x] **M5 — Finish.** Archive ornaments, seven woodcut SVG plates, original atlas contours,
+      and placeholder page removal.
 - [ ] **M6+ — Other eras**, one at a time: Second Age, First Age, Lamps and Trees, Fourth Age.
 
 ## MVP content (Third Age)

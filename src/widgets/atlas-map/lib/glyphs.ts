@@ -36,15 +36,6 @@ function tree(x: number, y: number): string {
   return `M${r(x - 6)} ${r(y - 4)} a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M${r(x)} ${r(y + 2)} L${r(x)} ${r(y + 10)}`;
 }
 
-/** Tree stamps on a jittered grid inside the forest's ellipse. */
-export function forestPath({ cx, cy, rx, ry }: Forest): string {
-  const parts: string[] = [];
-  for (let y = cy - ry; y <= cy + ry; y += 26) {
-    for (let x = cx - rx; x <= cx + rx; x += 26) {
-      const jx = x + Math.sin(x * 0.35 + y) * 6;
-      const jy = y + Math.cos(x + y * 0.15) * 6;
-      if (((jx - cx) / rx) ** 2 + ((jy - cy) / ry) ** 2 <= 1) parts.push(tree(jx, jy));
-    }
-  }
-  return parts.join(' ');
+export function forestPath({ points }: Forest): string {
+  return points.map(([x, y]) => tree(x, y)).join(' ');
 }

@@ -1,0 +1,118 @@
+<article class="ac-page">
+  <a class="ac-back" routerLink="/">← До карти</a>
+
+  @if (place(); as p) {
+    <header class="ac-page-head">
+      <div class="ac-rubric small-caps">Місце · {{ kindLabels[p.kind] }}</div>
+      <h1 class="small-caps" [title]="p.name.original">{{ p.name.uk }}</h1>
+      <p class="ac-subtitle">
+        {{ p.name.original }}
+        @if (p.name.aliases?.length) {
+          —
+          @for (alias of p.name.aliases; track alias.uk; let last = $last) {
+            <span [title]="alias.original">{{ alias.uk }}</span>
+            @if (!last) {
+              ,
+            }
+          }
+        }
+      </p>
+    </header>
+
+    <div class="ac-split">
+      <div>
+        <dl class="ac-facts">
+          <dt>Вид</dt>
+          <dd>{{ kindLabels[p.kind] }}</dd>
+          <dt>Існування</dt>
+          <dd>{{ spanLabel() }}</dd>
+        </dl>
+
+        <section class="ac-section">
+          <h2 class="small-caps">Опис</h2>
+          <p class="ac-prose"><ac-chronicle-text [text]="p.retelling" /></p>
+          @if (p.note) {
+            <p class="ac-note">{{ p.note }}</p>
+          }
+        </section>
+
+        @if (battles().length || markers().length) {
+          <section class="ac-section">
+            <h2 class="small-caps">Битви</h2>
+            <ul class="ac-inline-list">
+              @for (b of battles(); track b.slug) {
+                <li>
+                  <a class="ac-link" [routerLink]="['/bytvy', b.slug]" [title]="b.name.original"
+                    >{{ b.name.uk }} ({{ formatShort(b.date) }})</a
+                  >
+                </li>
+              }
+              @for (m of markers(); track m.slug) {
+                <li [title]="m.name.original">{{ m.name.uk }} ({{ formatShort(m.date) }})</li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (figures().length) {
+          <section class="ac-section">
+            <h2 class="small-caps">Пов'язані постаті</h2>
+            <ul class="ac-inline-list">
+              @for (f of figures(); track f.slug) {
+                <li>
+                  <a
+                    class="ac-link"
+                    [routerLink]="['/postati', f.slug]"
+                    [title]="f.name.original"
+                    >{{ f.name.uk }}</a
+                  >
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (artifacts().length) {
+          <section class="ac-section">
+            <h2 class="small-caps">Артефакти</h2>
+            <ul class="ac-inline-list">
+              @for (a of artifacts(); track a.slug) {
+                <li>
+                  <a
+                    class="ac-link"
+                    [routerLink]="['/artefakty', a.slug]"
+                    [title]="a.name.original"
+                    >{{ a.name.uk }}</a
+                  >
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <section class="ac-section">
+          <h2 class="small-caps">Джерела</h2>
+          <ul class="ac-sources">
+            @for (src of p.sources; track $index) {
+              <li>{{ bookTitles[src.book] }} — {{ src.section }}</li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <aside class="ac-aside">
+        <ac-route-map
+          [placeSlugs]="[p.slug]"
+          [connect]="false"
+          [date]="p.exists?.[0]?.from"
+          caption="Розташування на карті"
+        />
+      </aside>
+    </div>
+  } @else {
+    <header class="ac-page-head">
+      <h1 class="small-caps">Місце не знайдено</h1>
+    </header>
+    <p class="ac-prose">Запису «{{ slug() }}» немає в реєстрі місць.</p>
+  }
+</article>

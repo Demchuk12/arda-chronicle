@@ -1,0 +1,126 @@
+<article class="ac-page">
+  <a class="ac-back" routerLink="/artefakty">← Усі артефакти</a>
+
+  @if (artifact(); as a) {
+    <header class="ac-page-head">
+      <div class="ac-rubric small-caps">Артефакт · {{ kindLabels[a.kind] }}</div>
+      <h1 class="small-caps" [title]="a.name.original">{{ a.name.uk }}</h1>
+      <p class="ac-subtitle">
+        {{ a.name.original }}
+        @if (a.name.aliases?.length) {
+          —
+          @for (alias of a.name.aliases; track alias.uk; let last = $last) {
+            <span [title]="alias.original">{{ alias.uk }}</span>
+            @if (!last) {
+              ,
+            }
+          }
+        }
+      </p>
+    </header>
+
+    <div class="ac-split">
+      <div>
+        <dl class="ac-facts">
+          <dt>Вид</dt>
+          <dd>{{ kindLabels[a.kind] }}</dd>
+          <dt>Творець</dt>
+          <dd>
+            @if (a.makerSlug) {
+              <a
+                class="ac-link"
+                [routerLink]="['/postati', a.makerSlug]"
+                [title]="a.makerName.original"
+                >{{ a.makerName.uk }}</a
+              >
+            } @else {
+              <span [title]="a.makerName.original">{{ a.makerName.uk }}</span>
+            }
+          </dd>
+          <dt>Створення</dt>
+          <dd>{{ a.created ? formatShort(a.created) : (a.createdNote ?? '—') }}</dd>
+          @if (a.destroyed || a.fateNote) {
+            <dt>Доля</dt>
+            <dd>
+              @if (a.destroyed) {
+                Знищено {{ formatShort(a.destroyed) }}
+                @if (a.fateNote) {
+                  . {{ a.fateNote }}
+                }
+              } @else {
+                {{ a.fateNote }}
+              }
+            </dd>
+          }
+        </dl>
+
+        <section class="ac-section">
+          <h2 class="small-caps">Історія</h2>
+          <p class="ac-prose"><ac-chronicle-text [text]="a.retelling" /></p>
+          @if (a.note) {
+            <p class="ac-note">{{ a.note }}</p>
+          }
+        </section>
+
+        @if (a.owners.length) {
+          <section class="ac-section">
+            <h2 class="small-caps">Власники</h2>
+            <div class="ac-table-wrap">
+              <table class="ac-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Роки</th>
+                    <th scope="col">Власник</th>
+                    <th scope="col">Примітка</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (owner of a.owners; track $index) {
+                    <tr>
+                      <td class="ac-date-col">{{ ownerSpan(owner) }}</td>
+                      <td>
+                        @if (owner.ownerSlug) {
+                          <a
+                            class="ac-link"
+                            [routerLink]="['/postati', owner.ownerSlug]"
+                            [title]="owner.ownerName.original"
+                            >{{ owner.ownerName.uk }}</a
+                          >
+                        } @else {
+                          <span [title]="owner.ownerName.original">{{ owner.ownerName.uk }}</span>
+                        }
+                      </td>
+                      <td><ac-chronicle-text [text]="owner.note" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <section class="ac-section">
+          <h2 class="small-caps">Джерела</h2>
+          <ul class="ac-sources">
+            @for (src of a.sources; track $index) {
+              <li>{{ bookTitles[src.book] }} — {{ src.section }}</li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <aside class="ac-aside">
+        <ac-route-map
+          [placeSlugs]="a.placeSlugs"
+          [date]="a.destroyed ?? a.created"
+          caption="Шлях артефакту"
+        />
+      </aside>
+    </div>
+  } @else {
+    <header class="ac-page-head">
+      <h1 class="small-caps">Артефакт не знайдено</h1>
+    </header>
+    <p class="ac-prose">Запису «{{ slug() }}» немає в реєстрі Третьої епохи.</p>
+  }
+</article>

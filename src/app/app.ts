@@ -13,5 +13,6 @@ export class App {
     { link: '/bytvy', label: 'Битви', exact: false },
     { link: '/postati', label: 'Постаті', exact: false },
     { link: '/artefakty', label: 'Артефакти', exact: false },
+    { link: '/epokhy/third-age', label: 'Епохи', exact: false },
   ];
 }

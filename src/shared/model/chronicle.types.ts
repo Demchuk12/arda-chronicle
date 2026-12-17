@@ -1,0 +1,48 @@
+export type Point = readonly [number, number];
+export type LabelSide = 'start' | 'end';
+
+export interface NameAlias {
+  uk: string;
+  original: string;
+}
+
+export interface NameEntry {
+  /** Primary Ukrainian display name. */
+  uk: string;
+  /** Original Tolkien name, shown in tooltips and fact tables. */
+  original: string;
+  /** Alternative names, titles, or epithets with their originals. */
+  aliases?: readonly NameAlias[];
+}
+
+export type BookId =
+  | 'silmarillion'
+  | 'hobbit'
+  | 'lotr-fotr'
+  | 'lotr-tt'
+  | 'lotr-rotk'
+  | 'lotr-appendices'
+  | 'unfinished-tales';
+
+export const BOOK_TITLES: Readonly<Record<BookId, string>> = {
+  silmarillion: 'Сильмариліон',
+  hobbit: 'Гобіт',
+  'lotr-fotr': 'Братство Персня',
+  'lotr-tt': 'Дві вежі',
+  'lotr-rotk': 'Повернення короля',
+  'lotr-appendices': 'Додатки до «Володаря перснів»',
+  'unfinished-tales': 'Незакінчені оповіді',
+};
+
+export interface SourceRef {
+  book: BookId;
+  /** Chapter, part, or appendix reference in Ukrainian. */
+  section: string;
+}
+
+export interface Heraldry {
+  emblem: 'elendil' | 'white-tree' | 'stewards' | 'eorl' | 'durin' | 'white-hand' | 'red-eye';
+  title: string;
+  /** Textual description of the device from the books, used to draw original woodcut heraldry. */
+  blazon: string;
+}

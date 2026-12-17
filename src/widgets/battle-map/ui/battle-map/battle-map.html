@@ -1,0 +1,154 @@
+<section
+  class="tactical"
+  role="region"
+  [attr.aria-label]="'Тактична карта: ' + battle().name.uk"
+  tabindex="0"
+  (keydown)="onKeydown($event)"
+>
+  <header class="bar">
+    <div class="steps" role="group" aria-label="Етапи битви">
+      <button
+        type="button"
+        class="btn"
+        aria-label="Попередній етап"
+        [disabled]="phaseIndex() === 0"
+        (click)="step(-1)"
+      >
+        ←
+      </button>
+      @for (phase of battle().phases; track phase.title; let i = $index) {
+        <button
+          type="button"
+          class="btn step"
+          [attr.aria-pressed]="i === phaseIndex()"
+          [attr.aria-label]="'Етап ' + (i + 1) + ': ' + phase.title"
+          (click)="selectPhase(i)"
+        >
+          {{ i + 1 }}
+        </button>
+      }
+      <button
+        type="button"
+        class="btn"
+        aria-label="Наступний етап"
+        [disabled]="phaseIndex() === totalPhases() - 1"
+        (click)="step(1)"
+      >
+        →
+      </button>
+    </div>
+
+    <button type="button" class="btn play" [attr.aria-pressed]="playing()" (click)="togglePlay()">
+      {{ playing() ? 'Пауза' : 'Авто' }}
+    </button>
+  </header>
+
+  <div class="frame" (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)">
+    <svg
+      class="svg"
+      [attr.viewBox]="'0 0 ' + battle().tactical.width + ' ' + battle().tactical.height"
+      role="img"
+      [attr.aria-label]="'Схема етапу ' + (phaseIndex() + 1) + ': ' + currentPhase().title"
+    >
+      <defs>
+        <marker
+          id="ac-arrow-west"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 1 L9 5 L0 9 Z" class="head-west" />
+        </marker>
+        <marker
+          id="ac-arrow-foe"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 1 L9 5 L0 9 Z" class="head-foe" />
+        </marker>
+      </defs>
+
+      <rect
+        x="0"
+        y="0"
+        [attr.width]="battle().tactical.width"
+        [attr.height]="battle().tactical.height"
+        class="paper"
+      />
+
+      @for (feature of battle().tactical.terrain; track feature.id) {
+        <g>
+          <path [attr.d]="feature.d" [class]="'terrain terrain-' + feature.kind" />
+          @if (feature.label && feature.labelPos) {
+            <text
+              class="terrain-label"
+              [attr.x]="feature.labelPos[0]"
+              [attr.y]="feature.labelPos[1]"
+            >
+              {{ feature.label }}
+            </text>
+          }
+        </g>
+      }
+
+      @for (arrow of arrows(); track $index) {
+        <path
+          [attr.d]="arrow.d"
+          [class]="'arrow arrow-' + arrow.side"
+          [class.dashed]="arrow.dashed"
+          [attr.marker-end]="arrow.side === 'west' ? 'url(#ac-arrow-west)' : 'url(#ac-arrow-foe)'"
+        />
+      }
+
+      @for (unit of units(); track unit.id) {
+        <g
+          class="unit"
+          [class]="'unit side-' + unit.side + ' status-' + unit.status"
+          [style.transform]="
+            'translate(' + unit.x + 'px, ' + unit.y + 'px) rotate(' + unit.angle + 'deg)'
+          "
+        >
+          @if (unit.status === 'engaged') {
+            <circle cx="0" cy="0" r="24" class="clash" />
+          }
+          <rect x="-18" y="-12" width="36" height="24" class="box" />
+          @if (unit.kind === 'infantry') {
+            <path d="M-18 -12 L18 12 M18 -12 L-18 12" class="glyph" />
+          } @else if (unit.kind === 'cavalry') {
+            <path d="M-18 12 L18 -12" class="glyph" />
+          } @else if (unit.kind === 'archers') {
+            <path d="M-10 8 L0 -8 L10 8" class="glyph" />
+          } @else if (unit.kind === 'hero') {
+            <path d="M0 -8 L7 0 L0 8 L-7 0 Z" class="glyph" />
+          } @else if (unit.kind === 'air') {
+            <path d="M-12 3 Q-5 -7 0 1 Q5 -7 12 3" class="glyph" />
+          } @else {
+            <circle cx="0" cy="0" r="6" class="glyph" />
+          }
+          <text x="0" y="28" class="unit-label">{{ unit.label }}</text>
+        </g>
+      }
+    </svg>
+  </div>
+
+  <div class="caption" aria-live="polite">
+    <div class="phase-head">
+      <span class="small-caps num">Етап {{ phaseIndex() + 1 }} / {{ totalPhases() }}</span>
+      <strong>{{ currentPhase().title }}</strong>
+    </div>
+    <p class="phase-summary">{{ currentPhase().summary }}</p>
+  </div>
+
+  <footer class="legend">
+    <span class="key"><span class="swatch west" aria-hidden="true"></span> Вільні народи</span>
+    <span class="key"><span class="swatch foe" aria-hidden="true"></span> Ворог</span>
+    <span class="hint">Стрілки клавіатури або свайп перемикають етапи</span>
+  </footer>
+</section>

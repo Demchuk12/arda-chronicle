@@ -1,0 +1,16 @@
+import type { Figure } from '../model/figure.types';
+import { ELDERS_FOES_AND_KINGS } from './elders-and-foes';
+import { FELLOWSHIP_AND_HOBBITS } from './fellowship';
+import { REALMS_FIGURES } from './realms';
+
+export const FIGURES: readonly Figure[] = [
+  ...FELLOWSHIP_AND_HOBBITS,
+  ...REALMS_FIGURES,
+  ...ELDERS_FOES_AND_KINGS,
+];
+
+const bySlug = new Map(FIGURES.map((f) => [f.slug, f]));
+
+export function figureBySlug(slug: string): Figure | undefined {
+  return bySlug.get(slug);
+}

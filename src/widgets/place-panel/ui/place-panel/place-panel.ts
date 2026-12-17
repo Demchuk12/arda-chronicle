@@ -1,0 +1,55 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { BATTLES } from '@entities/battle';
+import { FIGURES } from '@entities/figure';
+import type { PlaceEntry, PlaceKind } from '@entities/place';
+import { formatShort } from '@shared/lib';
+
+const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
+  city: 'Місто',
+  fortress: 'Твердиня',
+  settlement: 'Поселення',
+  region: 'Край',
+  mountain: 'Гора',
+  forest: 'Ліс',
+  'river-crossing': 'Переправа',
+  ruin: 'Руїни',
+};
+
+/** Side panel (desktop) or bottom sheet (mobile) shown when a place is selected on the atlas. */
+@Component({
+  selector: 'ac-place-panel',
+  imports: [RouterLink],
+  templateUrl: './place-panel.html',
+  styleUrl: './place-panel.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'closed.emit()',
+  },
+})
+export class PlacePanel {
+  readonly place = input.required<PlaceEntry>();
+  readonly closed = output<void>();
+
+  protected readonly kindLabel = computed(() => KIND_LABELS[this.place().kind]);
+
+  protected readonly spanLabel = computed(() => {
+    const exists = this.place().exists;
+    if (!exists?.length) return 'Із давніх часів';
+    return exists
+      .map((s) =>
+        s.to ? `${formatShort(s.from)} — ${formatShort(s.to)}` : `від ${formatShort(s.from)}`,
+      )
+      .join('; ');
+  });
+
+  protected readonly relatedBattles = computed(() => {
+    const slug = this.place().slug;
+    return BATTLES.filter((b) => b.placeSlug === slug);
+  });
+
+  protected readonly relatedFigures = computed(() => {
+    const slug = this.place().slug;
+    return FIGURES.filter((f) => f.placeSlugs.includes(slug)).slice(0, 6);
+  });
+}

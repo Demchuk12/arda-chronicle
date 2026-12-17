@@ -10,5 +10,8 @@
     <h1 class="title small-caps">Середзем'я</h1>
     <div class="when">{{ when() }}</div>
   </div>
+  @if (selectedPlace(); as p) {
+    <ac-place-panel [place]="p" (closed)="clearPlace()" />
+  }
 </div>
 <ac-time-scale class="scale" [date]="date()" (dateChange)="setDate($event)" />

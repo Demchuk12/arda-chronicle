@@ -5,6 +5,15 @@ export interface ArdaDate {
   year: number;
 }
 
+/** A span of existence; `to` left out means it still stands. */
+export interface Interval {
+  from: ArdaDate;
+  to?: ArdaDate;
+}
+
+/** Left out means always there. Several spans for a thing destroyed and rebuilt. */
+export type Existence = readonly Interval[] | undefined;
+
 export interface Era {
   id: EraId;
   name: string;

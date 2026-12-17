@@ -1,16 +1,7 @@
-import { ArdaDate } from '@shared/lib';
+import type { ArdaDate, Existence, Interval } from '@shared/lib';
+import type { LabelSide, Point } from '@shared/model';
 
-/** A span of existence; `to` left out means it still stands. */
-export interface Interval {
-  from: ArdaDate;
-  to?: ArdaDate;
-}
-
-/** Left out means always there. Several spans for a thing destroyed and rebuilt. */
-export type Existence = readonly Interval[] | undefined;
-
-export type Point = readonly [number, number];
-export type LabelSide = 'start' | 'end';
+export type { Existence, Interval, LabelSide, Point };
 
 export interface Coast {
   id: string;
@@ -38,10 +29,7 @@ export interface MountainRange {
 
 export interface Forest {
   id: string;
-  cx: number;
-  cy: number;
-  rx: number;
-  ry: number;
+  points: readonly Point[];
 }
 
 export interface Place {

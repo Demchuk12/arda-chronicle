@@ -1,0 +1,460 @@
+import type { NameEntry } from '../model/chronicle.types';
+
+/**
+ * Single dictionary of canonical names across the chronicle.
+ * Elvish names are transliterated from the original; English/Mannish names use their most common
+ * Ukrainian form; the original Tolkien spelling is kept for tooltips and fact tables.
+ */
+export const NAMES = {
+  // Eras
+  'years-of-the-lamps': { uk: 'Роки Світильників', original: 'Years of the Lamps' },
+  'years-of-the-trees': { uk: 'Роки Дерев', original: 'Years of the Trees' },
+  'first-age': { uk: 'Перша епоха', original: 'First Age' },
+  'second-age': { uk: 'Друга епоха', original: 'Second Age' },
+  'third-age': { uk: 'Третя епоха', original: 'Third Age' },
+  'fourth-age': { uk: 'Четверта епоха', original: 'Fourth Age' },
+
+  // Places
+  shire: {
+    uk: 'Гобітанія',
+    original: 'The Shire',
+    aliases: [{ uk: 'Шир', original: 'Sûza' }],
+  },
+  bywater: { uk: 'Приводдя', original: 'Bywater' },
+  bree: { uk: 'Брі', original: 'Bree' },
+  weathertop: {
+    uk: 'Буревій',
+    original: 'Weathertop',
+    aliases: [{ uk: 'Амон Сул', original: 'Amon Sûl' }],
+  },
+  fornost: {
+    uk: 'Форност',
+    original: 'Fornost',
+    aliases: [{ uk: 'Форност Ерайн', original: 'Fornost Erain' }],
+  },
+  'grey-havens': {
+    uk: 'Сірі Гавані',
+    original: 'Grey Havens',
+    aliases: [{ uk: 'Мітлонд', original: 'Mithlond' }],
+  },
+  rivendell: {
+    uk: 'Рівендел',
+    original: 'Rivendell',
+    aliases: [{ uk: 'Імладріс', original: 'Imladris' }],
+  },
+  moria: {
+    uk: 'Морія',
+    original: 'Moria',
+    aliases: [{ uk: 'Кгазад-дум', original: 'Khazad-dûm' }],
+  },
+  'dimrill-dale': {
+    uk: 'Дімрільська долина',
+    original: 'Dimrill Dale',
+    aliases: [
+      { uk: 'Азанулбізар', original: 'Azanulbizar' },
+      { uk: 'Нандугіріон', original: 'Nanduhirion' },
+    ],
+  },
+  lorien: {
+    uk: 'Лотлорієн',
+    original: 'Lothlórien',
+    aliases: [{ uk: 'Лауреліндоренан', original: 'Laurelindórenan' }],
+  },
+  'gladden-fields-vale': {
+    uk: 'Ірисні поля',
+    original: 'Gladden Fields',
+    aliases: [{ uk: 'Лоеґ Нінґлорон', original: 'Loeg Ningloron' }],
+  },
+  'celebrant-field': {
+    uk: 'Поле Келебрант',
+    original: 'Field of Celebrant',
+    aliases: [{ uk: 'Парт Келебрант', original: 'Parth Celebrant' }],
+  },
+  'dol-guldur': { uk: 'Дол Ґулдур', original: 'Dol Guldur' },
+  fangorn: { uk: 'Фанґорн', original: 'Fangorn' },
+  isengard: {
+    uk: 'Ізенґард',
+    original: 'Isengard',
+    aliases: [
+      { uk: 'Анґреност', original: 'Angrenost' },
+      { uk: 'Ортанк', original: 'Orthanc' },
+    ],
+  },
+  'fords-of-isen': { uk: 'Броди Ізену', original: 'Fords of Isen' },
+  'helms-deep': {
+    uk: 'Гельмів Яр',
+    original: "Helm's Deep",
+    aliases: [{ uk: 'Горнбург', original: 'Hornburg' }],
+  },
+  edoras: {
+    uk: 'Едорас',
+    original: 'Edoras',
+    aliases: [{ uk: 'Медусельд', original: 'Meduseld' }],
+  },
+  'minas-tirith': {
+    uk: 'Мінас-Тіріт',
+    original: 'Minas Tirith',
+    aliases: [{ uk: 'Мінас Анор', original: 'Minas Anor' }],
+  },
+  osgiliath: { uk: 'Осґіліат', original: 'Osgiliath' },
+  'minas-morgul': {
+    uk: 'Мінас-Морґул',
+    original: 'Minas Morgul',
+    aliases: [{ uk: 'Мінас Ітіль', original: 'Minas Ithil' }],
+  },
+  'black-gate': {
+    uk: 'Чорна Брама',
+    original: 'Black Gate',
+    aliases: [{ uk: 'Мораннон', original: 'Morannon' }],
+  },
+  orodruin: {
+    uk: 'Ородруїн',
+    original: 'Orodruin',
+    aliases: [
+      { uk: 'Судна гора', original: 'Mount Doom' },
+      { uk: 'Амон Амарт', original: 'Amon Amarth' },
+    ],
+  },
+  'barad-dur': {
+    uk: 'Барад-дур',
+    original: 'Barad-dûr',
+    aliases: [{ uk: 'Темна Вежа', original: 'Dark Tower' }],
+  },
+  erebor: {
+    uk: 'Еребор',
+    original: 'Erebor',
+    aliases: [{ uk: 'Самотня гора', original: 'Lonely Mountain' }],
+  },
+  dale: { uk: 'Дол', original: 'Dale' },
+  esgaroth: {
+    uk: 'Озерне місто',
+    original: 'Lake-town',
+    aliases: [{ uk: 'Есґарот', original: 'Esgaroth' }],
+  },
+  'iron-hills': { uk: 'Залізні пагорби', original: 'Iron Hills' },
+  'woodland-realm': {
+    uk: 'Лісове королівство',
+    original: 'Woodland Realm',
+    aliases: [{ uk: 'Північне Лихолісся', original: 'Northern Mirkwood' }],
+  },
+
+  // Battles (8 full Third Age battles + 2 map-only markers)
+  'gladden-fields': {
+    uk: 'Ірисні поля',
+    original: 'Disaster of the Gladden Fields',
+  },
+  'battle-of-fornost': {
+    uk: 'Форност',
+    original: 'Battle of Fornost',
+  },
+  celebrant: {
+    uk: 'Поле Келебрант',
+    original: 'Battle of the Field of Celebrant',
+  },
+  azanulbizar: {
+    uk: 'Азанулбізар',
+    original: 'Battle of Azanulbizar',
+    aliases: [{ uk: 'Битва в Нандугіріоні', original: 'Battle of Nanduhirion' }],
+  },
+  'five-armies': {
+    uk: 'П\u2019ять воїнств',
+    original: 'Battle of Five Armies',
+  },
+  hornburg: {
+    uk: 'Горнбург',
+    original: 'Battle of the Hornburg',
+    aliases: [{ uk: 'Битва в Гельмовому Яру', original: "Battle of Helm's Deep" }],
+  },
+  pelennor: {
+    uk: 'Пеленнор',
+    original: 'Battle of the Pelennor Fields',
+  },
+  morannon: {
+    uk: 'Мораннон',
+    original: 'Battle of the Morannon',
+    aliases: [{ uk: 'Битва при Чорній Брамі', original: 'Battle of the Black Gate' }],
+  },
+  'fords-of-isen-battle': {
+    uk: 'Броди Ізену',
+    original: 'Battles of the Fords of Isen',
+  },
+  'bywater-battle': {
+    uk: 'Приводдя',
+    original: 'Battle of Bywater',
+  },
+
+  // Events
+  'event-gladden-fields': {
+    uk: 'Загибель Ісілдура на Ірисних полях',
+    original: 'Disaster of the Gladden Fields',
+  },
+  'event-istari-arrival': {
+    uk: 'Прибуття Істарі до Середзем\u2019я',
+    original: 'Arrival of the Istari',
+  },
+  'event-shire-founding': { uk: 'Заснування Гобітанії', original: 'Founding of the Shire' },
+  'event-fall-of-angmar': { uk: 'Падіння Анґмара', original: 'Fall of Angmar' },
+  'event-loss-of-earnur': { uk: 'Зникнення короля Еарнура', original: 'Disappearance of Eärnur' },
+  'event-oath-of-eorl': { uk: 'Клятва Еорла і заснування Рогану', original: 'Oath of Eorl' },
+  'event-quest-of-erebor': { uk: 'Похід до Еребору', original: 'Quest of Erebor' },
+  'event-council-of-elrond': { uk: 'Рада в Елронда', original: 'Council of Elrond' },
+  'event-ring-destroyed': {
+    uk: 'Знищення Єдиного Персня',
+    original: 'Destruction of the One Ring',
+  },
+  'event-coronation-elessar': {
+    uk: 'Коронація короля Елессара',
+    original: 'Coronation of King Elessar',
+  },
+  'event-grey-havens-departure': {
+    uk: 'Відплиття Хранителів із Сірих Гаваней',
+    original: 'Departure from the Grey Havens',
+  },
+
+  // Figures (27 Third Age MVP figures)
+  frodo: {
+    uk: 'Фродо Торбин',
+    original: 'Frodo Baggins',
+    aliases: [
+      { uk: 'Хранитель Персня', original: 'Ring-bearer' },
+      { uk: 'Дев\u2019ятипалий Фродо', original: 'Frodo of the Nine Fingers' },
+    ],
+  },
+  sam: {
+    uk: 'Семвайз Ґемджі',
+    original: 'Samwise Gamgee',
+    aliases: [{ uk: 'Сем Хоробрий', original: 'Samwise the Stouthearted' }],
+  },
+  merry: {
+    uk: 'Меріадок Брендібак',
+    original: 'Meriadoc Brandybuck',
+    aliases: [{ uk: 'Мері Величний', original: 'Meriadoc the Magnificent' }],
+  },
+  pippin: {
+    uk: 'Переґрін Тук',
+    original: 'Peregrin Took',
+    aliases: [{ uk: 'Ерніль і Феріаннат', original: 'Ernil i Pheriannath' }],
+  },
+  bilbo: {
+    uk: 'Більбо Торбин',
+    original: 'Bilbo Baggins',
+    aliases: [{ uk: 'Зламувач', original: 'Burglar' }],
+  },
+  gandalf: {
+    uk: 'Ґандальф',
+    original: 'Gandalf',
+    aliases: [
+      { uk: 'Мітрандір', original: 'Mithrandir' },
+      { uk: 'Олорін', original: 'Olórin' },
+      { uk: 'Ґандальф Сірий / Білий', original: 'Gandalf the Grey / White' },
+    ],
+  },
+  aragorn: {
+    uk: 'Араґорн II',
+    original: 'Aragorn II',
+    aliases: [
+      { uk: 'Елессар Телконтар', original: 'Elessar Telcontar' },
+      { uk: 'Блукач', original: 'Strider' },
+      { uk: 'Естель', original: 'Estel' },
+      { uk: 'Торонґіль', original: 'Thorongil' },
+    ],
+  },
+  boromir: {
+    uk: 'Боромир',
+    original: 'Boromir',
+    aliases: [{ uk: 'Воєвода Білої Вежі', original: 'Captain of the White Tower' }],
+  },
+  faramir: {
+    uk: 'Фарамир',
+    original: 'Faramir',
+    aliases: [{ uk: 'Князь Ітілієну', original: 'Prince of Ithilien' }],
+  },
+  denethor: {
+    uk: 'Денетор II',
+    original: 'Denethor II',
+    aliases: [{ uk: 'Намісник Ґондору', original: 'Steward of Gondor' }],
+  },
+  theoden: {
+    uk: 'Теоден',
+    original: 'Théoden',
+    aliases: [{ uk: 'Теоден Еднев', original: 'Théoden Ednew' }],
+  },
+  eowyn: {
+    uk: 'Еовін',
+    original: 'Éowyn',
+    aliases: [
+      { uk: 'Дернгельм', original: 'Dernhelm' },
+      { uk: 'Біла Пані Рогану', original: 'White Lady of Rohan' },
+    ],
+  },
+  eomer: {
+    uk: 'Еомер',
+    original: 'Éomer',
+    aliases: [{ uk: 'Еомер Еадіґ', original: 'Éomer Éadig' }],
+  },
+  legolas: {
+    uk: 'Леґолас',
+    original: 'Legolas',
+    aliases: [{ uk: 'Леґолас Зеленолист', original: 'Legolas Greenleaf' }],
+  },
+  gimli: {
+    uk: 'Ґімлі',
+    original: 'Gimli',
+    aliases: [{ uk: 'Друг Ельфів', original: 'Elf-friend' }],
+  },
+  gollum: {
+    uk: 'Ґолум',
+    original: 'Gollum',
+    aliases: [{ uk: 'Смеаґол', original: 'Sméagol' }],
+  },
+  thorin: {
+    uk: 'Торін II Дубощит',
+    original: 'Thorin II Oakenshield',
+  },
+  dain: {
+    uk: 'Даїн II Залізноступ',
+    original: 'Dáin II Ironfoot',
+  },
+  bard: {
+    uk: 'Бард Лучник',
+    original: 'Bard the Bowman',
+    aliases: [{ uk: 'Король Долу', original: 'King of Dale' }],
+  },
+  elrond: {
+    uk: 'Елронд',
+    original: 'Elrond',
+    aliases: [{ uk: 'Елронд Напівельф', original: 'Elrond Half-elven' }],
+  },
+  galadriel: {
+    uk: 'Ґаладріель',
+    original: 'Galadriel',
+    aliases: [
+      { uk: 'Артаніс', original: 'Artanis' },
+      { uk: 'Нервен', original: 'Nerwen' },
+      { uk: 'Володарка Лорієну', original: 'Lady of Lórien' },
+    ],
+  },
+  saruman: {
+    uk: 'Саруман',
+    original: 'Saruman',
+    aliases: [
+      { uk: 'Курунір', original: 'Curunír' },
+      { uk: 'Курумо', original: 'Curumo' },
+      { uk: 'Шаркі', original: 'Sharkey' },
+    ],
+  },
+  sauron: {
+    uk: 'Саурон',
+    original: 'Sauron',
+    aliases: [
+      { uk: 'Ґортаур', original: 'Gorthaur' },
+      { uk: 'Аннатар', original: 'Annatar' },
+      { uk: 'Некромант', original: 'The Necromancer' },
+    ],
+  },
+  'witch-king': {
+    uk: 'Король-чарівник Анґмара',
+    original: 'The Witch-king of Angmar',
+    aliases: [{ uk: 'Володар назґулів', original: 'Lord of the Nazgûl' }],
+  },
+  isildur: {
+    uk: 'Ісілдур',
+    original: 'Isildur',
+  },
+  earnur: {
+    uk: 'Еарнур',
+    original: 'Eärnur',
+  },
+  eorl: {
+    uk: 'Еорл Юний',
+    original: 'Eorl the Young',
+  },
+
+  // Artifacts (10 Third Age MVP artifacts)
+  'one-ring': {
+    uk: 'Єдиний Перстень',
+    original: 'The One Ring',
+    aliases: [
+      { uk: 'Перстень Всевладдя', original: 'The Ruling Ring' },
+      { uk: 'Прокляття Ісілдура', original: "Isildur's Bane" },
+    ],
+  },
+  'narsil-anduril': {
+    uk: 'Нарсіл / Андуріл',
+    original: 'Narsil / Andúril',
+    aliases: [{ uk: 'Полум\u2019я Заходу', original: 'Flame of the West' }],
+  },
+  'orthanc-palantir': {
+    uk: 'Палантір Ортанка',
+    original: 'The Orthanc-stone',
+    aliases: [{ uk: 'Камінь Ортанка', original: 'Palantír of Orthanc' }],
+  },
+  'phial-of-galadriel': {
+    uk: 'Фіал Ґаладріель',
+    original: 'The Phial of Galadriel',
+  },
+  sting: {
+    uk: 'Жало',
+    original: 'Sting',
+  },
+  'mithril-coat': {
+    uk: 'Мітрилова кольчуга',
+    original: 'The Mithril Coat',
+  },
+  'horn-of-boromir': {
+    uk: 'Ріг Боромира',
+    original: 'The Horn of Boromir',
+    aliases: [{ uk: 'Великий Ріг Ґондору', original: 'Great Horn of Gondor' }],
+  },
+  arkenstone: {
+    uk: 'Аркенстон',
+    original: 'The Arkenstone',
+    aliases: [{ uk: 'Серце Гори', original: 'Heart of the Mountain' }],
+  },
+  elessar: {
+    uk: 'Елессар',
+    original: 'The Elessar',
+    aliases: [{ uk: 'Ельфійський камінь', original: 'Elfstone' }],
+  },
+  narya: {
+    uk: 'Нар\u2019я',
+    original: 'Narya',
+    aliases: [
+      { uk: 'Перстень Вогню', original: 'Ring of Fire' },
+      { uk: 'Червоний Перстень', original: 'The Red Ring' },
+    ],
+  },
+
+  // Secondary figures referenced as commanders, makers, or owners (not in the 27 MVP figures)
+  glorfindel: { uk: 'Ґлорфіндель', original: 'Glorfindel' },
+  cirdan: { uk: 'Кірдан Корабел', original: 'Círdan the Shipwright' },
+  cirion: { uk: 'Кіріон', original: 'Cirion' },
+  thrain: { uk: 'Траїн II', original: 'Thráin II' },
+  thror: { uk: 'Трор', original: 'Thrór' },
+  nain: { uk: 'Наїн', original: 'Náin' },
+  azog: { uk: 'Азоґ', original: 'Azog' },
+  bolg: { uk: 'Болґ', original: 'Bolg' },
+  thranduil: { uk: 'Трандуїл', original: 'Thranduil' },
+  beorn: { uk: 'Беорн', original: 'Beorn' },
+  erkenbrand: { uk: 'Еркенбранд', original: 'Erkenbrand' },
+  imrahil: { uk: 'Імрагіль', original: 'Imrahil' },
+  gothmog: { uk: 'Ґотмоґ', original: 'Gothmog' },
+  'mouth-of-sauron': { uk: 'Вуста Саурона', original: 'Mouth of Sauron' },
+  elendil: { uk: 'Еленділ', original: 'Elendil' },
+  telchar: { uk: 'Тельхар із Ноґрода', original: 'Telchar of Nogrod' },
+  feanor: { uk: 'Феанор', original: 'Fëanor' },
+  celebrimbor: { uk: 'Келебрімбор', original: 'Celebrimbor' },
+  enerdhil: { uk: 'Енерділь', original: 'Enerdhil' },
+  vorondil: { uk: 'Воронділь Мисливець', original: 'Vorondil the Hunter' },
+  deagol: { uk: 'Деаґол', original: 'Déagol' },
+  arvedui: { uk: 'Арведуї', original: 'Arvedui' },
+  earnil: { uk: 'Еарніль II', original: 'Eärnil II' },
+  celeborn: { uk: 'Келеборн', original: 'Celeborn' },
+  arwen: { uk: 'Арвен Ундоміель', original: 'Arwen Undómiel' },
+  'gil-galad': { uk: 'Ґіл-ґалад', original: 'Gil-galad' },
+  'gondolin-smiths': { uk: 'Ковалі Ґондоліна', original: 'Smiths of Gondolin' },
+  'erebor-dwarves': { uk: 'Ґноми Еребору', original: 'Dwarves of Erebor' },
+  'thrain-i': { uk: 'Траїн I', original: 'Thráin I' },
+} as const satisfies Record<string, NameEntry>;
+
+export type NameKey = keyof typeof NAMES;
