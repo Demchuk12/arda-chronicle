@@ -1,7 +1,7 @@
 :host {
   display: grid;
-  grid-template-rows: auto 1fr;
-  min-block-size: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100dvh;
 }
 
 .header {
@@ -10,13 +10,12 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--vd-space-2) var(--vd-space-6);
-  padding: var(--vd-space-3) var(--vd-space-4);
-  border-block-end: 1px solid var(--vd-color-border);
+  padding: var(--vd-space-3) var(--vd-space-6);
 }
 
 .brand {
   font-size: var(--vd-text-xl);
-  font-weight: 600;
+  letter-spacing: 0.2em;
   color: var(--vd-color-text);
   text-decoration: none;
 }
@@ -30,7 +29,7 @@
   list-style: none;
 
   a {
-    color: var(--vd-color-text-muted);
+    color: var(--vd-color-text);
     text-decoration: none;
 
     &:hover,
@@ -46,5 +45,5 @@
 }
 
 .main {
-  padding: var(--vd-space-6) var(--vd-space-4);
+  overflow: auto;
 }

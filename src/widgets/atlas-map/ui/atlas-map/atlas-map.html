@@ -1,0 +1,134 @@
+<div class="frame">
+  <div class="sheet">
+    <svg
+      #svg
+      class="map"
+      [attr.viewBox]="'0 0 ' + atlas().width + ' ' + atlas().height"
+      role="group"
+      aria-label="Карта Арди"
+    >
+      <g #layer>
+        <rect
+          x="-1000"
+          y="-1000"
+          [attr.width]="atlas().width + 2000"
+          [attr.height]="atlas().height + 2000"
+          class="sea"
+        />
+        @for (coast of coasts(); track coast.id) {
+          <g class="feature" [class.gone]="!coast.shown">
+            <path [attr.d]="coast.d" class="ripple ripple-outer" />
+            <path [attr.d]="coast.d" class="ripple-gap ripple-gap-outer" />
+            <path [attr.d]="coast.d" class="ripple ripple-inner" />
+            <path [attr.d]="coast.d" class="ripple-gap ripple-gap-inner" />
+            <path [attr.d]="coast.d" class="land" />
+          </g>
+        }
+        @for (realm of realms(); track realm.id) {
+          <path [attr.d]="realm.d" class="feature realm" [class.gone]="!realm.shown" />
+        }
+        @for (river of atlas().rivers; track river.id) {
+          <path [attr.d]="river.d" class="river" [attr.stroke-width]="river.width" />
+        }
+        <path [attr.d]="mountains()" class="mountains" />
+        <path [attr.d]="forests()" class="forests" />
+        @for (label of labels(); track label.id) {
+          <text
+            class="feature label"
+            [class]="'label-' + label.kind"
+            [class.gone]="!label.shown"
+            [attr.x]="label.x"
+            [attr.y]="label.y"
+            [attr.aria-hidden]="!label.shown || null"
+          >
+            {{ label.text }}
+          </text>
+        }
+        @for (battle of battles(); track battle.slug) {
+          <g
+            class="feature"
+            [class.gone]="!battle.shown"
+            [attr.aria-hidden]="!battle.shown || null"
+          >
+            <path [attr.d]="battle.cross" class="battle" />
+            <text
+              class="battle-label"
+              [attr.x]="battle.labelX"
+              [attr.y]="battle.y + 8"
+              [attr.text-anchor]="battle.side"
+            >
+              {{ battle.name }}
+            </text>
+          </g>
+        }
+        @for (place of places(); track place.slug) {
+          <g
+            class="feature place"
+            [class.gone]="!place.shown"
+            [class.selected]="place.slug === selected()"
+            role="button"
+            [attr.tabindex]="place.shown ? 0 : -1"
+            [attr.aria-hidden]="!place.shown || null"
+            [attr.aria-pressed]="place.slug === selected()"
+            (click)="placeSelect.emit(place.slug)"
+            (keydown.enter)="placeSelect.emit(place.slug)"
+            (keydown.space)="$event.preventDefault(); placeSelect.emit(place.slug)"
+          >
+            <circle [attr.cx]="place.x" [attr.cy]="place.y" r="26" class="hit" />
+            <circle [attr.cx]="place.x" [attr.cy]="place.y" r="18" class="ring" />
+            <circle [attr.cx]="place.x" [attr.cy]="place.y" r="6.4" class="dot" />
+            <text
+              class="place-label"
+              [attr.x]="place.labelX"
+              [attr.y]="place.y + 9"
+              [attr.text-anchor]="place.side"
+            >
+              {{ place.name }}
+            </text>
+          </g>
+        }
+      </g>
+    </svg>
+
+    <div class="zoom" role="group" aria-label="Масштаб">
+      <button type="button" (click)="zoomBy(1.6)" aria-label="Наблизити">+</button>
+      <button type="button" (click)="zoomBy(1 / 1.6)" aria-label="Віддалити">−</button>
+    </div>
+
+    <figure class="legend">
+      <figcaption class="small-caps">Умовні знаки</figcaption>
+      <dl>
+        <dt>
+          <svg viewBox="0 0 28 16" aria-hidden="true">
+            <path d="M4 13 L13 3 L22 13 M16 6 L16 13 M19 9 L19 13" class="mountains" />
+          </svg>
+        </dt>
+        <dd>гори</dd>
+        <dt>
+          <svg viewBox="0 0 28 16" aria-hidden="true">
+            <path d="M11 6 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M14 9 L14 14" class="forests" />
+          </svg>
+        </dt>
+        <dd>ліс</dd>
+        <dt>
+          <svg viewBox="0 0 28 16" aria-hidden="true">
+            <circle cx="14" cy="8" r="3.2" class="dot" />
+          </svg>
+        </dt>
+        <dd>місто, твердиня</dd>
+        <dt>
+          <svg viewBox="0 0 28 16" aria-hidden="true">
+            <path d="M9 3 L19 13 M19 3 L9 13" class="battle" />
+          </svg>
+        </dt>
+        <dd>битва</dd>
+        <dt>
+          <svg viewBox="0 0 28 16" aria-hidden="true">
+            <path d="M2 8 L26 8" class="realm-line" />
+          </svg>
+        </dt>
+        <dd>межа королівства</dd>
+      </dl>
+    </figure>
+  </div>
+</div>

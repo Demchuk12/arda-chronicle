@@ -6,7 +6,7 @@ Each milestone ends with a working deploy.
       routes with placeholder pages, lint, unit and e2e (axe) tests, GitHub repo, Vercel.
 - [x] **D — Design direction.** Three static mockups (main screen + Aragorn page, light and
       dark) in the Gondor scribes' archive style; the chosen one becomes the spec for M1–M5.
-- [ ] **M1 — Map engine.** Inline SVG layers (land, rivers, mountains, borders, places, labels) in
+- [x] **M1 — Map engine.** Inline SVG layers (land, rivers, mountains, borders, places, labels) in
       a ~2000×1400 coordinate system, pan/zoom with `d3-zoom`, time slider snapping to eras with
       years inside, objects fading by their `[from, to]` interval, coastline layer per geological
       period, map state in the URL (`?t=TA-3019&place=…`). Placeholder contours.

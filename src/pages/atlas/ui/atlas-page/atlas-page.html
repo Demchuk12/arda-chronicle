@@ -1,0 +1,14 @@
+<div class="area">
+  <ac-atlas-map
+    [atlas]="atlas"
+    [date]="date()"
+    [selected]="selected()"
+    (placeSelect)="togglePlace($event)"
+  />
+  <div class="cartouche">
+    <div class="sheet small-caps">Аркуш {{ sheet() }}</div>
+    <h1 class="title small-caps">Середзем'я</h1>
+    <div class="when">{{ when() }}</div>
+  </div>
+</div>
+<ac-time-scale class="scale" [date]="date()" (dateChange)="setDate($event)" />

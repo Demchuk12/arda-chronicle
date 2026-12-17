@@ -27,3 +27,16 @@
   cartouche ("Аркуш ІІІ") and a legend of map symbols; the time slider is a striped scale bar;
   the site name and headings in letterspaced small caps; facts in ruled tables; a figure page puts
   the text and a dated table beside a map of the figure's route.
+- **Small caps are spaced capitals** (`.small-caps`: uppercase, 0.8em, wide tracking), not
+  `font-variant-caps`: EB Garamond has small caps for Latin only, so Cyrillic stayed lowercase.
+- **The map's visible area is computed from the sheet's proportions** and given to d3-zoom as its
+  extent; the map is fitted whole (`meet`), and land and sea run past the sheet so the margins show
+  country, not the drawing's edge. A sheet narrower than the map (a phone) starts zoomed to fill
+  its height and pans sideways.
+- **Each year owns a slice `[start, end)` of its era on the time scale**, so the last year of one
+  era and the first of the next never share a position. The range input has 10,000 steps (about a
+  year per step in the Third Age); era buttons jump to each era's default year.
+- **Battles stay marked from their year to the end of their era**; other map objects follow their
+  existence spans, several spans for a thing destroyed and rebuilt (Barad-dûr).
+- **Palette**: Vadem's semantic colours (`--vd-color-bg`, `-text`, `-text-muted`, `-text-accent`,
+  `-border`) are pinned to the atlas palette; the map reads `--ac-*` custom properties.

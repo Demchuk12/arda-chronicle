@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const ROUTES = [
-  ['/', 'Карта Арди'],
+  ['/', "Середзем'я"],
   ['/bytvy', 'Битви'],
   ['/bytvy/pelennor', 'Битва: pelennor'],
   ['/postati', 'Постаті'],

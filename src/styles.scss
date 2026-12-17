@@ -7,18 +7,34 @@
 @import '@vadem/ui/styles/tokens/semantic.css';
 @import '@vadem/ui/styles/reset.css';
 @import '@vadem/ui/styles/base.css';
+@import '@vadem/ui/styles/components/slider.css';
 
 /*
- * Two themes on Vadem's knobs: "parchment" (light, warm neutrals) and "night ink" (dark, blue-black
- * neutrals). The gold accent is shared. The neutral hue is set per color scheme because Vadem
- * derives it from the accent by default.
+ * The atlas palette (DECISIONS.md, direction В): paper, ink, cinnabar, grey-blue water, ochre
+ * borders. "Parchment" in light, "night ink" in dark. Vadem's semantic colours are pinned to it, so
+ * its components match; the map reads the --ac-* names.
  */
 :root {
-  --vd-hue-accent: 75;
-  --vd-chroma-accent: 0.13;
+  --vd-hue-accent: 30;
+  --vd-chroma-accent: 0.15;
   --vd-hue-neutral: 80;
   --vd-chroma-neutral: 0.035;
   --vd-font-sans: 'EB Garamond', Georgia, 'Times New Roman', serif;
+
+  --ac-paper: light-dark(#f3ecdc, #1b1d22);
+  --ac-ink: light-dark(#2b2118, #e8dfca);
+  --ac-muted: light-dark(#5e5040, #b5a991);
+  --ac-rule: light-dark(#cdbd9c, #3d3b37);
+  --ac-cinnabar: light-dark(#a3301d, #e2674f);
+  --ac-water: light-dark(#56697a, #8fa7b9);
+  --ac-sea: light-dark(#dde0d7, #14181d);
+  --ac-ochre: light-dark(#a8722a, #c9954a);
+
+  --vd-color-bg: var(--ac-paper);
+  --vd-color-text: var(--ac-ink);
+  --vd-color-text-muted: var(--ac-muted);
+  --vd-color-text-accent: var(--ac-cinnabar);
+  --vd-color-border: var(--ac-rule);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,6 +42,13 @@
     --vd-hue-neutral: 255;
     --vd-chroma-neutral: 0.03;
   }
+}
+
+/* Spaced capitals, as on old maps. Not font-variant-caps: the font has no Cyrillic small caps. */
+.small-caps {
+  text-transform: uppercase;
+  font-size: 0.8em;
+  letter-spacing: 0.12em;
 }
 
 body {

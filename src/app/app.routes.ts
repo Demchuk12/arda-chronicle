@@ -9,7 +9,11 @@ const page = (path: string, heading: string): Routes[number] => ({
 });
 
 export const routes: Routes = [
-  page('', 'Карта Арди'),
+  {
+    path: '',
+    title: SITE,
+    loadComponent: () => import('@pages/atlas').then((m) => m.AtlasPage),
+  },
   page('bytvy', 'Битви'),
   page('bytvy/:slug', 'Битва'),
   page('postati', 'Постаті'),

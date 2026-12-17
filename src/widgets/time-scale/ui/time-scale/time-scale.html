@@ -1,0 +1,40 @@
+<div class="scale">
+  <span class="caption small-caps" id="time-scale-caption">Лік років</span>
+  <div class="ruler">
+    <div class="eras">
+      @for (era of eras; track era.id) {
+        <button
+          type="button"
+          class="era"
+          [style.flex-grow]="era.weight"
+          [attr.aria-pressed]="era.id === date().era"
+          (click)="pickEra(era)"
+        >
+          {{ era.label }}
+          @if (era.name.endsWith('епоха')) {
+            <span class="vd-visually-hidden"> епоха</span>
+          }
+        </button>
+      }
+    </div>
+    <div class="track">
+      <div class="cells" aria-hidden="true">
+        @for (era of eras; track era.id; let even = $even) {
+          <span class="cell" [class.filled]="even" [style.flex-grow]="era.weight"></span>
+        }
+      </div>
+      <input
+        type="range"
+        vdSlider
+        min="0"
+        [max]="steps"
+        step="1"
+        [value]="value()"
+        aria-labelledby="time-scale-caption"
+        [attr.aria-valuetext]="long()"
+        (input)="slide($event)"
+      />
+    </div>
+  </div>
+  <output class="value" [attr.aria-label]="long()">{{ short() }}</output>
+</div>

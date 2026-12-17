@@ -1,0 +1,306 @@
+:host {
+  display: block;
+  block-size: 100%;
+}
+
+/* Outer rule with graduation ticks, the way an atlas sheet is bounded. */
+.frame {
+  --tick: var(--ac-ink) 0 1px, transparent 1px 28px;
+
+  position: relative;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 9px;
+  border: 1px solid var(--ac-ink);
+  background:
+    repeating-linear-gradient(90deg, var(--tick)) top / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, var(--tick)) bottom / 100% 7px no-repeat,
+    repeating-linear-gradient(0deg, var(--tick)) left / 7px 100% no-repeat,
+    repeating-linear-gradient(0deg, var(--tick)) right / 7px 100% no-repeat;
+}
+
+.sheet {
+  position: relative;
+  block-size: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ac-ink);
+  background: var(--ac-sea);
+}
+
+.map {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: grab;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.feature {
+  transition: opacity 400ms ease;
+
+  &.gone {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature {
+    transition: none;
+  }
+}
+
+.sea {
+  fill: var(--ac-sea);
+}
+
+/* Engraved shore lines: water-coloured strokes, each cut back by a sea-coloured one. */
+.ripple,
+.ripple-gap {
+  fill: none;
+  stroke-linejoin: round;
+}
+.ripple {
+  stroke: var(--ac-water);
+}
+.ripple-outer {
+  stroke-width: 44px;
+  opacity: 0.45;
+}
+.ripple-inner {
+  stroke-width: 24px;
+  opacity: 0.6;
+}
+.ripple-gap {
+  stroke: var(--ac-sea);
+}
+.ripple-gap-outer {
+  stroke-width: 39px;
+}
+.ripple-gap-inner {
+  stroke-width: 19px;
+}
+
+.land {
+  fill: var(--ac-paper);
+  stroke: var(--ac-ink);
+  stroke-width: 2.8px;
+  stroke-linejoin: round;
+}
+
+.realm,
+.realm-line {
+  fill: var(--ac-ochre);
+  fill-opacity: 0.1;
+  stroke: var(--ac-ochre);
+  stroke-width: 3.2px;
+  stroke-dasharray: 12 8;
+}
+
+.realm.gone {
+  opacity: 0;
+}
+
+.river {
+  fill: none;
+  stroke: var(--ac-water);
+  stroke-linecap: round;
+}
+
+.mountains,
+.forests {
+  fill: none;
+  stroke: var(--ac-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mountains {
+  stroke-width: 2.2px;
+}
+
+.forests {
+  stroke-width: 1.8px;
+  opacity: 0.8;
+}
+
+/* Paper halo under every map label, so text stays readable over hachures and trees. */
+.label,
+.place-label,
+.battle-label {
+  stroke: var(--ac-paper);
+  stroke-width: 8px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.label {
+  text-anchor: middle;
+  fill: var(--ac-muted);
+}
+
+.label-region {
+  font-size: 40px;
+  letter-spacing: 20px;
+}
+
+.label-feature {
+  font-size: 30px;
+  font-style: italic;
+  letter-spacing: 6px;
+}
+
+.label-sea {
+  font-size: 30px;
+  font-style: italic;
+  letter-spacing: 10px;
+  fill: var(--ac-water);
+  stroke: var(--ac-sea);
+}
+
+.battle {
+  fill: none;
+  stroke: var(--ac-cinnabar);
+  stroke-width: 4px;
+  stroke-linecap: round;
+}
+
+.battle-label {
+  font-size: 23px;
+  font-style: italic;
+  fill: var(--ac-cinnabar);
+}
+
+.place {
+  cursor: pointer;
+  outline: none;
+
+  .hit {
+    fill: transparent;
+  }
+
+  .ring {
+    fill: none;
+    stroke: var(--ac-cinnabar);
+    stroke-width: 3px;
+    opacity: 0;
+  }
+
+  &.selected .ring,
+  &:focus-visible .ring {
+    opacity: 1;
+  }
+
+  &:focus-visible .ring {
+    stroke-dasharray: 6 4;
+  }
+
+  &:hover .place-label,
+  &.selected .place-label {
+    fill: var(--ac-cinnabar);
+  }
+}
+
+.dot {
+  fill: var(--ac-ink);
+}
+
+.place-label {
+  font-size: 26px;
+  fill: var(--ac-ink);
+}
+
+.zoom {
+  position: absolute;
+  inset-block-start: var(--vd-space-4);
+  inset-inline-end: var(--vd-space-4);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ac-ink);
+  background: var(--ac-paper);
+
+  button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--ac-ink);
+    font: inherit;
+    font-size: var(--vd-text-xl);
+    line-height: 1;
+    cursor: pointer;
+
+    & + button {
+      border-block-start: 1px solid var(--ac-ink);
+    }
+
+    &:hover {
+      color: var(--ac-cinnabar);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ac-cinnabar);
+      outline-offset: -4px;
+    }
+  }
+}
+
+.legend {
+  position: absolute;
+  inset-block-end: var(--vd-space-5);
+  inset-inline-start: var(--vd-space-5);
+  margin: 0;
+  padding: var(--vd-space-3) var(--vd-space-4);
+  border: 1px solid var(--ac-ink);
+  background: var(--ac-paper);
+  font-size: var(--vd-text-sm);
+
+  figcaption {
+    color: var(--ac-muted);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: 1.75rem auto;
+    gap: var(--vd-space-1) var(--vd-space-2);
+    align-items: center;
+    margin: var(--vd-space-1) 0 0;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  svg {
+    display: block;
+    inline-size: 1.75rem;
+    block-size: 1rem;
+  }
+
+  .mountains {
+    stroke-width: 1.1px;
+  }
+
+  .forests {
+    stroke-width: 1px;
+  }
+
+  .battle {
+    stroke-width: 2px;
+  }
+
+  .realm-line {
+    stroke-width: 1.6px;
+    stroke-dasharray: 6 4;
+  }
+}
+
+@media (width < 40rem) {
+  .legend {
+    display: none;
+  }
+}

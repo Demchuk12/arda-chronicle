@@ -1,0 +1,103 @@
+:host {
+  display: block;
+}
+
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--vd-space-2) var(--vd-space-5);
+}
+
+.caption {
+  color: var(--ac-muted);
+  padding-block-end: var(--vd-space-1);
+}
+
+.ruler {
+  flex: 1 1 32rem;
+  min-inline-size: 0;
+}
+
+.eras {
+  display: flex;
+}
+
+.era {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding: var(--vd-space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ac-ink);
+  font: inherit;
+  font-size: var(--vd-text-sm);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    color: var(--ac-cinnabar);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  &:hover {
+    color: var(--ac-cinnabar);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ac-cinnabar);
+    outline-offset: -2px;
+  }
+}
+
+.track {
+  position: relative;
+  padding-block: var(--vd-space-1);
+}
+
+.cells {
+  display: flex;
+  block-size: 9px;
+  border: 1px solid var(--ac-ink);
+}
+
+.cell {
+  flex: 1 1 0;
+
+  & + & {
+    border-inline-start: 1px solid var(--ac-ink);
+  }
+
+  &.filled {
+    background: var(--ac-ink);
+  }
+}
+
+/* The native range sits over the bar: only its thumb shows, as the cinnabar marker. */
+.vd-slider {
+  --vd-slider-track: transparent;
+  --vd-slider-range: transparent;
+  --vd-slider-thumb-bg: var(--ac-cinnabar);
+  --vd-slider-thumb-border: var(--ac-paper);
+  --vd-slider-ring: var(--ac-cinnabar);
+
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+}
+
+.value {
+  min-inline-size: 5.5rem;
+  color: var(--ac-cinnabar);
+  padding-block-end: var(--vd-space-1);
+}
+
+@media (width < 40rem) {
+  .era {
+    font-size: var(--vd-text-xs);
+  }
+}
