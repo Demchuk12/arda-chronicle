@@ -4,7 +4,7 @@ Each milestone ends with a working deploy.
 
 - [x] **M0 — Skeleton.** Angular 22, `@vadem/ui`, parchment / night-ink themes, EB Garamond,
       routes with placeholder pages, lint, unit and e2e (axe) tests, GitHub repo, Vercel.
-- [ ] **D — Design direction.** Three static mockups (main screen + Aragorn page, light and
+- [x] **D — Design direction.** Three static mockups (main screen + Aragorn page, light and
       dark) in the Gondor scribes' archive style; the chosen one becomes the spec for M1–M5.
 - [ ] **M1 — Map engine.** Inline SVG layers (land, rivers, mountains, borders, places, labels) in
       a ~2000×1400 coordinate system, pan/zoom with `d3-zoom`, time slider snapping to eras with

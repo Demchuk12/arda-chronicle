@@ -22,3 +22,8 @@
   card grids, glow and gradients, photo textures, Cinzel/Trajan, gold-on-black, emoji or generic
   icons as decor, centered hero with a call to action. Palette: paper, ink, cinnabar, grey-blue
   water, ochre borders; no paper texture.
+- **Direction В, "atlas", chosen over "restrained" and "rubricated"** (mockups:
+  https://claude.ai/artifact/HznCj9UQMi6uzL8TkKqFpo). Map in a ticked double frame with a corner
+  cartouche ("Аркуш ІІІ") and a legend of map symbols; the time slider is a striped scale bar;
+  the site name and headings in letterspaced small caps; facts in ruled tables; a figure page puts
+  the text and a dated table beside a map of the figure's route.
