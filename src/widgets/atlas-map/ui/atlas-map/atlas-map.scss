@@ -54,10 +54,6 @@
   }
 }
 
-.sea {
-  fill: var(--ac-sea);
-}
-
 /* Engraved shore lines: water-coloured strokes, each cut back by a sea-coloured one. */
 .ripple,
 .ripple-gap {
@@ -67,22 +63,8 @@
 .ripple {
   stroke: var(--ac-water);
 }
-.ripple-outer {
-  stroke-width: 44px;
-  opacity: 0.45;
-}
-.ripple-inner {
-  stroke-width: 24px;
-  opacity: 0.6;
-}
 .ripple-gap {
   stroke: var(--ac-sea);
-}
-.ripple-gap-outer {
-  stroke-width: 39px;
-}
-.ripple-gap-inner {
-  stroke-width: 19px;
 }
 
 .land {
@@ -92,23 +74,12 @@
   stroke-linejoin: round;
 }
 
-.realm,
-.realm-line {
+.realm {
   fill: var(--ac-ochre);
   fill-opacity: 0.1;
   stroke: var(--ac-ochre);
   stroke-width: 3.2px;
   stroke-dasharray: 12 8;
-}
-
-.realm.gone {
-  opacity: 0;
-}
-
-.river {
-  fill: none;
-  stroke: var(--ac-water);
-  stroke-linecap: round;
 }
 
 .mountains,
@@ -117,15 +88,6 @@
   stroke: var(--ac-ink);
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.mountains {
-  stroke-width: 2.2px;
-}
-
-.forests {
-  stroke-width: 1.8px;
-  opacity: 0.8;
 }
 
 /* Paper halo under every map label, so text stays readable over hachures and trees. */
@@ -144,20 +106,33 @@
 }
 
 .label-region {
-  font-size: 40px;
-  letter-spacing: 20px;
+  font-size: calc(40px * var(--type-scale));
+  letter-spacing: 0.38em;
 }
 
 .label-feature {
-  font-size: 30px;
+  font-size: calc(30px * var(--type-scale));
   font-style: italic;
-  letter-spacing: 6px;
+  letter-spacing: 0.13em;
+}
+
+.label-local,
+.label-detail {
+  display: none;
+  font-size: var(--label-size);
+  font-style: italic;
+  letter-spacing: 1px;
+}
+
+.local .label-local,
+.regional .label-detail {
+  display: inline;
 }
 
 .label-sea {
-  font-size: 30px;
+  font-size: calc(30px * var(--type-scale));
   font-style: italic;
-  letter-spacing: 10px;
+  letter-spacing: 0.24em;
   fill: var(--ac-water);
   stroke: var(--ac-sea);
 }
@@ -170,7 +145,7 @@
 }
 
 .battle-label {
-  font-size: 23px;
+  font-size: calc(var(--label-size) * 0.9);
   font-style: italic;
   fill: var(--ac-cinnabar);
 }
@@ -210,7 +185,7 @@
 }
 
 .place-label {
-  font-size: 26px;
+  font-size: var(--label-size);
   fill: var(--ac-ink);
 }
 
@@ -249,58 +224,72 @@
   }
 }
 
-.legend {
+canvas {
   position: absolute;
-  inset-block-end: var(--vd-space-5);
-  inset-inline-start: var(--vd-space-5);
-  margin: 0;
-  padding: var(--vd-space-3) var(--vd-space-4);
-  border: 1px solid var(--ac-ink);
-  background: var(--ac-paper);
-  font-size: var(--vd-text-sm);
-
-  figcaption {
-    color: var(--ac-muted);
-  }
-
-  dl {
-    display: grid;
-    grid-template-columns: 1.75rem auto;
-    gap: var(--vd-space-1) var(--vd-space-2);
-    align-items: center;
-    margin: var(--vd-space-1) 0 0;
-  }
-
-  dd {
-    margin: 0;
-  }
-
-  svg {
-    display: block;
-    inline-size: 1.75rem;
-    block-size: 1rem;
-  }
-
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.map {
+  position: relative;
+}
+.road {
+  display: none;
+}
+.local .road {
+  display: block;
+}
+.relief .map {
+  .sea,
+  .land,
+  .ripple,
+  .ripple-gap,
+  .forests,
   .mountains {
-    stroke-width: 1.1px;
+    display: none;
   }
-
-  .forests {
-    stroke-width: 1px;
+  .river {
+    stroke: #367487;
   }
-
+  .place-label,
+  .battle-label,
+  .label {
+    stroke: #172327;
+    stroke-opacity: 0.77;
+    stroke-width: calc(5px * var(--type-scale));
+    fill: #fff6da;
+  }
+  .battle-label,
   .battle {
-    stroke-width: 2px;
+    fill: #ffb396;
   }
-
-  .realm-line {
-    stroke-width: 1.6px;
-    stroke-dasharray: 6 4;
+  .battle {
+    stroke: #ffc2a7;
+  }
+  .dot {
+    fill: #fff2ce;
+    stroke: #342519;
+    stroke-width: 3;
+  }
+  .realm {
+    stroke: #e7c07c;
+    fill: none;
+  }
+  .place:hover .place-label,
+  .place.selected .place-label {
+    fill: #ffcca6;
+  }
+  .ring {
+    stroke: #ffdf8a;
   }
 }
-
-@media (width < 40rem) {
-  .legend {
-    display: none;
+.cinema {
+  .map,
+  .zoom {
+    opacity: 0;
+  }
+  .zoom {
+    pointer-events: none;
   }
 }

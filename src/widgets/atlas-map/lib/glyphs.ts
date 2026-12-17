@@ -14,13 +14,26 @@ function along(points: readonly Point[], step: number): Point[] {
   return out;
 }
 
-/** A peak with three hachures on its shaded flank. */
+/** A broken ridgeline with tapering cuts on the leeward slope. */
 function peak(x: number, y: number, s: number): string {
-  let d = `M${r(x - s)} ${r(y + s * 0.6)} L${r(x)} ${r(y - s)} L${r(x + s)} ${r(y + s * 0.6)}`;
-  for (const t of [0.3, 0.55, 0.8]) {
-    d += ` M${r(x + t * s)} ${r(y - s + t * 1.6 * s)} L${r(x + t * s)} ${r(y + s * 0.6)}`;
-  }
-  return d;
+  const point = (dx: number, dy: number) => r(x + dx * s) + ' ' + r(y + dy * s);
+  const ridge = [
+    point(-1.06, 0.58),
+    point(-0.66, 0.14),
+    point(-0.49, 0.06),
+    point(-0.12, -0.78),
+    point(0.12, -0.39),
+    point(0.24, -0.42),
+    point(0.64, 0.2),
+    point(0.97, 0.46),
+  ];
+  return [
+    'M' + ridge.join(' L'),
+    'M' + point(-0.12, -0.78) + 'L' + point(-0.09, -0.25) + ' ' + point(0.26, 0.35),
+    'M' + point(-0.04, -0.49) + 'L' + point(0.49, 0.34),
+    'M' + point(0.23, -0.29) + 'L' + point(0.64, 0.31),
+    'M' + point(-0.59, 0.37) + 'L' + point(-0.27, -0.12),
+  ].join(' ');
 }
 
 /** Peaks along the range's line, slightly irregular but the same on every render. */
@@ -33,7 +46,7 @@ export function rangePath({ points, size }: MountainRange): string {
 }
 
 function tree(x: number, y: number): string {
-  return `M${r(x - 6)} ${r(y - 4)} a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M${r(x)} ${r(y + 2)} L${r(x)} ${r(y + 10)}`;
+  return `M${x} ${y - 12}l-5 10 2 -1 -5 9 8 -2 7 2 -4 -9 2 1Z m0 7 3 8 m-3 1v7`;
 }
 
 export function forestPath({ points }: Forest): string {

@@ -1,0 +1,80 @@
+.legend {
+  position: absolute;
+  inset-block-end: var(--vd-space-5);
+  inset-inline-start: var(--vd-space-5);
+  margin: 0;
+  padding: var(--vd-space-3) var(--vd-space-4);
+  border: 1px solid var(--ac-ink);
+  background: var(--ac-paper);
+  font-size: var(--vd-text-sm);
+
+  figcaption {
+    color: var(--ac-muted);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: 1.75rem auto;
+    gap: var(--vd-space-1) var(--vd-space-2);
+    align-items: center;
+    margin: var(--vd-space-1) 0 0;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  svg {
+    display: block;
+    inline-size: 1.75rem;
+    block-size: 1rem;
+  }
+
+  .mountains {
+    stroke-width: 1.1px;
+  }
+
+  .forests {
+    stroke-width: 1px;
+  }
+
+  .battle {
+    stroke-width: 2px;
+  }
+
+  .realm-line {
+    stroke-width: 1.6px;
+    stroke-dasharray: 6 4;
+  }
+}
+
+@media (width < 40rem) {
+  .legend {
+    display: none;
+  }
+}
+
+svg {
+  fill: none;
+  stroke: var(--ac-ink);
+}
+.dot {
+  fill: var(--ac-ink);
+}
+.battle {
+  stroke: var(--ac-cinnabar);
+}
+.realm-line {
+  stroke: var(--ac-ochre);
+}
+.relief {
+  .mountains {
+    fill: #918670;
+  }
+  .forests {
+    fill: #43724a;
+  }
+  .dot {
+    fill: #fff2ce;
+  }
+}

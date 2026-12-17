@@ -56,3 +56,31 @@
     font-size: var(--vd-text-lg);
   }
 }
+
+.cartouche.world {
+  inset-block-start: var(--vd-space-4);
+  inset-inline-start: var(--vd-space-5);
+  padding: var(--vd-space-1) var(--vd-space-3);
+
+  .sheet {
+    display: none;
+  }
+}
+
+.area:has(.cinema) .cartouche,
+.notice {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    display: block;
+    position: absolute;
+    inset-inline-end: var(--vd-space-5);
+    inset-block-end: var(--vd-space-5);
+    max-inline-size: 50%;
+    background: var(--ac-paper);
+    padding: var(--vd-space-2);
+    font-size: var(--vd-text-sm);
+    pointer-events: none;
+  }
+}

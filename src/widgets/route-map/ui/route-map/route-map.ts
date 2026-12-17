@@ -21,7 +21,7 @@ export class RouteMap {
   protected readonly width = ATLAS_GEOGRAPHY.width;
   protected readonly height = ATLAS_GEOGRAPHY.height;
   protected readonly coast = ATLAS_GEOGRAPHY.coasts.find((c) => c.id === 'middle-earth')?.d ?? '';
-  protected readonly rivers = ATLAS_GEOGRAPHY.rivers;
+  protected readonly rivers = ATLAS_GEOGRAPHY.rivers.filter((river) => !river.exists);
 
   protected readonly places = computed<readonly PlaceEntry[]>(() =>
     this.placeSlugs()

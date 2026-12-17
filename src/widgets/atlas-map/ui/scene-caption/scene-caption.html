@@ -1,0 +1,7 @@
+<div class="scene">
+  <div role="status">
+    <small>{{ scene().date }}</small><strong>{{ scene().title }}</strong>
+  </div>
+  <button type="button" (click)="skip.emit()">Пропустити</button>
+  <progress [value]="scene().progress" max="100" aria-label="Перебіг події"></progress>
+</div>

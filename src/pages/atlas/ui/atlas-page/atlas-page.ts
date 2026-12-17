@@ -1,5 +1,6 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { AMAN, crossing, existsAt } from '@entities/atlas';
 import { placeBySlug } from '@entities/place';
 import { DEFAULT_DATE, ERAS, formatLong, formatParam, parseDate, type ArdaDate } from '@shared/lib';
 import { AtlasMap } from '@widgets/atlas-map';
@@ -23,7 +24,21 @@ export class AtlasPage {
   readonly place = input<string>();
 
   protected readonly atlas = buildAtlas();
-  protected readonly date = computed(() => parseDate(this.t()) ?? DEFAULT_DATE);
+  private readonly committed = computed(() => parseDate(this.t()) ?? DEFAULT_DATE);
+  protected readonly preview = signal<ArdaDate | undefined>(undefined);
+  protected readonly date = computed(() => this.preview() ?? this.committed());
+  protected readonly trip = signal<{ from: ArdaDate; to: ArdaDate } | undefined>(undefined);
+  protected readonly notice = computed(() => {
+    const trip = this.trip();
+    return trip
+      ? crossing(trip.from, trip.to)
+          .events.map((event) => event.title)
+          .join(' · ')
+      : '';
+  });
+  protected readonly showWest = computed(
+    () => this.date().era === 'YL' || existsAt(AMAN.exists, this.date()),
+  );
   protected readonly selected = computed(() => this.place() ?? null);
   protected readonly selectedPlace = computed(() => {
     const slug = this.selected();
@@ -33,7 +48,10 @@ export class AtlasPage {
   protected readonly when = computed(() => `в ${formatLong(this.date())}`);
 
   protected setDate(date: ArdaDate): void {
-    this.update({ t: formatParam(date) });
+    const from = this.committed();
+    this.preview.set(undefined);
+    this.trip.set({ from, to: date });
+    this.update({ t: formatParam(date), place: null });
   }
 
   protected togglePlace(slug: string): void {

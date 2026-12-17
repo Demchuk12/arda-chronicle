@@ -1,37 +1,58 @@
 <div class="frame">
-  <div class="sheet">
+  <div class="sheet" [class.relief]="rendered()" [class.cinema]="caption()">
+    <canvas #canvas aria-hidden="true"></canvas>
     <svg
       #svg
+      (pointerdown)="skip()"
+      (focusin)="skip()"
       class="map"
-      [attr.viewBox]="'0 0 ' + atlas().width + ' ' + atlas().height"
+      [attr.viewBox]="west() + ' 0 ' + (atlas().width - west()) + ' ' + atlas().height"
       role="group"
       aria-label="Карта Арди"
     >
-      <g #layer>
+      <g #layer [attr.aria-hidden]="caption() ? true : null">
         <rect
-          x="-1000"
-          y="-1000"
-          [attr.width]="atlas().width + 2000"
-          [attr.height]="atlas().height + 2000"
+          [attr.x]="west() - 2000"
+          y="-2000"
+          [attr.width]="atlas().width - west() + 4000"
+          [attr.height]="atlas().height + 4000"
           class="sea"
+          fill="var(--ac-sea)"
         />
         @for (coast of coasts(); track coast.id) {
           <g class="feature" [class.gone]="!coast.shown">
-            <path [attr.d]="coast.d" class="ripple ripple-outer" />
-            <path [attr.d]="coast.d" class="ripple-gap ripple-gap-outer" />
-            <path [attr.d]="coast.d" class="ripple ripple-inner" />
-            <path [attr.d]="coast.d" class="ripple-gap ripple-gap-inner" />
-            <path [attr.d]="coast.d" class="land" />
+            <path [attr.d]="coast.d" class="ripple" stroke-width="44" opacity=".45" />
+            <path [attr.d]="coast.d" class="ripple-gap" stroke-width="39" />
+            <path [attr.d]="coast.d" class="ripple" stroke-width="24" opacity=".6" />
+            <path [attr.d]="coast.d" class="ripple-gap" stroke-width="19" />
+            <path [attr.d]="coast.d" class="land" fill-rule="evenodd" />
           </g>
         }
         @for (realm of realms(); track realm.id) {
           <path [attr.d]="realm.d" class="feature realm" [class.gone]="!realm.shown" />
         }
-        @for (river of atlas().rivers; track river.id) {
-          <path [attr.d]="river.d" class="river" [attr.stroke-width]="river.width" />
+        @for (road of roads(); track road.id) {
+          <path
+            class="road"
+            [attr.d]="road.d"
+            fill="none"
+            stroke="var(--ac-ochre)"
+            stroke-width="2"
+            stroke-dasharray="4 4"
+          />
         }
-        <path [attr.d]="mountains()" class="mountains" />
-        <path [attr.d]="forests()" class="forests" />
+        @for (river of rivers(); track river.id) {
+          <path
+            [attr.d]="river.d"
+            class="river"
+            fill="none"
+            stroke="var(--ac-water)"
+            stroke-linecap="round"
+            [attr.stroke-width]="river.width"
+          />
+        }
+        <path [attr.d]="mountains()" class="mountains" stroke-width="2.2" />
+        <path [attr.d]="forests()" class="forests" stroke-width="1.8" opacity=".8" />
         @for (label of labels(); track label.id) {
           <text
             class="feature label"
@@ -67,7 +88,8 @@
             [class.gone]="!place.shown"
             [class.selected]="place.slug === selected()"
             role="button"
-            [attr.tabindex]="place.shown ? 0 : -1"
+            [attr.aria-label]="place.name"
+            [attr.tabindex]="place.shown && !caption() ? 0 : -1"
             [attr.aria-hidden]="!place.shown || null"
             [attr.aria-pressed]="place.slug === selected()"
             (click)="placeSelect.emit(place.slug)"
@@ -90,45 +112,16 @@
       </g>
     </svg>
 
-    <div class="zoom" role="group" aria-label="Масштаб">
+    @if (caption(); as scene) {
+      <ac-scene-caption [scene]="scene" (skip)="skip()" />
+    }
+    <div [inert]="!!caption()" class="zoom" role="group" aria-label="Масштаб">
       <button type="button" (click)="zoomBy(1.6)" aria-label="Наблизити">+</button>
       <button type="button" (click)="zoomBy(1 / 1.6)" aria-label="Віддалити">−</button>
     </div>
 
-    <figure class="legend">
-      <figcaption class="small-caps">Умовні знаки</figcaption>
-      <dl>
-        <dt>
-          <svg viewBox="0 0 28 16" aria-hidden="true">
-            <path d="M4 13 L13 3 L22 13 M16 6 L16 13 M19 9 L19 13" class="mountains" />
-          </svg>
-        </dt>
-        <dd>гори</dd>
-        <dt>
-          <svg viewBox="0 0 28 16" aria-hidden="true">
-            <path d="M11 6 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M14 9 L14 14" class="forests" />
-          </svg>
-        </dt>
-        <dd>ліс</dd>
-        <dt>
-          <svg viewBox="0 0 28 16" aria-hidden="true">
-            <circle cx="14" cy="8" r="3.2" class="dot" />
-          </svg>
-        </dt>
-        <dd>місто, твердиня</dd>
-        <dt>
-          <svg viewBox="0 0 28 16" aria-hidden="true">
-            <path d="M9 3 L19 13 M19 3 L9 13" class="battle" />
-          </svg>
-        </dt>
-        <dd>битва</dd>
-        <dt>
-          <svg viewBox="0 0 28 16" aria-hidden="true">
-            <path d="M2 8 L26 8" class="realm-line" />
-          </svg>
-        </dt>
-        <dd>межа королівства</dd>
-      </dl>
-    </figure>
+    @if (!caption()) {
+      <ac-map-legend [relief]="rendered()" />
+    }
   </div>
 </div>

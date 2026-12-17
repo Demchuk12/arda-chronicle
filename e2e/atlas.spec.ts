@@ -59,3 +59,141 @@ test('zoom buttons scale the map', async ({ page }) => {
   await page.getByRole('button', { name: 'Наблизити' }).click();
   await expect(layer).toHaveAttribute('transform', /scale\(1\.6/);
 });
+
+test('the western lands and river systems follow their historical coastlines', async ({ page }) => {
+  await page.goto('/?t=FA-472');
+  await expect(page.locator('.regional')).toBeVisible();
+  await expect(label(page, 'БЕЛЕРІАНД')).toBeInViewport();
+  await expect(page.getByText('Сіріон', { exact: true })).toBeInViewport();
+  await page.getByRole('button', { name: 'Друга епоха' }).click();
+  await expect(label(page, 'ВАЛІНОР')).toBeInViewport();
+  await expect.poll(() => opacity(page, 'БЕЛЕРІАНД')).toBe('0');
+  await page.goto('/?t=SA-3320');
+  await expect.poll(() => opacity(page, 'ВАЛІНОР')).toBe('0');
+  await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
+});
+
+test('cinematic transitions can be interrupted in either direction', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?t=SA-3300');
+  test.skip(
+    !(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))),
+    'WebGL2 unavailable',
+  );
+  await expect(page.locator('.sheet.relief')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Третя епоха' }).click();
+  await expect(page.locator('.scene').getByText('Загибель Нуменору')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await expect(page).toHaveURL(/TA-3019/);
+  await page.getByRole('button', { name: 'Друга епоха' }).click();
+  await page.getByRole('button', { name: 'Пропустити' }).click();
+  await expect(page).toHaveURL(/SA-3300/);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await expect(page.locator('.sheet.relief')).toBeVisible();
+});
+
+test('SVG remains navigable when WebGL is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+  });
+  await page.goto('/?t=SA-3300');
+  await expect(label(page, 'ВАЛІНОР')).toBeInViewport();
+  await page.getByRole('button', { name: 'Третя епоха' }).click();
+  await expect(page.locator('svg.map .land').last()).toBeAttached();
+  await page.getByRole('button', { name: 'Мінас-Тіріт' }).click();
+  await expect(page).toHaveURL(/place=minas-tirith/);
+});
+
+test('coasts separate the western islands, ice bay and eastern sea', async ({ page }) => {
+  await page.goto('/?t=SA-3300');
+  const shores = page.locator('svg.map .feature:not(.gone) path.land');
+  await expect(label(page, 'НУМЕНОР')).toBeVisible();
+  const sample = (points: number[][]) =>
+    shores.evaluateAll((paths, positions) => {
+      const context = document.createElement('canvas').getContext('2d')!;
+      const shapes = paths.map((path) => new Path2D(path.getAttribute('d')!));
+      return positions.map(([x, y]) =>
+        shapes.some((shape) => context.isPointInPath(shape, x, y, 'evenodd')),
+      );
+    }, points);
+  expect(
+    await sample([
+      [-1174, 741],
+      [-850, 728],
+      [-710, 750],
+      [-474, 765],
+      [-200, 780],
+    ]),
+  ).toEqual([true, true, false, true, false]);
+  expect(
+    await sample([
+      [208, 47],
+      [422, 60],
+      [545, 209],
+      [1827, 566],
+    ]),
+  ).toEqual([true, false, true, false]);
+  expect(
+    await sample([
+      [2220, 687],
+      [2580, 687],
+      [2790, 687],
+      [340, 2140],
+    ]),
+  ).toEqual([true, false, true, true]);
+  await page.goto('/?t=SA-3320');
+  await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
+  expect(
+    await sample([
+      [-1174, 741],
+      [-850, 728],
+      [-474, 765],
+      [545, 209],
+    ]),
+  ).toEqual([false, false, false, true]);
+});
+
+test('the island and era controls fit a phone, with no labels under the frame', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?t=SA-3300');
+  await expect(label(page, 'НУМЕНОР')).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() =>
+      page
+        .locator('.era')
+        .evaluateAll((eras) => eras.filter((x) => x.scrollWidth > x.clientWidth + 1).length),
+    )
+    .toBe(0);
+  await page.getByRole('button', { name: 'Перша епоха' }).click();
+  await expect(label(page, 'БЕЛЕРІАНД')).toBeVisible();
+  await expect(page.getByText('Сіріон', { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.locator('svg.map').evaluate((svg) => {
+        const frame = svg.getBoundingClientRect();
+        const title = document.querySelector('.cartouche')!.getBoundingClientRect();
+        return Array.from(svg.querySelectorAll('text'))
+          .filter((t) => {
+            if (t.closest('.gone') || getComputedStyle(t).visibility === 'hidden') return false;
+            const r = t.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              (r.left < frame.left ||
+                r.right > frame.right ||
+                r.top < frame.top ||
+                r.bottom > frame.bottom ||
+                (r.left < title.right &&
+                  r.top < title.bottom &&
+                  r.bottom > title.top &&
+                  r.right > title.left))
+            );
+          })
+          .map((t) => t.textContent);
+      }),
+    )
+    .toEqual([]);
+});

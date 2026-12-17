@@ -1,0 +1,37 @@
+.scene {
+  position: absolute;
+  inset-block-end: var(--vd-space-5);
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: min(32rem, 94%);
+  background: var(--ac-paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--vd-space-3) var(--vd-space-4);
+  gap: var(--vd-space-2);
+  border: 1px solid var(--ac-ink);
+  small,
+  strong {
+    display: block;
+  }
+  small {
+    color: var(--ac-muted);
+  }
+  button {
+    background: transparent;
+    border: 1px solid var(--ac-ink);
+    color: var(--ac-ink);
+    font: inherit;
+    padding: var(--vd-space-2);
+    cursor: pointer;
+  }
+  progress {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    inline-size: 100%;
+    block-size: 3px;
+    accent-color: var(--ac-cinnabar);
+  }
+}

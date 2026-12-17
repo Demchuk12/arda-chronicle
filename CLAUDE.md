@@ -1,6 +1,6 @@
 # Хроніки Арди (arda-chronicle)
 
-Personal Ukrainian-language site on the history of Tolkien's Middle-earth: one SVG map with a time
+Personal Ukrainian-language site on the history of Tolkien's Middle-earth: a Three.js atlas with SVG overlays with a time
 slider across all eras, step-by-step battle maps, figures and artifacts, all linked. Angular 22 +
 `@vadem/ui`, static SPA on Vercel, data in typed TS files. Plan: `ROADMAP.md`. Current state and next steps: `HANDOFF.md`. Reasons for choices:
 `DECISIONS.md`.
@@ -20,6 +20,8 @@ slider across all eras, step-by-step battle maps, figures and artifacts, all lin
 ## Content rules
 
 - Canon is the books only (The Silmarillion, The Hobbit, The Lord of the Rings, Unfinished Tales).
+  The owner also permits _Ambarkanta_ as a supplementary geographical reference for
+  conjectural world outlines. Keep this separate from narrative canon.
   Conflicting versions are noted, not resolved silently. Films, series and games are not sources.
 - Texts are retellings in our own words with a book/chapter reference; quotes stay short.
 - Maps, heraldry and ornaments are our own. Never copy or trace Tolkien's, Fonstad's or the films'

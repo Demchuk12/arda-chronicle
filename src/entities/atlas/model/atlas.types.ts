@@ -3,31 +3,31 @@ import type { LabelSide, Point } from '@shared/model';
 
 export type { Existence, Interval, LabelSide, Point };
 
-export interface Coast {
+export interface GeographicPath {
   id: string;
   d: string;
   exists?: Existence;
 }
 
-export interface Realm {
-  id: string;
-  d: string;
-  exists?: Existence;
-}
+export type Coast = GeographicPath;
+export type Realm = GeographicPath;
 
 export interface River {
+  exists?: Existence;
   id: string;
   d: string;
   width: number;
 }
 
 export interface MountainRange {
+  exists?: Existence;
   id: string;
   points: readonly Point[];
   size: number;
 }
 
 export interface Forest {
+  exists?: Existence;
   id: string;
   points: readonly Point[];
 }
@@ -55,7 +55,7 @@ export interface MapLabel {
   text: string;
   x: number;
   y: number;
-  kind: 'region' | 'feature' | 'sea';
+  kind: 'region' | 'feature' | 'sea' | 'detail' | 'local';
   exists?: Existence;
 }
 
@@ -64,6 +64,7 @@ export interface Atlas {
   height: number;
   coasts: readonly Coast[];
   realms: readonly Realm[];
+  roads: readonly GeographicPath[];
   rivers: readonly River[];
   ranges: readonly MountainRange[];
   forests: readonly Forest[];

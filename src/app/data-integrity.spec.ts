@@ -300,7 +300,15 @@ describe('Chronicle data integrity', () => {
     }
   });
 
-  it('validates placeholder atlas contour intervals', () => {
+  it('validates atlas contour intervals', () => {
+    for (const layer of [
+      ATLAS_GEOGRAPHY.ranges,
+      ATLAS_GEOGRAPHY.rivers,
+      ATLAS_GEOGRAPHY.forests,
+      ATLAS_GEOGRAPHY.roads,
+    ]) {
+      for (const item of layer) expectOrderedExistence(item.exists, item.id);
+    }
     for (const coast of ATLAS_GEOGRAPHY.coasts) {
       expectOrderedExistence(coast.exists, `coast:${coast.id}`);
     }
