@@ -4,6 +4,8 @@ Each milestone ends with a working deploy.
 
 - [x] **M0 — Skeleton.** Angular 22, `@vadem/ui`, parchment / night-ink themes, EB Garamond,
       routes with placeholder pages, lint, unit and e2e (axe) tests, GitHub repo, Vercel.
+- [ ] **D — Design direction.** Three static mockups (main screen + Aragorn page, light and
+      dark) in the Gondor scribes' archive style; the chosen one becomes the spec for M1–M5.
 - [ ] **M1 — Map engine.** Inline SVG layers (land, rivers, mountains, borders, places, labels) in
       a ~2000×1400 coordinate system, pan/zoom with `d3-zoom`, time slider snapping to eras with
       years inside, objects fading by their `[from, to]` interval, coastline layer per geological
@@ -15,7 +17,7 @@ Each milestone ends with a working deploy.
       on the map (bottom sheet on mobile); "show on map".
 - [ ] **M4 — Battles.** Tactical maps for the 8 battles, 3–6 phases each, CSS transitions,
       keyboard and swipe, autoplay, reduced motion.
-- [ ] **M5 — Style.** Ornaments, SVG heraldry and silhouettes, final contours drawn in Figma.
+- [ ] **M5 — Finish.** Ornaments, woodcut heraldry, final contours drawn in Figma.
 - [ ] **M6+ — Other eras**, one at a time: Second Age, First Age, Lamps and Trees, Fourth Age.
 
 ## MVP content (Third Age)

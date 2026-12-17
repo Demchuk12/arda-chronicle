@@ -10,9 +10,15 @@
   without a content build step.
 - **SPA without SSR**: a personal project, search ranking is not a goal. Vercel rewrites every
   non-file path to `index.html`.
-- **Themes on Vadem's knobs.** Accent hue 75 (gold). Neutral hue is overridden per color scheme
+- **Themes on Vadem's knobs.** Accent hue 75 (gold) in M0; the design round replaces it with cinnabar. Neutral hue is overridden per color scheme
   (80 parchment, 255 night ink) because Vadem derives it from the accent by default. `data-theme`
   is `auto`; a manual switch can come later.
 - **EB Garamond from `@fontsource`** (OFL, Cyrillic) replaces Vadem's Manrope via `--vd-font-sans`.
   No Tengwar font: none has a clear license; Tengwar-like decoration is drawn as SVG.
 - **One placeholder page for every route in M0**; real pages replace it milestone by milestone.
+- **Design: the archive of Gondor's scribes.** Ruled pages, red rubrics, marginalia and catalogue
+  numbers; the map is an atlas sheet drawn in pen and ink. Chosen over the usual parchment-and-gold
+  fantasy look, which is what every fan site and AI-generated page already has. Banned: shadowed
+  card grids, glow and gradients, photo textures, Cinzel/Trajan, gold-on-black, emoji or generic
+  icons as decor, centered hero with a call to action. Palette: paper, ink, cinnabar, grey-blue
+  water, ochre borders; no paper texture.
