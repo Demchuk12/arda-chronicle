@@ -2,7 +2,7 @@
 
 Personal Ukrainian-language site on the history of Tolkien's Middle-earth: one SVG map with a time
 slider across all eras, step-by-step battle maps, figures and artifacts, all linked. Angular 22 +
-`@vadem/ui`, static SPA on Vercel, data in typed TS files. Plan: `ROADMAP.md`. Reasons for choices:
+`@vadem/ui`, static SPA on Vercel, data in typed TS files. Plan: `ROADMAP.md`. Current state and next steps: `HANDOFF.md`. Reasons for choices:
 `DECISIONS.md`.
 
 ## Working agreement
