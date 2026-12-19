@@ -235,7 +235,7 @@ canvas {
     &[data-river^='anduin'] {
       --ac-water: url(#anduin-estuary);
     }
-    opacity: 0.88;
+    opacity: var(--water-ink, 0.88);
   }
   .label-region:not(.volcanic) {
     fill: #171811;

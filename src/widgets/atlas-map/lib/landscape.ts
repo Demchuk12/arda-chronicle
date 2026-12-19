@@ -95,6 +95,11 @@ vec4 terrain(vec2 p){
   if(closeUp>0.){
     vec2 face=p+warp*9.+inlets*2.;
     vec2 crag=texture2D(noiseMap,face/39.).rb-.5;
+    // Lift exposed headlands behind the waterline. Leave estuaries flat.
+    float exposed=smoothstep(.34,.61,rough+.32*inlets.y)
+      *(1.-smoothstep(.12,.38,mix(a.a,b.a,t)));
+    float bluff=smoothstep(0.,1.5,h)*(1.-smoothstep(1.5,6.,h));
+    h+=closeUp*bluff*exposed*(4.2+crag.x*1.6+crag.y*2.);
     float rockWeight=smoothstep(17.,60.,h);
     float fissure=texture2D(noiseMap,(face+crag*1.8)/vec2(64.,129.)).r;
     float cleft=1.-smoothstep(.0,.079,abs(fissure-.51));
@@ -221,6 +226,10 @@ void main(){
   vec2 strata=vec2(p.x+.38*p.y,h*.74+p.y*.13)+grit.rg*2.;
   float ledges=texture2D(noiseMap,strata/vec2(85.,22.)).b;
   base=mix(base,rock*(.72+.55*ledges),cliffs*(.48+.45*fine));
+  float headland=(1.-smoothstep(6.,10.,h))*smoothstep(.015,.145,1.-normal.z)
+    *smoothstep(0.,.72,h)*(1.-floodplain)*fine;
+  cliffs=max(cliffs,headland);
+  base=mix(base,mix(vec3(.19,.17,.15),vec3(.73,.68,.57),ledges),headland);
   vec3 land=base*(.55+.77*diffuse)*(.86+.21*n.b+.07*grit.g);
   vec3 ice=mix(vec3(.47,.56,.68),vec3(1.08,1.06,1.01),smoothstep(.0,.94,diffuse));
   land=mix(land,ice*(.94+.12*ledges),snow);
@@ -228,7 +237,15 @@ void main(){
   vec2 bedding=vec2(p.x+.23*p.y,p.y-.23*p.x)+2.6*(grit.rg-.5);
   vec2 chips=texture2D(noiseMap,bedding/vec2(18.,7.)).rb;
   float faceDetail=cliffs*(.76*chips.y+.35*chips.x-.56)+snow*(chips.y-.5)*.19;
-  land*=1.+fine*(faceDetail-.29*shelter);
+  // Follow contours with alternating outcrops and shaded recesses. Filter
+  // tight bands on vertical walls where a pixel spans several height units.
+  float seam=h*.52+dot(p,vec2(.11,-.07))+ledges*.63+chips.x*.19;
+  float resolved=1.-smoothstep(.18,.65,fwidth(seam));
+  float strataLight=sin(6.283185*seam)*resolved;
+  float stone=max(cliffs,smoothstep(21.,47.,h)*(1.-snow));
+  float talus=smoothstep(.49,.69,chips.y+.24*shelter)*(1.-steep);
+  land*=1.+fine*(faceDetail-.32*shelter+stone*(.17*strataLight+.16*talus));
+  land+=fine*vec3(.09,.077,.053)*stone*talus*diffuse;
   // Small canopy crowns and rock faces only resolve at regional scale.
   if(fine>0.){
     vec4 grain=texture2D(noiseMap,(p+grit.rg*1.8)/19.);
@@ -245,6 +262,24 @@ void main(){
   land+=vec3(.86,.095,.012)*ash*falloff(p,vec2(1580.,944.),14.);
   land-=max(land-.8,vec3(0.))*.58;
   if(eventId!=0) land=mix(land,vec3(.18,.41,.45),field.z*.9);
+  else if(fine>0. && field.z>0.){
+    // Opposing samples distinguish shallow banks from the deeper channel.
+    float core=field.z;
+    if(localBounds.z>0.){
+      vec2 uv=(p-localBounds.xy)/localBounds.zw;
+      vec2 offset=vec2((1.1+.6*chips.x)/localBounds.z,0.);
+      float across=riverWater(texture2D(localMap,uv-offset).a)
+                  +riverWater(texture2D(localMap,uv+offset).a)
+                  +riverWater(texture2D(localMap,uv-offset.yx).a)
+                  +riverWater(texture2D(localMap,uv+offset.yx).a);
+      vec2 margin=min(uv,1.-uv);
+      core=mix(core,smoothstep(1.,4.,across),smoothstep(0.,.045,min(margin.x,margin.y)));
+    }
+    vec3 channel=mix(vec3(.23,.46,.40),vec3(.036,.21,.32),core);
+    channel=mix(vec3(.22,.49,.44),channel,smoothstep(0.,4.,h));
+    channel*=.72+.38*ledges+.25*chips.y;
+    land=mix(land,channel,fine*smoothstep(.02,.88,field.z));
+  }
   float wave=noiseAt(p*3.+vec2(time*3.,-time*1.7));
   float swell=sin(h*1.25+time*1.6+wave*7.+grit.g*3.);
   // Vary shelf width with seabed relief while keeping the waterline at h=0.
@@ -273,7 +308,7 @@ void main(){
   float bar=1.-smoothstep(.08,.54,abs(seabed-.75-1.35*grit.r));
   ocean=mix(ocean,vec3(.65,.69,.45),bar*sand*plume*fine);
   float beach=(1.-smoothstep(.04,.48+.65*grit.b,h))*sand*(1.-.74*floodplain);
-  land=mix(land,vec3(.81,.75,.54),fine*beach*.76*(1.-north));
+  land=mix(land,vec3(.81,.75,.54),fine*beach*.76*(1.-north)*(1.-headland)*(1.-field.z));
   ocean+=vec3(.44,.58,.75)*pow(wave,7.)*(.4+storm);
   float edge=clamp(fwidth(h)*.55,.085,1.15);
   ocean=mix(ocean,vec3(.17,.41,.43),marsh);

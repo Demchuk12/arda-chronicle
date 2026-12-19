@@ -60,6 +60,22 @@ test('zoom buttons scale the map', async ({ page }) => {
   await expect(layer).toHaveAttribute('transform', /scale\(1\.6/);
 });
 
+test('river ink fades over detailed water and returns on zoom out', async ({ page }) => {
+  await page.goto('/?t=TA-3019');
+  test.skip(
+    !(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))),
+    'WebGL2 unavailable',
+  );
+  const river = page.locator('.relief [data-river="anduin"]');
+  await expect(river).toHaveCSS('opacity', '0.88', { timeout: 30000 });
+  for (const name of ['Наблизити', 'Віддалити']) {
+    await page.getByRole('button', { name }).evaluate((button) => {
+      for (let i = 0; i < 5; i++) (button as HTMLButtonElement).click();
+    });
+    await expect(river).toHaveCSS('opacity', name === 'Наблизити' ? '0.23' : '0.88');
+  }
+});
+
 test('the compass opens the key and symbols remain small at regional zoom', async ({ page }) => {
   await page.goto('/?t=TA-3019');
   const compass = page.locator('.legend summary');
@@ -261,6 +277,10 @@ test('SVG remains navigable when WebGL is unavailable', async ({ page }) => {
   await expect(page.locator('svg.map .land').last()).toBeAttached();
   await page.getByRole('button', { name: 'Мінас-Тіріт' }).click();
   await expect(page).toHaveURL(/place=minas-tirith/);
+  await page.getByRole('button', { name: 'Наблизити' }).evaluate((button) => {
+    for (let i = 0; i < 5; i++) (button as HTMLButtonElement).click();
+  });
+  await expect(page.locator('[data-river="anduin"]')).toHaveCSS('opacity', '1');
 });
 
 test('coasts separate the western islands, ice bay and eastern sea', async ({ page }) => {

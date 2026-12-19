@@ -247,6 +247,7 @@ export class AtlasMap {
           );
           layer.classList.toggle('local', scale < 1.5);
           const detail = Math.max(0, Math.min(1, (0.5 - scale) / 0.23));
+          layer.style.setProperty('--water-ink', String(0.88 - 0.65 * detail));
           layer.style.setProperty('--settlement', String(detail));
           this.closeView.set(detail > 0);
           this.detailed.set(scale < 0.14 || transform.k >= zoomer.scaleExtent()[1]);
