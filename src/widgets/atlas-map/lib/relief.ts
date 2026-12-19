@@ -17,6 +17,7 @@ import {
   PlaneGeometry,
   RepeatWrapping,
   RedFormat,
+  RGBAFormat,
   Scene,
   ShaderMaterial,
   TextureLoader,
@@ -120,7 +121,7 @@ export function createRelief(
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 16000);
   const scene = new Scene();
   const noiseMap = noiseTexture();
-  const canopyTexture = new DataTexture(canopyLight(), canopySize, canopySize, RedFormat);
+  const canopyTexture = new DataTexture(canopyLight(), canopySize, canopySize, RGBAFormat);
   canopyTexture.wrapS = canopyTexture.wrapT = RepeatWrapping;
   canopyTexture.magFilter = LinearFilter;
   canopyTexture.minFilter = LinearMipmapLinearFilter;

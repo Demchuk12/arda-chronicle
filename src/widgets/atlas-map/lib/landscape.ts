@@ -177,6 +177,16 @@ void main(){
   vec2 ground=p+26.*(n.rg-.5)+4.*(grit.rg-.5);
   vec2 grassWind=mat2(.8,.6,-.6,.8)*ground;
   vec3 tussock=texture2D(noiseMap,grassWind/vec2(182.,64.)).rgb;
+  // Broken stands climb the foothills, thinning to scrub at the tree line.
+  float upland=smoothstep(16.,30.,h+5.*(grit.g-.5));
+  float timber=1.-smoothstep(23.,36.,h+7.*(tussock.r-.5)+north*12.);
+  float thicket=smoothstep(.38,.67,.55*grit.g+.45*tussock.r);
+  wood=max(wood,thicket*upland*(1.-dry)*.58);
+  wood=clamp(wood*timber*(1.-.36*smoothstep(.61,.78,tussock.g)),0.,1.);
+  // Break up the interior of Mirkwood with small glades below the canopy.
+  float deepwood=falloff(hills,vec2(1360.,385.),191.)*field.y;
+  float glade=smoothstep(.55,.74,.49*n.g+.34*grit.r+.17*tussock.g);
+  wood*=1.-.91*deepwood*glade;
   float flats=(1.-wood)*(1.-ash)*(1.-north)*(1.-field.z)
     *smoothstep(1.,7.,h)*(1.-smoothstep(18.,32.,h));
   float meadow=smoothstep(.18,.82,moisture*.57+n.g*.43);
@@ -192,7 +202,13 @@ void main(){
   vec3 reeds=mix(vec3(.12,.30,.17),vec3(.54,.58,.22),straw);
   grass=mix(grass,reeds,floodplain*(.68+.21*swale));
   vec3 foliage=mix(vec3(.029,.118,.067),vec3(.15,.29,.108),grit.b);
-  grass=mix(grass,foliage,wood*.97);
+  float goldwood=falloff(hills,vec2(1075.,589.),63.)*field.y;
+  float pine=smoothstep(.39,.72,.45*grit.g+.42*n.r+.39*upland+.37*north+.14*deepwood)
+    *(1.-goldwood)*(1.-.65*floodplain);
+  foliage=mix(foliage,vec3(.046,.184,.14),.67*pine);
+  foliage=mix(foliage,vec3(.032,.116,.084),deepwood*(.78-.53*glade));
+  foliage=mix(foliage,mix(vec3(.27,.37,.098),vec3(.84,.64,.21),thicket),goldwood*.88);
+  grass=mix(grass,foliage,wood*(.97-.29*fine));
   grass=mix(grass,vec3(.68,.61,.5),north);
   grass=mix(grass,vec3(.105,.077,.106)+.1*n.r,ash);
   vec3 rock=mix(vec3(.22,.175,.144),vec3(.62,.56,.49),n.r);
@@ -249,13 +265,24 @@ void main(){
   // Small canopy crowns and rock faces only resolve at regional scale.
   if(fine>0.){
     vec4 grain=texture2D(noiseMap,(p+grit.rg*1.8)/19.);
-    vec2 grove=(p+grit.rg*3.5)/130.;
-    float crowns=texture2D(crownMap,grove).r;
-    float treesHere=wood*(1.-cliffs)*(1.-snow)*(1.-ash)*(1.-field.z);
-    float clearing=smoothstep(.59,.76,grain.r*.38+grit.g*.62);
-    land=mix(land,grass*.86,treesHere*clearing*fine*.68);
-    land+=vec3(.052,.085,.018)*treesHere*grit.g*fine;
-    land*=1.+fine*treesHere*(crowns-.48)*1.16;
+    vec2 stand=(p+grit.rg*1.6+n.rg*7.)/112.;
+    vec4 crowns=texture2D(crownMap,stand);
+    vec4 shade=texture2D(crownMap,stand-vec2(.006,.004));
+    float habitat=timber*(1.-cliffs)*(1.-snow)*(1.-ash)*(1.-field.z)*smoothstep(.5,3.,h);
+    float density=clamp(wood+.22*(grain.r-.5)+.15*(thicket-.5),0.,1.);
+    // Each crown has a stable threshold. Thin whole trees before fading the grove.
+    vec2 limit=vec2(density)*(1.-.78*vec2(pine,1.-pine));
+    vec2 cover=smoothstep(vec2(.01),vec2(.09),crowns.ga)
+      *(1.-smoothstep(limit-.08,limit+.08,crowns.ga));
+    vec2 shadow=smoothstep(vec2(.01),vec2(.09),shade.ga)
+      *(1.-smoothstep(limit-.08,limit+.08,shade.ga));
+    float canopyShade=max(shadow.x,shadow.y)*smoothstep(.02,.24,wood);
+    land*=1.-fine*habitat*canopyShade*.32;
+    vec3 leaves=foliage*(.68+.74*diffuse)+vec3(.04,.053,.008)*grain.g;
+    vec3 needles=mix(leaves,vec3(.043,.17,.126)*(.64+.86*diffuse),.51);
+    float visibility=habitat*fine*smoothstep(.015,.24,wood);
+    land=mix(land,leaves*(.33+1.44*crowns.r),visibility*cover.x);
+    land=mix(land,needles*(.36+1.58*crowns.b),visibility*cover.y);
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
     land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.31);
   }
