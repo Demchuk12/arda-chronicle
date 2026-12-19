@@ -1,0 +1,14 @@
+import { expect, it } from 'vitest';
+import { packRiver } from './terrain-field';
+
+it('keeps the dry floodplain below the water threshold at every distance', () => {
+  expect([Infinity, 40, 36, 18, 0].map((d) => packRiver(d, 0))).toEqual([0, 0, 0, 51, 102]);
+});
+
+it('preserves antialiasing at both banks even for subpixel channels', () => {
+  for (let coverage = 1; coverage <= 255; coverage++) {
+    const value = packRiver(12, coverage);
+    expect(value).toBeGreaterThan(102);
+    expect(Math.abs((value - 102) / 153 - coverage / 255)).toBeLessThan(1 / 255);
+  }
+});

@@ -206,6 +206,23 @@ test('river banks widen downstream and preserve tributaries and underground gaps
   });
   expect(widths.lower).toBeGreaterThan(widths.upper * 1.5);
   expect(widths.mouths).toEqual([true, true, true, true, true, true]);
+  const connections = await page.locator('[data-river="anduin-delta"]').evaluate((el) => {
+    const banks = Array.from(
+      document.querySelectorAll<SVGPathElement>(
+        '[data-river="anduin"], [data-river="anduin-mouth"]',
+      ),
+    );
+    return el
+      .getAttribute('d')!
+      .split(/(?=M)/)
+      .map((reach) => {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', reach);
+        const origin = path.getPointAtLength(0);
+        return banks.some((bank) => bank.isPointInFill(origin));
+      });
+  });
+  expect(connections).toEqual([true, true, true]);
   const sirion = page.locator('[data-river="sirion"]');
   await expect(sirion).toHaveAttribute('d', /ZM/);
   expect(

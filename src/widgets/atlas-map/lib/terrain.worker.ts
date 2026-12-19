@@ -1,6 +1,6 @@
 import { regionalHeights } from './regional-heights';
 import { floodArrival } from './flood';
-import type { TerrainWindow } from './terrain-field';
+import { packRiver, type TerrainWindow } from './terrain-field';
 import { existsAt, WORLD, type Atlas, type GeographyState } from '@entities/atlas';
 import type { ArdaDate } from '@shared/lib';
 
@@ -176,7 +176,7 @@ async function bake(
     pixels[4 * i] = packed >> 8;
     pixels[4 * i + 1] = packed & 255;
     pixels[4 * i + 2] = Math.max(0, 255 - (trees[i] / scale) * 8);
-    pixels[4 * i + 3] = streams[4 * i + 3];
+    pixels[4 * i + 3] = packRiver(valley[i] / scale, streams[4 * i + 3]);
   }
   let arrival: Uint8Array | undefined;
   if (elevation) {

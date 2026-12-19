@@ -19,6 +19,10 @@ float falloff(vec2 p,vec2 source,float radius){
 float decode(vec4 field){
   return dot(field.rg,vec2(255.,255./256.))-128.;
 }
+// Inverse of packRiver. Valley moisture alone never cuts a water channel.
+float riverWater(float encoded){
+  return max(0.,(encoded-.4)/.6);
+}
 vec4 terrain(vec2 p){
   float breakerFront=0.;
   vec2 warp=texture2D(noiseMap,p/1060.).rg-.5;
@@ -97,7 +101,7 @@ vec4 terrain(vec2 p){
     h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.44+crag.y*.3+
        rockWeight*(crag.y*3.8+crag.x*1.7-cleft*2.8));
   }
-  if(eventId!=0) h-=mix(a.a,b.a,t)*min(max(h,0.)*.44,1.8);
+  if(eventId!=0) h-=riverWater(mix(a.a,b.a,t))*min(max(h,0.)*.44,1.8);
   if(eventId==1) h-=storm*48.*(1.-smoothstep(.0,.014,abs(warp.x)));
 
   return vec4(h,mix(a.ba,b.ba,t),breakerFront);
@@ -140,6 +144,8 @@ void main(){
       field.z=mix(field.z,texture2D(localMap,uv).a,smoothstep(0.,.045,min(margin.x,margin.y)));
     }
   }
+  float proximity=min(1.,field.z*2.5);
+  field.z=riverWater(field.z);
   float h=field.x;
   vec4 n=texture2D(noiseMap,p/400.);
   vec4 grit=texture2D(noiseMap,p/83.);
@@ -154,6 +160,12 @@ void main(){
   float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)))*(1.-.68*renewal);
   float canopy=field.y+.7*(n.r-.5)+.7*(grit.g-.5)-.4*field.z;
   float wood=max(smoothstep(.07,1.04,canopy),smoothstep(.57,.78,n.g*.4+moisture*.6)*.79);
+  // A broken fringe of trees follows wet ground below the foothills.
+  float wetness=proximity+.41*(n.g-.5)+.28*(grit.r-.5);
+  float floodplain=smoothstep(.14,.93,wetness)*(1.-smoothstep(16.,29.,h))*(1.-ash)*(1.-north);
+  float grove=smoothstep(.39,.68,.53*n.r+.47*grit.g);
+  wood*=1.-.48*dry*(1.-floodplain)*(1.-field.y);
+  wood=max(wood,grove*floodplain*.84*(1.-field.z));
   float marsh=falloff(p,vec2(51.,632.),49.)*meres;
   // Broad patches of pasture give way to smaller tufts at regional zoom.
   // Warp the grain across the wind, keeping every patch anchored to the map.
@@ -172,7 +184,8 @@ void main(){
   herbs=mix(herbs,vec3(.48,.34,.21),dry);
   grass=mix(grass,herbs,flats*(.16+.27*fine));
   grass*=1.+flats*((tussock.b-.5)*(.17+.32*fine)-swale*.10);
-  grass=mix(grass,vec3(.22,.39,.19),.57*field.z);
+  vec3 reeds=mix(vec3(.12,.30,.17),vec3(.54,.58,.22),straw);
+  grass=mix(grass,reeds,floodplain*(.68+.21*swale));
   vec3 foliage=mix(vec3(.029,.118,.067),vec3(.15,.29,.108),grit.b);
   grass=mix(grass,foliage,wood*.97);
   grass=mix(grass,vec3(.68,.61,.5),north);
@@ -181,6 +194,7 @@ void main(){
   rock=mix(rock,vec3(.19,.17,.21),ash*.87);
   vec3 base=mix(grass,rock,smoothstep(21.,43.,h));
   base=mix(mix(vec3(.53,.49,.31),vec3(.25,.38,.21),marsh),base,smoothstep(.1,3.4,h));
+  base=mix(base,reeds,floodplain*(1.-smoothstep(.05,3.4,h))*.86);
   vec3 normal;
   float shelter=0.;
   if(eventId==0){
@@ -252,7 +266,13 @@ void main(){
   float foam=smoothstep(.44,.8,swell*.35+grit.r);
   float breaker=exp(-abs(depth-.85)*1.65)+.38*exp(-abs(depth-2.3)*2.);
   ocean+=vec3(.55,.65,.69)*breaker*foam*(.36+.64*fine);
-  float beach=(1.-smoothstep(.04,.68,h))*smoothstep(.36,.65,n.r+.26*(grit.g-.5));
+  // Silt fans out over the shelf. Sand bars shelter the reed beds.
+  float plume=floodplain*exp(-depth*.15)*(.48+.38*streak);
+  ocean=mix(ocean,vec3(.32,.52,.39),plume);
+  float sand=smoothstep(.32,.67,n.r+.34*(grit.g-.5));
+  float bar=1.-smoothstep(.08,.54,abs(seabed-.75-1.35*grit.r));
+  ocean=mix(ocean,vec3(.65,.69,.45),bar*sand*plume*fine);
+  float beach=(1.-smoothstep(.04,.48+.65*grit.b,h))*sand*(1.-.74*floodplain);
   land=mix(land,vec3(.81,.75,.54),fine*beach*.76*(1.-north));
   ocean+=vec3(.44,.58,.75)*pow(wave,7.)*(.4+storm);
   float edge=clamp(fwidth(h)*.55,.085,1.15);

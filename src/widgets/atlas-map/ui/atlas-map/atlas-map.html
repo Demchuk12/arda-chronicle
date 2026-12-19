@@ -10,6 +10,20 @@
       role="group"
       aria-label="Карта Арди"
     >
+      <defs>
+        <linearGradient
+          id="anduin-estuary"
+          gradientUnits="userSpaceOnUse"
+          x1="1180"
+          y1="1238"
+          x2="1166"
+          y2="1291"
+        >
+          <stop stop-color="#164568" />
+          <stop offset="0.62" stop-color="#1c6074" />
+          <stop offset="1" stop-color="#40877c" />
+        </linearGradient>
+      </defs>
       <g #layer [attr.aria-hidden]="caption() ? true : null">
         <rect
           [attr.x]="west() - 2000"

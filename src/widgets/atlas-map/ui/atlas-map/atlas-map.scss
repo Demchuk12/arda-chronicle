@@ -28,11 +28,13 @@
 }
 
 .map {
+  position: relative;
   display: block;
   inline-size: 100%;
   block-size: 100%;
   cursor: grab;
   touch-action: none;
+  stroke-linejoin: round;
 
   &:active {
     cursor: grabbing;
@@ -58,7 +60,6 @@
 .ripple,
 .ripple-gap {
   fill: none;
-  stroke-linejoin: round;
 }
 .ripple {
   stroke: var(--ac-water);
@@ -71,7 +72,6 @@
   fill: var(--ac-paper);
   stroke: var(--ac-ink);
   stroke-width: 2.8px;
-  stroke-linejoin: round;
 }
 
 .realm {
@@ -85,7 +85,6 @@
   fill: none;
   stroke: var(--ac-ink);
   stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* Paper halo under every map label, so text stays readable over hachures and trees. */
@@ -94,7 +93,6 @@
 .battle-label {
   stroke: var(--ac-paper);
   stroke-width: 8px;
-  stroke-linejoin: round;
   paint-order: stroke;
 }
 
@@ -213,9 +211,6 @@ canvas {
   block-size: 100%;
   pointer-events: none;
 }
-.map {
-  position: relative;
-}
 .road {
   display: none;
 }
@@ -234,11 +229,12 @@ canvas {
   .bank {
     stroke: #172e22;
     opacity: 0.38;
-    stroke-linejoin: round;
   }
   .river {
-    stroke-linejoin: round;
     --ac-water: #164568;
+    &[data-river^='anduin'] {
+      --ac-water: url(#anduin-estuary);
+    }
     opacity: 0.88;
   }
   .label-region:not(.volcanic) {
