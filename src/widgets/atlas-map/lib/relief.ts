@@ -1,3 +1,4 @@
+import { canopyLight, canopySize } from './canopy';
 import type { Field, TerrainWindow } from './terrain-field';
 import {
   BoxGeometry,
@@ -117,6 +118,12 @@ export function createRelief(
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 16000);
   const scene = new Scene();
   const noiseMap = noiseTexture();
+  const canopyTexture = new DataTexture(canopyLight(), canopySize, canopySize, RedFormat);
+  canopyTexture.wrapS = canopyTexture.wrapT = RepeatWrapping;
+  canopyTexture.magFilter = LinearFilter;
+  canopyTexture.minFilter = LinearMipmapLinearFilter;
+  canopyTexture.generateMipmaps = true;
+  canopyTexture.needsUpdate = true;
   const terrainBase = new URL('terrain/', document.baseURI).href;
   const worker = new Worker(new URL('./terrain.worker', import.meta.url), { type: 'module' });
   const fields = new Map<GeographyState, DataTexture>();
@@ -186,6 +193,7 @@ export function createRelief(
     centre: { value: new Vector2() },
     extent: { value: new Vector2() },
     noiseMap: { value: noiseMap },
+    crownMap: { value: canopyTexture },
     time: { value: 0 },
     phase: { value: 0 },
     storm: { value: 0 },
@@ -445,6 +453,7 @@ export function createRelief(
       });
       for (const texture of fields.values()) texture.dispose();
       misty.dispose();
+      canopyTexture.dispose();
       noiseMap.dispose();
       ground.dispose();
       detail.dispose();

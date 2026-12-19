@@ -110,6 +110,7 @@ export const groundFragment =
   geography +
   `
 varying vec2 coord;
+uniform sampler2D crownMap;
 vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
   float strength=falloff(p,origin,radius);
   float ray=atan(p.y-origin.y,p.x-origin.x);
@@ -119,6 +120,16 @@ vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
 void main(){
   vec2 p=coord;
   vec3 field=terrain(p);
+  // SVG waterways use unwarped world coordinates. Sample the same banks
+  // independently of the displacement used for mountains and shorelines.
+  if(eventId==0){
+    field.z=texture2D(previousMap,(p-bounds.xy)/bounds.zw).a;
+    if(localBounds.z>0.){
+      vec2 uv=(p-localBounds.xy)/localBounds.zw;
+      vec2 margin=min(uv,1.-uv);
+      field.z=mix(field.z,texture2D(localMap,uv).a,smoothstep(0.,.045,min(margin.x,margin.y)));
+    }
+  }
   float h=field.x;
   vec4 n=texture2D(noiseMap,p/400.);
   vec4 grit=texture2D(noiseMap,p/83.);
@@ -165,8 +176,14 @@ void main(){
   // Small canopy crowns and rock faces only resolve at regional scale.
   if(fine>0.){
     vec4 grain=texture2D(noiseMap,(p+grit.rg*1.8)/19.);
-    float crowns=smoothstep(.42,.73,grain.b);
-    land*=1.+fine*((grain.g-.5)*.09+wood*(crowns-.38)*.25+snow*(grain.b-.5)*.11);
+    vec2 grove=(p+grit.rg*3.5)/130.;
+    float crowns=texture2D(crownMap,grove).r;
+    float treesHere=wood*(1.-snow)*(1.-ash)*(1.-field.z);
+    float clearing=smoothstep(.59,.76,grain.r*.38+grit.g*.62);
+    land=mix(land,grass*.86,treesHere*clearing*fine*.68);
+    land+=vec3(.052,.085,.018)*treesHere*grit.g*fine;
+    land*=1.+fine*treesHere*(crowns-.48)*1.16;
+    land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.11);
   }
   land+=vec3(.86,.095,.012)*ash*falloff(p,vec2(1580.,944.),14.);
   land-=max(land-.8,vec3(0.))*.58;

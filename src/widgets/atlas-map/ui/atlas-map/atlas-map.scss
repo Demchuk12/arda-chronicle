@@ -231,8 +231,14 @@ canvas {
   .mountains {
     display: none;
   }
+  .bank {
+    stroke: #172e22;
+    stroke-opacity: 0.38;
+    stroke-linejoin: round;
+  }
   .river {
-    stroke: #103656;
+    stroke-linejoin: round;
+    stroke: #164568;
     stroke-opacity: 0.82;
   }
   .label-region:not(.volcanic) {

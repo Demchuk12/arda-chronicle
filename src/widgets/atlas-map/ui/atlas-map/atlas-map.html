@@ -41,6 +41,17 @@
             stroke-dasharray="4 4"
           />
         }
+        @if (rendered()) {
+          @for (river of rivers(); track river.id) {
+            <path
+              class="bank"
+              [attr.d]="river.d"
+              fill="none"
+              stroke-linecap="round"
+              [style.stroke-width]="'calc(' + (river.width + 1.6) + 'px * var(--river-scale, 1))'"
+            />
+          }
+        }
         @for (river of rivers(); track river.id) {
           <path
             [attr.d]="river.d"
