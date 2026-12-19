@@ -27,6 +27,7 @@ import { forestPath, rangePath } from '../../lib/glyphs';
 const LABEL_GAP = 16;
 const SETTLEMENTS = new Set([
   'edoras',
+  'osgiliath',
   'minas-tirith',
   'moria',
   'isengard',
@@ -129,9 +130,19 @@ export class AtlasMap {
       ...p,
       shown: !this.lamps() && existsAt(p.exists, this.date()),
       illustrated: SETTLEMENTS.has(p.slug),
+      size: p.slug === 'osgiliath' ? 24 : 12,
       labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
     })),
   );
+  protected readonly pelennorVisible = computed(
+    () => this.closeView() && this.places().some((p) => p.slug === 'minas-tirith' && p.shown),
+  );
+  // Place the outer defences in the period after the fall of Minas Ithil.
+  protected readonly ramparts = computed(
+    () => compareDates(this.date(), { era: 'TA', year: 2002 }) >= 0,
+  );
+  protected readonly ruined = computed(() => this.date().era === 'TA' && this.date().year >= 2475);
+  protected readonly brokenBridge = computed(() => this.ruined() && this.date().year >= 3018);
   protected readonly farmsVisible = computed(
     () => this.closeView() && this.places().some((place) => place.slug === 'edoras' && place.shown),
   );
@@ -305,7 +316,7 @@ export class AtlasMap {
         const freeWidth = narrow ? w : Math.max(w * 0.48, w - 380);
         const freeHeight = narrow ? h - 100 : h;
         const size = Math.max(100, Math.min(freeWidth * 0.92, freeHeight * 0.9, 780));
-        const k = ((size / 12) * (right - left)) / w;
+        const k = ((size / place.size) * (right - left)) / w;
         const cx = left + ((right - left) * freeWidth) / (2 * w);
         const cy = top + ((bottom - top) * freeHeight) / (2 * h);
         zoomer.scaleExtent([0.36, Math.max(k * 1.6, west ? 24 : 12)]);

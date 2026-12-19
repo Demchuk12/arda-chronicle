@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240">
+  <defs>
+    <pattern id="tiles" patternUnits="userSpaceOnUse" patternTransform="rotate(12)" width="26" height="22">
+      <rect width="26" height="22" fill="#c6b28b"/>
+      <path fill="#685241" d="M2 3H24V12H2ZM3 14H12V21H3ZM15 13H24V20H15Z"/>
+      <path fill="#a06042" d="M1 2H22V10H1ZM2 13H10V19H2Z"/>
+      <path fill="#de9862" d="M1 2H22L19 6H4ZM2 13H10L8 16H3Z"/>
+      <path fill="#627079" d="M14 12H23V19H14Z"/><path fill="#b1b8b4" d="M14 12H23L20 15H16Z"/>
+    </pattern>
+    <radialGradient id="dome" cx=".26" cy=".24" r=".8">
+      <stop stop-color="#fffbce"/><stop offset=".53" stop-color="#d4a755"/><stop offset="1" stop-color="#704723"/>
+    </radialGradient>
+    <path id="walls" d="M-29-82L-56-79-84-56-100-22-106 9-88 38-72 63-43 76-31 49-24 9-25-32Z
+      M34-72L61-69 81-50 95-25 101 5 88 32 67 60 32 79 16 65 23 40 28 15 28-38Z"/>
+    <g id="tower">
+      <circle cx="1.6" cy="2.2" r="5.7" fill="#5e5146"/><circle r="5.4" stroke="#fff4d6" stroke-width="1.6" fill="#787264"/>
+      <circle r="3.3" fill="#435660"/><path d="M-3 0L0-3 3 0Z" fill="#94a6a7"/>
+    </g>
+    <g id="hall">
+      <rect x="-11" y="-13" width="25" height="31" fill="#5d4736"/>
+      <rect x="-12" y="-15" width="24" height="30" fill="#a6957c" stroke="#ffefd2" stroke-width="2"/>
+      <path stroke="#fff2cb" stroke-width="3" stroke-dasharray="1.4 2" d="M-11-10H11M-11 11H11"/>
+      <circle r="9.5" fill="url(#dome)" stroke="#725130"/><circle r="2" fill="#fff0a4"/>
+    </g>
+  </defs>
+  <use href="#walls" transform="translate(3 4)" fill="#423a2c" stroke="#3c342c" stroke-width="5"/>
+  <use href="#walls" fill="url(#tiles)" stroke="#e5d6bc" stroke-width="5"/>
+  <use href="#walls" fill="none" stroke="#8f816d" stroke-width="1.3" stroke-dasharray="2 2"/>
+  <path fill="none" stroke="#f6e3ba" stroke-width="4" d="M-106 0H-24M26 0H104M-83-56L-53-25-61 17-43 75M-95 29L-39 16M33-45L75-28 64 12 37 73M28 23L78 38M35-70L46-7"/>
+  <path fill="none" stroke="#fff0d3" stroke-width="2" d="M-29-69L-25 15-35 53M34-55L28 18 19 61"/>
+  <path fill="none" stroke="#976138" stroke-width="3" d="M-27-34H-15M-26-44H-14M-31 30H-20M29 22H39M25 36H12M29-20H17"/>
+  <use href="#hall" transform="translate(-54 -24) rotate(10)"/>
+  <use href="#hall" transform="translate(63 18) rotate(16) scale(.82)"/>
+  <use href="#tower" x="-29" y="-82"/><use href="#tower" x="-84" y="-56"/>
+  <use href="#tower" x="-104" y="3"/><use href="#tower" x="-72" y="63"/>
+  <use href="#tower" x="-43" y="76"/><use href="#tower" x="34" y="-72"/>
+  <use href="#tower" x="81" y="-50"/><use href="#tower" x="101" y="5"/>
+  <use href="#tower" x="67" y="60"/><use href="#tower" x="16" y="65"/>
+</svg>

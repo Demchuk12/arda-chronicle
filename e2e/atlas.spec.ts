@@ -150,6 +150,34 @@ test('opening a city plan keeps the place selected and restores the map', async 
   await expect(page).toHaveURL(/place=minas-tirith/);
 });
 
+test('Osgiliath keeps its plan through the sack and loses the crossing later', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+  });
+  const plan = page.getByRole('button', { name: 'Роздивитися план' });
+  const asset = (name: string) => page.locator(`svg.map image[href="settlements/${name}.svg"]`);
+  await page.goto('/?t=SA-3319&place=osgiliath');
+  await expect(page.locator('.place.selected')).toHaveClass(/gone/);
+  await expect(plan).toHaveCount(0);
+  for (const [date, ruins, bridge, wall] of [
+    ['SA-3320', false, true, false],
+    ['TA-2474', false, true, true],
+    ['TA-2475', true, true, true],
+    ['TA-3017', true, true, true],
+    ['TA-3018', true, false, true],
+    ['FO-1', false, true, true],
+  ] as const) {
+    await page.goto('/?t=' + date + '&place=osgiliath');
+    await plan.click();
+    await expect(asset(ruins ? 'osgiliath-ruins' : 'osgiliath')).toBeInViewport();
+    await expect(asset('stone-bridge')).toHaveCount(bridge ? 1 : 0);
+    await expect(asset('pelennor')).toHaveCount(1);
+    await expect(asset('rammas')).toHaveCount(wall ? 1 : 0);
+    await page.getByRole('button', { name: 'Повернутися до карти' }).click();
+    await expect(plan).toBeVisible();
+  }
+});
+
 test('Rivendell gets a plan only from its founding year', async ({ page }) => {
   const open = page.getByRole('button', { name: 'Роздивитися план' });
   await page.goto('/?t=SA-1696&place=rivendell');

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240">
+  <defs>
+    <pattern id="ruins" width="31" height="27" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+      <rect width="31" height="27" fill="#615a46"/>
+      <path fill="#423c32" d="M3 5H22V16H3ZM6 20H17V26H6Z"/>
+      <path stroke="#cfc3a7" stroke-width="2" fill="none" d="M1 12V3H14M19 3H21V13H6M4 25V18H16M26 6V24H20"/>
+      <path fill="#99917e" d="M6 6L12 5 9 9 5 8ZM18 19L23 16 21 22ZM27 4L30 1 30 6Z"/>
+      <circle cx="15" cy="8" r="2.6" fill="#6f753e"/><circle cx="2" cy="21" r="2" fill="#404f27"/>
+    </pattern>
+    <g id="keep">
+      <circle cx="2" cy="2" r="6" fill="#302c27"/>
+      <circle r="5" fill="#605747" stroke="#e0d2b8" stroke-width="2.4" stroke-dasharray="16 5 8 3"/>
+    </g>
+    <path id="wall" d="M-29-82L-56-79-84-56-100-22-106 9-88 38-72 63-43 76-31 49-24 9-25-32Z
+      M34-72L61-69 81-50 95-25 101 5 88 32 67 60 32 79 16 65 23 40 28 15 28-38Z"/>
+  </defs>
+  <use href="#wall" fill="url(#ruins)" opacity=".89"/>
+  <use href="#wall" fill="none" stroke="#473b2d" stroke-width="6" stroke-dasharray="25 9 8 5 19 6" transform="translate(1 2)"/>
+  <use href="#wall" fill="none" stroke="#cfbfa2" stroke-width="3" stroke-dasharray="25 9 8 5 19 6"/>
+  <path fill="none" stroke="#bda77f" stroke-width="4" d="M-105 0H-27M29 0H103M-84-55L-52-25-61 17-43 75M35-45L75-28 64 12 37 73"/>
+  <path fill="#39362f" stroke="#c4b393" stroke-width="3" stroke-dasharray="17 5 23 4" d="M-66-39H-42V-9H-66ZM54 8H74V30H54Z"/>
+  <circle cx="-54" cy="-24" r="8" fill="none" stroke="#9d9787" stroke-width="4" stroke-dasharray="13 7"/>
+  <use href="#keep" x="-29" y="-82"/><use href="#keep" x="-84" y="-56"/>
+  <use href="#keep" x="-103" y="5"/><use href="#keep" x="-72" y="63"/>
+  <use href="#keep" x="34" y="-72"/><use href="#keep" x="81" y="-50"/>
+  <use href="#keep" x="99" y="5"/><use href="#keep" x="67" y="60"/>
+  <path fill="#8e8068" stroke="#f2deb9" stroke-width="1.4" d="M-34-5H-15L-19 0-16 5H-34ZM34-5H18L21 2 15 5H34Z"/>
+  <path fill="#a9a295" stroke="#423f38" d="M-10 3L-6-4-4 4ZM6-5L10-2 8 4 4 1Z"/>
+</svg>

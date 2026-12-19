@@ -16,6 +16,11 @@ float falloff(vec2 p,vec2 source,float radius){
   vec2 d=(p-source)/radius;
   return exp(-dot(d,d));
 }
+// Alluvial terrace between Mindolluin and the west bank of the Anduin.
+float pelennor(vec2 p){
+  vec2 offset=(p-vec2(1250.,944.))/vec2(34.,31.);
+  return 1.-smoothstep(.48,1.32,dot(offset,offset));
+}
 float decode(vec4 field){
   return dot(field.rg,vec2(255.,255./256.))-128.;
 }
@@ -90,6 +95,7 @@ vec4 terrain(vec2 p){
     float altitude=dot(packedHeight,vec2(127.5,255./512.));
     h=mix(h,altitude,weight);
   }
+  h=mix(h,min(h,16.+2.*detail),.98*pelennor(p));
   // Carve the final elevation, including the high-resolution Misty Mountains.
   // The narrow channels follow the same warped ridges at every zoom.
   if(closeUp>0.){
@@ -187,6 +193,7 @@ void main(){
   float deepwood=falloff(hills,vec2(1360.,385.),191.)*field.y;
   float glade=smoothstep(.55,.74,.49*n.g+.34*grit.r+.17*tussock.g);
   wood*=1.-.91*deepwood*glade;
+  wood*=1.-.96*pelennor(p+3.*(grit.rg-.5));
   float flats=(1.-wood)*(1.-ash)*(1.-north)*(1.-field.z)
     *smoothstep(1.,7.,h)*(1.-smoothstep(18.,32.,h));
   float meadow=smoothstep(.18,.82,moisture*.57+n.g*.43);

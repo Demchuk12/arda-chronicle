@@ -302,8 +302,9 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'ruin',
     coords: [1288, 944],
     labelSide: 'start',
-    showOnMap: false,
-    exists: [{ from: at('SA', 3320), to: at('TA', 2475) }, { from: at('FO', 1) }],
+    showOnMap: true,
+    // The ruins remain a selectable site after the sack.
+    exists: span(at('SA', 3320)),
     summary: 'Давня столиця Ґондору на обох берегах Андуїну, зруйнована у війнах із Мордором.',
     retelling:
       'Збудований [[isildur|Ісілдуром]] і Анаріоном, Осґіліат занепав після Великої моровиці 1636 року й був остаточно спустошений уруками в 2475 році. У 3018–3019 роках його руїни боронили [[boromir]] і [[faramir]], стримуючи переправу ворога.',

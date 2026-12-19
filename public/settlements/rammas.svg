@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1216 914 64 60">
+  <defs>
+    <path id="wall" d="M1226 926L1238 923 1249 922 1259 925 1267 931 1274 941 1275 951 1272 958 1262 964 1251 966 1240 966 1230 962 1223 956"/>
+    <g id="tower">
+      <rect x="-.76" y="-.72" width="1.94" height="1.98" rx=".25" fill="#47382a"/>
+      <rect x="-.85" y="-.9" width="1.7" height="1.7" fill="#928775" stroke="#ffecca" stroke-width=".28"/>
+      <path d="M-.66-.7L.66-.7 0 0-.66.63Z" fill="#d8cbb5"/>
+    </g>
+  </defs>
+  <g fill="none" stroke-linejoin="round">
+    <use href="#wall" stroke="#382e26" stroke-width="1.25" opacity=".68" transform="translate(.2 .34)"/>
+    <use href="#wall" stroke="#a89678" stroke-width=".86"/>
+    <use href="#wall" stroke="#fcebc8" stroke-width=".45"/>
+    <use href="#wall" stroke="#806f54" stroke-width=".22" stroke-dasharray=".36 .38"/>
+  </g>
+  <use href="#tower" x="1226" y="926"/><use href="#tower" x="1238" y="923"/>
+  <use href="#tower" x="1249" y="922"/><use href="#tower" x="1259" y="925"/>
+  <use href="#tower" x="1267" y="931"/><use href="#tower" x="1274" y="941"/>
+  <use href="#tower" x="1275" y="949.6"/><use href="#tower" x="1274.5" y="953.2"/><use href="#tower" x="1272" y="958"/>
+  <use href="#tower" x="1262" y="964"/><use href="#tower" x="1251" y="966"/>
+  <use href="#tower" x="1240" y="966"/><use href="#tower" x="1230" y="962"/>
+  <use href="#tower" x="1223" y="956"/>
+</svg>
