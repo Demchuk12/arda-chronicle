@@ -22,10 +22,17 @@ float decode(vec4 field){
 vec3 terrain(vec2 p){
   vec2 warp=texture2D(noiseMap,p/1060.).rg-.5;
   vec2 inlets=texture2D(noiseMap,p/141.).rg-.5;
-  vec2 uv=(p+warp*12.+inlets*5.-bounds.xy)/bounds.zw;
+  vec2 samplePoint=p+warp*12.+inlets*5.;
+  float nearView=1.-smoothstep(320.,1350.,extent.x);
+  if(nearView>0.){
+    // Smaller coves share the same coordinates across tiles and flood phases.
+    vec2 coves=texture2D(noiseMap,(p+inlets*4.)/54.).rg-.5;
+    samplePoint+=nearView*(3.4*coves+1.1*(texture2D(noiseMap,p/17.).rg-.5));
+  }
+  vec2 uv=(samplePoint-bounds.xy)/bounds.zw;
   vec4 a=texture2D(previousMap,uv), b=texture2D(nextMap,uv);
   if(localBounds.z>0.){
-    vec2 localUV=(p+warp*12.+inlets*5.-localBounds.xy)/localBounds.zw;
+    vec2 localUV=(samplePoint-localBounds.xy)/localBounds.zw;
     vec2 edge=min(localUV,1.-localUV);
     a=mix(a,texture2D(localMap,localUV),smoothstep(0.,.045,min(edge.x,edge.y)));
   }
@@ -166,11 +173,19 @@ void main(){
   if(eventId!=0) land=mix(land,vec3(.18,.41,.45),field.z*.9);
   float wave=noiseAt(p*3.+vec2(time*3.,-time*1.7));
   float swell=sin(h*1.25+time*1.6+wave*7.+grit.g*3.);
-  float shelf=exp(min(0.,h)*.095);
+  // Vary shelf width with seabed relief while keeping the waterline at h=0.
+  float depth=max(0.,-h);
+  float seabed=depth*clamp(.98+1.3*(n.g-.5)+.78*(grit.b-.5),.48,1.6);
+  float shelf=exp(-seabed*.064);
+  float shallows=exp(-seabed*.24);
   vec3 ocean=mix(vec3(.025,.083,.202),vec3(.075,.264,.486),.14+.57*moisture+.20*n.b);
-  ocean=mix(ocean,vec3(.085,.265,.368),shelf*.68);
+  ocean=mix(ocean,vec3(.055,.31,.43),shelf*.76);
+  ocean=mix(ocean,vec3(.19,.57,.54),shallows*(.34+.52*fine));
   float foam=smoothstep(.44,.8,swell*.35+grit.r);
-  ocean+=vec3(.55,.65,.69)*exp(-abs(h+1.1)*1.07)*foam*(.4+.6*fine);
+  float breaker=exp(-abs(depth-.85)*1.65)+.38*exp(-abs(depth-2.3)*2.);
+  ocean+=vec3(.55,.65,.69)*breaker*foam*(.36+.64*fine);
+  float beach=(1.-smoothstep(.04,.68,h))*smoothstep(.36,.65,n.r+.26*(grit.g-.5));
+  land=mix(land,vec3(.81,.75,.54),fine*beach*.76*(1.-north));
   ocean+=vec3(.44,.58,.75)*pow(wave,7.)*(.4+storm);
   float edge=clamp(fwidth(h)*.55,.085,1.15);
   ocean=mix(ocean,vec3(.17,.41,.43),marsh);
