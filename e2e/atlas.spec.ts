@@ -113,6 +113,40 @@ test('opening a city plan keeps the place selected and restores the map', async 
   await expect(page).toHaveURL(/place=minas-tirith/);
 });
 
+test('Rivendell gets a plan only from its founding year', async ({ page }) => {
+  const open = page.getByRole('button', { name: 'Роздивитися план' });
+  await page.goto('/?t=SA-1696&place=rivendell');
+  await expect(page.locator('svg.map .selected')).toHaveClass(/gone/);
+  await expect(open).toHaveCount(0);
+  await page.goto('/?t=SA-1697&place=rivendell');
+  await open.click();
+  await expect(page.locator('.selected image')).toHaveAttribute(
+    'href',
+    'settlements/rivendell-plan.svg',
+  );
+});
+
+test('the Eriador town plans are available in the mobile SVG fallback', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+  });
+  for (const slug of ['bree', 'grey-havens', 'rivendell']) {
+    await page.goto('/?t=TA-3019&place=' + slug);
+    await page.getByRole('button', { name: 'Роздивитися план' }).click();
+    const plan = page.locator('svg.map .selected image');
+    await expect(plan).toHaveAttribute('href', 'settlements/' + slug + '-plan.svg');
+    await expect(plan).toBeInViewport({ ratio: 1 });
+    await plan.evaluate(async (el) => {
+      const art = new Image();
+      art.src = el.getAttribute('href')!;
+      await art.decode();
+    });
+    await page.getByRole('button', { name: 'Повернутися до карти' }).click();
+    await expect(plan).toHaveCount(0);
+  }
+});
+
 test('the underground plan fits above the mobile card and closes with Escape', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?t=TA-3019&place=moria');

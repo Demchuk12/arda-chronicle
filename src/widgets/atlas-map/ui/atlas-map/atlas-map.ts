@@ -25,7 +25,15 @@ import { zoom, zoomIdentity, zoomTransform, type ZoomTransform, type ZoomBehavio
 import { forestPath, rangePath } from '../../lib/glyphs';
 
 const LABEL_GAP = 16;
-const SETTLEMENTS = new Set(['edoras', 'minas-tirith', 'moria', 'isengard']);
+const SETTLEMENTS = new Set([
+  'edoras',
+  'minas-tirith',
+  'moria',
+  'isengard',
+  'bree',
+  'rivendell',
+  'grey-havens',
+]);
 
 @Component({
   selector: 'ac-atlas-map',

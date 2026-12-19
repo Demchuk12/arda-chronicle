@@ -261,3 +261,345 @@ save('edoras', 'Едорас', edoras());
 save('minas-tirith', 'Мінас-Тіріт', minas());
 save('isengard', 'Ізенґард', isengard());
 save('moria', 'Морія', moria());
+
+// Eriador. Keep the roads aligned with the entry directions in atlas-geography.
+function lane(d, width = 8) {
+  return path(d, 'none', '#45372899', width + 3) + path(d, 'none', '#ddc494', width);
+}
+function grove(x, y, n, r) {
+  return repeat(n, (a) =>
+    use(
+      'tree',
+      x + r * random() * Math.cos(a),
+      y + r * random() * Math.sin(a),
+      0,
+      0.7 + random() * 1.2,
+    ),
+  );
+}
+function row(x, y, angle, n, style, spacing = 25) {
+  return group(
+    x,
+    y,
+    angle,
+    Array.from({ length: n }, (_, i) =>
+      roof(
+        i * spacing,
+        random() * 5,
+        (random() - 0.5) * 0.26,
+        0.72 + random() * 0.25,
+        style ?? i % 2,
+      ),
+    ).join(''),
+  );
+}
+function bree() {
+  seed = 496;
+  const hedge =
+    'M-201 1Q-183-152-85-171Q29-222 148-130Q207-92 195-20Q194 144 84 170Q-67 215-155 137Q-198 88-201 1Z';
+  let art =
+    path(hedge, 'url(#hill)', '#463824', 14) +
+    path(hedge, 'none', '#364d27', 10) +
+    path(hedge, 'none', '#8c9b4d', 4, 'stroke-dasharray="2 5"');
+  for (const [x, y, a] of [
+    [-156, -57, -0.8],
+    [-50, 152, 0.22],
+    [18, -153, -0.21],
+    [99, -83, -0.37],
+    [149, 69, -1.13],
+    [-76, -120, -0.53],
+  ]) {
+    art += group(
+      x,
+      y,
+      a,
+      path('M-23-14H23V14H-23Z', '#866533', '#484f2e', 3) +
+        path(
+          'M-19-12V12 M-13-12V12 M-7-12V12 M-1-12V12 M5-12V12 M11-12V12 M17-12V12',
+          'none',
+          '#c8b461',
+          3,
+        ),
+    );
+  }
+  for (const [x, y] of [
+    [-152, 89],
+    [82, -131],
+    [135, 33],
+    [-15, 138],
+    [-112, -103],
+    [156, -70],
+  ]) {
+    art += grove(x, y, 28, 24);
+  }
+  art += lane(
+    'M-162 5Q-123-42-74-65T-14-143 M-80-61L-93-11 M-55 4Q-82 72-26 115L61 131 M-62 71L13 44 M50-10Q42-73 11-125 M40-56L109-80 M25 52Q128 79 156-28',
+    5,
+  );
+  art += lane('M-238 11Q-111 3 0 0L229-48', 14) + lane('M-115-208L-40-73 0 0 98 209', 11);
+  art +=
+    row(-164, -14, -0.06, 5) +
+    row(-150, 23, -0.06, 4) +
+    row(-115, -63, -0.56, 4) +
+    row(-50, 91, -0.45, 3) +
+    row(-6, 110, 0.3, 3);
+  art +=
+    row(72, -39, -0.2, 5) + row(55, 11, -0.2, 4) + row(64, 78, -0.1, 3) + row(89, 111, -0.35, 3);
+  art += row(4, -109, 1.04, 3) + row(43, -102, -0.28, 3) + row(-46, -134, 1.04, 3);
+  for (const [x, y, a] of [
+    [-201, 9, 0],
+    [195, -41, -0.2],
+    [-92, -166, 1.06],
+    [80, 171, 1.1],
+  ]) {
+    art += group(
+      x,
+      y,
+      a,
+      roof(0, -13, 0, 0.87, 0) + roof(0, 13, 0, 0.87, 0) + path('M-3-8V8', 'none', '#644524', 3),
+    );
+  }
+  // Half-buried homes on the hillside and the inn's enclosed stable yard.
+  for (const [x, y] of [
+    [-93, 63],
+    [-110, 87],
+    [-88, 111],
+    [106, 39],
+    [132, 15],
+  ]) {
+    art += group(
+      x,
+      y,
+      -0.25,
+      path('M-14 4Q-9-16 7-9L16 4Z', '#a6ae57', '#465829', 2) +
+        path('M-14 4H16', 'none', '#614525', 4) +
+        circle(4, '#4c6447', '#d7b664', 1.5),
+    );
+  }
+  art += group(
+    -36,
+    34,
+    -0.08,
+    path('M-26-17H25V24H-26Z', '#c7a367', '#5c4128', 2) +
+      roof(0, -13, 0, 1.97, 0) +
+      roof(-20, 5, pi / 2, 1.36, 0) +
+      roof(17, 12, pi / 2, 0.98, 1) +
+      circle(4, '#387678', '#ede1b3', 2),
+  );
+  art +=
+    path('M-34 10V-1H-17', 'none', '#4f341c', 2) +
+    group(
+      -23,
+      4,
+      0,
+      circle(7, '#56351e', '#d7b86a', 1) + path('M-4 3L-1-5 4-1 1 0 1 4Z', '#fff1d0'),
+    );
+  return art;
+}
+
+function pavilion(x, y, a, scale = 1) {
+  return group(
+    x,
+    y,
+    a,
+    path('M-34 15L-22-6 0-20 23-8 35 14 4 23Z', '#24232888') +
+      path('M-34 10Q-17 0 0-25Q12-3 34 10L0 16Z', '#35596b', '#f6e4be', 2) +
+      path('M-34 10L0-25V8Z', '#85b9b9') +
+      path('M-34 10L0 6 34 10M0 6V-28', 'none', '#ffdf92', 2) +
+      dot(0, -28, 2.6, '#ffdb7d'),
+    scale,
+  );
+}
+function rivendell() {
+  seed = 1697;
+  const shelf = 'M-185-13Q-143-196 14-187Q183-202 192-39L132 47 20 85-90 79Z';
+  let art =
+    group(4, 18, 0, path(shelf, '#383738', '#262a28aa', 8)) +
+    path(shelf, 'url(#hill)', '#aeb38b', 6);
+  const gorge = 'M203-153Q217-14 99 43T-69 104Q-129 99-160 194';
+  art +=
+    path(gorge, 'none', '#414449', 53) +
+    path(gorge, 'none', '#7a8378', 44) +
+    path(gorge, 'none', '#28556c', 29) +
+    path(gorge, 'none', '#63aaa9', 17);
+  for (const d of [-6, 2, 7])
+    art += group(d, 0, 0, path(gorge, 'none', '#cfede8', 1.5, 'stroke-dasharray="14 6 4 8"'));
+  art += path('M178-58l35 11-7 25-36-8Z M32 56l10 28-34 7-8-23Z', '#d3eff0aa');
+  // Cascades at the head of the ravine and a plunge pool below the bridge.
+  art += path(
+    'M156-151L164-187 189-198 199-185 222-199 239-177 232-145 216-129 188-130Z',
+    'url(#basalt)',
+    '#484c43',
+    4,
+  );
+  art += path('M192-174Q186-148 191-113Q201-103 218-115L209-170Z', '#98cfcc', '#487787', 2);
+  for (let i = 0; i < 6; i++)
+    art += path(`M${192 + i * 3} -169q-4 22 ${i * 1.6} 54`, 'none', '#e9ffff', 1.6);
+  art += path(
+    'M-174 161Q-209 148-217 176T-182 219Q-135 227-121 188L-134 171-153 177Z',
+    '#477774',
+    '#40524b',
+    5,
+  );
+  art += path('M-159 153Q-161 179-188 186L-154 199-139 160Z', '#adddda');
+  for (const [x, y] of [
+    [200, -111],
+    [-164, 191],
+    [187, -27],
+    [25, 75],
+  ]) {
+    art += repeat(19, () =>
+      dot(x + random() * 28 - 14, y + random() * 12 - 6, 1 + random() * 3, '#ecffffbd'),
+    );
+  }
+  art += grove(-204, 160, 16, 17) + grove(-124, 193, 15, 15) + grove(172, -176, 14, 13);
+  art += lane('M-194 245Q-128 141-39 19T135-100', 13);
+  art += lane(
+    'M-163-17Q-101-122 12-135T171-49 M-138 29Q-104-61-30-54T112-32 M-53 30Q39 38 98-4',
+    6,
+  );
+  for (const [x, y] of [
+    [-116, -92],
+    [-49, -133],
+    [19, -155],
+    [120, -103],
+    [152, -51],
+    [-127, 23],
+    [52, 5],
+    [-74, -38],
+    [-67, 55],
+    [94, -64],
+  ]) {
+    art += grove(x, y, 21, 23);
+  }
+  for (const [x, y, a] of [
+    [-135, -42, -0.45],
+    [96, -105, 0.25],
+    [124, -10, 0.3],
+    [-10, 16, 0.05],
+    [-80, -91, -0.22],
+    [56, -121, 0.25],
+  ])
+    art += pavilion(x, y, a, 0.74);
+  art += group(
+    -87,
+    94,
+    -0.97,
+    path('M-57-13Q0-7 57-13V13Q0 7-57 13Z', '#ebdcc2', '#534334', 3) +
+      path('M-56 0H56', 'none', '#bb9a6d', 11, 'stroke-dasharray="2 3"') +
+      use('tower', -52, -12, 0, 0.57) +
+      use('tower', 51, 12, 0, 0.57),
+  );
+  art += group(
+    5,
+    -59,
+    -0.13,
+    circle(54, '#cbc79e', '#fff2cb', 4) +
+      circle(41, 'none', '#96784e', 3) +
+      pavilion(-39, 2, -0.24, 0.95) +
+      pavilion(39, 2, 0.24, 0.95) +
+      pavilion(0, -13, 0, 1.46) +
+      pavilion(0, 14, 0, 0.9) +
+      dot(0, 37, 9, '#427888') +
+      dot(-2, 35, 5, '#a9dbd7'),
+  );
+  return art;
+}
+
+function ship(x, y, a, s) {
+  return group(
+    x,
+    y,
+    a,
+    path('M-5 45Q-32 2 0-40Q30 0-5 45Z', '#16354788') +
+      path('M0 39Q-23-2 0-46Q23-2 0 39Z', '#854c26', '#ffd695', 2) +
+      path('M-18-19Q0-33 18-19L13 8Q0-1-13 8Z', '#fff6d6', '#c2bdaf', 1) +
+      path('M0-27V27M-19-18H19', 'none', '#654d34', 2) +
+      path('M0-14L13 19 0 14Z', '#f1f6f7'),
+    s,
+  );
+}
+function havens() {
+  seed = 511;
+  const port =
+    'M-141-169Q-2-231 122-150L194-71 198 74Q165 174 56 190L-96 179-156 133-34 71 11 1-32-91Z';
+  let art = path(port, 'url(#stone)', '#534f48', 7);
+  const basin = 'M-231-119Q-110-194-22-98L16-10-23 93L-100 143-176 144Q-226 118-224 39L-231-119Z';
+  art +=
+    '<defs><linearGradient id="sea"><stop stop-color="#205776" stop-opacity="0"/><stop offset=".36" stop-color="#205776"/><stop offset="1" stop-color="#317b85"/></linearGradient></defs>';
+  art += path(basin, 'url(#sea)');
+  for (let i = 0; i < 100; i++) {
+    const x = -209 + random() * 148,
+      y = -106 + random() * 200;
+    art += path(`M${point(x, y)}q6 -3 13 0t9 0`, 'none', '#9cded974', 1.4);
+  }
+  art += lane('M-184-145L-118-143-28-90 18-9-24 90-100 143-185 145', 13);
+  art += lane(
+    'M15 0Q95-33 230-74 M43-10Q86-76 74-151 M37 1Q44 107 91 164 M-65 139L60 113 174 58 M87-30Q148-6 140 66',
+    7,
+  );
+  art +=
+    row(-63, -143, 0.17, 5, 2) +
+    row(-34, -116, 0.26, 4, 2) +
+    row(48, 151, 0.03, 3, 2) +
+    row(-43, 154, -0.04, 4, 2) +
+    row(166, 44, -1.53, 4, 2);
+  art += grove(120, 97, 24, 22) + grove(133, -91, 18, 15) + grove(30, -162, 19, 14);
+  for (const [x, y, a] of [
+    [-42, -98, 2.87],
+    [-2, -40, 2.92],
+    [-5, 43, 3.3],
+    [-59, 114, 3.42],
+  ]) {
+    art += group(
+      x,
+      y,
+      a,
+      path('M0 0H82', 'none', '#553e2c', 13) +
+        path('M0 0H82', 'none', '#d3b48c', 10, 'stroke-dasharray="2 1"') +
+        ship(44, y < -80 ? -16 : 17, -pi / 2, 0.51),
+    );
+  }
+  // Slipways with exposed timber ribs, alongside the sailmakers' sheds.
+  for (const [x, y, a] of [
+    [-73, -114, 0.56],
+    [-70, 121, -0.56],
+  ]) {
+    art += group(
+      x,
+      y,
+      a,
+      path('M-38-6Q0-21 35 0Q0 21-38 6Z', '#865432', '#442d1c', 2) +
+        path(
+          'M-26-7V7 M-19-8V8 M-12-9V9 M-5-9V9 M2-8V8 M9-7V7 M16-6V6 M22-4V4',
+          'none',
+          '#e4c287',
+          2,
+        ),
+    );
+  }
+  art += row(-3, -76, 0.24, 3, 1, 22) + row(31, 119, -0.14, 4, 2, 22);
+  art += ship(-167, -59, 0.52, 0.84) + ship(-157, 39, -0.7, 0.96);
+  art +=
+    path('M-176 144Q-226 118-224 39', 'none', '#45423c', 14) +
+    path('M-176 144Q-226 118-224 39', 'none', '#d8ceb4', 10) +
+    use('tower', -224, 39, 0, 1.3);
+  for (const y of [-144, 144])
+    art += group(
+      -176,
+      y,
+      0,
+      circle(21, '#384757', '#f0e1b9', 4) +
+        circle(13, '#c49334', '#f9ebc8', 3) +
+        dot(0, 0, 6, '#fff9bc'),
+    );
+  art +=
+    pavilion(94, -78, 0.22, 1.05) +
+    pavilion(12, 88, -0.21, 0.9) +
+    pavilion(90, 46, -0.26, 1.42) +
+    pavilion(54, 61, 0.05, 0.78);
+  return art;
+}
+save('bree', 'Брі', bree());
+save('rivendell', 'Рівендел', rivendell());
+save('grey-havens', 'Сірі Гавані', havens());

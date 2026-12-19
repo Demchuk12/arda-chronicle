@@ -64,7 +64,7 @@ the elevation with the procedural terrain across the outer 40 units.
 
 ## Settlement plans
 
-Run `node tools/city-plans.mjs` from the repository root to rebuild the four
+Run `node tools/city-plans.mjs` from the repository root to rebuild the seven
 detailed SVGs in `public/settlements`. The script uses a fixed seed for each
 town. Edit the generator to change walls, buildings, roads or underground halls.
 The plans are schematic reconstructions. They use a common viewBox centred at
