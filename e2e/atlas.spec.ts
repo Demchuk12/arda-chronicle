@@ -88,9 +88,43 @@ test('settlement details appear at close zoom and retain keyboard selection', as
   });
   await expect(art).toHaveAttribute('href', 'settlements/edoras.svg');
   await expect(art).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'Наблизити' }).click();
+  await expect(art).toHaveAttribute('href', 'settlements/edoras-plan.svg');
   await town.press('Enter');
   await expect(page).toHaveURL(/place=edoras/);
   await expect(town).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('opening a city plan keeps the place selected and restores the map', async ({ page }) => {
+  await page.goto('/?t=TA-3019&place=minas-tirith');
+  const layer = page.locator('svg.map > g').first();
+  const open = page.getByRole('button', { name: 'Роздивитися план' });
+  await expect(open).toBeVisible();
+  const original = await layer.getAttribute('transform');
+  await open.click();
+  const plan = page.locator('svg.map .selected image');
+  await expect(plan).toHaveAttribute('href', 'settlements/minas-tirith-plan.svg');
+  await expect(plan).toBeInViewport();
+  const box = await plan.boundingBox();
+  expect(box!.width).toBeGreaterThan(300);
+  await page.getByRole('button', { name: 'Повернутися до карти' }).click();
+  await expect(layer).toHaveAttribute('transform', original!);
+  await expect(plan).toHaveCount(0);
+  await expect(page).toHaveURL(/place=minas-tirith/);
+});
+
+test('the underground plan fits above the mobile card and closes with Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?t=TA-3019&place=moria');
+  await page.getByRole('button', { name: 'Роздивитися план' }).click();
+  const image = page.locator('svg.map .selected image');
+  await expect(image).toHaveAttribute('href', 'settlements/moria-plan.svg');
+  const box = await image.boundingBox();
+  const card = await page.locator('.panel').boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(card!.y);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.panel')).toHaveCount(0);
+  await expect(page.locator('.cartouche')).toBeVisible();
 });
 
 test('the western lands and river systems follow their historical coastlines', async ({ page }) => {

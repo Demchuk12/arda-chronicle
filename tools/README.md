@@ -61,3 +61,15 @@ drawn over the ocean margin of Aman. The worker uses half a sample per atlas
 unit for overviews and one or two samples per unit for detailed tiles.
 Red + green / 256 gives relative height in byte units. Blue / 255 blends
 the elevation with the procedural terrain across the outer 40 units.
+
+## Settlement plans
+
+Run `node tools/city-plans.mjs` from the repository root to rebuild the four
+detailed SVGs in `public/settlements`. The script uses a fixed seed for each
+town. Edit the generator to change walls, buildings, roads or underground halls.
+The plans are schematic reconstructions. They use a common viewBox centred at
+the place marker and do not describe distances in the GeoPackage.
+
+For an additional town, supply both `slug.svg` and `slug-plan.svg` and register
+its slug in `SETTLEMENTS` in the map component. Existing place dates control
+whether the artwork and plan button appear.

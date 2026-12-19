@@ -1,5 +1,6 @@
 <div class="area">
   <ac-atlas-map
+    #map
     [atlas]="atlas"
     [cartouche]="cartouche"
     [west]="showWest() ? -1780 : 0"
@@ -8,7 +9,7 @@
     [selected]="selected()"
     (placeSelect)="togglePlace($event)"
   />
-  <div #cartouche class="cartouche" [class.world]="showWest()">
+  <div [hidden]="map.planOpen()" #cartouche class="cartouche" [class.world]="showWest()">
     <div class="sheet small-caps">Аркуш {{ sheet() }}</div>
     <h1 class="title small-caps">{{ showWest() ? 'Арда' : "Середзем'я" }}</h1>
     @if (showWest()) {
@@ -20,7 +21,13 @@
     <div role="status" class="notice">{{ notice() }}</div>
   }
   @if (selectedPlace(); as p) {
-    <ac-place-panel [place]="p" (closed)="clearPlace()" />
+    <ac-place-panel
+      [place]="p"
+      [planAvailable]="map.planAvailable()"
+      [planOpen]="map.planOpen()"
+      (planToggle)="map.togglePlan()"
+      (closed)="clearPlace()"
+    />
   }
 </div>
 <ac-time-scale

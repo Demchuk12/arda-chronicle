@@ -122,7 +122,7 @@
             @if (closeView() && place.illustrated && place.shown) {
               <image
                 aria-hidden="true"
-                [attr.href]="'settlements/' + place.slug + '.svg'"
+                [attr.href]="'settlements/' + place.slug + (detailed() ? '-plan.svg' : '.svg')"
                 [attr.x]="place.x - 6"
                 [attr.y]="place.y - 6"
                 width="12"
@@ -135,6 +135,7 @@
               [attr.cy]="place.y"
               r="18"
               class="ring"
+              [style.display]="planOpen() && place.slug === selected() ? 'none' : null"
               [style.transform]="closeView() && place.illustrated ? 'scale(0.39)' : null"
             />
             <circle
@@ -146,6 +147,7 @@
             />
             <text
               class="place-label"
+              [style.display]="planOpen() && place.slug === selected() ? 'none' : null"
               [attr.x]="place.labelX"
               [attr.y]="place.y + 9"
               [attr.text-anchor]="place.side"

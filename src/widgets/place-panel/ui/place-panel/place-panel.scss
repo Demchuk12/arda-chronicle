@@ -135,3 +135,45 @@
     padding: var(--vd-space-3) var(--vd-space-4);
   }
 }
+
+.plan-toggle {
+  margin-block-start: var(--vd-space-3);
+  padding: 0.5rem 0.85rem;
+  background: var(--ac-ink);
+  color: var(--ac-paper);
+  border: 1px solid var(--ac-ink);
+  cursor: pointer;
+  font: inherit;
+  &:hover {
+    background: var(--ac-cinnabar);
+  }
+}
+.plan .original {
+  display: none;
+}
+@media (width < 48rem) {
+  .plan {
+    padding: 0.5rem 0.75rem;
+    .head {
+      border: 0;
+      padding: 0;
+    }
+    .kind {
+      display: none;
+    }
+    .name {
+      font-size: 1rem;
+      margin: 0;
+    }
+    .plan-toggle {
+      padding: 0.25rem 0.6rem;
+      margin: 0;
+    }
+  }
+}
+
+@media (width >= 48rem) {
+  .panel.plan {
+    inset-block-start: 8rem;
+  }
+}

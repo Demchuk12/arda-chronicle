@@ -21,7 +21,7 @@ import {
 import { WORLD, type CameraKeyframe, battleShownAt, existsAt, type Atlas } from '@entities/atlas';
 import { compareDates, type ArdaDate } from '@shared/lib';
 import { select } from 'd3-selection';
-import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
+import { zoom, zoomIdentity, zoomTransform, type ZoomTransform, type ZoomBehavior } from 'd3-zoom';
 import { forestPath, rangePath } from '../../lib/glyphs';
 
 const LABEL_GAP = 16;
@@ -106,6 +106,15 @@ export class AtlasMap {
       shown: (!this.lamps() || !!l.exists) && existsAt(l.exists, this.date()),
     })),
   );
+  readonly planAvailable = computed(() =>
+    this.places().some(
+      (place) => place.shown && place.illustrated && place.slug === this.selected(),
+    ),
+  );
+  readonly planOpen = signal(false);
+  protected readonly detailed = signal(false);
+  private previous?: ZoomTransform;
+  private fitPlan?: () => void;
   protected readonly closeView = signal(false);
   protected readonly places = computed(() =>
     this.atlas().places.map((p) => ({
@@ -226,12 +235,13 @@ export class AtlasMap {
           layer.style.setProperty('--river-scale', String(Math.min(1, Math.sqrt(scale * 0.65))));
           layer.style.setProperty(
             '--type-scale',
-            String(Math.min(1.5, Math.max(0.1, scale * 0.54))),
+            String(Math.min(1.5, Math.max(0.01, scale * 0.54))),
           );
           layer.classList.toggle('local', scale < 1.5);
           const detail = Math.max(0, Math.min(1, (0.5 - scale) / 0.23));
           layer.style.setProperty('--settlement', String(detail));
           this.closeView.set(detail > 0);
+          this.detailed.set(scale < 0.14 || transform.k >= zoomer.scaleExtent()[1]);
           this.scheduleLabels();
         });
       this.zoomer = zoomer;
@@ -271,6 +281,27 @@ export class AtlasMap {
           top + (bottom - top) * (narrow ? 0.36 : 0.51),
         ]);
       };
+      const fitPlan = () => {
+        const place = this.places().find((p) => p.slug === this.selected() && p.shown);
+        if (!place) return;
+        const [[left, top], [right, bottom]] = visible();
+        const w = svg.clientWidth;
+        const h = svg.clientHeight;
+        const narrow = window.matchMedia('(width < 48rem)').matches;
+        // Keep the plan clear of the compact place card and the zoom buttons.
+        const freeWidth = narrow ? w : Math.max(w * 0.48, w - 380);
+        const freeHeight = narrow ? h - 100 : h;
+        const size = Math.max(100, Math.min(freeWidth * 0.92, freeHeight * 0.9, 780));
+        const k = ((size / 12) * (right - left)) / w;
+        const cx = left + ((right - left) * freeWidth) / (2 * w);
+        const cy = top + ((bottom - top) * freeHeight) / (2 * h);
+        zoomer.scaleExtent([0.36, Math.max(k * 1.6, west ? 24 : 12)]);
+        selection.call(
+          zoomer.transform,
+          zoomIdentity.translate(cx, cy).scale(k).translate(-place.x, -place.y),
+        );
+      };
+      this.fitPlan = fitPlan;
       const fit = () => {
         const aspect = svg.clientWidth / Math.max(1, svg.clientHeight);
         const span = Math.max(width, height * aspect);
@@ -290,6 +321,10 @@ export class AtlasMap {
       selection.on('wheel.fit pointerdown.fit', () => (initial = false));
       let lastWidth = svg.clientWidth;
       const resize = new ResizeObserver(() => {
+        if (this.planOpen()) {
+          fitPlan();
+          return;
+        }
         if (initial && Math.abs(svg.clientWidth - lastWidth) > 1) fit();
         else selection.call(zoomer.translateBy, 0, 0);
         lastWidth = svg.clientWidth;
@@ -298,12 +333,19 @@ export class AtlasMap {
       resize.observe(svg);
       this.focusSelected = focusSelected;
       onCleanup(() => {
+        this.previous = undefined;
+        this.planOpen.set(false);
+        this.fitPlan = undefined;
         resize.disconnect();
         selection.on('.zoom', null).on('.fit', null);
       });
     });
     afterRenderEffect(() => {
-      if (this.selected()) untracked(() => this.focusSelected?.());
+      const slug = this.selected();
+      untracked(() => {
+        if (this.planOpen()) this.togglePlan();
+        if (slug) this.focusSelected?.();
+      });
     });
     let consumed: ReturnType<typeof this.trip>;
     afterRenderEffect(() => {
@@ -321,6 +363,22 @@ export class AtlasMap {
       if (start) consumed = trip;
       void journey.show(date, start, visible);
     });
+  }
+
+  togglePlan(): void {
+    if (!this.zoomer) return;
+    this.skip();
+    const svg = this.svg().nativeElement;
+    if (this.previous) {
+      this.zoomer.scaleExtent([0.36, this.west() ? 24 : 12]);
+      select(svg).call(this.zoomer.transform, this.previous);
+      this.previous = undefined;
+      this.planOpen.set(false);
+    } else if (this.planAvailable() && this.fitPlan) {
+      this.previous = zoomTransform(svg);
+      this.planOpen.set(true);
+      this.fitPlan();
+    }
   }
 
   protected zoomBy(factor: number): void {

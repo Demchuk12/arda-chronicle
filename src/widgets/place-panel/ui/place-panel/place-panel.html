@@ -1,7 +1,7 @@
-<aside class="panel" [attr.aria-label]="place().name.uk">
+<aside class="panel" [class.plan]="planOpen()" [attr.aria-label]="place().name.uk">
   <header class="head">
     <div>
-      <div class="kind small-caps">{{ kindLabel() }}</div>
+      <div class="kind small-caps">{{ planOpen() ? 'Художня реконструкція' : kindLabel() }}</div>
       <h2 class="name" [title]="place().name.original">{{ place().name.uk }}</h2>
       <div class="original">{{ place().name.original }}</div>
     </div>
@@ -10,40 +10,52 @@
     </button>
   </header>
 
-  <dl class="meta">
-    <dt>Існування</dt>
-    <dd>{{ spanLabel() }}</dd>
-  </dl>
-
-  <p class="summary">{{ place().summary }}</p>
-
-  @if (relatedBattles().length) {
-    <div class="group">
-      <div class="label small-caps">Битви</div>
-      <ul class="links">
-        @for (battle of relatedBattles(); track battle.slug) {
-          <li>
-            <a [routerLink]="['/bytvy', battle.slug]">{{ battle.name.uk }}</a>
-          </li>
-        }
-      </ul>
-    </div>
+  @if (planAvailable()) {
+    <button
+      class="plan-toggle"
+      type="button"
+      [attr.aria-pressed]="planOpen()"
+      (click)="planToggle.emit()"
+    >
+      {{ planOpen() ? 'Повернутися до карти' : 'Роздивитися план' }}
+    </button>
   }
+  @if (!planOpen()) {
+    <dl class="meta">
+      <dt>Існування</dt>
+      <dd>{{ spanLabel() }}</dd>
+    </dl>
 
-  @if (relatedFigures().length) {
-    <div class="group">
-      <div class="label small-caps">Постаті</div>
-      <ul class="links">
-        @for (figure of relatedFigures(); track figure.slug) {
-          <li>
-            <a [routerLink]="['/postati', figure.slug]">{{ figure.name.uk }}</a>
-          </li>
-        }
-      </ul>
-    </div>
+    <p class="summary">{{ place().summary }}</p>
+
+    @if (relatedBattles().length) {
+      <div class="group">
+        <div class="label small-caps">Битви</div>
+        <ul class="links">
+          @for (battle of relatedBattles(); track battle.slug) {
+            <li>
+              <a [routerLink]="['/bytvy', battle.slug]">{{ battle.name.uk }}</a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (relatedFigures().length) {
+      <div class="group">
+        <div class="label small-caps">Постаті</div>
+        <ul class="links">
+          @for (figure of relatedFigures(); track figure.slug) {
+            <li>
+              <a [routerLink]="['/postati', figure.slug]">{{ figure.name.uk }}</a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <footer class="foot">
+      <a class="more" [routerLink]="['/mistsia', place().slug]">Сторінка місця →</a>
+    </footer>
   }
-
-  <footer class="foot">
-    <a class="more" [routerLink]="['/mistsia', place().slug]">Сторінка місця →</a>
-  </footer>
 </aside>

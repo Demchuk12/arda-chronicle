@@ -29,6 +29,9 @@ const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
 })
 export class PlacePanel {
   readonly place = input.required<PlaceEntry>();
+  readonly planAvailable = input(false);
+  readonly planOpen = input(false);
+  readonly planToggle = output<void>();
   readonly closed = output<void>();
 
   protected readonly kindLabel = computed(() => KIND_LABELS[this.place().kind]);
