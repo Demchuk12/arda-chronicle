@@ -132,6 +132,9 @@ export class AtlasMap {
       labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
     })),
   );
+  protected readonly farmsVisible = computed(
+    () => this.closeView() && this.places().some((place) => place.slug === 'edoras' && place.shown),
+  );
   protected readonly battles = computed(() =>
     this.atlas().battles.map((b) => ({
       ...b,
@@ -247,6 +250,7 @@ export class AtlasMap {
           );
           layer.classList.toggle('local', scale < 1.5);
           const detail = Math.max(0, Math.min(1, (0.5 - scale) / 0.23));
+          layer.style.setProperty('--track-scale', String(Math.min(1, scale * 7)));
           layer.style.setProperty('--water-ink', String(0.88 - 0.65 * detail));
           layer.style.setProperty('--settlement', String(detail));
           this.closeView.set(detail > 0);

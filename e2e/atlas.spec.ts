@@ -111,6 +111,27 @@ test('settlement details appear at close zoom and retain keyboard selection', as
   await expect(town).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('Edoras farms follow the city date while the Snowbourn joins the Entwash in both years', async ({
+  page,
+}) => {
+  const farms = page.locator('image[href="settlements/rohan.svg"]');
+  for (const year of [2568, 2569]) {
+    await page.goto('/?t=TA-' + year);
+    await expect(farms).toHaveCount(0);
+    await page.getByRole('button', { name: 'Наблизити' }).evaluate((button) => {
+      for (let i = 0; i < 5; i++) (button as HTMLButtonElement).click();
+    });
+    await expect(page.locator('svg.map > g')).toHaveAttribute('transform', /scale\(10/);
+    await expect(farms).toHaveCount(year === 2569 ? 1 : 0);
+    const joins = await page.locator('[data-river="snowbourn"]').evaluate((el) => {
+      const river = el as SVGPathElement;
+      const mouth = river.getPointAtLength(river.getTotalLength());
+      return document.querySelector<SVGPathElement>('[data-river="entwash"]')?.isPointInFill(mouth);
+    });
+    expect(joins).toBe(true);
+  }
+});
+
 test('opening a city plan keeps the place selected and restores the map', async ({ page }) => {
   await page.goto('/?t=TA-3019&place=minas-tirith');
   const layer = page.locator('svg.map > g').first();

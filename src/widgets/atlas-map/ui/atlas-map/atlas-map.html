@@ -45,15 +45,44 @@
         @for (realm of realms(); track realm.id) {
           <path [attr.d]="realm.d" class="feature realm" [class.gone]="!realm.shown" />
         }
-        @for (road of roads(); track road.id) {
-          <path
-            class="road"
-            [attr.d]="road.d"
-            fill="none"
-            stroke="var(--ac-ochre)"
-            stroke-width="2"
-            stroke-dasharray="4 4"
+        @if (farmsVisible()) {
+          <image
+            href="settlements/rohan.svg"
+            x="862"
+            y="832"
+            width="312"
+            height="76"
+            aria-hidden="true"
+            pointer-events="none"
+            style="opacity: var(--settlement)"
           />
+        }
+        @for (road of roads(); track road.id) {
+          @if (closeView() && rendered()) {
+            <g fill="none" stroke-linecap="round" pointer-events="none" [attr.data-track]="road.id">
+              <path
+                [attr.d]="road.d"
+                stroke="#493119"
+                style="stroke-width: calc(0.83px * var(--track-scale, 1))"
+                opacity=".52"
+              />
+              <path
+                [attr.d]="road.d"
+                stroke="#d7b676"
+                style="stroke-width: calc(0.54px * var(--track-scale, 1))"
+                opacity=".85"
+              />
+              <path
+                [attr.d]="road.d"
+                stroke="#f6dd9f"
+                style="stroke-width: calc(0.19px * var(--track-scale, 1))"
+                stroke-dasharray="3 1 7 2"
+                opacity=".72"
+              />
+            </g>
+          } @else {
+            <path class="road" [attr.d]="road.d" fill="none" stroke="var(--ac-ochre)" />
+          }
         }
         @if (rendered()) {
           @for (river of rivers(); track river.id) {
@@ -76,6 +105,26 @@
             stroke-linecap="round"
             [style.stroke-width]="'calc(' + river.width + 'px * var(--river-scale, 1))'"
           />
+        }
+        @if (farmsVisible()) {
+          <g
+            transform="translate(977.88 883.51) rotate(-10)"
+            style="opacity: var(--settlement)"
+            pointer-events="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="-2.1"
+              y="-.53"
+              width="4.2"
+              height="1.06"
+              fill="#926137"
+              stroke="#4a331b"
+              stroke-width=".2"
+            />
+            <path d="M-2 0H2" stroke="#e0c496" stroke-width=".84" stroke-dasharray=".32 .09" />
+            <path d="M-2.1-.53H2.1" stroke="#ffdf9d" stroke-width=".15" />
+          </g>
         }
         <path [attr.d]="mountains()" class="mountains" stroke-width="2.2" />
         <path [attr.d]="forests()" class="forests" stroke-width="1.8" opacity=".8" />
