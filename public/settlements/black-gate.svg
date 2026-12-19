@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#b4a693"/><stop offset=".2" stop-color="#615650"/><stop offset=".7" stop-color="#342e31"/><stop offset="1" stop-color="#17171b"/>
+    </linearGradient>
+    <g id="tooth">
+      <path fill="#17151a" d="M-15-14L12-16 25-3 22 25-8 24-16 11Z"/>
+      <path d="M-16-11L-11-16H11L16-11V11L11 16H-11L-16 11Z" fill="url(#wall)" stroke="#c7b89e" stroke-width="2"/>
+      <circle r="11" fill="#17181c" stroke="#867762" stroke-width="3" stroke-dasharray="4 2"/>
+      <path d="M-8 0L0-9 9 0 0 9Z" fill="#484146"/><path d="M-8 0L0-9 0 9Z" fill="#958571"/>
+      <path d="M-6 13H6" stroke="#ed772b" stroke-width="2"/>
+    </g>
+    <g id="wing">
+      <path d="M16 0H66L105-35" stroke="#171419" fill="none" stroke-width="24"/>
+      <path d="M16-3H65L103-38" stroke="#8c8173" fill="none" stroke-width="12"/>
+      <path d="M16-3H65L103-38" stroke="#393438" fill="none" stroke-width="10" stroke-dasharray="5 2"/>
+      <use href="#tooth" x="67"/><use href="#tooth" transform="translate(103 -37) scale(.6)"/>
+      <use href="#tooth" transform="translate(23 0) scale(.73)"/>
+    </g>
+  </defs>
+  <g transform="rotate(-15)">
+    <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+    <rect x="-12" y="-9" width="24" height="18" fill="url(#wall)" stroke="#141116" stroke-width="2"/>
+    <path d="M-11 0H11" stroke-width="16" stroke="#16151c" stroke-dasharray="2 2"/>
+    <path d="M0-10V10" stroke="#f09f4c" stroke-width="1.4"/>
+    <path d="M-65 26L-57 39-49 27-40 36-32 22M34 23L43 37 52 25 63 39 70 23" fill="none" stroke="#251c18" stroke-width="4"/>
+  </g>
+</svg>

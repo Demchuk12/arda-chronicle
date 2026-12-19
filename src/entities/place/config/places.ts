@@ -338,7 +338,7 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'fortress',
     coords: [1432, 744],
     labelSide: 'end',
-    showOnMap: false,
+    showOnMap: true,
     exists: span(at('SA', 1000), at('TA', 3019)),
     summary:
       'Залізна брама Мораннон між Попільними та Тіньовими горами — північний вхід до Мордору.',

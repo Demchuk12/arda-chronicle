@@ -1,7 +1,7 @@
 export const geography = `
 uniform sampler2D previousMap, nextMap, noiseMap, floodMap, localMap;
 uniform sampler2D mistyMap;
-uniform float mistyReady;
+uniform float mistyReady, volcanicActivity;
 uniform vec4 localBounds;
 uniform vec4 bounds;
 uniform float time, phase, storm, lamps, trees, dawn, eruption, night, renewal;
@@ -20,6 +20,13 @@ float falloff(vec2 p,vec2 source,float radius){
 float pelennor(vec2 p){
   vec2 offset=(p-vec2(1250.,944.))/vec2(34.,31.);
   return 1.-smoothstep(.48,1.32,dot(offset,offset));
+}
+const vec2 orodruin=vec2(1580.,944.);
+// Use the same distorted radial coordinates for the rim, lava and cooled basalt.
+vec2 caldera(vec2 p){
+  vec2 q=p-orodruin;
+  vec2 drift=texture2D(noiseMap,p/96.).rg-.5;
+  return q+drift*min(length(q)*.56,6.)+(texture2D(noiseMap,p/24.).rg-.5)*.9;
 }
 float decode(vec4 field){
   return dot(field.rg,vec2(255.,255./256.))-128.;
@@ -112,6 +119,24 @@ vec4 terrain(vec2 p){
     h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.44+crag.y*.3+
        rockWeight*(crag.y*3.8+crag.x*1.7-cleft*2.8));
   }
+  // Cut a narrow pass between the two ranges at the Morannon.
+  vec2 gap=p-vec2(1432.,744.);
+  gap.x-=gap.y*.26+inlets.x*5.;
+  vec2 corridor=gap/vec2(7.,44.);
+  h=mix(h,min(h,18.+detail*3.),1.-smoothstep(.05,1.,dot(corridor,corridor)));
+  if(distance(p,orodruin)<68. && h>0.){
+    vec2 q=caldera(p);
+    float r=length(q);
+    float flank=max(0.,1.-r/52.);
+    float cone=16.+flank*flank*65.;
+    float rim=6.+renewal*2.3;
+    float bowl=1.-smoothstep(rim-3.7,rim+.6,r);
+    cone-=bowl*(39.+renewal*9.);
+    vec2 ray=q/max(r,1.);
+    float folds=texture2D(noiseMap,ray*.64+q*.004).b;
+    cone+=flank*(folds-.5)*17.*smoothstep(3.,10.,r);
+    h=mix(h,cone,(1.-smoothstep(20.,54.,r))*smoothstep(0.,6.,h));
+  }
   if(eventId!=0) h-=riverWater(mix(a.a,b.a,t))*min(max(h,0.)*.44,1.8);
   if(eventId==1) h-=storm*48.*(1.-smoothstep(.0,.014,abs(warp.x)));
 
@@ -136,6 +161,11 @@ export const groundFragment =
   `
 varying vec2 coord;
 uniform sampler2D crownMap;
+// Signed distance across a cooling tongue, tapered from vent to tip.
+float lavaRun(vec2 q,vec2 endPoint,float width){
+  float t=clamp(dot(q,endPoint)/dot(endPoint,endPoint),0.,1.);
+  return length(q-endPoint*t)-width*(1.-.81*t);
+}
 vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
   float strength=falloff(p,origin,radius);
   float ray=atan(p.y-origin.y,p.x-origin.x);
@@ -168,7 +198,14 @@ void main(){
                 smoothstep(1180.,1530.,hills.y+80.*n.g)*smoothstep(760.,1280.,p.x));
   float pasture=falloff(hills,vec2(1020.,852.),239.)+falloff(hills,vec2(1030.,1100.),215.)*.64;
   vec2 basin=abs(hills-vec2(1595.,941.))/vec2(212.,178.);
-  float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)))*(1.-.68*renewal);
+  float cinders=falloff(p,orodruin,56.);
+  float regrowth=renewal*(1.-cinders)*smoothstep(.16,.75,n.g*.58+grit.g*.42);
+  float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)))*(1.-.83*regrowth);
+  // Windblown ash reaches north through the pass beyond the basin.
+  vec2 vale=p-vec2(1432.,744.)+5.*(grit.rg-.5);
+  vale.x-=.26*vale.y;
+  vec2 wastes=vale/vec2(26.,53.);
+  ash=max(ash,(1.-smoothstep(.23,1.35,dot(wastes,wastes)))*(1.-.78*renewal));
   float canopy=field.y+.7*(n.r-.5)+.7*(grit.g-.5)-.4*field.z;
   float wood=max(smoothstep(.07,1.04,canopy),smoothstep(.57,.78,n.g*.4+moisture*.6)*.79);
   // A broken fringe of trees follows wet ground below the foothills.
@@ -293,7 +330,32 @@ void main(){
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
     land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.31);
   }
-  land+=vec3(.86,.095,.012)*ash*falloff(p,vec2(1580.,944.),14.);
+  if(distance(p,orodruin)<70.){
+    vec2 q=caldera(p);
+    float r=length(q);
+    float rim=6.+renewal*2.3;
+    float vent=1.-smoothstep(rim-2.5,rim-.8,r);
+    vec2 bend=texture2D(noiseMap,p/178.).rg-.5;
+    vec2 flow=q+smoothstep(3.,25.,r)*(13.*bend+vec2(2.9*sin(r*.23),2.1*cos(r*.35)))
+      +3.7*(grit.rg-.5)+1.35*(chips-.5);
+    float run=min(lavaRun(flow,vec2(-43.,-14.),1.6),lavaRun(flow,vec2(11.,-25.),1.08));
+    run=min(run,lavaRun(flow,vec2(39.,19.),1.74));
+    run=min(run,lavaRun(flow,vec2(-7.,35.),1.6));
+    run=min(run,lavaRun(flow-vec2(19.,9.),vec2(19.,-7.),.9));
+    run=min(run,lavaRun(flow-vec2(-21.,-7.),vec2(-9.,-17.),.95));
+    float crust=1.-smoothstep(.2,2.6,run);
+    float halo=exp(-max(0.,run)*.65);
+    float melt=1.-smoothstep(-.65,.32,run+.64*(chips.x-.5)-eruption*.6);
+    float pulse=.79+.21*sin(r*1.32-time*1.9+grit.r*6.);
+    melt*=1.-.84*smoothstep(.46,.72,grit.g)*smoothstep(9.,36.,r);
+    float intensity=volcanicActivity*(1.-smoothstep(.58,.98,renewal));
+    vec3 basalt=vec3(.16,.135,.13)*(.38+chips.y*.84+diffuse*.52);
+    land=mix(land,basalt,(1.-smoothstep(19.,46.,r))*.42+crust*.55);
+    land=mix(land,basalt*.46,vent);
+    float heat=max(melt*pulse,vent*(.76+.42*chips.y));
+    land+=intensity*(vec3(.47,.052,.006)*(halo+1.3*cinders*exp(-r*.095))+
+      vec3(1.,.31,.023)*heat+vec3(.6,.43,.13)*smoothstep(.72,1.,heat));
+  }
   land-=max(land-.8,vec3(0.))*.58;
   if(eventId!=0) land=mix(land,vec3(.18,.41,.45),field.z*.9);
   else if(fine>0. && field.z>0.){
@@ -374,7 +436,7 @@ void main(){
           gold*lightField(p,vec2(-1110.,750.),vec3(1.,.74,.32),172.);
   color+=vec3(.92,.46,.17)*dawn*exp(-abs(p.y-640.)/490.);
   if(eruption>0.){
-    vec2 centreFire=vec2(1580.,944.);
+    vec2 centreFire=orodruin;
     color+=vec3(1.,.32,.025)*eruption*(falloff(p,centreFire,55.)+
       falloff(p,centreFire,133.)*(1.-smoothstep(.0,.035,abs(n.r-.5))));
     float plume=falloff(p,vec2(1700.,864.)+vec2(15.,-22.)*phase,20.+phase*64.);

@@ -178,6 +178,42 @@ test('Osgiliath keeps its plan through the sack and loses the crossing later', a
   }
 });
 
+test('Mordor plans show the two falls of the tower and the breach of the gate', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+  });
+  const open = page.getByRole('button', { name: 'Роздивитися план' });
+  await page.goto('/?t=SA-999&place=barad-dur');
+  await expect(page.locator('.place.selected')).toHaveClass(/gone/);
+  await expect(open).toHaveCount(0);
+  for (const [date, tower, gate] of [
+    ['SA-1000', true, true],
+    ['TA-1', false, true],
+    ['TA-2950', false, true],
+    ['TA-2951', true, true],
+    ['TA-3019', true, true],
+    ['TA-3020', false, false],
+    ['FO-1', false, false],
+  ] as const) {
+    const selected = gate ? 'barad-dur' : 'black-gate';
+    await page.goto('/?t=' + date + '&place=' + selected);
+    await open.click();
+    for (const [slug, intact] of [
+      ['barad-dur', tower],
+      ['black-gate', gate],
+    ] as const) {
+      const image = page.locator('svg.map .place image[href^="settlements/' + slug + '"]');
+      await expect(image).toHaveAttribute(
+        'href',
+        'settlements/' + slug + (intact ? '.svg' : '-ruins.svg'),
+      );
+      if (slug === selected) await expect(image).toBeInViewport();
+    }
+  }
+});
+
 test('Rivendell gets a plan only from its founding year', async ({ page }) => {
   const open = page.getByRole('button', { name: 'Роздивитися план' });
   await page.goto('/?t=SA-1696&place=rivendell');

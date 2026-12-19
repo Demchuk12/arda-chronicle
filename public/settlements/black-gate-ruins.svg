@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -120 240 240">
+  <defs>
+    <g id="stones">
+      <path fill="#27262a" d="M-14-8L-2-15 16-10 13 4 7 16-12 10Z"/>
+      <path fill="none" stroke="#9a8d7e" stroke-width="4" d="M-12 8L-13-5-4-12M4-12L12-7 10 3M6 11H-4"/>
+      <path fill="#625954" d="M-7-1L1-8 6-2-1 6ZM12 14L17 10 23 19Z"/>
+    </g>
+  </defs>
+  <g transform="rotate(-15)">
+    <path d="M-105-35L-66 0H-20M26 0H66L105-35" stroke="#302c2c" fill="none" stroke-width="14" stroke-dasharray="31 6 9 4"/>
+    <path d="M-105-38L-66-3H-20M26-3H66L105-38" stroke="#887b68" fill="none" stroke-width="6" stroke-dasharray="12 6 3 7"/>
+    <use href="#stones" x="-66"/><use href="#stones" x="65"/><use href="#stones" transform="translate(-24 5) scale(.7)"/>
+    <use href="#stones" transform="translate(26 -4) scale(.66)"/>
+    <use href="#stones" transform="translate(-85 13) scale(.5)"/><use href="#stones" transform="translate(83 -29) scale(.52)"/>
+  </g>
+</svg>

@@ -28,6 +28,8 @@ const LABEL_GAP = 16;
 const SETTLEMENTS = new Set([
   'edoras',
   'osgiliath',
+  'barad-dur',
+  'black-gate',
   'minas-tirith',
   'moria',
   'isengard',
@@ -126,13 +128,20 @@ export class AtlasMap {
   private fitPlan?: () => void;
   protected readonly closeView = signal(false);
   protected readonly places = computed(() =>
-    this.atlas().places.map((p) => ({
-      ...p,
-      shown: !this.lamps() && existsAt(p.exists, this.date()),
-      illustrated: SETTLEMENTS.has(p.slug),
-      size: p.slug === 'osgiliath' ? 24 : 12,
-      labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
-    })),
+    this.atlas().places.map((p) => {
+      const fortress = p.slug === 'barad-dur' || p.slug === 'black-gate';
+      const intact = existsAt(p.exists, this.date());
+      const remains = fortress && !intact && compareDates(this.date(), { era: 'TA', year: 1 }) >= 0;
+      return {
+        ...p,
+        remains,
+        fortress,
+        shown: !this.lamps() && (intact || remains),
+        illustrated: SETTLEMENTS.has(p.slug),
+        size: p.slug === 'osgiliath' || fortress ? 24 : 12,
+        labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
+      };
+    }),
   );
   protected readonly pelennorVisible = computed(
     () => this.closeView() && this.places().some((p) => p.slug === 'minas-tirith' && p.shown),
@@ -378,7 +387,7 @@ export class AtlasMap {
       const trip = this.trip();
       const visible = new Set(
         this.places()
-          .filter((p) => p.shown)
+          .filter((p) => p.shown && !p.remains)
           .map((p) => p.slug),
       );
       if (!journey) return;

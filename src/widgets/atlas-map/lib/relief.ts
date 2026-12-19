@@ -209,6 +209,7 @@ export function createRelief(
     trees: { value: 0 },
     dawn: { value: 0 },
     eruption: { value: 0 },
+    volcanicActivity: { value: 0 },
     night: { value: 0 },
     renewal: { value: 0 },
     tilt: { value: 0 },
@@ -430,6 +431,7 @@ export function createRelief(
       (to === 'trees' ? phase : 0);
     uniforms.dawn.value =
       event?.to === 'beleriand' ? Math.max(0, Math.sin(((phase - 0.55) * Math.PI) / 0.45)) : 0;
+    uniforms.volcanicActivity.value = visible.has('barad-dur') || event?.to === 'renewed' ? 1 : 0;
     uniforms.eruption.value = event?.to === 'renewed' ? pulse : 0;
     uniforms.renewal.value = from === 'renewed' ? 1 : to === 'renewed' ? phase : 0;
     uniforms.night.value = event?.to === 'beleriand' ? pulse : dark.matches ? 1 : 0;
@@ -437,7 +439,7 @@ export function createRelief(
       town.mesh.visible = tilt > 0 && width < 1350 && visible.has(town.slug);
     grove.visible = tilt > 0 && width < 740;
     island.visible = tilt > 0 && width < 1600 && from === 'numenor' && phase < 0.54;
-    tower.visible = visible.has('barad-dur') || event?.to === 'renewed';
+    tower.visible = (tilt > 0 && visible.has('barad-dur')) || event?.to === 'renewed';
     renderer.render(scene, camera);
   }
   return {

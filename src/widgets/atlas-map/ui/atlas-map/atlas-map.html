@@ -92,17 +92,25 @@
               />
               <path
                 [attr.d]="road.d"
-                stroke="#d7b676"
+                [attr.stroke]="road.id === 'mordor-road' ? '#8c7a70' : '#d7b676'"
                 style="stroke-width: calc(0.54px * var(--track-scale, 1))"
                 opacity=".85"
               />
               <path
                 [attr.d]="road.d"
-                stroke="#f6dd9f"
+                [attr.stroke]="road.id === 'mordor-road' ? '#b6a090' : '#f6dd9f'"
                 style="stroke-width: calc(0.19px * var(--track-scale, 1))"
                 stroke-dasharray="3 1 7 2"
                 opacity=".72"
               />
+              @if (road.id === 'mordor-road') {
+                <path
+                  d="M1587 943L1587.4 941.2 1588.6 940.9 1589.3 942.4Z"
+                  fill="#151118"
+                  stroke="#73615a"
+                  stroke-width=".24"
+                />
+              }
             </g>
           } @else {
             <path class="road" [attr.d]="road.d" fill="none" stroke="var(--ac-ochre)" />
@@ -235,11 +243,21 @@
               } @else {
                 <image
                   aria-hidden="true"
-                  [attr.href]="'settlements/' + place.slug + (detailed() ? '-plan.svg' : '.svg')"
-                  [attr.x]="place.x - 6"
-                  [attr.y]="place.y - 6"
-                  width="12"
-                  height="12"
+                  [attr.href]="
+                    'settlements/' +
+                    place.slug +
+                    (place.fortress
+                      ? place.remains
+                        ? '-ruins.svg'
+                        : '.svg'
+                      : detailed()
+                        ? '-plan.svg'
+                        : '.svg')
+                  "
+                  [attr.x]="place.x - place.size / 2"
+                  [attr.y]="place.y - place.size / 2"
+                  [attr.width]="place.size"
+                  [attr.height]="place.size"
                   style="opacity: var(--settlement)"
                 />
               }
@@ -257,7 +275,11 @@
               [attr.cy]="place.y"
               r="6.4"
               class="dot"
-              [style.opacity]="place.illustrated ? 'calc(1 - var(--settlement, 0))' : null"
+              [style.opacity]="
+                place.illustrated || (place.slug === 'orodruin' && rendered())
+                  ? 'calc(1 - var(--settlement, 0))'
+                  : null
+              "
             />
             <text
               class="place-label"
@@ -266,7 +288,7 @@
               [attr.y]="place.y + 9"
               [attr.text-anchor]="place.side"
             >
-              {{ place.name }}
+              {{ place.name }}{{ place.remains ? ' · руїни' : '' }}
             </text>
           </g>
         }
