@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <radialGradient id="hill" cx=".36" cy=".32" r=".7">
+      <stop stop-color="#d2bb66"/><stop offset=".75" stop-color="#8d813e"/><stop offset="1" stop-color="#514228"/>
+    </radialGradient>
+    <g id="house">
+      <path fill="#3c2e21" d="M-5-2H6V5H-5Z"/>
+      <path fill="#bf8042" d="M-6-4H5V2H-6Z"/>
+      <path fill="#ebc789" d="M-6-4H5V-1H-6Z"/>
+    </g>
+    <path id="wall" d="M49 9L67 15 81 30 90 55 79 78 55 91 32 86 13 63 10 39 25 20Z"/>
+  </defs>
+  <g transform="rotate(-19 50 50)">
+    <use href="#wall" transform="translate(2 4)" fill="#201d14" opacity=".55"/>
+    <use href="#wall" fill="url(#hill)" stroke="#50361e" stroke-width="5"/>
+    <use href="#wall" fill="none" stroke="#dbba75" stroke-width="2" stroke-dasharray="3 1"/>
+    <path fill="none" stroke="#dcc691" stroke-width="3" d="M45 97L44 72 51 60V44M23 50L44 72 72 64M31 37L49 27 71 41"/>
+    <use href="#house" transform="translate(26 36) rotate(-30)"/>
+    <use href="#house" transform="translate(24 49) rotate(60)"/>
+    <use href="#house" transform="translate(27 66) rotate(42)"/>
+    <use href="#house" transform="translate(36 75) rotate(42)"/>
+    <use href="#house" transform="translate(49 21)"/>
+    <use href="#house" transform="translate(64 29) rotate(34)"/>
+    <use href="#house" transform="translate(76 46) rotate(71)"/>
+    <use href="#house" transform="translate(75 61) rotate(-61)"/>
+    <use href="#house" transform="translate(64 72) rotate(-20)"/>
+    <use href="#house" transform="translate(55 80) rotate(-18)"/>
+    <path fill="#412816" d="M32 37H69V57H32Z"/>
+    <path fill="#be7122" stroke="#69401b" stroke-width="2" d="M30 33H67V51H30Z"/>
+    <path fill="#ffdf71" d="M30 33H67L61 42H36Z"/>
+    <path stroke="#fff2b4" stroke-width="3" d="M28 42H69"/>
+  </g>
+</svg>

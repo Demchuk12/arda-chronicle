@@ -119,8 +119,31 @@
             (keydown.space)="$event.preventDefault(); placeSelect.emit(place.slug)"
           >
             <circle [attr.cx]="place.x" [attr.cy]="place.y" r="26" class="hit" />
-            <circle [attr.cx]="place.x" [attr.cy]="place.y" r="18" class="ring" />
-            <circle [attr.cx]="place.x" [attr.cy]="place.y" r="6.4" class="dot" />
+            @if (closeView() && place.illustrated && place.shown) {
+              <image
+                aria-hidden="true"
+                [attr.href]="'settlements/' + place.slug + '.svg'"
+                [attr.x]="place.x - 6"
+                [attr.y]="place.y - 6"
+                width="12"
+                height="12"
+                style="opacity: var(--settlement)"
+              />
+            }
+            <circle
+              [attr.cx]="place.x"
+              [attr.cy]="place.y"
+              r="18"
+              class="ring"
+              [style.transform]="closeView() && place.illustrated ? 'scale(0.39)' : null"
+            />
+            <circle
+              [attr.cx]="place.x"
+              [attr.cy]="place.y"
+              r="6.4"
+              class="dot"
+              [style.opacity]="place.illustrated ? 'calc(1 - var(--settlement, 0))' : null"
+            />
             <text
               class="place-label"
               [attr.x]="place.labelX"

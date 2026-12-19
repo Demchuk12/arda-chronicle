@@ -77,6 +77,22 @@ test('the compass opens the key and symbols remain small at regional zoom', asyn
   await expect(label(page, 'Андуїн')).toBeInViewport();
 });
 
+test('settlement details appear at close zoom and retain keyboard selection', async ({ page }) => {
+  await page.goto('/?t=TA-3019');
+  const town = page.getByRole('button', { name: 'Едорас', exact: true });
+  await expect(town).toBeVisible();
+  const art = town.locator('image');
+  await expect(art).toHaveCount(0);
+  await page.getByRole('button', { name: 'Наблизити' }).evaluate((button) => {
+    for (let i = 0; i < 5; i++) (button as HTMLButtonElement).click();
+  });
+  await expect(art).toHaveAttribute('href', 'settlements/edoras.svg');
+  await expect(art).toHaveCSS('opacity', '1');
+  await town.press('Enter');
+  await expect(page).toHaveURL(/place=edoras/);
+  await expect(town).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('the western lands and river systems follow their historical coastlines', async ({ page }) => {
   await page.goto('/?t=FA-472');
   await expect(page.locator('.regional')).toBeVisible();

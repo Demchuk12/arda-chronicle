@@ -75,10 +75,6 @@ vec4 terrain(vec2 p){
   h+=smoothstep(0.,7.,h)*(detail-.5)*5.;
   // Keep the ridges in world coordinates as the camera moves.
   float closeUp=1.-smoothstep(320.,1350.,extent.x);
-  if(closeUp>0.){
-    vec2 crag=texture2D(noiseMap,(p+warp*9.)/39.).rb-.5;
-    h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.44+crag.y*(.3+massif*1.6));
-  }
   // Same origin and sample spacing as tools/bake-misty.py. Use the original
   // elevation near seams, shorelines and the northern junction with the Grey Mountains.
   vec2 tile=(p-vec2(768.,16.))/vec2(384.,768.);
@@ -89,6 +85,17 @@ vec4 terrain(vec2 p){
     vec2 packedHeight=texture2D(mistyMap,tile).rg;
     float altitude=dot(packedHeight,vec2(127.5,255./512.));
     h=mix(h,altitude,weight);
+  }
+  // Carve the final elevation, including the high-resolution Misty Mountains.
+  // The narrow channels follow the same warped ridges at every zoom.
+  if(closeUp>0.){
+    vec2 face=p+warp*9.+inlets*2.;
+    vec2 crag=texture2D(noiseMap,face/39.).rb-.5;
+    float rockWeight=smoothstep(17.,60.,h);
+    float fissure=texture2D(noiseMap,(face+crag*1.8)/vec2(64.,129.)).r;
+    float cleft=1.-smoothstep(.0,.079,abs(fissure-.51));
+    h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.44+crag.y*.3+
+       rockWeight*(crag.y*3.8+crag.x*1.7-cleft*2.8));
   }
   if(eventId!=0) h-=mix(a.a,b.a,t)*min(max(h,0.)*.44,1.8);
   if(eventId==1) h-=storm*48.*(1.-smoothstep(.0,.014,abs(warp.x)));
@@ -175,12 +182,16 @@ void main(){
   vec3 base=mix(grass,rock,smoothstep(21.,43.,h));
   base=mix(mix(vec3(.53,.49,.31),vec3(.25,.38,.21),marsh),base,smoothstep(.1,3.4,h));
   vec3 normal;
+  float shelter=0.;
   if(eventId==0){
-    float radius=clamp(length(fwidth(p))*1.18,1.05,6.);
+    float radius=clamp(length(fwidth(p))*1.18,.46,6.);
     vec2 dx=vec2(radius,0.);
-    vec2 slope=vec2(terrain(p-dx).x-terrain(p+dx).x,
-                    terrain(p+dx.yx).x-terrain(p-dx.yx).x);
-    normal=normalize(vec3(slope,2.95*radius));
+    vec2 westNorth=vec2(terrain(p-dx).x,terrain(p-dx.yx).x);
+    vec2 eastSouth=vec2(terrain(p+dx).x,terrain(p+dx.yx).x);
+    normal=normalize(vec3(westNorth-eastSouth,2.95*radius));
+    // Reuse the four slope samples to darken enclosed gullies.
+    vec2 bowl=(westNorth+eastSouth-2.*h)/radius;
+    shelter=smoothstep(.38,4.,bowl.x+bowl.y)*smoothstep(15.,42.,h);
   }else{
     vec3 surface=vec3(p.x,-p.y,h*.71);
     normal=normalize(cross(dFdx(surface),dFdy(surface)));
@@ -199,6 +210,11 @@ void main(){
   vec3 land=base*(.55+.77*diffuse)*(.86+.21*n.b+.07*grit.g);
   vec3 ice=mix(vec3(.47,.56,.68),vec3(1.08,1.06,1.01),smoothstep(.0,.94,diffuse));
   land=mix(land,ice*(.94+.12*ledges),snow);
+  // Resolve mineral bands at a finer scale than the height field.
+  vec2 bedding=vec2(p.x+.23*p.y,p.y-.23*p.x)+2.6*(grit.rg-.5);
+  vec2 chips=texture2D(noiseMap,bedding/vec2(18.,7.)).rb;
+  float faceDetail=cliffs*(.76*chips.y+.35*chips.x-.56)+snow*(chips.y-.5)*.19;
+  land*=1.+fine*(faceDetail-.29*shelter);
   // Small canopy crowns and rock faces only resolve at regional scale.
   if(fine>0.){
     vec4 grain=texture2D(noiseMap,(p+grit.rg*1.8)/19.);

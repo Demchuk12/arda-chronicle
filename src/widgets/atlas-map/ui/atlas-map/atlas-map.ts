@@ -25,6 +25,7 @@ import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
 import { forestPath, rangePath } from '../../lib/glyphs';
 
 const LABEL_GAP = 16;
+const SETTLEMENTS = new Set(['edoras', 'minas-tirith', 'moria', 'isengard']);
 
 @Component({
   selector: 'ac-atlas-map',
@@ -105,10 +106,12 @@ export class AtlasMap {
       shown: (!this.lamps() || !!l.exists) && existsAt(l.exists, this.date()),
     })),
   );
+  protected readonly closeView = signal(false);
   protected readonly places = computed(() =>
     this.atlas().places.map((p) => ({
       ...p,
       shown: !this.lamps() && existsAt(p.exists, this.date()),
+      illustrated: SETTLEMENTS.has(p.slug),
       labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
     })),
   );
@@ -226,6 +229,9 @@ export class AtlasMap {
             String(Math.min(1.5, Math.max(0.1, scale * 0.54))),
           );
           layer.classList.toggle('local', scale < 1.5);
+          const detail = Math.max(0, Math.min(1, (0.5 - scale) / 0.23));
+          layer.style.setProperty('--settlement', String(detail));
+          this.closeView.set(detail > 0);
           this.scheduleLabels();
         });
       this.zoomer = zoomer;

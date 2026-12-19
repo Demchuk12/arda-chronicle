@@ -29,7 +29,9 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
     const flip = anchor ? (anchor === 'end' ? 1 : -1) * (w + 2 * gap * matrix.a) : 0;
     // Pull labels back towards their pins as the map grows under them.
     const shrink = anchor ? Math.max(0, matrix.a - 0.85) : 0;
-    const inset = (anchor === 'end' ? 1 : -1) * gap * shrink;
+    const icon = label.closest('.place')?.querySelector('image');
+    const clearance = icon ? Math.max(0, 6 * matrix.a - 9) : 0;
+    const inset = (anchor === 'end' ? 1 : -1) * (gap * shrink - clearance);
     const lift = (label.matches('.battle-label') ? 8 : 9) * shrink;
     const offsets = [
       [0, 0],

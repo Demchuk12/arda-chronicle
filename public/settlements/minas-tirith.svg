@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <g id="tier">
+      <circle r="42" cy="4" fill="#303135"/>
+      <circle r="42" fill="#999486" stroke="#fff4d3" stroke-width="3"/>
+      <circle r="37" fill="none" stroke="#e5d9bf" stroke-dasharray="4 2 7 2" stroke-width="4"/>
+    </g>
+  </defs>
+  <circle cx="53" cy="54" r="45" fill="#26252a" opacity=".62"/>
+  <use href="#tier" transform="translate(49 47)"/>
+  <use href="#tier" transform="translate(46 46) scale(.86)"/>
+  <use href="#tier" transform="translate(43 45) scale(.72)"/>
+  <use href="#tier" transform="translate(40 44) scale(.58)"/>
+  <use href="#tier" transform="translate(37 43) scale(.44)"/>
+  <use href="#tier" transform="translate(34 42) scale(.30)"/>
+  <use href="#tier" transform="translate(31 41) scale(.16)"/>
+  <path fill="#484449" d="M34 40L96 52 37 55Z"/>
+  <path fill="#fff5cf" d="M29 37L96 52 35 45Z"/>
+  <path fill="#fefbec" stroke="#776f63" d="M25 42L27 20 31 14 35 21 37 43Z"/>
+  <path fill="#b8b7ab" d="M31 16L35 21 37 43 31 41Z"/>
+</svg>
