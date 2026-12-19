@@ -19,7 +19,8 @@ float falloff(vec2 p,vec2 source,float radius){
 float decode(vec4 field){
   return dot(field.rg,vec2(255.,255./256.))-128.;
 }
-vec3 terrain(vec2 p){
+vec4 terrain(vec2 p){
+  float breakerFront=0.;
   vec2 warp=texture2D(noiseMap,p/1060.).rg-.5;
   vec2 inlets=texture2D(noiseMap,p/141.).rg-.5;
   vec2 samplePoint=p+warp*12.+inlets*5.;
@@ -58,6 +59,8 @@ vec3 terrain(vec2 p){
       float clock=eventId==4 ? 1.-phase:phase;
       float start=eventId==3?.19:.27;
       float offset=clock-start-(eventId==3?.49:.38)*front-.09*warp.g-.025*inlets.r;
+      // The crest follows the arrival field, including when time runs backwards.
+      breakerFront=(1.-smoothstep(.0,.031,abs(offset+.008)))*smoothstep(.0,.05,front);
       float sink=smoothstep(-.085,.12,offset);
       h=mix(before,0.,smoothstep(-.085,.0,offset))+
         after*smoothstep(0.,.12,offset);
@@ -90,7 +93,7 @@ vec3 terrain(vec2 p){
   if(eventId!=0) h-=mix(a.a,b.a,t)*min(max(h,0.)*.44,1.8);
   if(eventId==1) h-=storm*48.*(1.-smoothstep(.0,.014,abs(warp.x)));
 
-  return vec3(h,mix(a.ba,b.ba,t));
+  return vec4(h,mix(a.ba,b.ba,t),breakerFront);
 }
 `;
 
@@ -119,7 +122,7 @@ vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
 }
 void main(){
   vec2 p=coord;
-  vec3 field=terrain(p);
+  vec4 field=terrain(p);
   // SVG waterways use unwarped world coordinates. Sample the same banks
   // independently of the displacement used for mountains and shorelines.
   if(eventId==0){
@@ -171,6 +174,11 @@ void main(){
     vec3 surface=vec3(p.x,-p.y,h*.71);
     normal=normalize(cross(dFdx(surface),dFdy(surface)));
   }
+  // Expose weathered rock on steep valley walls below the snow line.
+  float cliffs=smoothstep(.1,.47,1.-normal.z)*smoothstep(9.,29.,h)*(1.-snow);
+  vec2 strata=vec2(p.x+.38*p.y,h*.74+p.y*.13)+grit.rg*2.;
+  float ledges=texture2D(noiseMap,strata/vec2(85.,22.)).b;
+  base=mix(base,rock*(.72+.55*ledges),cliffs*(.48+.45*fine));
   float diffuse=max(0.,dot(normal,normalize(vec3(-.75,.5,.68))));
   vec3 land=base*(.55+.77*diffuse)*(.86+.21*n.b+.07*grit.g);
   // Small canopy crowns and rock faces only resolve at regional scale.
@@ -178,7 +186,7 @@ void main(){
     vec4 grain=texture2D(noiseMap,(p+grit.rg*1.8)/19.);
     vec2 grove=(p+grit.rg*3.5)/130.;
     float crowns=texture2D(crownMap,grove).r;
-    float treesHere=wood*(1.-snow)*(1.-ash)*(1.-field.z);
+    float treesHere=wood*(1.-cliffs)*(1.-snow)*(1.-ash)*(1.-field.z);
     float clearing=smoothstep(.59,.76,grain.r*.38+grit.g*.62);
     land=mix(land,grass*.86,treesHere*clearing*fine*.68);
     land+=vec3(.052,.085,.018)*treesHere*grit.g*fine;
@@ -207,6 +215,10 @@ void main(){
   float edge=clamp(fwidth(h)*.55,.085,1.15);
   ocean=mix(ocean,vec3(.17,.41,.43),marsh);
   vec3 color=mix(ocean,land,smoothstep(-edge,edge,h));
+  if(field.w>0.){
+    float spray=smoothstep(.32,.72,.55*grit.g+.3*wave+.15*swell);
+    color=mix(color,vec3(.72,.88,.9),field.w*(.14+.65*spray));
+  }
   float cloud=noiseAt(p*.37+vec2(time*4.,time*.7))*.7+.3*noiseAt(p*1.25+time*3.);
   float cover=smoothstep(.62-.3*storm,.84-.19*storm,cloud);
   // Wind-stretched wisps over open water and polar ice.
@@ -262,7 +274,7 @@ attribute vec3 anchor;
 attribute float kind;
 varying vec3 tint;
 void main(){
-  vec3 field=terrain(anchor.xy);
+  vec3 field=terrain(anchor.xy).xyz;
   float scale=anchor.z*smoothstep(.0,3.,field.x);
   if(kind==0.)scale*=smoothstep(.1,.75,field.y)*smoothstep(0.,1.,(1600.-extent.x)/700.);
 

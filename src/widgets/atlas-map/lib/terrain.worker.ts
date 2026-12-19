@@ -139,7 +139,9 @@ async function bake(
     for (const river of atlas.rivers) {
       if (!existsAt(river.exists, date)) continue;
       ctx.lineWidth = river.width;
-      ctx.stroke(new Path2D(river.d));
+      const channel = new Path2D(river.d);
+      if ('filled' in river && river.filled) ctx.fill(channel);
+      ctx.stroke(channel);
     }
   const streams = read();
   const valley = distances(streams, width, height, true);

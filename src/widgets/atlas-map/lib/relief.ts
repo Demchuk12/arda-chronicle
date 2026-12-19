@@ -1,3 +1,4 @@
+import { riverChannel } from './river-channel';
 import { canopyLight, canopySize } from './canopy';
 import type { Field, TerrainWindow } from './terrain-field';
 import {
@@ -105,6 +106,7 @@ export function createRelief(
   fail: () => void,
   refresh: () => void,
 ) {
+  const terrainAtlas = { ...atlas, rivers: atlas.rivers.map(riverChannel) };
   const compact = canvas.clientWidth < 720;
   const renderer = new WebGLRenderer({ canvas, alpha: false });
   const gl = renderer.getContext();
@@ -166,7 +168,12 @@ export function createRelief(
         key,
         new Promise<void>((resolve) => {
           pending.set(key, resolve);
-          worker.postMessage({ atlas, terrainBase, state: key, width: compact ? 1536 : 2304 });
+          worker.postMessage({
+            atlas: terrainAtlas,
+            terrainBase,
+            state: key,
+            width: compact ? 1536 : 2304,
+          });
         }),
       );
     }
@@ -364,7 +371,7 @@ export function createRelief(
     };
     tileTimer = window.setTimeout(() => {
       loading = true;
-      worker.postMessage({ atlas, terrainBase, state, width: resolution, region });
+      worker.postMessage({ atlas: terrainAtlas, terrainBase, state, width: resolution, region });
     }, 140);
   }
   function draw(

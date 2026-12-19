@@ -90,6 +90,45 @@ test('the western lands and river systems follow their historical coastlines', a
   await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
 });
 
+test('river banks widen downstream and preserve tributaries and underground gaps', async ({
+  page,
+}) => {
+  await page.goto('/?t=FA-472');
+  const anduin = page.locator('[data-river="anduin"]');
+  const widths = await anduin.evaluate((el) => {
+    const path = el as SVGPathElement;
+    const points = path
+      .getAttribute('d')!
+      .slice(1, -1)
+      .split('L')
+      .map((pair) => pair.split(' ').map(Number));
+    const widths = points.slice(0, points.length / 2).map(([x, y], i) => {
+      const [u, v] = points[points.length - 1 - i];
+      return Math.hypot(x - u, y - v);
+    });
+    const mean = (values: number[]) => values.reduce((sum, x) => sum + x, 0) / values.length;
+    return {
+      upper: mean(widths.slice(0, 100)),
+      lower: mean(widths.slice(-100)),
+      mouths: [
+        [1141, 296],
+        [1166, 410],
+        [1180, 535],
+        [1179, 615],
+        [1184, 702],
+        [1210, 840],
+      ].map(([x, y]) => path.isPointInFill(new DOMPoint(x, y))),
+    };
+  });
+  expect(widths.lower).toBeGreaterThan(widths.upper * 1.5);
+  expect(widths.mouths).toEqual([true, true, true, true, true, true]);
+  const sirion = page.locator('[data-river="sirion"]');
+  await expect(sirion).toHaveAttribute('d', /ZM/);
+  expect(
+    await sirion.evaluate((el) => (el as SVGPathElement).isPointInFill(new DOMPoint(63, 675))),
+  ).toBe(false);
+});
+
 test('cinematic transitions can be interrupted in either direction', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?t=SA-3300');

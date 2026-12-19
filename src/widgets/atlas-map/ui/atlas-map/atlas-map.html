@@ -46,7 +46,7 @@
             <path
               class="bank"
               [attr.d]="river.d"
-              fill="none"
+              [attr.fill]="river.filled ? '#172e22' : 'none'"
               stroke-linecap="round"
               [style.stroke-width]="'calc(' + (river.width + 1.6) + 'px * var(--river-scale, 1))'"
             />
@@ -56,7 +56,8 @@
           <path
             [attr.d]="river.d"
             class="river"
-            fill="none"
+            [attr.data-river]="river.id"
+            [attr.fill]="river.filled ? 'var(--ac-water)' : 'none'"
             stroke="var(--ac-water)"
             stroke-linecap="round"
             [style.stroke-width]="'calc(' + river.width + 'px * var(--river-scale, 1))'"

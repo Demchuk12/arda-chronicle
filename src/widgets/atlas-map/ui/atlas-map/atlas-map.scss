@@ -233,13 +233,13 @@ canvas {
   }
   .bank {
     stroke: #172e22;
-    stroke-opacity: 0.38;
+    opacity: 0.38;
     stroke-linejoin: round;
   }
   .river {
     stroke-linejoin: round;
-    stroke: #164568;
-    stroke-opacity: 0.82;
+    --ac-water: #164568;
+    opacity: 0.88;
   }
   .label-region:not(.volcanic) {
     fill: #171811;

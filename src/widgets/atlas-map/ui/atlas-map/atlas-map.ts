@@ -1,3 +1,4 @@
+import { riverChannel } from '../../lib/river-channel';
 import { arrangeLabels } from '../../lib/labels';
 import { SceneCaptionComponent } from '../scene-caption/scene-caption';
 import { MapZoom } from '../map-zoom/map-zoom';
@@ -64,9 +65,9 @@ export class AtlasMap {
     this.atlas().roads.filter((road) => existsAt(road.exists, this.date())),
   );
   protected readonly rivers = computed(() =>
-    (this.lamps() ? [] : this.atlas().rivers).filter((river) =>
-      existsAt(river.exists, this.date()),
-    ),
+    (this.lamps() ? [] : this.atlas().rivers)
+      .filter((river) => existsAt(river.exists, this.date()))
+      .map(riverChannel),
   );
   protected readonly mountains = computed(() =>
     this.ranges()
