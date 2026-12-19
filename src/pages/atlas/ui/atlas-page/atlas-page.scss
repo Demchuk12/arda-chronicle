@@ -18,7 +18,7 @@
   inset-inline-start: var(--vd-space-8);
   padding: var(--vd-space-3) var(--vd-space-6);
   border: 1px solid var(--ac-ink);
-  background: var(--ac-paper);
+  background: color-mix(in srgb, var(--ac-paper) 98%, transparent);
   text-align: center;
   pointer-events: none;
 }

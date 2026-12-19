@@ -94,7 +94,7 @@ export const PLACES: readonly PlaceEntry[] = [
     slug: 'grey-havens',
     name: NAMES['grey-havens'],
     kind: 'city',
-    coords: [336, 512],
+    coords: [433, 511],
     labelSide: 'end',
     showOnMap: true,
     exists: span(at('SA', 1)),

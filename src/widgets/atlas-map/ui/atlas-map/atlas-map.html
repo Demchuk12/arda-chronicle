@@ -48,21 +48,31 @@
             fill="none"
             stroke="var(--ac-water)"
             stroke-linecap="round"
-            [attr.stroke-width]="river.width"
+            [style.stroke-width]="'calc(' + river.width + 'px * var(--river-scale, 1))'"
           />
         }
         <path [attr.d]="mountains()" class="mountains" stroke-width="2.2" />
         <path [attr.d]="forests()" class="forests" stroke-width="1.8" opacity=".8" />
         @for (label of labels(); track label.id) {
+          @if (label.arc) {
+            <defs><path [attr.id]="'arc-' + label.id" [attr.d]="label.arc" /></defs>
+          }
           <text
+            [class.volcanic]="label.id === 'mordor'"
             class="feature label"
             [class]="'label-' + label.kind"
             [class.gone]="!label.shown"
-            [attr.x]="label.x"
-            [attr.y]="label.y"
+            [attr.x]="label.arc ? null : label.x"
+            [attr.y]="label.arc ? null : label.y"
             [attr.aria-hidden]="!label.shown || null"
           >
-            {{ label.text }}
+            @if (label.arc) {
+              <textPath [attr.href]="'#arc-' + label.id" startOffset="50%">
+                {{ label.text }}
+              </textPath>
+            } @else {
+              {{ label.text }}
+            }
           </text>
         }
         @for (battle of battles(); track battle.slug) {
@@ -115,10 +125,7 @@
     @if (caption(); as scene) {
       <ac-scene-caption [scene]="scene" (skip)="skip()" />
     }
-    <div [inert]="!!caption()" class="zoom" role="group" aria-label="Масштаб">
-      <button type="button" (click)="zoomBy(1.6)" aria-label="Наблизити">+</button>
-      <button type="button" (click)="zoomBy(1 / 1.6)" aria-label="Віддалити">−</button>
-    </div>
+    <ac-map-zoom [inert]="!!caption()" class="zoom" (changeScale)="zoomBy($event)" />
 
     @if (!caption()) {
       <ac-map-legend [relief]="rendered()" />

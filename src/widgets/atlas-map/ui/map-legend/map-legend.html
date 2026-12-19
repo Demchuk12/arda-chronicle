@@ -1,5 +1,22 @@
-<figure class="legend" [class.relief]="relief()">
-  <figcaption class="small-caps">Умовні знаки</figcaption>
+<details class="legend" [class.relief]="relief()">
+  <summary class="small-caps">
+    <svg class="compass" viewBox="-60 -60 120 120" aria-hidden="true">
+      <circle r="30" />
+      <circle r="33" stroke-dasharray="1 4.18" />
+      <path d="M-24 -24 L0 -6 24 -24 6 0 24 24 0 6 -24 24 -6 0Z" />
+      <path d="M0 -46 L7 -7 44 0 7 7 0 44 -7 7 -44 0 -7 -7Z" />
+      <path
+        fill="currentColor"
+        d="M0 -46 V0 L-7 -7Z M44 0 H0 L7 -7Z M0 44 V0 L7 7Z M-44 0 H0 L-7 7Z"
+      />
+      <circle r="4" fill="currentColor" />
+      <text y="-48">Пн</text>
+      <text x="51" y="4">Сх</text>
+      <text y="55">Пд</text>
+      <text x="-51" y="4">Зх</text>
+    </svg>
+    Умовні знаки
+  </summary>
   <dl>
     <dt>
       <svg viewBox="0 0 28 16" aria-hidden="true">
@@ -32,4 +49,4 @@
     </dt>
     <dd>межа королівства</dd>
   </dl>
-</figure>
+</details>

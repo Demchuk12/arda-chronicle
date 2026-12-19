@@ -60,6 +60,23 @@ test('zoom buttons scale the map', async ({ page }) => {
   await expect(layer).toHaveAttribute('transform', /scale\(1\.6/);
 });
 
+test('the compass opens the key and symbols remain small at regional zoom', async ({ page }) => {
+  await page.goto('/?t=TA-3019');
+  const compass = page.locator('.legend summary');
+  await compass.click();
+  await expect(page.locator('.legend dl')).toBeVisible();
+  await compass.click();
+  await expect(page.locator('.legend dl')).toBeHidden();
+  await expect(page.locator('textPath[href="#arc-rohan"]')).toHaveText('РОГАН');
+  const dot = page.locator('svg.map .place:not(.gone) .dot').first();
+  const diameter = () => dot.evaluate((el) => el.getBoundingClientRect().width);
+  const initial = await diameter();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Наблизити' }).click();
+  await expect.poll(diameter).toBeGreaterThan(initial);
+  expect(await diameter()).toBeLessThan(14);
+  await expect(label(page, 'Андуїн')).toBeInViewport();
+});
+
 test('the western lands and river systems follow their historical coastlines', async ({ page }) => {
   await page.goto('/?t=FA-472');
   await expect(page.locator('.regional')).toBeVisible();
@@ -143,6 +160,36 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
       [340, 2140],
     ]),
   ).toEqual([true, false, true, true]);
+  // Eldanna, the Siril floodplain, the eastern firth and Hyarrostar.
+  expect(
+    await sample([
+      [-582, 805],
+      [-473, 841],
+      [-367, 761],
+      [-271, 833],
+    ]),
+  ).toEqual([false, true, false, true]);
+  // Eastern inlet, southern peninsula, Dark Land bay and the western inlet of Aman.
+  expect(
+    await sample([
+      [2300, 360],
+      [2160, 1430],
+      [425, 1960],
+      [-1510, 775],
+    ]),
+  ).toEqual([false, true, false, false]);
+  // The Gulf of Lune opens through the mountains after the inundation.
+  const west = [
+    [390, 514],
+    [433, 511],
+    [20, 934],
+    [-454, 317],
+    [251, 336],
+  ];
+  expect(await sample(west)).toEqual([false, true, false, false, true]);
+  await page.goto('/?t=FA-472');
+  await expect(label(page, 'БЕЛЕРІАНД')).toBeVisible();
+  expect(await sample(west)).toEqual([true, true, true, true, true]);
   await page.goto('/?t=SA-3320');
   await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
   expect(

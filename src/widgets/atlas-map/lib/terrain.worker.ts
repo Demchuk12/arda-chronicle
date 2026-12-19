@@ -1,3 +1,4 @@
+import { regionalHeights } from './regional-heights';
 import { floodArrival } from './flood';
 import type { TerrainWindow } from './terrain-field';
 import { existsAt, WORLD, type Atlas, type GeographyState } from '@entities/atlas';
@@ -54,10 +55,40 @@ function distances(
   return field;
 }
 
-function bake(atlas: Atlas, state: GeographyState, width: number, region?: TerrainWindow) {
+// Blend the heights of adjoining ranges across the nearest-ridge boundary.
+// Rolling sums keep the filter cost independent of the current tile scale.
+function blendProfiles(mask: Uint8ClampedArray, width: number, height: number, radius: number) {
+  const row = new Float32Array(Math.max(width, height));
+  function pass(lines: number, length: number, step: number, stride: number) {
+    for (let line = 0; line < lines; line++) {
+      const start = line * stride;
+      let sum = 0;
+      for (let k = 0; k < length; k++) row[k] = mask[start + k * step];
+      for (let k = -radius; k < length; k++) {
+        if (k + radius < length) sum += row[k + radius];
+        if (k > radius) sum -= row[k - radius - 1];
+        if (k >= 0) {
+          const count = Math.min(length, k + radius + 1) - Math.max(0, k - radius);
+          mask[start + k * step] = sum / count;
+        }
+      }
+    }
+  }
+  pass(height, width, 4, width * 4);
+  pass(width, height, width * 4, 4);
+}
+
+async function bake(
+  atlas: Atlas,
+  state: GeographyState,
+  width: number,
+  terrainBase: string,
+  region?: TerrainWindow,
+) {
   const area = region ?? WORLD;
   const height = Math.round((width * area.height) / area.width);
   const scale = width / area.width;
+  const regional = regionalHeights(state, area, width, height, terrainBase);
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.scale(scale, scale);
@@ -91,6 +122,7 @@ function bake(atlas: Atlas, state: GeographyState, width: number, region?: Terra
   }
   const ridgeMask = read();
   const ridge = distances(ridgeMask, width, height, true, true);
+  if (state !== 'lamps') blendProfiles(ridgeMask, width, height, Math.round(scale * 8));
   if (state !== 'lamps') {
     for (const forest of atlas.forests) {
       if (!existsAt(forest.exists, date)) continue;
@@ -113,6 +145,7 @@ function bake(atlas: Atlas, state: GeographyState, width: number, region?: Terra
   const valley = distances(streams, width, height, true);
   const floodState = !region && (state === 'beleriand' || state === 'numenor');
   const elevation = floodState ? new Int16Array(width * height) : undefined;
+  const heights = await regional;
   const pixels = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i++) {
     const coverage = land[i * 4 + 3] / 255;
@@ -122,10 +155,18 @@ function bake(atlas: Atlas, state: GeographyState, width: number, region?: Terra
     const y = Math.floor(i / width) / scale + area.y;
     const foothills = Math.sin(x * 0.055 + y * 0.093) * 0.14 + Math.sin(x * 0.12 - y * 0.037) * 0.1;
     const profile = ridgeMask[4 * i] / 255;
-    const peak = Math.max(0, 1 - ridge[i] / (scale * (26 + 59 * profile)));
+    // A narrow crest sits above broad foothills. Falloff reaches zero before
+    // the next range so minor spurs can join a taller ridge naturally.
+    const peak = Math.max(0, 1 - ridge[i] / (scale * (29 + 63 * profile)));
     const channel = Math.max(0, 1 - valley[i] / (scale * 13));
-    const lowland = Math.min(16, shore * 0.26) * (1 - 0.17 * channel);
-    const summit = peak * peak * (15 + 70 * profile) * (1 + foothills) * (1 - 0.32 * channel);
+    const lowland = Math.min(16, shore * 0.26) * (1 - 0.32 * channel);
+    let summit = peak * peak * (17 + 64 * profile) * (1 + 1.08 * foothills) * (1 - 0.52 * channel);
+    // Decode the two elevation channels after resampling. Blue fades the
+    // tile into the procedural range. Keep shore and flood logic shared.
+    if (heights && heights[4 * i + 2]) {
+      const relief = heights[4 * i] + heights[4 * i + 1] / 256;
+      summit += (relief - summit) * (heights[4 * i + 2] / 255);
+    }
     const altitude =
       shore < 0 ? Math.max(-100, shore * 0.55) : lowland + Math.min(1, shore / 36) * summit;
     if (elevation) elevation[i] = Math.floor(altitude * (1 - 0.7 * channel));
@@ -155,12 +196,18 @@ function bake(atlas: Atlas, state: GeographyState, width: number, region?: Terra
   return { width, height, pixels, region, arrival };
 }
 
-self.onmessage = ({
+self.onmessage = async ({
   data,
 }: {
-  data: { atlas: Atlas; state: GeographyState; width: number; region?: TerrainWindow };
+  data: {
+    atlas: Atlas;
+    state: GeographyState;
+    width: number;
+    terrainBase: string;
+    region?: TerrainWindow;
+  };
 }) => {
-  const field = bake(data.atlas, data.state, data.width, data.region);
+  const field = await bake(data.atlas, data.state, data.width, data.terrainBase, data.region);
   const transfer = [field.pixels.buffer];
   if (field.arrival) transfer.push(field.arrival.buffer as ArrayBuffer);
   self.postMessage({ state: data.state, ...field }, { transfer });

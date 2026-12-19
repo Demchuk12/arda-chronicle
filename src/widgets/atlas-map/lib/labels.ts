@@ -25,7 +25,12 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
     const w = box.width * matrix.a,
       h = box.height * matrix.d;
     const anchor = label.getAttribute('text-anchor');
-    const flip = anchor ? (anchor === 'end' ? 1 : -1) * (w + 32 * matrix.a) : 0;
+    const gap = label.matches('.battle-label') ? 18 : 16;
+    const flip = anchor ? (anchor === 'end' ? 1 : -1) * (w + 2 * gap * matrix.a) : 0;
+    // Pull labels back towards their pins as the map grows under them.
+    const shrink = anchor ? Math.max(0, matrix.a - 0.85) : 0;
+    const inset = (anchor === 'end' ? 1 : -1) * gap * shrink;
+    const lift = (label.matches('.battle-label') ? 8 : 9) * shrink;
     const offsets = [
       [0, 0],
       [flip, 0],
@@ -34,7 +39,9 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
       [flip, -h - 2],
       [flip, h + 2],
     ];
-    for (const [dx, dy] of offsets) {
+    for (const [side, rise] of offsets) {
+      const dx = side + (side ? -inset : inset);
+      const dy = rise - lift;
       const rect = new DOMRect(x + dx - 2, y + dy - 1, w + 4, h + 2);
       if (
         rect.left < frame.left ||

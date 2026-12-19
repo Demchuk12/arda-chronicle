@@ -17,6 +17,7 @@ import {
   RedFormat,
   Scene,
   ShaderMaterial,
+  TextureLoader,
   Vector2,
   Vector4,
   WebGLRenderer,
@@ -116,6 +117,7 @@ export function createRelief(
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 16000);
   const scene = new Scene();
   const noiseMap = noiseTexture();
+  const terrainBase = new URL('terrain/', document.baseURI).href;
   const worker = new Worker(new URL('./terrain.worker', import.meta.url), { type: 'module' });
   const fields = new Map<GeographyState, DataTexture>();
   const pending = new Map<GeographyState, () => void>();
@@ -157,13 +159,24 @@ export function createRelief(
         key,
         new Promise<void>((resolve) => {
           pending.set(key, resolve);
-          worker.postMessage({ atlas, state: key, width: compact ? 1536 : 2304 });
+          worker.postMessage({ atlas, terrainBase, state: key, width: compact ? 1536 : 2304 });
         }),
       );
     }
     return tasks.get(key)!.then(() => fields.get(key)!);
   }
+  let disposed = false;
+  const mistyReady = { value: 0 };
+  // The global terrain remains available when the optional regional tile is offline.
+  const misty = new TextureLoader().load('terrain/misty.png', () => {
+    if (disposed) return;
+    mistyReady.value = 1;
+    refresh();
+  });
+  misty.flipY = false;
   const uniforms = {
+    mistyReady,
+    mistyMap: { value: misty },
     floodMap: { value: null as DataTexture | null },
     localBounds: { value: new Vector4(0, 0, 0, 0) },
     localMap: { value: null as DataTexture | null },
@@ -298,15 +311,14 @@ export function createRelief(
   });
   scene.add(objects);
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  let disposed = false;
   function resize() {
     const ratio =
       software && uniforms.eventId.value
         ? 0.72
         : Math.min(
-            Math.max(devicePixelRatio, software ? 1 : 1.35),
+            Math.max(devicePixelRatio, software ? 1.25 : 1.6),
             2,
-            Math.sqrt(4200000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)),
+            Math.sqrt(6500000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)),
           );
     const w = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const h = Math.max(1, Math.round(canvas.clientHeight * ratio));
@@ -318,8 +330,9 @@ export function createRelief(
   let lastState: GeographyState | undefined;
   function refine(view: CameraKeyframe, height: number, state: GeographyState) {
     const span = Math.max(view.span, height);
-    const resolution = compact ? 768 : 1152;
-    const level = span < 230 ? 288 : span < 400 ? 480 : span < 850 ? 1050 : 1900;
+    const resolution = compact ? 896 : 1344;
+    // Include offscreen ridges and shores in the distance transform.
+    const level = span < 230 ? 450 : span < 400 ? 640 : span < 850 ? 1120 : 1900;
     if (span > 1450) return;
     const active = localState === state;
     if (local && active && localTexture) {
@@ -331,8 +344,8 @@ export function createRelief(
       (local &&
         active &&
         local.width === level &&
-        Math.abs(local.x + level / 2 - view.x) < (level - view.span) / 2 - 15 &&
-        Math.abs(local.y + level / 2 - view.y) < (level - height) / 2 - 15)
+        Math.abs(local.x + level / 2 - view.x) < (level - view.span) / 2 - 96 &&
+        Math.abs(local.y + level / 2 - view.y) < (level - height) / 2 - 96)
     )
       return;
     const region: TerrainWindow = {
@@ -343,7 +356,7 @@ export function createRelief(
     };
     tileTimer = window.setTimeout(() => {
       loading = true;
-      worker.postMessage({ atlas, state, width: resolution, region });
+      worker.postMessage({ atlas, terrainBase, state, width: resolution, region });
     }, 140);
   }
   function draw(
@@ -404,7 +417,8 @@ export function createRelief(
     uniforms.eruption.value = event?.to === 'renewed' ? pulse : 0;
     uniforms.renewal.value = from === 'renewed' ? 1 : to === 'renewed' ? phase : 0;
     uniforms.night.value = event?.to === 'beleriand' ? pulse : dark.matches ? 1 : 0;
-    for (const town of towns) town.mesh.visible = width < 1350 && visible.has(town.slug) && !event;
+    for (const town of towns)
+      town.mesh.visible = tilt > 0 && width < 1350 && visible.has(town.slug);
     grove.visible = tilt > 0 && width < 740;
     island.visible = tilt > 0 && width < 1600 && from === 'numenor' && phase < 0.54;
     tower.visible = visible.has('barad-dur') || event?.to === 'renewed';
@@ -430,6 +444,7 @@ export function createRelief(
         if (object instanceof Mesh) object.geometry.dispose();
       });
       for (const texture of fields.values()) texture.dispose();
+      misty.dispose();
       noiseMap.dispose();
       ground.dispose();
       detail.dispose();

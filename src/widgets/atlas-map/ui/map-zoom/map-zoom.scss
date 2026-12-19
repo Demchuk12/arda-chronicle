@@ -1,0 +1,34 @@
+:host {
+  position: absolute;
+  inset-block-start: var(--vd-space-4);
+  inset-inline-end: var(--vd-space-4);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ac-ink);
+  background: var(--ac-paper);
+
+  button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--ac-ink);
+    font: inherit;
+    font-size: var(--vd-text-xl);
+    line-height: 1;
+    cursor: pointer;
+
+    & + button {
+      border-block-start: 1px solid var(--ac-ink);
+    }
+
+    &:hover {
+      color: var(--ac-cinnabar);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ac-cinnabar);
+      outline-offset: -4px;
+    }
+  }
+}

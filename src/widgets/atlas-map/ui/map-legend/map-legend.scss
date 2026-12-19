@@ -5,11 +5,48 @@
   margin: 0;
   padding: var(--vd-space-3) var(--vd-space-4);
   border: 1px solid var(--ac-ink);
-  background: var(--ac-paper);
+  background: color-mix(in srgb, var(--ac-paper) 98%, transparent);
   font-size: var(--vd-text-sm);
 
-  figcaption {
-    color: var(--ac-muted);
+  summary {
+    list-style: none;
+    cursor: pointer;
+    text-align: center;
+  }
+  summary:hover {
+    text-decoration: underline;
+  }
+  &[open] .compass {
+    display: none;
+  }
+  &:not([open]) {
+    border-color: transparent;
+    background: transparent;
+    padding: 0;
+    color: var(--ac-ink);
+  }
+  &.relief:not([open]) {
+    color: #fff4d9;
+    text-shadow:
+      0 1px 2px #101926,
+      0 0 4px #101926;
+    .compass {
+      filter: drop-shadow(0 1px 1px #101926);
+    }
+  }
+  svg.compass {
+    inline-size: 7rem;
+    block-size: 7rem;
+    margin: auto auto 0.4rem;
+    stroke: currentColor;
+    stroke-width: 1;
+    pointer-events: none;
+    text-anchor: middle;
+    text {
+      fill: currentColor;
+      font-size: 12px;
+      stroke: none;
+    }
   }
 
   dl {

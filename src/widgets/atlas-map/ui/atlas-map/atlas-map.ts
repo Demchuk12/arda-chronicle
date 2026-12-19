@@ -1,5 +1,6 @@
 import { arrangeLabels } from '../../lib/labels';
 import { SceneCaptionComponent } from '../scene-caption/scene-caption';
+import { MapZoom } from '../map-zoom/map-zoom';
 import { MapLegend } from '../map-legend/map-legend';
 import { Journey, type SceneCaption } from '../../lib/journey';
 import {
@@ -26,7 +27,7 @@ const LABEL_GAP = 16;
 
 @Component({
   selector: 'ac-atlas-map',
-  imports: [MapLegend, SceneCaptionComponent],
+  imports: [MapLegend, MapZoom, SceneCaptionComponent],
   host: { '(document:keydown.escape)': 'skip()' },
   templateUrl: './atlas-map.html',
   styleUrl: './atlas-map.scss',
@@ -87,9 +88,19 @@ export class AtlasMap {
   );
   private readonly firstAge = computed(() => this.date().era === 'FA');
   private readonly island = computed(() => this.date().era === 'SA' && this.west() !== 0);
+  private readonly arcs: Record<string, string> = {
+    eriador: 'M300 730 Q548 531 849 758',
+    rohan: 'M846 900 Q1036 797 1222 898',
+    gondor: 'M861 1064 Q1105 1051 1281 1230',
+    mordor: 'M1380 1028 Q1590 1170 1780 966',
+    rhun: 'M1700 368 Q1940 373 2150 521',
+    beleriand: 'M-222 549 Q76 398 359 555',
+  };
+
   protected readonly labels = computed(() =>
     this.atlas().labels.map((l) => ({
       ...l,
+      arc: this.arcs[l.id],
       shown: (!this.lamps() || !!l.exists) && existsAt(l.exists, this.date()),
     })),
   );
@@ -206,7 +217,9 @@ export class AtlasMap {
             transform.k >= 2 || (bottom - y) / transform.k <= 1250,
           );
           const scale = this.view.span / Math.max(1, svg.clientWidth);
-          layer.style.setProperty('--label-size', Math.min(39, Math.max(3, scale * 14)) + 'px');
+          layer.style.setProperty('--label-size', Math.min(42, scale * 16) + 'px');
+          layer.style.setProperty('--symbol', String(Math.min(1, scale * 0.85)));
+          layer.style.setProperty('--river-scale', String(Math.min(1, Math.sqrt(scale * 0.65))));
           layer.style.setProperty(
             '--type-scale',
             String(Math.min(1.5, Math.max(0.1, scale * 0.54))),
