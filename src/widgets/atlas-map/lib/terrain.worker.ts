@@ -32,6 +32,12 @@ const eldamarRidges = [
   { x: -846, y: 706, length: 24, width: 17, rise: 5, angle: 0.55 },
 ].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
 
+// Gentle hills bordering the western shore of the Sea of Rhûn (Dorwinion).
+const rhunHills = [
+  { x: 1756, y: 598, length: 44, width: 22, rise: 11, angle: 0.62 },
+  { x: 1774, y: 632, length: 34, width: 18, rise: 9, angle: 0.25 },
+].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
+
 function ridgeRelief(
   ridges: typeof numenorRidges,
   x: number,
@@ -231,6 +237,15 @@ async function bake(
         const straitDepth = Math.exp(-((x - straitCentre) ** 2) / 95);
         const bank = Math.max(0.68 * alqualonde, 0.72 * calaciryaBay, 0.56 * eresseaShelf);
         altitude *= 1 - bank * (1 - 0.78 * straitDepth);
+      }
+    }
+    if (state !== 'lamps' && x > 1705 && x < 1915 && y > 495 && y < 665) {
+      if (shore > 0) {
+        altitude += ridgeRelief(rhunHills, x, y, shore, foothills, channel);
+      } else {
+        // Shallow delta shoals fan out where the Celduin enters the Sea of Rhûn.
+        const celduinBank = Math.max(0, 1 - ((x - 1756) / 36) ** 2 - ((y - 546) / 26) ** 2);
+        altitude *= 1 - 0.72 * celduinBank;
       }
     }
     if (state === 'numenor' && x > -685 && x < -225 && y > 560 && y < 965) {

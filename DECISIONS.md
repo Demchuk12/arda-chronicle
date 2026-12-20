@@ -118,3 +118,9 @@
   Eldamar with Avallónë on its eastern coast. The exact cove shapes, harbour arms, coastal
   foothill terraces, Calacirya stream, Valinor–Tirion–Alqualondë road, groves and bay shallows
   are artistic reconstructions.
+- **Wilderland, Long Lake and the Sea of Rhûn.** Canonical placements follow _The Hobbit_ and
+  _The Lord of the Rings_: Erebor, Dale (ruined in TA 2770 and rebuilt in TA 2941), Esgaroth on
+  Long Lake at the confluence of the Forest River and Running River (Celduin), the Iron Hills
+  and Carnen (Redwater), and Dorwinion along the western shore of the Sea of Rhûn. The exact
+  lake shoreline, Celduin delta channels, Long Marshes reedbeds, Dorwinion hills and connecting
+  trade roads are artistic reconstructions.

@@ -1,3 +1,4 @@
+import { NAMES } from '@shared/config';
 import {
   ANCIENT_LAND,
   OUTER_LANDS,
@@ -124,6 +125,16 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
 
     {
+      id: 'erebor-road',
+      exists: [{ from: { era: 'TA', year: 1999 } }],
+      d: 'M1544 146 Q1537 161 1540 176 Q1533 198 1539 221',
+    },
+    {
+      id: 'iron-hills-road',
+      exists: [{ from: { era: 'TA', year: 2590 } }],
+      d: 'M1546 172 Q1602 177 1654 165 T1718 150',
+    },
+    {
       id: 'east-road',
       d: 'M433 511 Q447 505 461 511 L524 524 548 532 Q621 497 660 496 L736 480 Q829 496 864 444',
       exists: span(at('TA', 1)),
@@ -221,8 +232,21 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'M1070 925 Q1096 967 1072 1004 T1084 1086 Q1145 1116 1219 1163 ' +
         'M1152 915 Q1133 951 1154 979 T1178 1040 Q1208 1079 1251 1095',
     },
-    { id: 'carnen', width: 2.3, d: 'M1720 148 Q1682 235 1731 298 T1677 423' },
-    { id: 'celduin-mouth', width: 2.6, d: 'M1677 423 Q1705 452 1698 485 T1744 547' },
+    {
+      id: 'carnen',
+      width: 2.3,
+      d: 'M1720 148 Q1696 196 1702 246 Q1712 276 1731 298 C1744 332 1716 376 1677 423',
+    },
+    {
+      id: 'celduin-mouth',
+      width: 2.7,
+      d: 'M1677 423 C1696 442 1705 462 1698 485 Q1694 507 1715 524 T1748 546',
+    },
+    {
+      id: 'celduin-delta',
+      width: 1.4,
+      d: 'M1728 531 Q1741 530 1752 537 ' + 'M1733 537 Q1742 548 1758 553',
+    },
     { id: 'harnen', width: 2.8, d: 'M1461 1129 Q1410 1216 1458 1269 T1394 1382' },
     {
       id: 'greyflood',
@@ -527,6 +551,15 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   ],
   forests: [
     ...BELERIAND_FORESTS,
+    {
+      id: 'dorwinion-woods',
+      points: [
+        [1734, 569],
+        [1756, 581],
+        [1742, 601],
+        [1768, 604],
+      ],
+    },
     ...WEST_FORESTS,
     {
       id: 'ithilien',
@@ -726,6 +759,31 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       kind: 'region',
       exists: span(at('SA', 1000), at('TA', 3019)),
     },
+    {
+      id: 'dale-label',
+      text: NAMES.dale.uk,
+      x: 1528,
+      y: 176,
+      kind: 'local',
+      exists: [
+        { from: { era: 'TA', year: 2590 }, to: { era: 'TA', year: 2770 } },
+        { from: { era: 'TA', year: 2941 } },
+      ],
+    },
+    {
+      id: 'esgaroth-label',
+      text: NAMES.esgaroth.uk,
+      x: 1564,
+      y: 221,
+      kind: 'local',
+      exists: [{ from: { era: 'TA', year: 2590 } }],
+    },
+    { id: 'long-lake', text: 'Довге озеро', x: 1568, y: 241, kind: 'local' },
+    { id: 'iron-hills-label', text: NAMES['iron-hills'].uk, x: 1720, y: 132, kind: 'detail' },
+    { id: 'celduin-label', text: 'Келдуїн', x: 1621, y: 356, kind: 'local' },
+    { id: 'carnen-label', text: 'Карнен', x: 1732, y: 288, kind: 'local' },
+    { id: 'sea-of-rhun', text: 'Море Рун', x: 1831, y: 576, kind: 'detail' },
+    { id: 'dorwinion', text: 'Дорвініон', x: 1742, y: 604, kind: 'local' },
     ...WEST_LABELS,
     {
       id: 'greenwood',

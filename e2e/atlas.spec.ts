@@ -469,6 +469,7 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
   await expect(numenorRoad).toHaveCount(0);
   await expect(calaciryaStream).toHaveCount(0);
   await expect(eldamarRoad).toHaveCount(0);
+  await expect(page.locator('[data-river="celduin-delta"]')).toHaveCount(1);
   await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
   expect(
     await sample([
@@ -476,8 +477,10 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
       [-850, 728],
       [-474, 765],
       [545, 209],
+      [1548, 224],
+      [1827, 566],
     ]),
-  ).toEqual([false, false, false, true]);
+  ).toEqual([false, false, false, true, false, false]);
 });
 
 test('the island and era controls fit a phone, with no labels under the frame', async ({

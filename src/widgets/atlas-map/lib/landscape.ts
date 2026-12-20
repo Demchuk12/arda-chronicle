@@ -281,6 +281,12 @@ void main(){
   // Eldamar and Tol Eressëa keep pale pearl-lit beaches and sunlit coastal meadows.
   float eldamar=falloff(p,vec2(-915.,742.),125.)*(1.-smoothstep(10.,26.,h));
   grass=mix(grass,mix(vec3(.20,.37,.18),vec3(.62,.64,.33),meadow),eldamar*.42);
+  // Warm vineyard slopes in Dorwinion and wet reedbeds at the Long Marshes and Celduin delta.
+  float dorwinion=falloff(p,vec2(1752.,596.),46.)*(1.-smoothstep(12.,26.,h));
+  grass=mix(grass,mix(vec3(.26,.39,.18),vec3(.66,.58,.29),straw),dorwinion*.55);
+  float wilderMarsh=max(falloff(p,vec2(1528.,224.),24.),falloff(p,vec2(1742.,545.),28.))
+    *(1.-smoothstep(5.,15.,h));
+  grass=mix(grass,reeds,wilderMarsh*.62);
   vec3 foliage=mix(vec3(.029,.118,.067),vec3(.15,.29,.108),grit.b);
   float goldwood=falloff(hills,vec2(1075.,589.),63.)*field.y;
   float pine=smoothstep(.39,.72,.45*grit.g+.42*n.r+.39*upland+.37*north+.14*deepwood)
