@@ -432,9 +432,21 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
     [251, 336],
   ];
   expect(await sample(west)).toEqual([false, true, false, false, true]);
+  expect(
+    await sample([
+      [170, 275], // Tol Fuin
+      [226, 308], // water between Tol Fuin and Himling
+      [4, 509], // Tol Morwen
+      [320, 480], // Forlindon
+      [320, 511], // Gulf of Lune
+      [320, 550], // Harlindon
+    ]),
+  ).toEqual([true, false, true, true, false, true]);
+  await expect(page.locator('[data-river="lhun"]')).toHaveCount(1);
   await page.goto('/?t=FA-472');
   await expect(label(page, 'БЕЛЕРІАНД')).toBeVisible();
   expect(await sample(west)).toEqual([true, true, true, true, true]);
+  await expect(page.locator('[data-river="lhun"]')).toHaveCount(0);
   await page.goto('/?t=SA-3320');
   await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
   expect(

@@ -196,9 +196,25 @@ export const ISLANDS: Coast[] = [
     d: 'M-428 45l31 -23 25 6 10 29 -40 13Z M-355 43l28 -29 31 13 -8 28 -27 11Z M-312 3l31 -13 12 21 -33 6Z',
     exists: [{ from: { era: 'YT', year: 1 }, to: { era: 'FA', year: 587 } }],
   },
-  { id: 'himling', d: 'M238 330l18 -10 15 17 -24 19Z', exists: drowned },
-  { id: 'tol-fuin', d: 'M112 269l37 -22 23 13 36 -7 12 28 -21 24 -42 -8 -31 8Z', exists: drowned },
-  { id: 'tol-morwen', d: 'M-10 514l12 -20 16 8 -2 23Z', exists: drowned },
+  {
+    id: 'himling',
+    d: 'M237 331 Q239 325 247 326 L253 319 259 322 261 329 269 331 Q273 336 270 340 L263 343 258 351 247 357 241 352 241 345 235 341Z',
+    exists: drowned,
+  },
+  {
+    id: 'tol-fuin',
+    d:
+      'M111 271 Q114 266 123 266 L128 259 137 258 143 250 149 247 159 250 171 260 ' +
+      'Q182 255 190 257 L201 251 209 253 212 262 219 270 220 281 214 290 208 292 ' +
+      '203 302 196 306 189 302 178 303 171 298 159 297 Q151 302 141 301 L126 305 ' +
+      '121 297 122 290 117 284 111 280Z',
+    exists: drowned,
+  },
+  {
+    id: 'tol-morwen',
+    d: 'M-11 513 L-7 503 -2 501 2 494 8 495 12 500 18 502 17 509 19 515 15 524 8 524 3 520 -4 521Z',
+    exists: drowned,
+  },
 ];
 
 export const LAKES =
@@ -338,6 +354,9 @@ export const WORLD_LABELS: MapLabel[] = [
   { id: 'rhun', text: NAMES.rhun.uk.toUpperCase(), x: 1935, y: 441, kind: 'region' },
   { id: 'harad', text: NAMES.harad.uk.toUpperCase(), x: 1610, y: 1448, kind: 'region' },
   { id: 'umbar', text: NAMES.umbar.uk, x: 1373, y: 1558, kind: 'detail' },
+  { id: 'gulf-of-lune', text: 'Затока Лун', x: 316, y: 512, kind: 'local', exists: drowned },
+  { id: 'forlindon', text: 'Форліндон', x: 321, y: 450, kind: 'local', exists: drowned },
+  { id: 'harlindon', text: 'Гарліндон', x: 340, y: 597, kind: 'local', exists: drowned },
   { id: 'lindon', text: NAMES.lindon.uk, x: 324, y: 407, kind: 'detail', exists: drowned },
   {
     id: 'alqualonde',

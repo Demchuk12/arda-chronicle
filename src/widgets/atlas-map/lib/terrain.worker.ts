@@ -103,6 +103,7 @@ async function bake(
     return pixels;
   };
   const date = dates[state];
+  const drownedCoast = state !== 'lamps' && state !== 'trees' && state !== 'beleriand';
   for (const coast of atlas.coasts)
     if (existsAt(coast.exists, date)) ctx.fill(new Path2D(coast.d), 'evenodd');
   const land = read();
@@ -169,8 +170,16 @@ async function bake(
       const relief = heights[4 * i] + heights[4 * i + 1] / 256;
       summit += (relief - summit) * (heights[4 * i + 2] / 255);
     }
-    const altitude =
+    let altitude =
       shore < 0 ? Math.max(-100, shore * 0.55) : lowland + Math.min(1, shore / 36) * summit;
+    if (drownedCoast && shore < 0 && x >= -120 && x < 470 && y > 158 && y < 660) {
+      // The shelf follows the drowned foothills. Keep the centre of the
+      // Gulf of Lune deeper so it still reads as a navigable channel.
+      const shelf = Math.max(0, 1 - ((x - 204) / 285) ** 2 - ((y - 345) / 240) ** 2);
+      const gulfCentre = 521 - 14 * Math.cos((x - 320) / 59);
+      const channelDepth = Math.exp(-((y - gulfCentre) ** 2) / 155);
+      altitude *= 1 - 0.77 * shelf * (1 - 0.84 * channelDepth);
+    }
     if (elevation) elevation[i] = Math.floor(altitude * (1 - 0.7 * channel));
     const packed = Math.min(65535, Math.round(32768 + altitude * 256));
     pixels[4 * i] = packed >> 8;
