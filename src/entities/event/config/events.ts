@@ -16,7 +16,7 @@ export const EVENTS: readonly ChronicleEvent[] = [
     date: at('SA', 1),
     placeSlug: 'grey-havens',
     summary:
-      'На берегах затоки Лун ельфи заснували [[grey-havens|Сірі Гавані]]. Їхнім володарем став [[cirdan]], а в Ліндоні на північ від затоки правив [[gil-galad]].',
+      'На берегах затоки Лун ельфи заснували [[grey-havens|Сірі Гавані]]. Їхнім володарем став [[cirdan]]. [[gil-galad]] мешкав на північ від Луну й правив усім Ліндоном як Верховний король.',
     figures: ['cirdan', 'gil-galad'],
     sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
   },
@@ -37,7 +37,11 @@ export const EVENTS: readonly ChronicleEvent[] = [
     summary:
       'Близько цього року нолдори заснували Ереґіон на захід від Мглистих гір. Між майстрами [[ost-in-edhil|Ост-ін-Еділа]] й гномами сусідньої [[moria|Морії]] зав’язалася дружба.',
     figures: [],
-    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
+    sources: [
+      secondAgeSource,
+      { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' },
+      { book: 'unfinished-tales', section: 'Част. II, розд. 4 «Історія Ґаладріель і Келеборна»' },
+    ],
   },
   {
     slug: 'event-barad-dur-begun',
@@ -79,7 +83,7 @@ export const EVENTS: readonly ChronicleEvent[] = [
     figures: ['sauron'],
     artifacts: ['one-ring'],
     placeSlug: 'orodruin',
-    sources: [secondAgeSource],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
   },
   {
     slug: 'event-eregion-falls',
@@ -136,10 +140,17 @@ export const EVENTS: readonly ChronicleEvent[] = [
     name: NAMES['event-realms-in-exile'],
     date: at('SA', 3320),
     summary:
-      '[[elendil]] заснував Арнор на півночі. На півдні його сини [[isildur]] та [[anarion]] правили Ґондором зі спільної столиці в [[osgiliath|Осґіліаті]].',
+      '[[elendil]] заснував Арнор на півночі. На півдні його сини [[isildur]] та [[anarion]] правили Ґондором зі спільної столиці в [[osgiliath|Осґіліаті]]. Верховним королем обох держав був Еленділ.',
     figures: ['elendil', 'isildur', 'anarion'],
     placeSlug: 'osgiliath',
-    sources: [secondAgeSource],
+    sources: [
+      secondAgeSource,
+      { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' },
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iv) «Ґондор і спадкоємці Анаріона»',
+      },
+    ],
   },
   {
     slug: 'event-minas-ithil-taken',
