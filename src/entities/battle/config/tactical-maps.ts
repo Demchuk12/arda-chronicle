@@ -14,6 +14,467 @@ const W = 800;
 const H = 480;
 
 export const TACTICAL_SPECS: Readonly<Record<string, BattleTacticalSpec>> = {
+  'sack-of-eregion': {
+    map: {
+      width: W,
+      height: H,
+      terrain: [
+        {
+          id: 'glanduin',
+          kind: 'river',
+          d: 'M800 379 C690 340 597 435 451 400 S214 359 0 449',
+          label: 'Ґландуїн',
+          labelPos: [130, 395],
+        },
+        {
+          id: 'city',
+          kind: 'wall',
+          d: 'M180 304 L154 230 224 159 314 176 345 231 M350 270 L304 331 180 304',
+          label: 'Ост-ін-Еділ',
+          labelPos: [242, 142],
+        },
+        {
+          id: 'hall',
+          kind: 'gate',
+          d: 'M196 213 H273 V267 H196 Z',
+          label: 'Дім ковалів',
+          labelPos: [237, 297],
+        },
+        {
+          id: 'mountains',
+          kind: 'hill',
+          d: 'M624 0 L671 67 638 126 715 174 672 233 711 333 800 350 V0 Z',
+          label: 'Мглисті гори',
+          labelPos: [716, 50],
+        },
+        {
+          id: 'doors',
+          kind: 'gate',
+          d: 'M664 247 L701 235 718 278 680 292 Z',
+          label: 'Кгазад-дум',
+          labelPos: [720, 317],
+        },
+        {
+          id: 'valley',
+          kind: 'hill',
+          d: 'M223 0 Q285 94 402 48 L486 0 Z',
+          label: 'До Рівендела',
+          labelPos: [352, 30],
+        },
+      ],
+      units: [
+        { id: 'smith', label: 'Келебрімбор', side: 'west', kind: 'hero' },
+        { id: 'elves', label: 'Елронд', side: 'west', kind: 'infantry' },
+        { id: 'celeborn', label: 'Келеборн', side: 'west', kind: 'hero' },
+        { id: 'allies', label: 'Союзники', side: 'west', kind: 'infantry' },
+        { id: 'host', label: 'Мордор', side: 'foe', kind: 'infantry' },
+        { id: 'sauron', label: 'Саурон', side: 'foe', kind: 'hero' },
+      ],
+    },
+    phases: [
+      {
+        positions: [
+          { unitId: 'smith', x: 232, y: 237 },
+          { unitId: 'elves', x: 380, y: 64 },
+          { unitId: 'celeborn', x: 382, y: 153, status: 'engaged' },
+          { unitId: 'allies', x: 690, y: 264, status: 'hidden' },
+          { unitId: 'host', x: 484, y: 159, status: 'routed' },
+          { unitId: 'sauron', x: 467, y: 303 },
+        ],
+        arrows: [
+          { d: 'M412 148 L453 156', side: 'west' },
+          { d: 'M354 142 Q330 100 354 76', side: 'west' },
+          { d: 'M440 296 L350 253', side: 'foe' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'smith', x: 232, y: 237, status: 'engaged' },
+          { unitId: 'elves', x: 383, y: 62 },
+          { unitId: 'celeborn', x: 490, y: 80 },
+          { unitId: 'allies', x: 690, y: 264, status: 'hidden' },
+          { unitId: 'host', x: 393, y: 169 },
+          { unitId: 'sauron', x: 319, y: 237, status: 'engaged' },
+        ],
+        arrows: [
+          { d: 'M372 186 L340 218', side: 'foe' },
+          { d: 'M295 237 H259', side: 'foe' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'smith', x: 232, y: 237, status: 'hidden' },
+          { unitId: 'elves', x: 385, y: 64, status: 'engaged' },
+          { unitId: 'celeborn', x: 488, y: 82 },
+          { unitId: 'allies', x: 559, y: 264, status: 'engaged' },
+          { unitId: 'host', x: 402, y: 148, status: 'engaged' },
+          { unitId: 'sauron', x: 421, y: 236 },
+        ],
+        arrows: [
+          { d: 'M402 120 L396 101', side: 'foe' },
+          { d: 'M660 263 H585', side: 'west' },
+          { d: 'M535 257 L450 238', side: 'west' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'smith', x: 232, y: 237, status: 'hidden' },
+          { unitId: 'elves', x: 422, y: 35 },
+          { unitId: 'celeborn', x: 525, y: 38 },
+          { unitId: 'allies', x: 648, y: 260 },
+          { unitId: 'host', x: 512, y: 201 },
+          { unitId: 'sauron', x: 451, y: 278 },
+        ],
+        arrows: [
+          { d: 'M370 112 L407 54', side: 'west', dashed: true },
+          { d: 'M553 251 L620 260', side: 'west', dashed: true },
+          { d: 'M537 208 L618 247', side: 'foe' },
+        ],
+      },
+    ],
+  },
+
+  'battle-of-the-gwathlo': {
+    map: {
+      width: W,
+      height: H,
+      terrain: [
+        {
+          id: 'lhun',
+          kind: 'river',
+          d: 'M196 0 Q151 66 182 106 T0 174',
+          label: 'Лун',
+          labelPos: [142, 36],
+        },
+        {
+          id: 'baranduin',
+          kind: 'river',
+          d: 'M402 0 C489 86 323 121 363 195 S285 278 232 313',
+          label: 'Барандуїн',
+          labelPos: [317, 91],
+        },
+        {
+          id: 'ford',
+          kind: 'gate',
+          d: 'M340 185 L351 174 380 202 369 213 Z',
+          label: 'Сарнський брід',
+          labelPos: [267, 245],
+        },
+        {
+          id: 'gwathlo',
+          kind: 'river',
+          d: 'M800 187 C699 196 671 273 589 294 S414 376 273 480',
+          label: 'Ґватло',
+          labelPos: [449, 414],
+        },
+        {
+          id: 'haven',
+          kind: 'gate',
+          d: 'M279 429 L311 414 330 443 300 461 Z',
+          label: 'Лонд Даер',
+          labelPos: [233, 447],
+        },
+        {
+          id: 'tharbad',
+          kind: 'wall',
+          d: 'M555 305 L583 266 633 273 646 312 606 330 Z',
+          label: 'Тарбад',
+          labelPos: [659, 323],
+        },
+      ],
+      units: [
+        { id: 'lindon', label: 'Ґіл-ґалад', side: 'west', kind: 'hero' },
+        { id: 'fleet', label: 'Нуменорці', side: 'west', kind: 'infantry' },
+        { id: 'rear', label: 'Кіріатур', side: 'west', kind: 'infantry' },
+        { id: 'sauron', label: 'Саурон', side: 'foe', kind: 'hero' },
+        { id: 'army', label: 'Мордор', side: 'foe', kind: 'infantry' },
+      ],
+    },
+    phases: [
+      {
+        positions: [
+          { unitId: 'lindon', x: 202, y: 86, status: 'engaged' },
+          { unitId: 'fleet', x: 65, y: 149 },
+          { unitId: 'rear', x: 305, y: 438, status: 'hidden' },
+          { unitId: 'sauron', x: 369, y: 115 },
+          { unitId: 'army', x: 286, y: 86, status: 'engaged' },
+        ],
+        arrows: [
+          { d: 'M91 143 Q146 136 173 108', side: 'west' },
+          { d: 'M231 85 H258', side: 'west' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'lindon', x: 272, y: 142, status: 'engaged' },
+          { unitId: 'fleet', x: 192, y: 200 },
+          { unitId: 'rear', x: 305, y: 438, status: 'hidden' },
+          { unitId: 'sauron', x: 465, y: 211 },
+          { unitId: 'army', x: 367, y: 190, status: 'engaged' },
+        ],
+        arrows: [
+          { d: 'M298 148 L340 178', side: 'west' },
+          { d: 'M219 198 L335 192', side: 'west' },
+          { d: 'M491 220 L564 268', side: 'foe', dashed: true },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'lindon', x: 392, y: 176 },
+          { unitId: 'fleet', x: 340, y: 270 },
+          { unitId: 'rear', x: 350, y: 413 },
+          { unitId: 'sauron', x: 599, y: 241 },
+          { unitId: 'army', x: 531, y: 295 },
+        ],
+        arrows: [
+          { d: 'M367 395 Q400 358 487 337', side: 'west' },
+          { d: 'M417 182 L508 244', side: 'west' },
+          { d: 'M730 399 Q737 311 619 267', side: 'foe' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'lindon', x: 452, y: 195, status: 'engaged' },
+          { unitId: 'fleet', x: 382, y: 281, status: 'engaged' },
+          { unitId: 'rear', x: 589, y: 355, status: 'engaged' },
+          { unitId: 'sauron', x: 564, y: 242, status: 'engaged' },
+          { unitId: 'army', x: 482, y: 282, status: 'engaged' },
+        ],
+        arrows: [
+          { d: 'M481 206 L536 232', side: 'west' },
+          { d: 'M409 280 H453', side: 'west' },
+          { d: 'M583 332 L565 281', side: 'west' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'lindon', x: 537, y: 223 },
+          { unitId: 'fleet', x: 462, y: 290 },
+          { unitId: 'rear', x: 573, y: 305 },
+          { unitId: 'sauron', x: 726, y: 405, status: 'routed' },
+          { unitId: 'army', x: 661, y: 237, status: 'routed' },
+        ],
+        arrows: [
+          { d: 'M622 281 Q742 274 725 377', side: 'foe', dashed: true },
+          { d: 'M562 226 L632 234', side: 'west' },
+        ],
+      },
+    ],
+  },
+
+  'battle-of-dagorlad': {
+    map: {
+      width: W,
+      height: H,
+      terrain: [
+        {
+          id: 'marshes',
+          kind: 'marsh',
+          d: 'M0 0 H190 Q159 60 221 85 T193 184 Q117 151 106 214 L0 247 Z',
+          label: 'Болота',
+          labelPos: [85, 45],
+        },
+        {
+          id: 'plain',
+          kind: 'hill',
+          d: 'M495 26 Q627 78 758 28 L800 109 Q669 156 495 26 Z',
+          label: 'Даґорлад',
+          labelPos: [651, 84],
+        },
+        {
+          id: 'mountains',
+          kind: 'hill',
+          d: 'M151 480 L280 402 339 425 438 361 493 401 551 373 579 480 Z M627 480 L626 351 685 299 723 310 800 230 V480 Z',
+          label: 'Гори Тіні',
+          labelPos: [384, 455],
+        },
+        {
+          id: 'gate',
+          kind: 'gate',
+          d: 'M537 370 H645 V394 H537 Z',
+          label: 'Чорна Брама',
+          labelPos: [591, 431],
+        },
+      ],
+      units: [
+        { id: 'gil', label: 'Ґіл-ґалад', side: 'west', kind: 'hero' },
+        { id: 'king', label: 'Еленділ', side: 'west', kind: 'hero' },
+        { id: 'lorien', label: 'Лорієн', side: 'west', kind: 'infantry' },
+        { id: 'army', label: 'Мордор', side: 'foe', kind: 'infantry' },
+        { id: 'orcs', label: 'Орки', side: 'foe', kind: 'infantry' },
+      ],
+    },
+    phases: [
+      {
+        positions: [
+          { unitId: 'gil', x: 317, y: 99 },
+          { unitId: 'king', x: 189, y: 243 },
+          { unitId: 'lorien', x: 256, y: 158 },
+          { unitId: 'army', x: 561, y: 268 },
+          { unitId: 'orcs', x: 393, y: 264 },
+        ],
+        arrows: [
+          { d: 'M342 113 L461 196', side: 'west' },
+          { d: 'M217 245 L340 261', side: 'west' },
+          { d: 'M535 256 L483 223', side: 'foe' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'gil', x: 373, y: 125 },
+          { unitId: 'king', x: 253, y: 273 },
+          { unitId: 'lorien', x: 144, y: 118, status: 'routed' },
+          { unitId: 'army', x: 538, y: 264 },
+          { unitId: 'orcs', x: 244, y: 163, status: 'engaged' },
+        ],
+        arrows: [
+          { d: 'M219 157 L170 126', side: 'foe', dashed: true },
+          { d: 'M512 246 L422 168', side: 'foe' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'gil', x: 450, y: 194, status: 'engaged' },
+          { unitId: 'king', x: 354, y: 293, status: 'engaged' },
+          { unitId: 'lorien', x: 144, y: 118, status: 'hidden' },
+          { unitId: 'army', x: 533, y: 245, status: 'engaged' },
+          { unitId: 'orcs', x: 444, y: 302, status: 'engaged' },
+        ],
+        arrows: [
+          { d: 'M476 205 L508 231', side: 'west' },
+          { d: 'M382 294 L416 301', side: 'west' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'gil', x: 552, y: 288 },
+          { unitId: 'king', x: 446, y: 339 },
+          { unitId: 'lorien', x: 144, y: 118, status: 'hidden' },
+          { unitId: 'army', x: 713, y: 391, status: 'routed' },
+          { unitId: 'orcs', x: 599, y: 442, status: 'hidden' },
+        ],
+        arrows: [
+          { d: 'M567 322 L588 374', side: 'west' },
+          { d: 'M470 347 L549 379', side: 'west' },
+          { d: 'M616 317 L690 377', side: 'foe', dashed: true },
+        ],
+      },
+    ],
+  },
+
+  'siege-of-barad-dur': {
+    map: {
+      width: W,
+      height: H,
+      terrain: [
+        {
+          id: 'spur',
+          kind: 'hill',
+          d: 'M800 0 H521 L537 69 614 121 678 126 746 223 800 204 Z',
+          label: 'Попелясті гори',
+          labelPos: [675, 46],
+        },
+        {
+          id: 'tower',
+          kind: 'wall',
+          d: 'M531 207 V143 L570 109 672 123 709 182 688 254 597 279 535 247 M567 191 L606 148 654 168 656 219 596 240 Z',
+          label: 'Барад-дур',
+          labelPos: [615, 92],
+        },
+        {
+          id: 'gate',
+          kind: 'gate',
+          d: 'M519 207 H549 V245 H519 Z',
+          label: 'Брама',
+          labelPos: [547, 282],
+        },
+        {
+          id: 'volcano',
+          kind: 'hill',
+          d: 'M0 480 V242 L69 196 119 226 180 188 282 250 340 366 272 445 242 480 Z M57 358 Q114 283 172 349 Q121 425 57 358 Z',
+          label: 'Ородруїн',
+          labelPos: [124, 431],
+        },
+      ],
+      units: [
+        { id: 'gil', label: 'Ґіл-ґалад', side: 'west', kind: 'hero' },
+        { id: 'king', label: 'Еленділ', side: 'west', kind: 'hero' },
+        { id: 'anarion', label: 'Анаріон', side: 'west', kind: 'hero' },
+        { id: 'heir', label: 'Ісілдур', side: 'west', kind: 'hero' },
+        { id: 'tower', label: 'Залога', side: 'foe', kind: 'infantry' },
+        { id: 'sauron', label: 'Саурон', side: 'foe', kind: 'hero' },
+      ],
+    },
+    phases: [
+      {
+        positions: [
+          { unitId: 'gil', x: 440, y: 99 },
+          { unitId: 'king', x: 382, y: 245, status: 'engaged' },
+          { unitId: 'anarion', x: 613, y: 360 },
+          { unitId: 'heir', x: 457, y: 378 },
+          { unitId: 'tower', x: 493, y: 220, status: 'engaged' },
+          { unitId: 'sauron', x: 615, y: 188 },
+        ],
+        arrows: [
+          { d: 'M466 224 L410 239', side: 'foe' },
+          { d: 'M464 109 L513 145', side: 'west' },
+          { d: 'M612 338 L610 292', side: 'west' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'gil', x: 437, y: 104 },
+          { unitId: 'king', x: 376, y: 241 },
+          { unitId: 'anarion', x: 608, y: 317, status: 'routed' },
+          { unitId: 'heir', x: 471, y: 395 },
+          { unitId: 'tower', x: 663, y: 235 },
+          { unitId: 'sauron', x: 615, y: 166 },
+        ],
+        arrows: [{ d: 'M648 254 L620 294', side: 'foe' }],
+      },
+      {
+        positions: [
+          { unitId: 'gil', x: 348, y: 143 },
+          { unitId: 'king', x: 288, y: 309 },
+          { unitId: 'anarion', x: 608, y: 317, status: 'hidden' },
+          { unitId: 'heir', x: 460, y: 389 },
+          { unitId: 'tower', x: 632, y: 184 },
+          { unitId: 'sauron', x: 446, y: 225 },
+        ],
+        arrows: [
+          { d: 'M535 223 H475', side: 'foe' },
+          { d: 'M418 226 Q363 219 299 255', side: 'foe' },
+          { d: 'M337 176 L302 225', side: 'west' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'gil', x: 199, y: 210, status: 'engaged' },
+          { unitId: 'king', x: 208, y: 329, status: 'engaged' },
+          { unitId: 'anarion', x: 608, y: 317, status: 'hidden' },
+          { unitId: 'heir', x: 395, y: 352 },
+          { unitId: 'tower', x: 632, y: 184 },
+          { unitId: 'sauron', x: 280, y: 268, status: 'engaged' },
+        ],
+        arrows: [
+          { d: 'M225 224 L254 249', side: 'west' },
+          { d: 'M234 315 L257 286', side: 'west' },
+        ],
+      },
+      {
+        positions: [
+          { unitId: 'gil', x: 199, y: 210, status: 'routed' },
+          { unitId: 'king', x: 208, y: 329, status: 'routed' },
+          { unitId: 'anarion', x: 608, y: 317, status: 'hidden' },
+          { unitId: 'heir', x: 355, y: 268 },
+          { unitId: 'tower', x: 632, y: 184, status: 'hidden' },
+          { unitId: 'sauron', x: 280, y: 268, status: 'routed' },
+        ],
+        arrows: [{ d: 'M330 268 H307', side: 'west' }],
+      },
+    ],
+  },
+
   'gladden-fields': {
     map: {
       width: W,
