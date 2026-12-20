@@ -11,13 +11,64 @@ const secondAgeSource = {
 
 export const EVENTS: readonly ChronicleEvent[] = [
   {
+    slug: 'event-lindon-founded',
+    name: NAMES['event-lindon-founded'],
+    date: at('SA', 1),
+    placeSlug: 'grey-havens',
+    summary:
+      'На берегах затоки Лун ельфи заснували [[grey-havens|Сірі Гавані]]. Їхнім володарем став [[cirdan]], а в Ліндоні на північ від затоки правив [[gil-galad]].',
+    figures: ['cirdan', 'gil-galad'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
+  },
+  {
     slug: 'event-numenor-settled',
     name: NAMES['event-numenor-settled'],
     date: at('SA', 32),
     summary:
-      'За зорею Еаренділа едайн перепливли Велике море й оселилися на острові між Аманом і Середзем’ям. Першим королем Нуменору став Елрос.',
-    figures: [],
+      'За зорею Еаренділа едайн перепливли Велике море й оселилися на острові між Аманом і Середзем’ям. Першим королем Нуменору став [[elros|Елрос]].',
+    figures: ['elros'],
     sources: [secondAgeSource, { book: 'silmarillion', section: 'Акаллабет' }],
+  },
+  {
+    slug: 'event-eregion-founded',
+    name: NAMES['event-eregion-founded'],
+    date: at('SA', 750),
+    placeSlug: 'ost-in-edhil',
+    summary:
+      'Близько цього року нолдори заснували Ереґіон на захід від Мглистих гір. Між майстрами [[ost-in-edhil|Ост-ін-Еділа]] й гномами сусідньої [[moria|Морії]] зав’язалася дружба.',
+    figures: [],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
+  },
+  {
+    slug: 'event-barad-dur-begun',
+    name: NAMES['event-barad-dur-begun'],
+    date: at('SA', 1000),
+    placeSlug: 'barad-dur',
+    summary:
+      'Стривожений могутністю нуменорців, [[sauron]] близько цього року обрав Мордор своєю твердинею й розпочав будівництво [[barad-dur|Барад-дура]].',
+    figures: ['sauron'],
+    sources: [secondAgeSource],
+  },
+  {
+    slug: 'event-annatar',
+    name: NAMES['event-annatar'],
+    date: at('SA', 1200),
+    placeSlug: 'ost-in-edhil',
+    summary:
+      'Близько цього року [[sauron]] під іменем Аннатара, Володаря Дарів, запропонував ельфам свої знання. [[gil-galad]] та [[elrond]] не впустили його до Ліндону, але ковалі [[ost-in-edhil|Ереґіону]] дослухалися до нього.',
+    figures: ['sauron', 'gil-galad', 'elrond'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
+  },
+  {
+    slug: 'event-three-rings',
+    name: NAMES['event-three-rings'],
+    date: at('SA', 1590),
+    placeSlug: 'ost-in-edhil',
+    summary:
+      'Близько цього року [[celebrimbor]] завершив роботу над Трьома Перснями. [[narya|Нар’ю]], [[nenya|Ненью]] та [[vilya|Вілью]] він викував сам, і рука [[sauron|Саурона]] їх не торкалася.',
+    figures: ['celebrimbor', 'sauron'],
+    artifacts: ['narya', 'nenya', 'vilya'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
   },
   {
     slug: 'event-ring-forged',
@@ -35,18 +86,49 @@ export const EVENTS: readonly ChronicleEvent[] = [
     name: NAMES['event-eregion-falls'],
     date: at('SA', 1697),
     summary:
-      'Військо [[sauron|Саурона]] спустошило Ереґіон. Келебрімбор загинув, а [[elrond]] відступив на північ і заснував [[rivendell|Рівендел]].',
-    figures: ['sauron', 'elrond'],
-    placeSlug: 'rivendell',
+      'Військо [[sauron|Саурона]] спустошило Ереґіон. [[celebrimbor]] загинув, а [[elrond]] відступив на північ і заснував [[rivendell|Рівендел]].',
+    figures: ['sauron', 'celebrimbor', 'elrond'],
+    placeSlug: 'ost-in-edhil',
+    battleSlug: 'sack-of-eregion',
     sources: [secondAgeSource],
+  },
+  {
+    slug: 'event-nazgul-appear',
+    name: NAMES['event-nazgul-appear'],
+    date: at('SA', 2251),
+    summary:
+      'Близько цього року вперше з’явилися назґули. Дев’ятеро людей, що прийняли від [[sauron|Саурона]] [[nine-rings|Персні Влади]], стали невидимими й підкорилися волі господаря [[one-ring|Єдиного Персня]].',
+    figures: ['sauron', 'witch-king'],
+    artifacts: ['nine-rings', 'one-ring'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
+  },
+  {
+    slug: 'event-pelargir-built',
+    name: NAMES['event-pelargir-built'],
+    date: at('SA', 2350),
+    placeSlug: 'pelargir',
+    summary:
+      'Нуменорці збудували [[pelargir|Пеларґір]] у нижній течії Андуїну. Місто стало головною гаванню Вірних, які зберігали дружбу з ельфами.',
+    figures: [],
+    sources: [secondAgeSource],
+  },
+  {
+    slug: 'event-sauron-captive',
+    name: NAMES['event-sauron-captive'],
+    date: at('SA', 3262),
+    placeSlug: 'umbar',
+    summary:
+      'Через рік після висадки в [[umbar|Умбарі]] [[ar-pharazon]] повіз [[sauron|Саурона]] бранцем до Нуменору. В [[armenelos|Арменелосі]] бранець невдовзі став найближчим радником короля.',
+    figures: ['ar-pharazon', 'sauron'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Акаллабет' }],
   },
   {
     slug: 'event-downfall',
     name: NAMES['event-downfall'],
     date: at('SA', 3319),
     summary:
-      'Ар-Фаразон висадив військо на берегах Аману. Нуменор поглинуло море, а Аман і Тол Ерессеа опинилися поза межами світу, досяжного для смертних. Кораблі Вірних буря винесла до Середзем’я.',
-    figures: ['isildur', 'sauron'],
+      '[[ar-pharazon|Ар-Фаразон]] висадив військо на берегах Аману. Нуменор поглинуло море, а Аман і Тол Ерессеа опинилися поза межами світу, досяжного для смертних. Кораблі Вірних буря винесла до Середзем’я.',
+    figures: ['ar-pharazon', 'tar-miriel', 'elendil', 'isildur', 'anarion', 'sauron'],
     sources: [secondAgeSource, { book: 'silmarillion', section: 'Акаллабет' }],
   },
   {
@@ -54,19 +136,40 @@ export const EVENTS: readonly ChronicleEvent[] = [
     name: NAMES['event-realms-in-exile'],
     date: at('SA', 3320),
     summary:
-      'Еленділ заснував Арнор на півночі. На півдні його сини [[isildur]] та Анаріон правили Ґондором зі спільної столиці в [[osgiliath|Осґіліаті]].',
-    figures: ['isildur'],
+      '[[elendil]] заснував Арнор на півночі. На півдні його сини [[isildur]] та [[anarion]] правили Ґондором зі спільної столиці в [[osgiliath|Осґіліаті]].',
+    figures: ['elendil', 'isildur', 'anarion'],
     placeSlug: 'osgiliath',
     sources: [secondAgeSource],
+  },
+  {
+    slug: 'event-minas-ithil-taken',
+    name: NAMES['event-minas-ithil-taken'],
+    date: at('SA', 3429),
+    placeSlug: 'minas-morgul',
+    summary:
+      '[[sauron]] захопив [[minas-morgul|Мінас-Ітіл]] і спалив Біле Дерево. [[isildur]] урятував саджанець і відплив на північ до [[elendil|Еленділа]], а [[anarion]] утримав [[osgiliath|Осґіліат]] і Мінас-Анор.',
+    figures: ['sauron', 'isildur', 'elendil', 'anarion'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
+  },
+  {
+    slug: 'event-alliance-formed',
+    name: NAMES['event-alliance-formed'],
+    date: at('SA', 3430),
+    summary:
+      '[[gil-galad]] та [[elendil]] уклали Останній Союз ельфів і людей проти [[sauron|Саурона]]. Наступного року їхні війська рушили до [[rivendell|Рівендела]], де готувалися до походу на Мордор.',
+    figures: ['gil-galad', 'elendil', 'sauron'],
+    sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
   },
   {
     slug: 'event-last-alliance',
     name: NAMES['event-last-alliance'],
     date: at('SA', 3441),
     summary:
-      'У бою із [[sauron|Сауроном]] загинули Ґіл-ґалад та Еленділ. [[isildur]] уламком [[narsil-anduril|Нарсіла]] відтяв [[one-ring|Єдиний Перстень]] від руки поваленого ворога.',
-    figures: ['isildur', 'sauron'],
+      'У бою із [[sauron|Сауроном]] загинули [[gil-galad]] та [[elendil]]. [[isildur]] уламком [[narsil-anduril|Нарсіла]] відтяв [[one-ring|Єдиний Перстень]] від руки поваленого ворога.',
+    figures: ['gil-galad', 'elendil', 'isildur', 'sauron'],
     artifacts: ['one-ring', 'narsil-anduril'],
+    placeSlug: 'orodruin',
+    battleSlug: 'siege-of-barad-dur',
     sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
   },
   {
