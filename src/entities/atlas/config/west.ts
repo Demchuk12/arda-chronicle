@@ -25,10 +25,15 @@ export const AMAN: Coast = {
     '-863 411 L-865 423 -874 431 -880 435 -892 445 -902 457 -893 470 -891 485 -913 496 ' +
     '-926 502 -921 529 -931 535 -939 542 -950 555 -935 566 -922 576 L-932 590 -941 596 ' +
     '-945 610 -937 604 -920 603 -903 605 -896 600 -892 587 -883 577 -878 566 -853 571 ' +
-    '-847 588 -855 600 -854 609 -863 616 -872 632 -879 658 Q-937 686 -952 727 ' +
-    'L-955 744 -949 756 -966 769 -979 772 -995 764 -1006 761 -996 777 -991 786 ' +
-    'Q-967 805 -950 796 L-929 814 -920 834 -902 846 -883 850 -874 860 -865 884 ' +
-    '-852 885 -829 891 L-818 903 -817 916 -831 930 -840 947 -849 953 -863 953 -871 947 ' +
+    '-847 588 -855 600 -854 609 -863 616 -872 632 -879 658 ' +
+    // Bay of Eldamar: Alqualondë's sheltered swan-haven, Calacirya firth and the southern shore.
+    'Q-886 671 -901 679 Q-914 683 -921 689 Q-916 694 -916 699 ' +
+    'Q-924 696 -931 698 Q-938 703 -934 710 Q-928 715 -921 711 ' +
+    'Q-924 717 -933 721 Q-944 727 -951 739 Q-954 748 -948 756 ' +
+    'Q-959 765 -976 767 Q-990 766 -1003 771 Q-994 783 -977 791 ' +
+    'Q-962 797 -949 797 Q-937 807 -929 817 Q-923 829 -917 836 ' +
+    'Q-908 844 -898 848 Q-887 850 -881 855 Q-874 865 -868 879 ' +
+    'Q-862 885 -851 885 Q-839 887 -829 891 L-818 903 -817 916 -831 930 -840 947 -849 953 -863 953 -871 947 ' +
     '-885 941 -874 970 -868 977 -856 978 -838 981 -824 1000 -825 1021 -831 1030 ' +
     '-819 1043 -805 1047 -785 1053 -799 1065 -794 1081 -801 1093 -803 1104 Q-760 1163 ' +
     '-778 1203 L-775 1209 -767 1222 -764 1233 -758 1248 -749 1256 -748 1270 -744 1277 ' +
@@ -66,7 +71,13 @@ export const AMAN: Coast = {
 export const ERESSEA: Coast = {
   id: 'tol-eressea',
   exists: AMAN.exists,
-  d: 'M-903 729 L-884 719 -877 698 -859 701 -846 684 -822 699 -827 720 -809 741 -837 748 -853 765 -865 752 -889 758 Z',
+  d:
+    // Western headland facing Alqualondë, northern coves, Avallónë's eastern haven and southern bays.
+    'M-900 729 Q-891 723 -884 716 Q-881 704 -874 698 Q-865 702 -857 699 ' +
+    'Q-851 687 -843 685 Q-833 691 -825 699 Q-828 708 -825 715 ' +
+    'Q-817 716 -812 721 Q-821 723 -822 728 Q-816 731 -811 735 ' +
+    'Q-815 743 -826 746 Q-837 748 -844 756 Q-850 765 -857 762 ' +
+    'Q-863 753 -871 753 Q-880 757 -888 755 Q-894 743 -900 729 Z',
 };
 
 export const NUMENOR: Coast = {
@@ -254,6 +265,28 @@ export const WEST_FORESTS: Forest[] = [
     ],
   },
   {
+    id: 'eldamar-groves',
+    exists: AMAN.exists,
+    points: [
+      [-952, 668],
+      [-972, 692],
+      [-980, 725],
+      [-958, 822],
+      [-934, 845],
+      [-908, 868],
+    ],
+  },
+  {
+    id: 'eressea-woods',
+    exists: ERESSEA.exists,
+    points: [
+      [-866, 718],
+      [-849, 714],
+      [-858, 738],
+      [-841, 734],
+    ],
+  },
+  {
     id: 'nisimaldar',
     exists: NUMENOR.exists,
     points: [
@@ -266,6 +299,12 @@ export const WEST_FORESTS: Forest[] = [
 ];
 
 export const WEST_RIVERS: River[] = [
+  {
+    id: 'calacirya-stream',
+    exists: AMAN.exists,
+    width: 1.5,
+    d: 'M-1056 765 C-1048 770 -1042 778 -1031 776 Q-1020 774 -1013 777 T-999 772',
+  },
   { id: 'nunduin', exists: NUMENOR.exists, width: 2, d: 'M-490 775 Q-502 781 -515 781 T-527 778' },
   {
     id: 'siril',
@@ -340,15 +379,17 @@ export const WEST_LABELS: MapLabel[] = [
     exists: AMAN.exists,
   },
   { id: 'pelori', text: NAMES.pelori.uk, x: -1100, y: 478, kind: 'feature', exists: AMAN.exists },
+  { id: 'calacirya', text: 'Калакірія', x: -1012, y: 754, kind: 'local', exists: AMAN.exists },
   { id: 'eldamar', text: NAMES.eldamar.uk, x: -891, y: 830, kind: 'feature', exists: AMAN.exists },
   {
     id: 'tol-eressea',
     text: NAMES['tol-eressea'].uk,
-    x: -770,
-    y: 678,
+    x: -796,
+    y: 682,
     kind: 'feature',
     exists: ERESSEA.exists,
   },
+  { id: 'avallone', text: 'Аваллоне', x: -804, y: 726, kind: 'local', exists: ERESSEA.exists },
   {
     id: 'numenor',
     text: NAMES.numenor.uk.toUpperCase(),

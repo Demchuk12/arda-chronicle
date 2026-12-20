@@ -111,3 +111,10 @@
 - **Montage selection.** For more than three crossings, prioritize the two inundations
   and the fall of the Lamps. Preserve chronological ordering and resolve all geography
   and markers to the exact requested year on completion or skip.
+- **Aman, Eldamar and Tol Eressëa.** Canonical placements follow _The Silmarillion_ (_Of Valinor
+  and the Two Trees_, _Of Eldamar and the Princes of the Eldalië_, _Akallabêth_): the Pelóri
+  wall with Taniquetil, the pass of Calacirya with Tirion on Túna, the sheltered swan-haven of
+  Alqualondë north of Calacirya on Eldamar's pearl-lit shore, and Tol Eressëa in the Bay of
+  Eldamar with Avallónë on its eastern coast. The exact cove shapes, harbour arms, coastal
+  foothill terraces, Calacirya stream, Valinor–Tirion–Alqualondë road, groves and bay shallows
+  are artistic reconstructions.

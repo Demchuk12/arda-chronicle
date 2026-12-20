@@ -278,6 +278,9 @@ void main(){
   // The Siril opens onto warmer meadows between the wooded headlands.
   float siril=falloff(p,vec2(-462.,822.),36.)*(1.-smoothstep(9.,24.,h));
   grass=mix(grass,mix(vec3(.28,.42,.20),vec3(.68,.59,.29),straw),siril*.69);
+  // Eldamar and Tol Eressëa keep pale pearl-lit beaches and sunlit coastal meadows.
+  float eldamar=falloff(p,vec2(-915.,742.),125.)*(1.-smoothstep(10.,26.,h));
+  grass=mix(grass,mix(vec3(.20,.37,.18),vec3(.62,.64,.33),meadow),eldamar*.42);
   vec3 foliage=mix(vec3(.029,.118,.067),vec3(.15,.29,.108),grit.b);
   float goldwood=falloff(hills,vec2(1075.,589.),63.)*field.y;
   float pine=smoothstep(.39,.72,.45*grit.g+.42*n.r+.39*upland+.37*north+.14*deepwood)
@@ -291,7 +294,8 @@ void main(){
   vec3 rock=mix(vec3(.22,.175,.144),vec3(.62,.56,.49),n.r);
   rock=mix(rock,vec3(.19,.17,.21),ash*.87);
   vec3 base=mix(grass,rock,smoothstep(21.,43.,h));
-  base=mix(mix(vec3(.53,.49,.31),vec3(.25,.38,.21),marsh),base,smoothstep(.1,3.4,h));
+  vec3 strand=mix(vec3(.53,.49,.31),vec3(.76,.74,.65),eldamar*.72);
+  base=mix(mix(strand,vec3(.25,.38,.21),marsh),base,smoothstep(.1,3.4,h));
   base=mix(base,reeds,floodplain*(1.-smoothstep(.05,3.4,h))*.86);
   vec3 normal;
   float shelter=0.;

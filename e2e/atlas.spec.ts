@@ -407,8 +407,21 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
   ).toEqual([true, false, true, true]);
   const sirilDelta = page.locator('[data-river="siril-mouth"]');
   const numenorRoad = page.locator('svg.map path[d^="M-621 712"]');
+  const calaciryaStream = page.locator('[data-river="calacirya-stream"]');
+  const eldamarRoad = page.locator('svg.map path[d^="M-1126 756"]');
   await expect(sirilDelta).toHaveCount(1);
   await expect(numenorRoad).toHaveCount(1);
+  await expect(calaciryaStream).toHaveCount(1);
+  await expect(eldamarRoad).toHaveCount(1);
+  // Alqualondë's haven, Calacirya cove, the Eldamar strait and Avallónë's harbour.
+  expect(
+    await sample([
+      [-927, 705],
+      [-975, 777],
+      [-907, 728],
+      [-816, 726],
+    ]),
+  ).toEqual([false, false, false, false]);
   // Eldanna, the Siril floodplain, the eastern firth and Hyarrostar.
   expect(
     await sample([
@@ -454,6 +467,8 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
   await page.goto('/?t=SA-3320');
   await expect(sirilDelta).toHaveCount(0);
   await expect(numenorRoad).toHaveCount(0);
+  await expect(calaciryaStream).toHaveCount(0);
+  await expect(eldamarRoad).toHaveCount(0);
   await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
   expect(
     await sample([

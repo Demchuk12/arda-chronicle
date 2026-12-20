@@ -23,9 +23,25 @@ const numenorRidges = [
   { x: -550, y: 881, length: 53, width: 19, rise: 22, angle: -0.65 },
 ].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
 
-function numenorRelief(x: number, y: number, shore: number, foothills: number, channel: number) {
+// Foothill terraces stepping from Eldamar to the Pelóri, Túna in Calacirya and the hills of Tol Eressëa.
+const eldamarRidges = [
+  { x: -975, y: 692, length: 58, width: 22, rise: 15, angle: -1.12 },
+  { x: -978, y: 818, length: 54, width: 20, rise: 16, angle: 0.85 },
+  { x: -1035, y: 775, length: 18, width: 14, rise: 12, angle: 0.12 },
+  { x: -857, y: 726, length: 38, width: 24, rise: 8, angle: -0.42 },
+  { x: -846, y: 706, length: 24, width: 17, rise: 5, angle: 0.55 },
+].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
+
+function ridgeRelief(
+  ridges: typeof numenorRidges,
+  x: number,
+  y: number,
+  shore: number,
+  foothills: number,
+  channel: number,
+) {
   let ridgeHeight = 0;
-  for (const ridge of numenorRidges) {
+  for (const ridge of ridges) {
     const dx = x - ridge.x;
     const dy = y - ridge.y;
     const along = (dx * ridge.east + dy * ridge.north) / ridge.length;
@@ -202,9 +218,24 @@ async function bake(
       const channelDepth = Math.exp(-((y - gulfCentre) ** 2) / 155);
       altitude *= 1 - 0.77 * shelf * (1 - 0.84 * channelDepth);
     }
+    const amanPresent = state !== 'lamps' && state !== 'exile' && state !== 'renewed';
+    if (amanPresent && x > -1085 && x < -780 && y > 580 && y < 905) {
+      if (shore > 0) {
+        altitude += ridgeRelief(eldamarRidges, x, y, shore, foothills, channel);
+      } else {
+        // Shallow banks hug Eldamar's coves and Tol Eressëa, parted by a navigable strait.
+        const alqualonde = Math.max(0, 1 - ((x + 924) / 34) ** 2 - ((y - 708) / 30) ** 2);
+        const calaciryaBay = Math.max(0, 1 - ((x + 972) / 48) ** 2 - ((y - 774) / 28) ** 2);
+        const eresseaShelf = Math.max(0, 1 - ((x + 852) / 68) ** 2 - ((y - 726) / 56) ** 2);
+        const straitCentre = -905 - 9 * Math.sin((y - 725) / 34);
+        const straitDepth = Math.exp(-((x - straitCentre) ** 2) / 95);
+        const bank = Math.max(0.68 * alqualonde, 0.72 * calaciryaBay, 0.56 * eresseaShelf);
+        altitude *= 1 - bank * (1 - 0.78 * straitDepth);
+      }
+    }
     if (state === 'numenor' && x > -685 && x < -225 && y > 560 && y < 965) {
       if (shore > 0) {
-        altitude += numenorRelief(x, y, shore, foothills, channel);
+        altitude += ridgeRelief(numenorRidges, x, y, shore, foothills, channel);
       } else {
         // Sheltered bays retain shallow banks along the two river mouths.
         const eldanna = Math.max(0, 1 - ((x + 563) / 54) ** 2 - ((y - 790) / 33) ** 2);

@@ -110,6 +110,11 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   ],
   roads: [
     {
+      id: 'eldamar-road',
+      exists: AMAN.exists,
+      d: 'M-1126 756 Q-1082 763 -1035 774 ' + 'Q-1008 763 -983 746 Q-958 729 -938 708',
+    },
+    {
       id: 'numenor-roads',
       exists: NUMENOR.exists,
       d:
