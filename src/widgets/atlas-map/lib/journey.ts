@@ -22,9 +22,11 @@ function shot(event: WorldTransition, aspect: number, phase: number) {
   const focus = event.focus;
   const target = { ...focus, span: focus.span * Math.max(0.88, aspect * 0.79) };
   if (event.to === 'remnants') {
-    const approach = { x: 50, y: 663, span: Math.max(815, aspect * 710), tilt: 0.55 };
-    const islands = { x: 124, y: 385, span: Math.max(795, aspect * 654), tilt: 0.38 };
-    return blend(approach, islands, Math.min(1, Math.max(0, (phase - 0.22) / 0.56)));
+    const falas = { x: -95, y: 718, span: Math.max(730, aspect * 590), tilt: 0.51 };
+    const sirion = { x: 73, y: 592, span: Math.max(700, aspect * 560), tilt: 0.63 };
+    const islands = { x: 183, y: 396, span: Math.max(810, aspect * 650), tilt: 0.32 };
+    const river = blend(falas, sirion, Math.min(1, Math.max(0, (phase - 0.14) / 0.37)));
+    return blend(river, islands, Math.min(1, Math.max(0, (phase - 0.53) / 0.32)));
   }
   if (event.to !== 'exile') return target;
   return blend(

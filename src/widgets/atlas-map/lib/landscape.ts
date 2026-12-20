@@ -72,6 +72,7 @@ vec4 terrain(vec2 p){
     bool island=p.x> -715. && p.x< -220. && p.y>540. && p.y<995.;
     if(before>0. && after<0. && (eventId==3 || island)){
       float front=texture2D(floodMap,uv).r;
+      if(eventId==3 && front==0.) front=1.;
       float clock=eventId==4 ? 1.-phase:phase;
       float start=eventId==3?.19:.27;
       float offset=clock-start-(eventId==3?.49:.38)*front-.09*warp.g-.025*inlets.r;
@@ -81,6 +82,22 @@ vec4 terrain(vec2 p){
       h=mix(before,0.,smoothstep(-.085,.0,offset))+
         after*smoothstep(0.,.12,offset);
       t=eventId==4?1.-sink:sink;
+      if(eventId==3){
+        // The cliff gives way before the water arrives. Low valleys flood
+        // early, while high ridges remain visible until their own front.
+        float escarpment=smoothstep(13.,55.,before);
+        float fracture=.65+.35*sin(92.*inlets.x+46.*warp.y);
+        float collapse=smoothstep(-.15,-.037,offset);
+        float face=before*(1.-.68*escarpment*fracture*collapse);
+        float inundation=smoothstep(-.04,.13,offset);
+        h=mix(face,after,inundation);
+        t=inundation;
+        // Positive values are breaking water, negative values its wake.
+        // Keep both bound to the arrival field when the scene runs backwards.
+        float crest=1.-smoothstep(.009,.031,abs(offset-.025));
+        float wake=smoothstep(.026,.055,offset)*(1.-smoothstep(.09,.22,offset));
+        breakerFront=crest-.68*wake;
+      }
     }
   }
   float detail=texture2D(noiseMap,p/690.).b;
@@ -409,6 +426,14 @@ void main(){
   float edge=clamp(fwidth(h)*.55,.085,1.15);
   ocean=mix(ocean,vec3(.17,.41,.43),marsh);
   vec3 color=mix(ocean,land,smoothstep(-edge,edge,h));
+  if(eventId==3){
+    float shallows=1.-smoothstep(2.,35.,abs(h));
+    float wake=max(0.,-field.w)*(1.-smoothstep(-4.,-.5,h));
+    vec3 sediment=mix(vec3(.24,.35,.31),vec3(.51,.48,.35),streak);
+    color=mix(color,sediment,wake*(.44+.29*shallows));
+    float foamVeins=smoothstep(.43,.72,streak*.55+grit.r*.3+wave*.15);
+    color+=vec3(.26,.42,.43)*wake*foamVeins*shallows;
+  }
   if(field.w>0.){
     float spray=smoothstep(.32,.72,.55*grit.g+.3*wave+.15*swell);
     color=mix(color,vec3(.72,.88,.9),field.w*(.14+.65*spray));
@@ -458,7 +483,7 @@ void main(){
     color=mix(color,vec3(.65,.55,.44),dust*cloud);
     color+=vec3(1.,.42,.07)*dust*(1.-smoothstep(.0,.011,abs(n.r-.5)));
   }
-  if(eventId==3 || eventId==5 || eventId==4){
+  if(eventId==5 || eventId==4){
     float crest=exp(-abs(h+1.+wave*1.3)*.62);
     color+=vec3(.58,.75,.8)*storm*crest*smoothstep(.21,.68,grit.r+wave*.24);
   }
