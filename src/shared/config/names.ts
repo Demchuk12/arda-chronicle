@@ -481,8 +481,16 @@ export const NAMES = {
   },
   celebrimbor: { uk: 'Келебрімбор', original: 'Celebrimbor' },
   cirdan: { uk: 'Кірдан Корабел', original: 'Círdan the Shipwright' },
-  'ar-pharazon': { uk: 'Ар-Фаразон Золотий', original: 'Ar-Pharazôn the Golden' },
-  'tar-miriel': { uk: 'Тар-Міріель', original: 'Tar-Míriel' },
+  'ar-pharazon': {
+    uk: 'Ар-Фаразон Золотий',
+    original: 'Ar-Pharazôn the Golden',
+    aliases: [{ uk: 'Тар-Каліон', original: 'Tar-Calion' }],
+  },
+  'tar-miriel': {
+    uk: 'Тар-Міріель',
+    original: 'Tar-Míriel',
+    aliases: [{ uk: 'Ар-Зімрафель', original: 'Ar-Zimraphel' }],
+  },
   amandil: { uk: 'Аманділ', original: 'Amandil' },
   elendil: {
     uk: 'Еленділ',
