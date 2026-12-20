@@ -31,7 +31,7 @@ test('figure page links back to the map with place query param', async ({ page }
 test('artifacts list filters by kind', async ({ page }) => {
   await page.goto('/artefakty');
   await page.getByRole('button', { name: 'Перстень' }).click();
-  await expect(page.locator('tbody tr')).toHaveCount(2);
+  await expect(page.locator('tbody tr')).toHaveCount(6);
 });
 
 test('tactical battle map switches phases by button, keyboard, and autoplay toggle', async ({

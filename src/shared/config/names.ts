@@ -195,6 +195,7 @@ export const NAMES = {
     aliases: [{ uk: 'Поле Битви', original: 'Battle Plain' }],
   },
   annuminas: { uk: 'Аннумінас', original: 'Annúminas' },
+  tharbad: { uk: 'Тарбад', original: 'Tharbad' },
 
   // Battles (8 Third Age and 4 Second Age battles + 2 map-only markers)
   'gladden-fields': {
