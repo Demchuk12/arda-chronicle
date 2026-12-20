@@ -181,7 +181,22 @@ export const NAMES = {
     aliases: [{ uk: 'Північне Лихолісся', original: 'Northern Mirkwood' }],
   },
 
-  // Battles (8 full Third Age battles + 2 map-only markers)
+  'ost-in-edhil': {
+    uk: 'Ост-ін-Еділ',
+    original: 'Ost-in-Edhil',
+    aliases: [{ uk: 'Ереґіон', original: 'Eregion' }],
+  },
+  romenna: { uk: 'Роменна', original: 'Rómenna' },
+  andunie: { uk: 'Андуніє', original: 'Andúnië' },
+  pelargir: { uk: 'Пеларґір', original: 'Pelargir' },
+  dagorlad: {
+    uk: 'Даґорлад',
+    original: 'Dagorlad',
+    aliases: [{ uk: 'Поле Битви', original: 'Battle Plain' }],
+  },
+  annuminas: { uk: 'Аннумінас', original: 'Annúminas' },
+
+  // Battles (8 Third Age and 4 Second Age battles + 2 map-only markers)
   'gladden-fields': {
     uk: 'Ірисні поля',
     original: 'Disaster of the Gladden Fields',
@@ -226,6 +241,11 @@ export const NAMES = {
     original: 'Battle of Bywater',
   },
 
+  'sack-of-eregion': { uk: 'Розорення Ереґіону', original: 'Sack of Eregion' },
+  'battle-of-the-gwathlo': { uk: 'Битва на Ґватло', original: 'Battle of the Gwathló' },
+  'battle-of-dagorlad': { uk: 'Битва на Даґорладі', original: 'Battle of Dagorlad' },
+  'siege-of-barad-dur': { uk: 'Облога Барад-дура', original: 'Siege of Barad-dûr' },
+
   // Events
   'event-numenor-settled': {
     uk: 'Едайн прибувають до Нуменору',
@@ -264,6 +284,32 @@ export const NAMES = {
   'event-grey-havens-departure': {
     uk: 'Відплиття Хранителів із Сірих Гаваней',
     original: 'Departure from the Grey Havens',
+  },
+
+  'event-lindon-founded': {
+    uk: 'Заснування Сірих Гаваней',
+    original: 'Founding of the Grey Havens',
+  },
+  'event-eregion-founded': { uk: 'Заснування Ереґіону', original: 'Founding of Eregion' },
+  'event-barad-dur-begun': {
+    uk: 'Початок будівництва Барад-дура',
+    original: 'Barad-dûr begun',
+  },
+  'event-annatar': { uk: 'Саурон як Аннатар', original: 'Sauron as Annatar' },
+  'event-three-rings': {
+    uk: 'Викування Трьох Перснів',
+    original: 'The Three Rings completed',
+  },
+  'event-nazgul-appear': { uk: 'Поява Назґулів', original: 'The Nazgûl appear' },
+  'event-pelargir-built': { uk: 'Будівництво Пеларґіра', original: 'Pelargir built' },
+  'event-sauron-captive': {
+    uk: 'Саурон бранцем у Нуменорі',
+    original: 'Sauron taken to Númenor',
+  },
+  'event-minas-ithil-taken': { uk: 'Падіння Мінас-Ітіла', original: 'Minas Ithil taken' },
+  'event-alliance-formed': {
+    uk: 'Створення Останнього Союзу',
+    original: 'The Last Alliance formed',
   },
 
   // Figures (27 Third Age MVP figures)
@@ -425,6 +471,26 @@ export const NAMES = {
     original: 'Eorl the Young',
   },
 
+  // Figures (10 Second Age MVP figures)
+  elros: { uk: 'Елрос Тар-Мінйатур', original: 'Elros Tar-Minyatur' },
+  'tar-aldarion': { uk: 'Тар-Алдаріон', original: 'Tar-Aldarion' },
+  'gil-galad': {
+    uk: 'Ґіл-ґалад',
+    original: 'Gil-galad',
+    aliases: [{ uk: 'Ереініон', original: 'Ereinion' }],
+  },
+  celebrimbor: { uk: 'Келебрімбор', original: 'Celebrimbor' },
+  cirdan: { uk: 'Кірдан Корабел', original: 'Círdan the Shipwright' },
+  'ar-pharazon': { uk: 'Ар-Фаразон Золотий', original: 'Ar-Pharazôn the Golden' },
+  'tar-miriel': { uk: 'Тар-Міріель', original: 'Tar-Míriel' },
+  amandil: { uk: 'Аманділ', original: 'Amandil' },
+  elendil: {
+    uk: 'Еленділ',
+    original: 'Elendil',
+    aliases: [{ uk: 'Еленділ Високий', original: 'Elendil the Tall' }],
+  },
+  anarion: { uk: 'Анаріон', original: 'Anárion' },
+
   // Artifacts (10 Third Age MVP artifacts)
   'one-ring': {
     uk: 'Єдиний Перстень',
@@ -480,9 +546,32 @@ export const NAMES = {
     ],
   },
 
+  // Artifacts (6 Second Age MVP artifacts)
+  nenya: {
+    uk: 'Ненья',
+    original: 'Nenya',
+    aliases: [{ uk: 'Перстень Адаманту', original: 'Ring of Adamant' }],
+  },
+  vilya: {
+    uk: 'Вілья',
+    original: 'Vilya',
+    aliases: [{ uk: 'Перстень Повітря', original: 'Ring of Air' }],
+  },
+  'seven-rings': { uk: 'Сім Перснів', original: 'The Seven Rings' },
+  'nine-rings': { uk: 'Дев\u2019ять Перснів', original: 'The Nine Rings' },
+  aiglos: {
+    uk: 'Айґлос',
+    original: 'Aiglos',
+    aliases: [{ uk: 'Аеґлос', original: 'Aeglos' }],
+  },
+  elendilmir: {
+    uk: 'Еленділмір',
+    original: 'Elendilmir',
+    aliases: [{ uk: 'Зірка Еленділа', original: 'Star of Elendil' }],
+  },
+
   // Secondary figures referenced as commanders, makers, or owners (not in the 27 MVP figures)
   glorfindel: { uk: 'Ґлорфіндель', original: 'Glorfindel' },
-  cirdan: { uk: 'Кірдан Корабел', original: 'Círdan the Shipwright' },
   cirion: { uk: 'Кіріон', original: 'Cirion' },
   thrain: { uk: 'Траїн II', original: 'Thráin II' },
   thror: { uk: 'Трор', original: 'Thrór' },
@@ -495,10 +584,8 @@ export const NAMES = {
   imrahil: { uk: 'Імрагіль', original: 'Imrahil' },
   gothmog: { uk: 'Ґотмоґ', original: 'Gothmog' },
   'mouth-of-sauron': { uk: 'Вуста Саурона', original: 'Mouth of Sauron' },
-  elendil: { uk: 'Еленділ', original: 'Elendil' },
   telchar: { uk: 'Тельхар із Ноґрода', original: 'Telchar of Nogrod' },
   feanor: { uk: 'Феанор', original: 'Fëanor' },
-  celebrimbor: { uk: 'Келебрімбор', original: 'Celebrimbor' },
   enerdhil: { uk: 'Енерділь', original: 'Enerdhil' },
   vorondil: { uk: 'Воронділь Мисливець', original: 'Vorondil the Hunter' },
   deagol: { uk: 'Деаґол', original: 'Déagol' },
@@ -506,7 +593,6 @@ export const NAMES = {
   earnil: { uk: 'Еарніль II', original: 'Eärnil II' },
   celeborn: { uk: 'Келеборн', original: 'Celeborn' },
   arwen: { uk: 'Арвен Ундоміель', original: 'Arwen Undómiel' },
-  'gil-galad': { uk: 'Ґіл-ґалад', original: 'Gil-galad' },
   'gondolin-smiths': { uk: 'Ковалі Ґондоліна', original: 'Smiths of Gondolin' },
   'erebor-dwarves': { uk: 'Ґноми Еребору', original: 'Dwarves of Erebor' },
   'thrain-i': { uk: 'Траїн I', original: 'Thráin I' },
