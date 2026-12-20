@@ -136,3 +136,14 @@
   Echoriath, Tol Sirion, Menegroth in Doriath, Amon Rûdh, Brithombar and Eglarest, and the
   Kingdom under the Mountain at Erebor (from TA 1999). First Age roads, valley carving, coastal
   shallows and the cutaway plan of Erebor's halls and Front Gate are artistic reconstructions.
+- **Second Age archive.** The MVP list (4 battles, 10 figures, 6 artifacts, 9 places, 10 new
+  events) follows _LotR_ Appendices A and B, _The Silmarillion_ ("Akallabêth", "Of the Rings of
+  Power") and _Unfinished Tales_. Years come from Appendix B or, where it is silent, from _Unfinished
+  Tales_ (Elendil born SA 3119, Tar-Aldarion's reign, Gwathló campaign). Elros has no canonical birth
+  year in the four books, so none is shown. The existing `event-last-alliance` marks the overthrow in
+  SA 3441; the forming of the alliance in 3430 is the separate `event-alliance-formed`.
+  Conflicting versions are noted on the entities, not resolved: Celebrimbor as Curufin's son or a
+  smith of Gondolin, Durin III receiving his ring from Sauron or the Elven-smiths, the keeping of the
+  Nine, when Vilya passed to Elrond, and the spelling Aiglos / Aeglos. Ar-Pharazôn has no death date:
+  he lies under the fallen hills of Aman. Second Age places in Númenor lie west of the original
+  2000×1400 sheet, so the integrity test checks place coordinates against the world bounds.

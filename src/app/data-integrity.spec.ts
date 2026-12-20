@@ -1,5 +1,5 @@
 import { ARTIFACTS } from '@entities/artifact';
-import { ATLAS_GEOGRAPHY } from '@entities/atlas';
+import { ATLAS_GEOGRAPHY, WORLD } from '@entities/atlas';
 import { BATTLES, BATTLE_MARKERS } from '@entities/battle';
 import { ERA_ENTRIES } from '@entities/era';
 import { EVENTS } from '@entities/event';
@@ -75,12 +75,12 @@ describe('Chronicle data integrity', () => {
     }
   }
 
-  it('meets Third Age MVP counts from ROADMAP.md', () => {
+  it('meets Third and Second Age MVP counts from ROADMAP.md', () => {
     expect(ERA_ENTRIES).toHaveLength(6);
-    expect(BATTLES).toHaveLength(8);
+    expect(BATTLES).toHaveLength(12);
     expect(BATTLE_MARKERS).toHaveLength(2);
-    expect(FIGURES).toHaveLength(27);
-    expect(ARTIFACTS).toHaveLength(10);
+    expect(FIGURES).toHaveLength(37);
+    expect(ARTIFACTS).toHaveLength(16);
   });
 
   it('has globally unique slugs across all entity slices', () => {
@@ -109,10 +109,10 @@ describe('Chronicle data integrity', () => {
   it('validates all place coordinates, intervals, links, and sources', () => {
     for (const place of PLACES) {
       expect(place.sources.length, `place:${place.slug} must have sources`).toBeGreaterThan(0);
-      expect(place.coords[0]).toBeGreaterThanOrEqual(0);
-      expect(place.coords[0]).toBeLessThanOrEqual(ATLAS_GEOGRAPHY.width);
-      expect(place.coords[1]).toBeGreaterThanOrEqual(0);
-      expect(place.coords[1]).toBeLessThanOrEqual(ATLAS_GEOGRAPHY.height);
+      expect(place.coords[0]).toBeGreaterThanOrEqual(WORLD.x);
+      expect(place.coords[0]).toBeLessThanOrEqual(WORLD.x + WORLD.width);
+      expect(place.coords[1]).toBeGreaterThanOrEqual(WORLD.y);
+      expect(place.coords[1]).toBeLessThanOrEqual(WORLD.y + WORLD.height);
       expectOrderedExistence(place.exists, `place:${place.slug}.exists`);
       expectValidTextLinks(place.summary, `place:${place.slug}.summary`);
       expectValidTextLinks(place.retelling, `place:${place.slug}.retelling`);

@@ -72,3 +72,16 @@ Sauron, the Witch-king, Isildur, Eärnur, Eorl.
 
 **Artifacts:** the One Ring, Narsil/Andúril, the Orthanc palantír, the Phial of Galadriel, Sting,
 the mithril coat, the Horn of Boromir, the Arkenstone, the Elessar, Narya.
+
+## MVP content (Second Age)
+
+**Battles:** Sack of Eregion (SA 1697), Gwathló (1700–1701), Dagorlad (3434), Siege of Barad-dûr
+(3434–3441).
+
+**Figures:** Elros, Tar-Aldarion, Gil-galad, Celebrimbor, Círdan, Ar-Pharazôn, Tar-Míriel, Amandil,
+Elendil, Anárion.
+
+**Artifacts:** Nenya, Vilya, the Seven Rings, the Nine Rings, Aiglos, the Elendilmir.
+
+**Places:** Ost-in-Edhil, Armenelos, Rómenna, Andúnië, Meneltarma, Pelargir, Umbar, Dagorlad,
+Annúminas.
