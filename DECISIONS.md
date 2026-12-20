@@ -131,3 +131,8 @@
   the Bay of Belfalas, Tolfalas off Ethir Anduin, the Harnen and the Haven of Umbar. Lake and
   harbour curves, coastal shallows, Harnen delta branches and regional hill relief are artistic
   reconstructions.
+- **Beleriand interior and Erebor plan.** Canonical placements follow _The Silmarillion_ and _The
+  Hobbit_: Thangorodrim above Angband, Anfauglith, Hithlum, Tumladen and Amon Gwareth inside the
+  Echoriath, Tol Sirion, Menegroth in Doriath, Amon Rûdh, Brithombar and Eglarest, and the
+  Kingdom under the Mountain at Erebor (from TA 1999). First Age roads, valley carving, coastal
+  shallows and the cutaway plan of Erebor's halls and Front Gate are artistic reconstructions.

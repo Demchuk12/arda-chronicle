@@ -114,6 +114,13 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   ],
   roads: [
     {
+      id: 'beleriand-roads',
+      exists: BELERIAND,
+      d:
+        'M395 512 Q324 532 256 565 Q176 594 114 606 T32 618 Q-14 646 -62 677 T-172 676 ' +
+        'M-4 329 Q14 388 30 448 Q56 498 126 492',
+    },
+    {
       id: 'eldamar-road',
       exists: AMAN.exists,
       d: 'M-1126 756 Q-1082 763 -1035 774 ' + 'Q-1008 763 -983 746 Q-958 729 -938 708',

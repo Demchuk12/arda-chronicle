@@ -229,6 +229,19 @@ async function bake(
     }
     let altitude =
       shore < 0 ? Math.max(-100, shore * 0.55) : lowland + Math.min(1, shore / 36) * summit;
+    if ((state === 'beleriand' || state === 'trees') && x > -230 && x < 160 && y > 85 && y < 880) {
+      if (shore > 0) {
+        // Tumladen sits as a sheltered green vale inside the Echoriath, with Amon Gwareth at its centre.
+        const vale = Math.max(0, 1 - ((x - 84) / 21) ** 2 - ((y - 335) / 19) ** 2);
+        const gwareth = Math.max(0, 1 - ((x - 83) / 6.5) ** 2 - ((y - 337) / 6.5) ** 2);
+        altitude = altitude * (1 - 0.58 * vale) + 8 * gwareth;
+      } else {
+        // Shallow banks line the Falas havens and the mouths of Sirion.
+        const falasBank = Math.max(0, 1 - ((x + 190) / 42) ** 2 - ((y - 662) / 44) ** 2);
+        const balarBank = Math.max(0, 1 - ((x - 52) / 56) ** 2 - ((y - 842) / 42) ** 2);
+        altitude *= 1 - Math.max(0.62 * falasBank, 0.66 * balarBank);
+      }
+    }
     if (drownedCoast && shore < 0 && x >= -120 && x < 470 && y > 158 && y < 660) {
       // The shelf follows the drowned foothills. Keep the centre of the
       // Gulf of Lune deeper so it still reads as a navigable channel.

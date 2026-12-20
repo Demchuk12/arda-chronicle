@@ -36,6 +36,7 @@ const SETTLEMENTS = new Set([
   'bree',
   'rivendell',
   'grey-havens',
+  'erebor',
 ]);
 
 @Component({

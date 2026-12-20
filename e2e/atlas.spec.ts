@@ -463,6 +463,7 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
   await expect(page.locator('[data-river="lhun"]')).toHaveCount(1);
   await page.goto('/?t=FA-472');
   await expect(label(page, 'БЕЛЕРІАНД')).toBeVisible();
+  await expect(page.locator('svg.map path[d^="M395 512"]')).toHaveCount(1);
   expect(await sample(west)).toEqual([true, true, true, true, true]);
   await expect(page.locator('[data-river="lhun"]')).toHaveCount(0);
   await page.goto('/?t=SA-3320');
@@ -487,6 +488,16 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
       [1375, 1528],
     ]),
   ).toEqual([false, false, false, true, false, false, false, true, false]);
+});
+
+test('Erebor opens its cutaway mountain plan and restores the map view', async ({ page }) => {
+  await page.goto('/?t=TA-3019&place=erebor');
+  const button = page.getByRole('button', { name: 'Роздивитися план' });
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(page.locator('svg.map image[href="settlements/erebor-plan.svg"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Повернутися до карти' }).click();
+  await expect(button).toBeVisible();
 });
 
 test('the island and era controls fit a phone, with no labels under the frame', async ({

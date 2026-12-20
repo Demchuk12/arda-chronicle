@@ -289,6 +289,11 @@ void main(){
   grass=mix(grass,mix(vec3(.19,.37,.16),vec3(.58,.64,.27),meadow),shire*.42);
   float belfalas=falloff(p,vec2(1135.,1185.),110.)*(1.-smoothstep(12.,26.,h));
   grass=mix(grass,mix(vec3(.22,.38,.17),vec3(.66,.61,.31),straw),belfalas*.36);
+  // First Age Beleriand: emerald vale of Tumladen and the scorched plain of Anfauglith.
+  float tumladen=falloff(p,vec2(84.,335.),21.)*meres*(1.-smoothstep(12.,24.,h));
+  grass=mix(grass,mix(vec3(.18,.41,.18),vec3(.52,.66,.28),meadow),tumladen*.75);
+  float anfauglith=falloff(p,vec2(82.,202.),74.)*meres*(1.-smoothstep(14.,30.,h));
+  grass=mix(grass,vec3(.27,.22,.19)+.08*n.r,anfauglith*.72);
   float wilderMarsh=max(falloff(p,vec2(1528.,224.),24.),falloff(p,vec2(1742.,545.),28.))
     *(1.-smoothstep(5.,15.,h));
   grass=mix(grass,reeds,wilderMarsh*.62);
