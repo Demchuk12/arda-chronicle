@@ -262,6 +262,9 @@ void main(){
   grass*=1.+flats*((tussock.b-.5)*(.17+.32*fine)-swale*.10);
   vec3 reeds=mix(vec3(.12,.30,.17),vec3(.54,.58,.22),straw);
   grass=mix(grass,reeds,floodplain*(.68+.21*swale));
+  // The Siril opens onto warmer meadows between the wooded headlands.
+  float siril=falloff(p,vec2(-462.,822.),36.)*(1.-smoothstep(9.,24.,h));
+  grass=mix(grass,mix(vec3(.28,.42,.20),vec3(.68,.59,.29),straw),siril*.69);
   vec3 foliage=mix(vec3(.029,.118,.067),vec3(.15,.29,.108),grit.b);
   float goldwood=falloff(hills,vec2(1075.,589.),63.)*field.y;
   float pine=smoothstep(.39,.72,.45*grit.g+.42*n.r+.39*upland+.37*north+.14*deepwood)

@@ -14,6 +14,28 @@ const dates: Record<GeographyState, ArdaDate> = {
   renewed: { era: 'FO', year: 1 },
 };
 
+// Regional ridges extend from the central highlands along the island's arms.
+const numenorRidges = [
+  { x: -606, y: 693, length: 63, width: 18, rise: 23, angle: -0.21 },
+  { x: -472, y: 663, length: 49, width: 15, rise: 26, angle: 1.31 },
+  { x: -354, y: 710, length: 55, width: 16, rise: 15, angle: -0.36 },
+  { x: -343, y: 815, length: 58, width: 17, rise: 12, angle: 0.29 },
+  { x: -550, y: 881, length: 53, width: 19, rise: 22, angle: -0.65 },
+].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
+
+function numenorRelief(x: number, y: number, shore: number, foothills: number, channel: number) {
+  let ridgeHeight = 0;
+  for (const ridge of numenorRidges) {
+    const dx = x - ridge.x;
+    const dy = y - ridge.y;
+    const along = (dx * ridge.east + dy * ridge.north) / ridge.length;
+    const across = (-dx * ridge.north + dy * ridge.east) / ridge.width;
+    const envelope = Math.max(0, 1 - along ** 2 - (across + 1.4 * foothills) ** 2);
+    ridgeHeight = Math.max(ridgeHeight, ridge.rise * envelope ** 2);
+  }
+  return ridgeHeight * Math.min(1, shore / 9) * (1 - 0.72 * channel);
+}
+
 // Two chamfer sweeps give a continuous distance to both sides of every shoreline.
 function distances(
   mask: Uint8ClampedArray,
@@ -179,6 +201,16 @@ async function bake(
       const gulfCentre = 521 - 14 * Math.cos((x - 320) / 59);
       const channelDepth = Math.exp(-((y - gulfCentre) ** 2) / 155);
       altitude *= 1 - 0.77 * shelf * (1 - 0.84 * channelDepth);
+    }
+    if (state === 'numenor' && x > -685 && x < -225 && y > 560 && y < 965) {
+      if (shore > 0) {
+        altitude += numenorRelief(x, y, shore, foothills, channel);
+      } else {
+        // Sheltered bays retain shallow banks along the two river mouths.
+        const eldanna = Math.max(0, 1 - ((x + 563) / 54) ** 2 - ((y - 790) / 33) ** 2);
+        const siril = Math.max(0, 1 - ((x + 465) / 38) ** 2 - ((y - 871) / 28) ** 2);
+        altitude *= 1 - Math.max(0.63 * eldanna, 0.71 * siril);
+      }
     }
     if (elevation) elevation[i] = Math.floor(altitude * (1 - 0.7 * channel));
     const packed = Math.min(65535, Math.round(32768 + altitude * 256));

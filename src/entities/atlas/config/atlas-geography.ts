@@ -110,6 +110,15 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   ],
   roads: [
     {
+      id: 'numenor-roads',
+      exists: NUMENOR.exists,
+      d:
+        'M-621 712 Q-601 708 -575 720 T-527 734 Q-510 748 -511 765 T-521 779 ' +
+        'M-511 765 Q-496 777 -478 782 T-455 794 Q-442 807 -430 795 T-413 788 ' +
+        'M-455 794 Q-448 811 -446 832 Q-449 846 -444 854',
+    },
+
+    {
       id: 'east-road',
       d: 'M433 511 Q447 505 461 511 L524 524 548 532 Q621 497 660 496 L736 480 Q829 496 864 444',
       exists: span(at('TA', 1)),
