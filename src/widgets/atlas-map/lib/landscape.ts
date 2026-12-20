@@ -72,7 +72,7 @@ vec4 terrain(vec2 p){
     bool island=p.x> -715. && p.x< -220. && p.y>540. && p.y<995.;
     if(before>0. && after<0. && (eventId==3 || island)){
       float front=texture2D(floodMap,uv).r;
-      if(eventId==3 && front==0.) front=1.;
+      if(eventId!=4 && front==0.) front=1.;
       float clock=eventId==4 ? 1.-phase:phase;
       float start=eventId==3?.19:.27;
       float offset=clock-start-(eventId==3?.49:.38)*front-.09*warp.g-.025*inlets.r;
@@ -97,6 +97,19 @@ vec4 terrain(vec2 p){
         float crest=1.-smoothstep(.009,.031,abs(offset-.025));
         float wake=smoothstep(.026,.055,offset)*(1.-smoothstep(.09,.22,offset));
         breakerFront=crest-.68*wake;
+      }else if(eventId==5){
+        // Raise the tide into the low country first. Meneltarma and the
+        // headlands keep their height until the arrival field reaches them.
+        offset=phase-.22-.54*front-.035*warp.g-.018*inlets.r;
+        float ridge=smoothstep(12.,48.,before);
+        float swell=smoothstep(-.072,.015,offset);
+        float drop=smoothstep(-.006,.115,offset);
+        float shoal=mix(before,1.2,swell*(1.-.77*ridge));
+        h=mix(shoal,after,drop);
+        t=drop;
+        float breaker=1.-smoothstep(.007,.024,abs(offset-.022));
+        float undertow=smoothstep(.030,.060,offset)*(1.-smoothstep(.11,.21,offset));
+        breakerFront=breaker-.83*undertow;
       }
     }
   }
@@ -429,13 +442,22 @@ void main(){
   float edge=clamp(fwidth(h)*.55,.085,1.15);
   ocean=mix(ocean,vec3(.17,.41,.43),marsh);
   vec3 color=mix(ocean,land,smoothstep(-edge,edge,h));
-  if(eventId==3){
+  if(eventId==3 || eventId==5){
     float shallows=1.-smoothstep(2.,35.,abs(h));
     float wake=max(0.,-field.w)*(1.-smoothstep(-4.,-.5,h));
     vec3 sediment=mix(vec3(.24,.35,.31),vec3(.51,.48,.35),streak);
     color=mix(color,sediment,wake*(.44+.29*shallows));
     float foamVeins=smoothstep(.43,.72,streak*.55+grit.r*.3+wave*.15);
     color+=vec3(.26,.42,.43)*wake*foamVeins*shallows;
+    if(eventId==5){
+      vec2 sea=p-vec2(-467.,765.);
+      sea.x*=.84;
+      float distanceFromIsland=length(sea);
+      float windWave=distanceFromIsland-(170.+(phase-.67)*420.)+10.*(n.r-.5)+4.*(grit.g-.5);
+      float surge=exp(-abs(windWave)*.06)+.49*exp(-abs(windWave+26.)*.096);
+      float dispersal=smoothstep(.63,.73,phase)*(1.-smoothstep(.84,.98,phase));
+      color+=vec3(.19,.31,.34)*surge*dispersal*foamVeins*smoothstep(3.,13.,depth);
+    }
   }
   if(field.w>0.){
     float spray=smoothstep(.32,.72,.55*grit.g+.3*wave+.15*swell);
@@ -486,7 +508,7 @@ void main(){
     color=mix(color,vec3(.65,.55,.44),dust*cloud);
     color+=vec3(1.,.42,.07)*dust*(1.-smoothstep(.0,.011,abs(n.r-.5)));
   }
-  if(eventId==5 || eventId==4){
+  if(eventId==4){
     float crest=exp(-abs(h+1.+wave*1.3)*.62);
     color+=vec3(.58,.75,.8)*storm*crest*smoothstep(.21,.68,grit.r+wave*.24);
   }

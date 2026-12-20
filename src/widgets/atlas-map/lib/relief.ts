@@ -438,7 +438,7 @@ export function createRelief(
     for (const town of towns)
       town.mesh.visible = tilt > 0 && width < 1350 && visible.has(town.slug);
     grove.visible = tilt > 0 && width < 740;
-    island.visible = tilt > 0 && width < 1600 && from === 'numenor' && phase < 0.54;
+    island.visible = tilt > 0 && width < 1600 && from === 'numenor' && phase < 0.95;
     tower.visible = (tilt > 0 && visible.has('barad-dur')) || event?.to === 'renewed';
     renderer.render(scene, camera);
   }

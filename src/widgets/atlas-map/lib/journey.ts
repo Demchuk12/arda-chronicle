@@ -29,10 +29,13 @@ function shot(event: WorldTransition, aspect: number, phase: number) {
     return blend(river, islands, Math.min(1, Math.max(0, (phase - 0.53) / 0.32)));
   }
   if (event.to !== 'exile') return target;
+  const eldanna = { ...target, x: -515, y: 801, tilt: 0.55 };
+  const summit = { ...target, x: -469, y: 761, tilt: 0.71 };
+  const inland = blend(eldanna, summit, Math.min(1, Math.max(0, (phase - 0.18) / 0.37)));
   return blend(
-    target,
-    { x: -830, y: 695, span: Math.max(1700, 1500 * aspect), tilt: 0.24 },
-    Math.min(1, Math.max(0, (phase - 0.61) / 0.18)),
+    inland,
+    { x: -325, y: 724, span: Math.max(1210, 1050 * aspect), tilt: 0.33 },
+    Math.min(1, Math.max(0, (phase - 0.66) / 0.21)),
   );
 }
 

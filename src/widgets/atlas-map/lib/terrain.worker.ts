@@ -233,7 +233,7 @@ async function bake(
       width,
       elevation,
       submerged,
-      Math.round(scale * (state === 'beleriand' ? 680 : 72)),
+      Math.round(scale * (state === 'beleriand' ? 680 : 105)),
     );
   }
   return { width, height, pixels, region, arrival };
