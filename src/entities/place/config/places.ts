@@ -451,6 +451,159 @@ export const PLACES: readonly PlaceEntry[] = [
       },
     ],
   },
+  {
+    slug: 'ost-in-edhil',
+    name: NAMES['ost-in-edhil'],
+    kind: 'city',
+    coords: [844, 596],
+    labelSide: 'end',
+    showOnMap: true,
+    exists: span(at('SA', 750), at('SA', 1697)),
+    summary: 'Місто ельфів-ковалів в Ереґіоні, на захід від воріт Морії.',
+    retelling:
+      'Від Ост-ін-Еділа до західних дверей [[moria|Морії]] вела дорога, якою ходили ельфи й гноми. Тут [[celebrimbor]] та його майстри вчилися в Аннатара, не знаючи, що під цим іменем криється [[sauron]]. Коли Володар Мордору прийшов по Персні Влади, його військо [[sack-of-eregion|здобуло місто]].',
+    note: 'У літописі близько 750 року датовано заснування Ереґіону. Окремої дати для міста не подано.',
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б «Літопис літ (Друга епоха)»' },
+      { book: 'unfinished-tales', section: 'Част. II, розд. 4 «Історія Ґаладріель і Келеборна»' },
+      { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' },
+    ],
+  },
+  {
+    slug: 'armenelos',
+    name: NAMES['armenelos'],
+    kind: 'city',
+    coords: [-430, 795],
+    labelSide: 'start',
+    showOnMap: false,
+    exists: span(at('SA', 32), at('SA', 3319)),
+    summary: 'Столиця Нуменору на схід від священної гори Менельтарми.',
+    retelling:
+      'У найвищій частині Арменелоса [[elros|Елрос]] звів вежу й королівську оселю. На подвір’ї королів ріс Німлот, Біле Дерево. Коли [[sauron]] намовив [[ar-pharazon|Ар-Фаразона]] зрубати його, [[isildur]] потай пробрався повз варту й зірвав плід Німлота.',
+    sources: [
+      { book: 'unfinished-tales', section: 'Част. II, розд. 1 «Опис острова Нуменор»' },
+      { book: 'silmarillion', section: 'Акаллабет' },
+    ],
+  },
+  {
+    slug: 'romenna',
+    name: NAMES['romenna'],
+    kind: 'city',
+    coords: [-410, 796],
+    labelSide: 'start',
+    showOnMap: false,
+    exists: span(at('SA', 32), at('SA', 3319)),
+    summary: 'Гавань на східному узбережжі Нуменору, звідки кораблі вирушали до Середзем’я.',
+    retelling:
+      'У затоці Роменни [[tar-aldarion]] поставив на якір корабель Еамбар, де збиралися мореплавці його братства. За останнього короля сюди переселилося багато Вірних. Саме на сході острова [[elendil]] та його сини спорядили дев’ять кораблів, що вціліли під час [[event-downfall|загибелі Нуменору]].',
+    sources: [
+      { book: 'unfinished-tales', section: 'Част. II, розд. 1 «Опис острова Нуменор»' },
+      { book: 'unfinished-tales', section: 'Част. II, розд. 2 «Алдаріон та Ерендіс»' },
+      { book: 'silmarillion', section: 'Акаллабет' },
+    ],
+  },
+  {
+    slug: 'andunie',
+    name: NAMES['andunie'],
+    kind: 'city',
+    coords: [-617, 712],
+    labelSide: 'end',
+    showOnMap: false,
+    exists: span(at('SA', 32), at('SA', 3319)),
+    summary: 'Гавань на західному березі Нуменору й осередок роду володарів Андуніє.',
+    retelling:
+      'Назву міста пов’язували із заходом сонця, бо з гавані відкривався краєвид на захід. Сюди колись припливали ельфи з Тол Ерессеа. Від Сільмарієн, старшої доньки четвертого короля Нуменору, походили володарі Андуніє. Останнім із них був [[amandil]], батько [[elendil|Еленділа]].',
+    sources: [
+      { book: 'unfinished-tales', section: 'Част. II, розд. 1 «Опис острова Нуменор»' },
+      { book: 'unfinished-tales', section: 'Част. II, розд. 3 «Лінія Елроса»' },
+      { book: 'silmarillion', section: 'Акаллабет' },
+    ],
+  },
+  {
+    slug: 'meneltarma',
+    name: NAMES['meneltarma'],
+    kind: 'mountain',
+    coords: [-474, 742],
+    labelSide: 'end',
+    showOnMap: false,
+    exists: span(at('SA', 32), at('SA', 3319)),
+    summary: 'Священна гора посеред Нуменору, з якої в різні боки тяглися п’ять відрогів.',
+    retelling:
+      'На широкій вершині Менельтарми не було ані храму, ані вівтаря. Тричі на рік правитель Нуменору сходив туди з народом і єдиний міг промовляти вголос, звертаючись до Еру. Коли море залило острів, [[tar-miriel]] спробувала піднятися на гору, але хвиля наздогнала її на схилі.',
+    sources: [
+      { book: 'unfinished-tales', section: 'Част. II, розд. 1 «Опис острова Нуменор»' },
+      { book: 'silmarillion', section: 'Акаллабет' },
+    ],
+  },
+  {
+    slug: 'pelargir',
+    name: NAMES['pelargir'],
+    kind: 'city',
+    coords: [1244, 1161],
+    labelSide: 'start',
+    showOnMap: false,
+    exists: span(at('SA', 2350)),
+    summary: 'Головна гавань Вірних у Середзем’ї, на Андуїні нижче від Осґіліата.',
+    retelling:
+      'У 2350 році Другої епохи нуменорці збудували Пеларґір, куди могли приставати кораблі Вірних. Згодом місто стало портом Ґондору. Під час Війни Персня [[aragorn|Араґорн]] привів сюди військо мертвих і захопив флот корсарів з [[umbar|Умбара]], на якому рушив угору Андуїном на допомогу [[minas-tirith|Мінас-Тіріту]].',
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б «Літопис літ (Друга епоха)»' },
+      { book: 'lotr-rotk', section: 'кн. V, розд. 9 «Остання нарада»' },
+    ],
+  },
+  {
+    slug: 'umbar',
+    name: NAMES['umbar'],
+    kind: 'fortress',
+    coords: [1373, 1558],
+    labelSide: 'end',
+    showOnMap: false,
+    exists: span(at('SA', 2280)),
+    summary: 'Укріплена гавань нуменорців далеко на південь від затоки Белфалас.',
+    retelling:
+      'У 2280 році Другої епохи нуменорці перетворили Умбар на морську твердиню. Тут у 3261 році висадився з великим військом [[ar-pharazon]]. Побачивши силу короля, слуги [[sauron|Саурона]] покинули його, а сам він здався й наступного року [[event-sauron-captive|відплив бранцем до Нуменору]].',
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б «Літопис літ (Друга епоха)»' },
+      { book: 'silmarillion', section: 'Акаллабет' },
+    ],
+  },
+  {
+    slug: 'dagorlad',
+    name: NAMES['dagorlad'],
+    kind: 'region',
+    coords: [1456, 704],
+    labelSide: 'start',
+    showOnMap: false,
+    summary: 'Рівнина перед Чорною Брамою Мордору.',
+    retelling:
+      'На Даґорладі військо [[gil-galad|Ґіл-ґалада]] й [[elendil|Еленділа]] [[battle-of-dagorlad|розбило сили Саурона]] й рушило крізь [[black-gate|Чорну Браму]] до [[barad-dur|Барад-дура]]. Полеглих поховали на полі битви. За довгі роки Мертві болота розрослися із заходу й поглинули частину могил.',
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б «Літопис літ (Друга епоха)»' },
+      { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' },
+      { book: 'lotr-tt', section: 'кн. IV, розд. 2 «Перехід через болота»' },
+    ],
+  },
+  {
+    slug: 'annuminas',
+    name: NAMES['annuminas'],
+    kind: 'city',
+    coords: [590, 362],
+    labelSide: 'start',
+    showOnMap: false,
+    exists: span(at('SA', 3320)),
+    summary: 'Перша столиця Арнору на березі озера Евендім, біля витоку Барандуїну.',
+    retelling:
+      'Після [[event-downfall|загибелі Нуменору]] [[elendil]] оселився на півночі й заснував Аннумінас. Тут зберігали один із семи палантірів, привезених з острова. З часом королі перебралися до [[fornost|Форноста]], а давнє місто спорожніло. Після Війни Персня [[aragorn|Араґорн]] відбудував його.',
+    note: 'За початок історії міста взято рік заснування Арнору. Точний рік побудови Аннумінаса невідомий.',
+    sources: [
+      { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' },
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iii) «Еріадор, Арнор і спадкоємці Ісілдура»',
+      },
+      { book: 'lotr-appendices', section: 'Додаток Б «Події пізніших років»' },
+    ],
+  },
 ];
 
 const bySlug = new Map(PLACES.map((p) => [p.slug, p]));
