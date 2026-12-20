@@ -183,7 +183,7 @@ export const TACTICAL_SPECS: Readonly<Record<string, BattleTacticalSpec>> = {
         },
       ],
       units: [
-        { id: 'lindon', label: 'Ґіл-ґалад', side: 'west', kind: 'hero' },
+        { id: 'lindon', label: 'Ельфи Ліндону', side: 'west', kind: 'infantry' },
         { id: 'fleet', label: 'Нуменорці', side: 'west', kind: 'infantry' },
         { id: 'rear', label: 'Кіріатур', side: 'west', kind: 'infantry' },
         { id: 'sauron', label: 'Саурон', side: 'foe', kind: 'hero' },
