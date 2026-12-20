@@ -284,6 +284,11 @@ void main(){
   // Warm vineyard slopes in Dorwinion and wet reedbeds at the Long Marshes and Celduin delta.
   float dorwinion=falloff(p,vec2(1752.,596.),46.)*(1.-smoothstep(12.,26.,h));
   grass=mix(grass,mix(vec3(.26,.39,.18),vec3(.66,.58,.29),straw),dorwinion*.55);
+  // Green meadows of the Shire and coastal warmth along Belfalas and Lebennin.
+  float shire=falloff(p,vec2(536.,516.),54.)*(1.-smoothstep(10.,22.,h));
+  grass=mix(grass,mix(vec3(.19,.37,.16),vec3(.58,.64,.27),meadow),shire*.42);
+  float belfalas=falloff(p,vec2(1135.,1185.),110.)*(1.-smoothstep(12.,26.,h));
+  grass=mix(grass,mix(vec3(.22,.38,.17),vec3(.66,.61,.31),straw),belfalas*.36);
   float wilderMarsh=max(falloff(p,vec2(1528.,224.),24.),falloff(p,vec2(1742.,545.),28.))
     *(1.-smoothstep(5.,15.,h));
   grass=mix(grass,reeds,wilderMarsh*.62);

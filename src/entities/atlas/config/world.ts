@@ -99,10 +99,12 @@ export const FAR_SHORE =
   '1274 1695 1280 1676 1300 1660 1312 1661 1327 1667 1359 1674 1375 1659 1398 1650 ' +
   '1412 1655 1419 1640 1422 1623 1431 1612 1416 1621 1398 1618 1394 1625 1381 1634 ' +
   '1371 1641 1359 1631 1343 1630 1334 1630 1326 1627 1308 1619 Q1340 1611 1348 1579 ' +
-  'L1335 1567 1322 1567 1307 1573 1291 1572 1269 1577 1278 1565 1302 1546 1321 1554 ' +
-  '1338 1554 1354 1543 Q1396 1532 1405 1512 L1389 1511 1365 1520 1340 1518 1318 1513 ' +
-  '1309 1508 1297 1497 1309 1485 1335 1483 Q1429 1508 1422 1426 L1411 1408 1411 1395 ' +
-  '1403 1393 1394 1382 ';
+  // Haven of Umbar: sheltered firth behind its western cape and the Harnen mouth.
+  'Q1338 1567 1323 1568 Q1306 1574 1288 1573 Q1278 1575 1271 1575 ' +
+  'Q1284 1561 1302 1548 Q1319 1554 1338 1553 Q1358 1545 1378 1534 ' +
+  'Q1398 1524 1404 1512 Q1390 1511 1371 1518 Q1344 1521 1320 1514 ' +
+  'Q1306 1508 1299 1497 Q1308 1485 1334 1484 Q1388 1494 1412 1468 ' +
+  'Q1426 1448 1421 1425 Q1412 1411 1411 1396 Q1405 1392 1394 1382 ';
 
 const early: Existence = [{ from: { era: 'YT', year: 1 }, to: { era: 'SA', year: 3319 } }];
 
@@ -215,6 +217,14 @@ export const ISLANDS: Coast[] = [
     d: 'M-11 513 L-7 503 -2 501 2 494 8 495 12 500 18 502 17 509 19 515 15 524 8 524 3 520 -4 521Z',
     exists: drowned,
   },
+  {
+    id: 'tolfalas',
+    d:
+      'M1134 1354 Q1139 1344 1148 1341 Q1152 1332 1161 1332 Q1172 1335 1179 1343 ' +
+      'Q1187 1352 1181 1361 Q1179 1370 1170 1375 Q1161 1383 1151 1379 ' +
+      'Q1144 1373 1138 1372 Q1132 1364 1134 1354 Z',
+    exists: drowned,
+  },
 ];
 
 export const LAKES =
@@ -229,7 +239,9 @@ export const LAKES =
   // Long Lake: northern basin below Dale, sheltered western bight at Esgaroth and southern outlet.
   'M1539 208 Q1546 198 1554 198 Q1562 203 1560 214 Q1558 225 1553 237 ' +
   'Q1551 247 1548 253 Q1543 245 1540 236 Q1534 228 1536 220 Q1536 213 1539 208 Z ' +
-  'M570 337 Q565 306 594 299 L607 319 588 350Z ' +
+  // Lake Evendim (Nenuial): northern bays, western hills headland and southern bay at Annúminas.
+  'M571 334 Q566 320 572 308 Q581 299 594 298 Q603 305 606 316 ' +
+  'Q607 325 600 331 Q596 341 589 351 Q579 349 573 343 Q570 339 571 334 Z ' +
   'M1580 993 Q1607 1005 1634 988 L1664 995 1689 974 1728 989 1763 978 ' +
   'Q1750 1006 1719 1009 L1704 1024 1677 1017 1651 1027 1631 1012 1598 1014Z';
 
@@ -362,6 +374,7 @@ export const WORLD_LABELS: MapLabel[] = [
   { id: 'rhun', text: NAMES.rhun.uk.toUpperCase(), x: 1935, y: 441, kind: 'region' },
   { id: 'harad', text: NAMES.harad.uk.toUpperCase(), x: 1610, y: 1448, kind: 'region' },
   { id: 'umbar', text: NAMES.umbar.uk, x: 1373, y: 1558, kind: 'detail' },
+  { id: 'tolfalas', text: 'Толфалас', x: 1158, y: 1393, kind: 'local', exists: drowned },
   { id: 'gulf-of-lune', text: 'Затока Лун', x: 316, y: 512, kind: 'local', exists: drowned },
   { id: 'forlindon', text: 'Форліндон', x: 321, y: 450, kind: 'local', exists: drowned },
   { id: 'harlindon', text: 'Гарліндон', x: 340, y: 597, kind: 'local', exists: drowned },

@@ -38,6 +38,19 @@ const rhunHills = [
   { x: 1774, y: 632, length: 34, width: 18, rise: 9, angle: 0.25 },
 ].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
 
+// Hills of Evendim, Weather Hills and the Barrow-downs in Eriador.
+const eriadorHills = [
+  { x: 552, y: 325, length: 34, width: 17, rise: 15, angle: 1.15 },
+  { x: 756, y: 452, length: 32, width: 14, rise: 16, angle: 1.42 },
+  { x: 656, y: 518, length: 24, width: 13, rise: 10, angle: 0.48 },
+].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
+
+// Twin rocky heights of Tolfalas and the fortified headland of Umbar.
+const belfalasRidges = [
+  { x: 1158, y: 1354, length: 22, width: 13, rise: 22, angle: -0.35 },
+  { x: 1336, y: 1496, length: 28, width: 12, rise: 14, angle: 0.14 },
+].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
+
 function ridgeRelief(
   ridges: typeof numenorRidges,
   x: number,
@@ -237,6 +250,26 @@ async function bake(
         const straitDepth = Math.exp(-((x - straitCentre) ** 2) / 95);
         const bank = Math.max(0.68 * alqualonde, 0.72 * calaciryaBay, 0.56 * eresseaShelf);
         altitude *= 1 - bank * (1 - 0.78 * straitDepth);
+      }
+    }
+    if (state !== 'lamps' && x > 505 && x < 795 && y > 280 && y < 560 && shore > 0) {
+      altitude += ridgeRelief(eriadorHills, x, y, shore, foothills, channel);
+    }
+    if (drownedCoast && shore < 0 && x > 325 && x < 610 && y > -35 && y < 210) {
+      // Glacial shallows line the enclosed Icebay of Forochel.
+      const icebay = Math.max(0, 1 - ((x - 456) / 145) ** 2 - ((y - 76) / 118) ** 2);
+      altitude *= 1 - 0.54 * icebay;
+    }
+    if (drownedCoast && x > 995 && x < 1435 && y > 1150 && y < 1590) {
+      if (shore > 0) {
+        altitude += ridgeRelief(belfalasRidges, x, y, shore, foothills, channel);
+      } else {
+        // Shallow banks shelter Cobas Haven, Ethir Anduin, the Harnen mouth and Umbar's firth.
+        const cobas = Math.max(0, 1 - ((x - 1018) / 34) ** 2 - ((y - 1192) / 34) ** 2);
+        const ethir = Math.max(0, 1 - ((x - 1178) / 58) ** 2 - ((y - 1296) / 32) ** 2);
+        const harnen = Math.max(0, 1 - ((x - 1388) / 28) ** 2 - ((y - 1384) / 24) ** 2);
+        const umbar = Math.max(0, 1 - ((x - 1368) / 48) ** 2 - ((y - 1528) / 28) ** 2);
+        altitude *= 1 - Math.max(0.62 * cobas, 0.58 * ethir, 0.66 * harnen, 0.68 * umbar);
       }
     }
     if (state !== 'lamps' && x > 1705 && x < 1915 && y > 495 && y < 665) {

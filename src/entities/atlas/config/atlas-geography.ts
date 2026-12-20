@@ -43,7 +43,10 @@ const EASTERN_SHORE =
   'L1172 1298 Q1176 1292 1169 1289 Q1161 1289 1163 1280 ' +
   'C1154 1281 1162 1293 1152 1294 Q1153 1288 1147 1286 L1138 1284 ' +
   'C1130 1280 1136 1264 1127 1263 Q1116 1260 1112 1274 L1104 1279 ' +
-  'Q1090 1277 1085 1266 L1089 1263 Q1071 1257 1064 1232 L1051 1229 1040 1214 1030 1200 1035 1187 1033 1177 Q1024 1159 1005 1169 ' +
+  'Q1090 1277 1085 1266 L1089 1263 Q1071 1257 1064 1232 ' +
+  // Dol Amroth headland and Cobas Haven on the Bay of Belfalas.
+  'Q1053 1229 1044 1219 Q1036 1213 1030 1203 Q1038 1196 1034 1186 ' +
+  'Q1036 1179 1031 1174 Q1022 1159 1005 1169 ' +
   'L1006 1177 1004 1192 1011 1204 1002 1218 1008 1236 998 1246 988 1261 980 1257 ' +
   '968 1250 958 1244 965 1226 Q929 1213 926 1188 L908 1184 916 1158 897 1148 ' +
   '899 1129 879 1126 867 1116 855 1112 Q822 1090 793 1109 L784 1108 774 1100 ' +
@@ -133,6 +136,18 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       id: 'iron-hills-road',
       exists: [{ from: { era: 'TA', year: 2590 } }],
       d: 'M1546 172 Q1602 177 1654 165 T1718 150',
+    },
+    {
+      id: 'belfalas-road',
+      exists: [{ from: { era: 'SA', year: 3320 } }],
+      d:
+        'M1266 982 Q1256 1038 1245 1094 Q1237 1131 1219 1163 ' +
+        'Q1165 1168 1112 1184 Q1072 1198 1038 1212',
+    },
+    {
+      id: 'harad-road',
+      exists: [{ from: { era: 'SA', year: 3320 } }],
+      d: 'M1318 1106 Q1358 1188 1386 1274 T1422 1384 Q1444 1446 1422 1498 L1382 1526',
     },
     {
       id: 'east-road',
@@ -249,6 +264,11 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     { id: 'harnen', width: 2.8, d: 'M1461 1129 Q1410 1216 1458 1269 T1394 1382' },
     {
+      id: 'harnen-mouth',
+      width: 1.4,
+      d: 'M1414 1369 Q1403 1368 1393 1374 M1414 1369 Q1406 1378 1398 1387',
+    },
+    {
       id: 'greyflood',
       width: 3.2,
       d: 'M952 432 Q915 503 864 510 T783 595 Q765 671 712 693 T683 827 Q664 878 619 889 T523 968',
@@ -289,9 +309,14 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'baranduin',
       d:
-        'M591 322 C625 376 600 413 626 459 Q649 493 609 533 ' +
+        'M600 328 C625 376 600 413 626 459 Q649 493 609 533 ' +
         'C589 553 613 592 603 625 S570 676 555 703 Q543 736 493 743 T416 794',
       width: 3.6,
+    },
+    {
+      id: 'the-water',
+      width: 1.4,
+      d: 'M486 513 Q508 518 525 521 T568 519 Q592 515 616 518',
     },
     {
       id: 'isen',
@@ -784,6 +809,50 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     { id: 'carnen-label', text: 'Карнен', x: 1732, y: 288, kind: 'local' },
     { id: 'sea-of-rhun', text: 'Море Рун', x: 1831, y: 576, kind: 'detail' },
     { id: 'dorwinion', text: 'Дорвініон', x: 1742, y: 604, kind: 'local' },
+    { id: 'evendim-label', text: 'Озеро Евендім', x: 588, y: 292, kind: 'local' },
+    {
+      id: 'annuminas-label',
+      text: 'Аннумінас',
+      x: 590,
+      y: 362,
+      kind: 'local',
+      exists: [{ from: { era: 'SA', year: 3320 }, to: { era: 'TA', year: 861 } }],
+    },
+    {
+      id: 'angmar-label',
+      text: 'Анґмар',
+      x: 874,
+      y: 138,
+      kind: 'detail',
+      exists: [{ from: { era: 'TA', year: 1300 }, to: { era: 'TA', year: 1975 } }],
+    },
+    {
+      id: 'carn-dum-label',
+      text: 'Карн-Дум',
+      x: 896,
+      y: 96,
+      kind: 'local',
+      exists: [{ from: { era: 'TA', year: 1300 }, to: { era: 'TA', year: 1975 } }],
+    },
+    { id: 'weathertop-label', text: 'Амон-Сул', x: 756, y: 472, kind: 'local' },
+    { id: 'baranduin-label', text: 'Барандуїн', x: 633, y: 454, kind: 'local' },
+    {
+      id: 'dol-amroth-label',
+      text: 'Дол-Амрот',
+      x: 1054,
+      y: 1207,
+      kind: 'detail',
+      exists: [{ from: { era: 'SA', year: 3320 } }],
+    },
+    {
+      id: 'pelargir-label',
+      text: 'Пеларґір',
+      x: 1244,
+      y: 1161,
+      kind: 'detail',
+      exists: [{ from: { era: 'SA', year: 2350 } }],
+    },
+    { id: 'harnen-label', text: 'Гарнен', x: 1468, y: 1272, kind: 'local' },
     ...WEST_LABELS,
     {
       id: 'greenwood',

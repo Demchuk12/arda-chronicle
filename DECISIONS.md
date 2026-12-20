@@ -124,3 +124,10 @@
   and Carnen (Redwater), and Dorwinion along the western shore of the Sea of Rhûn. The exact
   lake shoreline, Celduin delta channels, Long Marshes reedbeds, Dorwinion hills and connecting
   trade roads are artistic reconstructions.
+- **Eriador, the North, Belfalas and Umbar.** Canonical placements follow _The Lord of the Rings_
+  and its Appendices: Lake Evendim (Nenuial) with Annúminas (SA 3320–TA 861), the Baranduin and
+  the Water in the Shire, the Hills of Evendim, Weather Hills (Amon Sûl), Barrow-downs, Angmar
+  and Carn Dûm (TA 1300–1975), the Icebay of Forochel, Pelargir (founded SA 2350), Dol Amroth on
+  the Bay of Belfalas, Tolfalas off Ethir Anduin, the Harnen and the Haven of Umbar. Lake and
+  harbour curves, coastal shallows, Harnen delta branches and regional hill relief are artistic
+  reconstructions.

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const label = (page: Page, text: string) => page.locator('svg text', { hasText: text });
+const label = (page: Page, text: string) =>
+  page.locator('svg text', { hasText: new RegExp(`^\\s*${text}\\s*$`) });
 const opacity = (page: Page, text: string) =>
   label(page, text).evaluate((el) => getComputedStyle(el).opacity);
 
@@ -470,6 +471,8 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
   await expect(calaciryaStream).toHaveCount(0);
   await expect(eldamarRoad).toHaveCount(0);
   await expect(page.locator('[data-river="celduin-delta"]')).toHaveCount(1);
+  await expect(page.locator('[data-river="the-water"]')).toHaveCount(1);
+  await expect(page.locator('[data-river="harnen-mouth"]')).toHaveCount(1);
   await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
   expect(
     await sample([
@@ -479,8 +482,11 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
       [545, 209],
       [1548, 224],
       [1827, 566],
+      [588, 322],
+      [1158, 1354],
+      [1375, 1528],
     ]),
-  ).toEqual([false, false, false, true, false, false]);
+  ).toEqual([false, false, false, true, false, false, false, true, false]);
 });
 
 test('the island and era controls fit a phone, with no labels under the frame', async ({
