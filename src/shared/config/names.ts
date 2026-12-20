@@ -605,6 +605,7 @@ export const NAMES = {
   'gondolin-smiths': { uk: 'Ковалі Ґондоліна', original: 'Smiths of Gondolin' },
   'erebor-dwarves': { uk: 'Ґноми Еребору', original: 'Dwarves of Erebor' },
   'thrain-i': { uk: 'Траїн I', original: 'Thráin I' },
+  'unknown-maker': { uk: 'Невідомий майстер', original: 'Unknown maker' },
 } as const satisfies Record<string, NameEntry>;
 
 export type NameKey = keyof typeof NAMES;
