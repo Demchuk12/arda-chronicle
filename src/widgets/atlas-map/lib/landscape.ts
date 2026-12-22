@@ -442,10 +442,9 @@ void main(){
     if(nearTrees>0.){
       float stand=habitat*smoothstep(.10,.62,wood+.55*(grain.r-.5)+.35*(thicket-.5));
       float tiny=1.-smoothstep(26.,62.,extent.x);
-      vec4 tree=treeCrowns(p,1.25,stand*(1.-tiny));
-      vec4 small=treeCrowns(p,.34,stand*tiny);
-      if(tiny>.5) tree=small;
-      vec3 crown=mix(foliage,needles,.5*pine)*(.72+.62*tree.a);
+      // Thin one size of tree out before the other grows in.
+      vec4 tree=treeCrowns(p,tiny>.5?.34:1.25,stand*abs(2.*tiny-1.));
+      vec3 crown=mix(foliage,needles,.3*pine)*vec3(1.04,.88,.72)*(.66+.6*tree.a);
       land*=1.-nearTrees*(.46*tree.b+.18*stand);
       land=mix(land,crown*(.22+1.75*max(0.,tree.r)*(.45+.55*sun.r)),nearTrees*tree.g);
       // Turf, scree and soil below the size of the regional patches.

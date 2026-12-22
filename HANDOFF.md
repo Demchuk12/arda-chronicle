@@ -1,6 +1,6 @@
 # Handoff
 
-State on 2026-12-17. Read `CLAUDE.md` (working agreement, content rules), `ROADMAP.md` (milestones,
+State on 2026-12-22. Read `CLAUDE.md` (working agreement, content rules), `ROADMAP.md` (milestones,
 MVP lists) and `DECISIONS.md` (why things are as they are) before changing anything.
 
 ## Where things stand
@@ -76,6 +76,11 @@ The source paths live in the atlas configs including `world.ts`. To review, open
 compare FA 587/588, SA 3319/3320 and TA 3019/3020, then jump between Lamps and Fourth Age.
 Profile on physical mobile and desktop GPUs before signing off performance. The visual
 recording uses sampled browser frames and cannot establish real-time frame rates.
+
+Realism pass (2026-12-22): shadows and valley shade are baked in `lib/sunlight.ts`, settlements above
+ground are rendered by `tools/render-settlements.py`. Still flat: the farms of Rohan
+(`settlements/rohan.svg`) and the underground plans of Moria and Erebor. The new shading has only been
+checked with software rendering, so measure it on a real phone.
 
 Read the world atlas acceptance criteria in ROADMAP.md. The M5 sheet is a starting point.
 The owner requires a detailed map with credible continental silhouettes including Aman and

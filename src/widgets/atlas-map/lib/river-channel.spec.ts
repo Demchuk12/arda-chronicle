@@ -99,7 +99,7 @@ describe('riverChannel', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns a filled Channel preserving River fields and scaling width by 0.12', () => {
+  it('returns a filled Channel preserving River fields and scaling width by 0.2', () => {
     mockSvgPathGeometry();
     const river: River = {
       id: 'test-river',
@@ -113,7 +113,7 @@ describe('riverChannel', () => {
     expect(channel.id).toBe('test-river');
     expect(channel.exists).toEqual(river.exists);
     expect(channel.filled).toBe(true);
-    expect(channel.width).toBeCloseTo(4 * 0.12, 10);
+    expect(channel.width).toBeCloseTo(4 * 0.2, 10);
     expect(channel.d).toMatch(/^M-?\d+\.\d{2} -?\d+\.\d{2}(?:L-?\d+\.\d{2} -?\d+\.\d{2})+Z$/);
     expect(river.d).toBe('M0 10 L10 10');
     expect(river.width).toBe(4);
@@ -192,17 +192,17 @@ describe('riverChannel', () => {
     const sirionPolygons = parsePolygons(riverChannel(sirion).d);
     expect(sirionPolygons).toHaveLength(2);
     expect(sourceSpanY(sirionPolygons[0])).toBeCloseTo(defaultSourceSpan, 5);
-    expect(sourceSpanY(sirionPolygons[1])).toBeCloseTo(2 * 4 * 0.5 * 0.75, 1);
+    expect(sourceSpanY(sirionPolygons[1])).toBeCloseTo(2 * 4 * 0.46 * 0.75, 1);
     expect(sourceSpanY(sirionPolygons[1])).toBeGreaterThan(sourceSpanY(sirionPolygons[0]));
 
     const gelionPolygons = parsePolygons(riverChannel(gelion).d);
     expect(gelionPolygons).toHaveLength(2);
     expect(sourceSpanY(gelionPolygons[0])).toBeCloseTo(defaultSourceSpan, 5);
-    expect(sourceSpanY(gelionPolygons[1])).toBeCloseTo(2 * 4 * 0.5 * 0.25, 1);
+    expect(sourceSpanY(gelionPolygons[1])).toBeCloseTo(2 * 4 * 0.46 * 0.25, 1);
     expect(sourceSpanY(gelionPolygons[1])).toBeLessThan(sourceSpanY(gelionPolygons[0]));
 
     const [mouthPolygon] = parsePolygons(riverChannel(anduinMouth).d);
-    expect(sourceSpanY(mouthPolygon)).toBeCloseTo(2 * 4 * 0.5 * 0.7, 1);
+    expect(sourceSpanY(mouthPolygon)).toBeCloseTo(2 * 4 * 0.46 * 0.7, 1);
     expect(sourceSpanY(mouthPolygon)).toBeGreaterThan(defaultSourceSpan);
   });
 
@@ -212,7 +212,7 @@ describe('riverChannel', () => {
 
     const channel = riverChannel(shortest);
     expect(channel.filled).toBe(true);
-    expect(channel.width).toBeCloseTo(2 * 0.12, 10);
+    expect(channel.width).toBeCloseTo(2 * 0.2, 10);
 
     const polygons = parsePolygons(channel.d);
     expect(polygons).toHaveLength(1);
@@ -232,12 +232,41 @@ describe('riverChannel', () => {
     expect(polygon[3].y).toBeLessThan(0);
   });
 
-  it('returns an unfilled Channel unchanged when width is below 2', () => {
+  it('leaves narrow distributaries as plain strokes', () => {
     const spy = mockSvgPathGeometry();
-    const narrow: River = { id: 'narrow-stream', width: 1.9, d: 'M0 0 L10 0' };
+    const branch: River = { id: 'anduin-delta', width: 1.9, d: 'M0 0 L10 0' };
 
-    expect(riverChannel(narrow)).toEqual({ ...narrow, filled: false });
+    expect(riverChannel(branch)).toEqual({ ...branch, filled: false });
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('starts brooks at a thin spring', () => {
+    mockSvgPathGeometry();
+    const brook: River = { id: 'limlight', width: 1.8, d: 'M0 10 L10 10' };
+    const wide: River = { id: 'wide', width: 1.8 * 2, d: 'M0 10 L10 10' };
+
+    const [polygon] = parsePolygons(riverChannel(brook).d);
+    const [reference] = parsePolygons(riverChannel(wide).d);
+    expect(sourceSpanY(polygon)).toBeGreaterThan(0);
+    expect(sourceSpanY(polygon)).toBeLessThan(sourceSpanY(reference) / 3);
+  });
+
+  it('meanders between fixed ends, except where a crossing is drawn', () => {
+    mockSvgPathGeometry();
+    const d = 'M0 0 L120 0';
+    const centres = (id: string) => {
+      const [polygon] = parsePolygons(riverChannel({ id, width: 3, d }).d);
+      const stations = polygon.length / 2;
+      return Array.from(
+        { length: stations },
+        (_, i) => (polygon[i].y + polygon[polygon.length - 1 - i].y) / 2,
+      );
+    };
+    const free = centres('limlight');
+    expect(Math.max(...free.map(Math.abs))).toBeGreaterThan(0.8);
+    expect(Math.abs(free[0])).toBeLessThan(0.05);
+    expect(Math.abs(free[free.length - 1])).toBeLessThan(0.3);
+    expect(Math.max(...centres('snowbourn').map(Math.abs))).toBeLessThan(0.3);
   });
 
   it('falls back to an unfilled Channel when any reach has zero length', () => {

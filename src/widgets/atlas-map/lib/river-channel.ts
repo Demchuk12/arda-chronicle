@@ -42,7 +42,7 @@ function banks(path: SVGPathElement, width: number, start: number, end: number, 
     const s = t * length;
     const breadth = start + (end - start) * t;
     const bars = 0.21 * Math.sin(s * 0.22) + 0.13 * Math.sin(s * 0.47) + 0.09 * Math.sin(s * 0.93);
-    const radius = width * 0.5 * breadth * (1 + bars);
+    const radius = width * 0.46 * breadth * (1 + bars);
     const bend = 0.17 * Math.sin(s * 0.34);
     const side = (r: number) =>
       [(point.x - (dy * r) / norm).toFixed(2), (point.y + (dx * r) / norm).toFixed(2)].join(' ');
@@ -52,9 +52,11 @@ function banks(path: SVGPathElement, width: number, start: number, end: number, 
   return 'M' + left.concat(right.reverse()).join('L') + 'Z';
 }
 
-// Distributaries split from a full river, and the Edoras bridge has a fixed place on the Snowbourn.
+// Distributaries split from a full river. Rivers that receive drawn tributaries keep their course,
+// as does the Snowbourn with its bridge at Edoras.
 const branching = /delta|mouth|meres/;
-const fixed = /^(anduin|sirion|snowbourn)/;
+const fixed =
+  /^(anduin|aros|baranduin|celduin|celebrant|entwash|gelion|greyflood|lhun$|narog|running|sirion|snowbourn)/;
 
 export function riverChannel(river: River): Channel {
   const cached = channels.get(river);
@@ -74,7 +76,7 @@ export function riverChannel(river: River): Channel {
     return banks(path, river.width, river.width < 2 ? 0.12 : 0.32, 0.94, sway);
   });
   const result = outlines.every(Boolean)
-    ? { ...river, d: outlines.join(''), width: river.width * 0.12, filled: true }
+    ? { ...river, d: outlines.join(''), width: river.width * 0.2, filled: true }
     : plain;
   channels.set(river, result);
   return result;

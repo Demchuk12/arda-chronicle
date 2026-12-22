@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="862 832 312 76">
   <defs>
     <pattern id="wheat" patternUnits="userSpaceOnUse" width=".86" height="4" patternTransform="rotate(18)">
-      <rect width=".86" height="4" fill="#daa449"/>
-      <path d="M.2 0V4" stroke="#ffe990" stroke-width=".28"/>
+      <rect width=".86" height="4" fill="#a58a48"/>
+      <path d="M.2 0V4" stroke="#bda560" stroke-width=".28"/>
       <path d="M.76 0V4" stroke="#92713a" stroke-width=".17"/>
     </pattern>
     <pattern id="hay" patternUnits="userSpaceOnUse" width="1.1" height="3" patternTransform="rotate(-32)">
-      <rect width="1.1" height="3" fill="#a19d44"/>
-      <path d="M.3 0V3" stroke="#dbd576" stroke-width=".45"/>
+      <rect width="1.1" height="3" fill="#7c7f3f"/>
+      <path d="M.3 0V3" stroke="#989552" stroke-width=".45"/>
     </pattern>
     <g id="barn" transform="scale(.82)">
       <path d="M-1.4-1H1.6L2.3 1.8H-.85Z" fill="#211d10" opacity=".72"/>
-      <path d="M-1.6-1H1.6V1H-1.6Z" fill="#804324" stroke="#3e2e19" stroke-width=".2"/>
-      <path d="M-1.6-1H1.6L1.2 0H-1.2Z" fill="#f1cc7f"/>
-      <path d="M-1.25 0H1.25" stroke="#ffe2ab" stroke-width=".16"/>
+      <path d="M-1.6-1H1.6V1H-1.6Z" fill="#5e4327" stroke="#3e2e19" stroke-width=".2"/>
+      <path d="M-1.6-1H1.6L1.2 0H-1.2Z" fill="#a88a50"/>
+      <path d="M-1.25 0H1.25" stroke="#c0a468" stroke-width=".16"/>
     </g>
     <g id="tree">
       <ellipse cx=".43" cy=".47" rx=".94" ry=".84" fill="#212919" opacity=".69"/>
@@ -82,8 +82,8 @@
   <use href="#paddock" transform="translate(1024 866) rotate(-15) scale(1.24)"/>
   <use href="#paddock" transform="translate(1108 862) rotate(-17)"/>
   <use href="#paddock" transform="translate(1120 870) rotate(10) scale(.8)"/>
-  <use href="#lanes" fill="none" stroke="#60482c" stroke-width=".56" opacity=".63"/>
-  <use href="#lanes" fill="none" stroke="#e6cc91" stroke-width=".32"/>
+  <use href="#lanes" fill="none" stroke="#4d3d28" stroke-width=".4" opacity=".63"/>
+  <use href="#lanes" fill="none" stroke="#8d7850" stroke-width=".24"/>
   <use href="#fold" transform="translate(894 867) rotate(-21) scale(.72)"/>
   <use href="#farm" transform="translate(919 876) rotate(26) scale(.74)"/>
   <use href="#croft" transform="translate(945 887) rotate(-15) scale(.66)"/>

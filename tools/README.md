@@ -62,14 +62,24 @@ unit for overviews and one or two samples per unit for detailed tiles.
 Red + green / 256 gives relative height in byte units. Blue / 255 blends
 the elevation with the procedural terrain across the outer 40 units.
 
-## Settlement plans
+## Settlements
 
-Run `node tools/city-plans.mjs` from the repository root to rebuild the seven
-detailed SVGs in `public/settlements`. The script uses a fixed seed for each
-town. Edit the generator to change walls, buildings, roads or underground halls.
-The plans are schematic reconstructions. They use a common viewBox centred at
-the place marker and do not describe distances in the GeoPackage.
+`tools/render-settlements.py` renders the settlements above ground. It needs NumPy, SciPy and Pillow.
 
-For an additional town, supply both `slug.svg` and `slug-plan.svg` and register
-its slug in `SETTLEMENTS` in the map component. Existing place dates control
-whether the artwork and plan button appear.
+```sh
+python3 tools/render-settlements.py
+python3 tools/render-settlements.py edoras pelennor
+```
+
+Each place is a function that shapes the ground, paints roads and fields, then adds walls, houses,
+towers and trees. Seeds are fixed, so a rebuild gives the same picture. Coordinates run from -250 to
+250 around the place marker with south pointing down, and roads leave where the atlas roads arrive.
+Pelennor and Rammas share the window 1216, 914, 64 x 60 of the atlas, enlarged eight times. Keep `SUN`
+aligned with the diffuse light in landscape.ts. Output is WebP with alpha in `public/settlements`: a plan of 1200
+pixels and, for the towns, a small symbol for regional zoom.
+
+Run `node tools/city-plans.mjs` to rebuild the SVG cutaway of Moria. The plan of Erebor is edited by hand.
+The plans are schematic reconstructions and do not describe distances in the GeoPackage.
+
+For an additional town, add its function to `PLACES` and register its slug in `SETTLEMENTS` in the map
+component. Existing place dates control whether the artwork and plan button appear.
