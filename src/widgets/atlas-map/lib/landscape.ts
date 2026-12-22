@@ -22,6 +22,8 @@ uniform vec2 centre, extent, beacons, strike;
 uniform vec3 globe;
 uniform float flash, veil;
 uniform float tilt,meres;
+// Fields around the towns that stand at this date: the Shire, Dale, lower Anduin.
+uniform vec3 tilled;
 
 float noiseAt(vec2 point) {
   return texture2D(noiseMap,point/512.).r;
@@ -248,6 +250,35 @@ float hash(vec2 p){
   p+=dot(p,p.yx+33.33);
   return fract((p.x+p.y)*p.x);
 }
+// Strips of ploughland, corn and pasture behind crooked hedges. Returns colour and strength.
+vec4 farmland(vec2 p,vec2 drift,float footprint){
+  const vec2 plot=vec2(5.6,2.5);
+  vec2 spot=p+drift;
+  // Every hamlet lays its strips its own way around the middle of its land.
+  vec2 home=floor(spot/21.), middle=vec2(0.);
+  float nearest=9.;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    vec2 land=home+vec2(float(i),float(j));
+    vec2 heart=land+.5+.8*(vec2(hash(land+2.3),hash(land+8.9))-.5);
+    vec2 way=spot/21.-heart;
+    float reach=dot(way,way);
+    if(reach<nearest){ nearest=reach; middle=heart; }
+  }
+  float lie=.35+1.5*(hash(middle*7.)-.5);
+  vec2 q=mat2(cos(lie),sin(lie),-sin(lie),cos(lie))*(spot-middle*21.)/plot+40.*hash(middle*3.);
+  float row=floor(q.y);
+  q.x=q.x*(.7+.75*hash(vec2(row,8.1)))+hash(vec2(row,3.7))*7.;
+  vec2 id=vec2(floor(q.x),row), at=fract(q);
+  float crop=hash(id+21.3);
+  vec3 color=crop<.36?vec3(.27,.36,.15):crop<.62?vec3(.37,.44,.19):crop<.82?vec3(.60,.53,.27):vec3(.36,.30,.19);
+  color*=.88+.24*hash(id+5.9);
+  // Furrows follow the long side of a strip and vanish before they can shimmer.
+  color*=1.+.10*sin(q.y*32.)*(1.-smoothstep(.02,.07,footprint))*step(.5,crop);
+  vec2 rim=min(at,1.-at)*plot;
+  float hedge=(1.-smoothstep(.05,.24+footprint,min(rim.x,rim.y)))*step(.3,hash(id+31.7));
+  color=mix(color,vec3(.11,.17,.075),.62*hedge*(1.-smoothstep(.3,1.,footprint)));
+  return vec4(color,step(.30,hash(id+13.7)));
+}
 // Separate trees for close views: nearest crown light, coverage and cast shade.
 vec4 treeCrowns(vec2 p,float cell,float density){
   // Bend the lattice so rows of trunks never line up.
@@ -302,8 +333,14 @@ void main(){
   float fine=1.-smoothstep(320.,1350.,extent.x);
   vec2 hills=p+85.*(n.rg-.5);
   float north=1.-smoothstep(-75.,285.,hills.y+moisture*115.);
-  float dry=max(smoothstep(1570.,2370.,hills.x+moisture*220.),
-                smoothstep(1180.,1530.,hills.y+80.*n.g)*smoothstep(760.,1280.,p.x));
+  // Steppe spreads towards the east, desert towards the south.
+  float steppe=smoothstep(1570.,2130.,hills.x+moisture*220.);
+  float desert=smoothstep(1230.,1470.,hills.y+80.*n.g)*smoothstep(760.,1280.,p.x);
+  steppe*=1.-desert;
+  float dry=max(steppe,desert);
+  // The Mark: open grassland from the Isen to the Emyn Muil, bounded by the White Mountains.
+  vec2 mark=(hills-vec2(1078.,850.))/vec2(176.,70.);
+  float rohan=(1.-smoothstep(.45,1.25,dot(mark,mark)))*(1.-lamps);
   float pasture=falloff(hills,vec2(1020.,852.),239.)+falloff(hills,vec2(1030.,1100.),215.)*.64;
   vec2 basin=abs(hills-vec2(1595.,941.))/vec2(212.,178.);
   float cinders=falloff(p,orodruin,56.);
@@ -322,8 +359,10 @@ void main(){
   float wetness=proximity+.41*(n.g-.5)+.28*(grit.r-.5);
   float floodplain=smoothstep(.14,.93,wetness)*(1.-smoothstep(16.,29.,h))*(1.-ash)*(1.-north);
   float grove=smoothstep(.39,.68,.53*n.r+.47*grit.g);
-  wood*=1.-.48*dry*(1.-floodplain)*(1.-field.y);
-  wood=max(wood,grove*floodplain*.84*(1.-field.z));
+  wood*=1.-.88*dry*(1.-floodplain)*(1.-field.y);
+  wood=max(wood,grove*floodplain*.84*(1.-field.z)*(1.-.72*max(rohan,desert)));
+  // Fangorn ends at the open grass.
+  wood*=1.-.94*rohan*(1.-smoothstep(.55,1.,field.y+.55*(grit.g-.5)+.4*(n.b-.45)));
   float marsh=falloff(p,vec2(51.,632.),49.)*meres;
   // Broad patches of pasture give way to smaller tufts at regional zoom.
   // Warp the grain across the wind, keeping every patch anchored to the map.
@@ -335,6 +374,9 @@ void main(){
   float timber=1.-smoothstep(23.,36.,h+7.*(tussock.r-.5)+north*12.);
   float thicket=smoothstep(.38,.67,.55*grit.g+.45*tussock.r);
   wood=max(wood,thicket*upland*(1.-dry)*.58);
+  // The Dead Marshes, a treeless fen between the Emyn Muil and the Black Gate.
+  float deadMarsh=smoothstep(.25,.7,falloff(p,vec2(1346.,738.),44.)+.5*(grit.r-.45))*(1.-lamps)*(1.-trees);
+  wood*=1.-.9*deadMarsh;
   wood=clamp(wood*timber*(1.-.36*smoothstep(.61,.78,tussock.g)),0.,1.);
   // Break up the interior of Mirkwood with small glades below the canopy.
   float deepwood=falloff(hills,vec2(1360.,385.),191.)*field.y;
@@ -346,18 +388,37 @@ void main(){
   float meadow=smoothstep(.18,.82,moisture*.57+n.g*.43);
   vec3 grass=mix(vec3(.17,.25,.115),vec3(.54,.55,.30),meadow);
   grass=mix(grass,vec3(.61,.56,.33),.62*pasture);
-  grass=mix(grass,vec3(.63,.52,.37),dry*.81);
+  grass=mix(grass,mix(vec3(.47,.45,.26),vec3(.70,.63,.41),meadow),steppe*.86);
+  vec3 sands=mix(vec3(.57,.43,.28),vec3(.80,.65,.44),smoothstep(.25,.75,.55*n.r+.45*moisture));
+  // Dark gravel plains lie between the seas of sand.
+  float hamada=smoothstep(.50,.66,.6*n.g+.4*tussock.r);
+  sands=mix(sands,vec3(.42,.31,.23),.62*hamada);
+  grass=mix(grass,sands,desert*.92);
   // Damp hollows stay darker, open crests bleach to dry turf.
   grass=mix(grass,vec3(.13,.21,.10),.62*smoothstep(.02,.42,-sun.g)*(1.-.6*dry));
   grass=mix(grass,vec3(.57,.52,.36),.42*smoothstep(.03,.4,sun.g));
   float straw=smoothstep(.39,.69,.6*tussock.r+.4*grit.g);
   float swale=1.-smoothstep(.014,.082,abs(.65*n.g+.35*grit.r-.48));
   vec3 herbs=mix(vec3(.25,.33,.15),vec3(.66,.59,.35),straw);
-  herbs=mix(herbs,vec3(.48,.34,.21),dry);
+  herbs=mix(herbs,vec3(.56,.52,.30),steppe);
+  herbs=mix(herbs,vec3(.58,.40,.24),desert);
   grass=mix(grass,herbs,flats*(.16+.27*fine));
   grass*=1.+flats*((tussock.b-.5)*(.17+.32*fine)-swale*.10);
   vec3 reeds=mix(vec3(.145,.225,.125),vec3(.42,.43,.23),straw);
   grass=mix(grass,reeds,floodplain*(.68+.21*swale));
+  // Tall grass of the Mark runs in long bands, silver where the wind lays it down.
+  if(rohan>.01){
+    vec2 gust=(p*mat2(.93,.37,-.37,.93)+18.*(n.rg-.5))/vec2(210.,46.);
+    float bent=texture2D(noiseMap,gust-vec2(time*.004,0.)).g;
+    vec3 sward=mix(vec3(.33,.38,.18),vec3(.63,.59,.33),smoothstep(.24,.66,.62*bent+.38*n.r));
+    sward=mix(sward,vec3(.78,.76,.51),.55*smoothstep(.52,.70,bent));
+    grass=mix(grass,sward,rohan*flats*.84);
+  }
+  // Heather on the moors of the north-west, and the withered Brown Lands above the Emyn Muil.
+  float moor=smoothstep(.40,.66,.5*tussock.g+.5*n.b)*falloff(hills,vec2(600.,330.),150.)*(1.-lamps);
+  grass=mix(grass,vec3(.39,.30,.29),.66*moor*flats);
+  float withered=falloff(hills,vec2(1330.,652.),66.)*(1.-lamps)*(1.-trees);
+  grass=mix(grass,mix(vec3(.36,.29,.18),vec3(.55,.45,.28),straw),.80*withered*flats);
   // The Siril opens onto warmer meadows between the wooded headlands.
   float siril=falloff(p,vec2(-462.,822.),36.)*(1.-smoothstep(9.,24.,h));
   grass=mix(grass,mix(vec3(.28,.42,.20),vec3(.68,.59,.29),straw),siril*.69);
@@ -377,9 +438,22 @@ void main(){
   grass=mix(grass,mix(vec3(.18,.41,.18),vec3(.52,.66,.28),meadow),tumladen*.75);
   float anfauglith=falloff(p,vec2(82.,202.),74.)*meres*(1.-smoothstep(14.,30.,h));
   grass=mix(grass,vec3(.27,.22,.19)+.08*n.r,anfauglith*.72);
-  float wilderMarsh=max(falloff(p,vec2(1528.,224.),24.),falloff(p,vec2(1742.,545.),28.))
-    *(1.-smoothstep(5.,15.,h));
-  grass=mix(grass,reeds,wilderMarsh*.62);
+  float wilderMarsh=max(max(falloff(p,vec2(1528.,224.),24.),falloff(p,vec2(1742.,545.),28.))
+    *(1.-smoothstep(5.,15.,h)),deadMarsh*(1.-smoothstep(18.,26.,h)));
+  grass=mix(grass,mix(reeds,vec3(.27,.27,.19),deadMarsh),wilderMarsh*.72);
+  // Standing water between the tussocks of a bog.
+  float pools=smoothstep(.56,.64,.55*grit.r+.45*tussock.b)*wilderMarsh;
+  grass=mix(grass,vec3(.075,.12,.12),.85*pools);
+  if(tilled.x+tilled.y+tilled.z>0. && dry<.9){
+    float farms=max(max(tilled.x*max(falloff(p,vec2(540.,512.),46.),.8*falloff(p,vec2(690.,494.),17.)),
+      tilled.y*falloff(p,vec2(1516.,196.),16.)),
+      tilled.z*max(falloff(p,vec2(1168.,1128.),66.),.9*falloff(p,vec2(1040.,1120.),50.)));
+    farms=smoothstep(.30,.62,farms+.9*(n.g-.45)+.5*(grit.g-.45))*flats*(1.-smoothstep(21.,28.,h));
+    if(farms>.01){
+      vec4 plot=farmland(p,24.*(n.rg-.5)+4.*(grit.rg-.5),length(fwidth(p)));
+      grass=mix(grass,plot.rgb,farms*plot.a*.66);
+    }
+  }
   vec3 foliage=mix(vec3(.045,.098,.052),vec3(.135,.205,.085),grit.b);
   float goldwood=falloff(hills,vec2(1075.,589.),63.)*field.y;
   float pine=smoothstep(.39,.72,.45*grit.g+.42*n.r+.39*upland+.37*north+.14*deepwood)
@@ -434,6 +508,18 @@ void main(){
     *smoothstep(0.,.72,h)*(1.-floodplain)*fine;
   cliffs=max(cliffs,headland);
   base=mix(base,mix(vec3(.19,.17,.15),vec3(.73,.68,.57),ledges),headland);
+  // Grass bleaches on slopes that face the sun and stays lush in their lee.
+  float sunward=clamp(-normal.y*2.6,-1.,1.)*(1.-cliffs)*(1.-snow)*(1.-ash)*(1.-desert);
+  base*=1.+sunward*vec3(.11,.05,-.03);
+  if(desert>.01){
+    // Dunes: crests across the wind, a lit windward side and a slip face in shade.
+    vec2 dune=(p+9.*(grit.rg-.5)+30.*(n.rg-.5))*mat2(.86,.5,-.5,.86)/vec2(74.,205.);
+    float crest=texture2D(noiseMap,dune).b;
+    float slip=crest-texture2D(noiseMap,dune+vec2(.017,.006)).b;
+    float sea=desert*(1.-hamada)*smoothstep(3.,9.,h)*(1.-smoothstep(17.,27.,h))*(1.-floodplain)*(1.-wood);
+    base*=1.+sea*clamp(slip*3.1,-.24,.20);
+    base=mix(base,vec3(.86,.72,.51),sea*.26*smoothstep(.52,.74,crest));
+  }
   // Direct sun fades inside cast shadows, leaving cool light from the sky.
   float sunlit=diffuse*mix(.24,1.,sun.r);
   float openSky=clamp(1.+.62*min(sun.g,0.)-.16*steep,.45,1.);
@@ -647,15 +733,23 @@ export const objectVertex =
 attribute vec3 anchor;
 attribute float kind;
 varying vec3 tint;
+varying vec3 bark;
+float hashed(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*4375.85); }
 void main(){
   vec3 field=terrain(anchor.xy).xyz;
   float scale=anchor.z*smoothstep(.0,3.,field.x);
-  if(kind==0.)scale*=smoothstep(.1,.75,field.y)*smoothstep(0.,1.,(1600.-extent.x)/700.);
+  bool leafy=kind==0. || kind==7.;
+  if(leafy)scale*=smoothstep(.1,.75,field.y)*smoothstep(0.,1.,(1600.-extent.x)/700.);
 
   // Fallen pillars lie broken for a while. The trunks outlive the light of the Trees.
   if(kind==3.||kind==4.)scale*=eventId==1?1.-smoothstep(.60,.74,phase):lamps;
   if(kind==5.)scale*=eventId==2?1.-smoothstep(.64,.76,phase):smoothstep(.0,.5,trees);
   vec3 local=position*scale;
+  float turn=hashed(anchor.xy);
+  if(leafy){
+    float angle=turn*6.283;
+    local.xz=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*local.xz;
+  }
   if(kind==2.){
     if(eventId==6) local*=1.-smoothstep(.56,.68,phase);
     float fall=smoothstep(.21,.84,renewal);
@@ -670,8 +764,24 @@ void main(){
     local.xy=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*local.xy;
   }
   vec3 world=vec3(anchor.x,-anchor.y,max(0.,field.x))+vec3(local.x,-local.z,local.y);
-  tint=kind==0.?vec3(.15,.29,.18):kind==2.?vec3(.062,.056,.060):vec3(.50,.46,.40);
+  tint=kind==2.?vec3(.062,.056,.060):vec3(.50,.46,.40);
   tint*=.70+.38*normal.y-.36*normal.x;
+  bark=vec3(0.);
+  if(leafy){
+    // Light from the west, a dark foot under the crown, and no two crowns of one green.
+    vec3 facing=normalize(normal);
+    float spin=turn*6.283;
+    facing.xz=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*facing.xz;
+    float sunlit=max(0.,.62*facing.y-.52*facing.x-.34*facing.z);
+    vec3 green=kind==0.?mix(vec3(.105,.20,.085),vec3(.19,.28,.115),fract(turn*7.3)):
+      mix(vec3(.065,.14,.095),vec3(.11,.19,.105),fract(turn*7.3));
+    // Mallorns of Lórien keep their gold.
+    if(kind==0.) green=mix(green,vec3(.58,.44,.14),.85*falloff(anchor.xy,vec2(1075.,589.),58.));
+    tint=green*(.62+.85*sunlit)*mix(.5,1.,smoothstep(.3,.95,position.y));
+    if(position.y<.41 && length(position.xz)<.12) tint=vec3(.13,.10,.075);
+    tint+=vec3(.05,.05,.035)*trees*sunlit;
+    bark=vec3(anchor.xy*.13+position.xy*vec2(.21,.17)+position.zz*.13,1.);
+  }
   if(kind==1.) tint*=.8+.5*fract(anchor.x*7.31+anchor.y*3.7);
   if(kind==2.) tint+=vec3(.30,.075,.012)*eruption*(max(0.,-normal.x)+.12)*(1.-.6*position.y);
   if(kind==3.) tint=mix(vec3(.46,.45,.44),vec3(.98,.96,.92),.5-.5*normal.x)*(.55+.45*(anchor.y<790.?beacons.x:beacons.y));
@@ -680,5 +790,16 @@ void main(){
     *(.72+.4*normal.y-.36*normal.x)+.16*trees;
   if(eventId==2) tint*=mix(1.,.22,smoothstep(.22,.42,phase));
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+}
+`;
+
+export const objectFragment = `
+varying vec3 tint;
+varying vec3 bark;
+uniform sampler2D noiseMap;
+void main(){
+  // Clumps of leaves break up the flat faces of a crown.
+  float clump=texture2D(noiseMap,bark.xy).r;
+  gl_FragColor=vec4(tint*mix(1.,.66+.82*clump,bark.z),1.);
 }
 `;
