@@ -26,41 +26,31 @@ to the same feature and stale source coordinates are rejected. Changed lines
 become SVG polylines, while untouched paths retain their original curves.
 Use a fresh matching snapshot before a new editing cycle.
 
-## Misty Mountains
+## Mountain relief
 
-Use Python with GDAL bindings, SciPy, NumPy and Pillow. The checked-in tile
-can be regenerated independently of the web build.
-
-```sh
-python3 tools/bake-misty.py Arda.gpkg --tiff Misty.tif
-```
-
-The generator reads TA_ranges and TA_rivers. It constructs synthetic terrain
-with a fixed random seed and three downhill erosion passes. Do not reproject
-the source layers. Load the optional TIFF in QGIS for inspection. Its height
-values are relative, with two samples per map unit. The shader decodes the PNG
-as red / 2 + green / 512 using byte values. Keep the origin, bounds and encoding
-aligned with landscape.ts. Rebuild the tile when local river paths change.
-The terrain uses the same spine across epochs after the Lamps. The broader
-world terrain remains the fallback outside the tile or if loading fails.
-
-## Regional relief
-
-Run the generator with the same Python dependencies from the repository root.
-The second example rebuilds only the named regions.
+Use Python with NumPy, SciPy, Pillow and fastscapelib (GPL-3.0, used offline only, the site ships just the PNGs).
+Run it from the repository root after `npm ci`. The second example rebuilds only the named tiles.
 
 ```sh
-python3 tools/bake-regions.py Arda.gpkg
-python3 tools/bake-regions.py Arda.gpkg gondor mordor
+python3 tools/bake-terrain.py
+python3 tools/bake-terrain.py gondor mordor
 ```
 
-Each region uses one source era and synthetic heights derived from mountain and
-river paths. Shared ranges keep the same shape across eras. Keep bounds and
-draw order in regional-heights.ts aligned with the generator. Numenor must be
-drawn over the ocean margin of Aman. The worker uses half a sample per atlas
-unit for overviews and one or two samples per unit for detailed tiles.
-Red + green / 256 gives relative height in byte units. Blue / 255 blends
-the elevation with the procedural terrain across the outer 40 units.
+The script reads coasts, ranges and rivers of the atlas through export-geography.mjs. It raises the ground
+along the ranges while streams cut it down, so ridges branch and valleys drain into the mapped rivers. Short
+trial runs find the uplift behind each crest height. A tile takes up to 90 seconds and has a fixed random
+seed. Rebuild a tile when its ranges, rivers or coast change. `VALES` keeps level ground for Tumladen, Edoras,
+Helm's Deep and Dale.
+
+Each region uses one source era. Shared ranges keep the same shape across eras. Keep bounds and draw order in
+regional-heights.ts aligned with the script. Numenor must be drawn over the ocean margin of Aman. The worker
+uses half a sample per atlas unit for overviews and one or two samples per unit for detailed tiles. Red +
+green / 256 gives relative height in byte units. Blue / 255 blends the elevation with the procedural terrain
+or a tile below it across the outer 40 units.
+
+The Misty Mountains are drawn by the shader itself, which decodes red / 2 + green / 512. Keep their origin,
+bounds and encoding aligned with landscape.ts. The procedural terrain remains the fallback outside the tiles
+or if loading fails.
 
 ## Settlements
 

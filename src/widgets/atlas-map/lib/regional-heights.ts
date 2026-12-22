@@ -6,7 +6,7 @@ interface Tile extends TerrainWindow {
   states?: GeographyState[];
 }
 
-// Web atlas units, matching the GeoPackage windows in tools/bake-regions.py.
+// Web atlas units, matching the windows in tools/bake-terrain.py.
 const west: GeographyState[] = ['trees', 'beleriand', 'remnants', 'numenor'];
 const tiles: Tile[] = [
   { name: 'beleriand', x: -448, y: -64, width: 768, height: 864, states: ['trees', 'beleriand'] },
@@ -104,15 +104,64 @@ export async function regionalHeights(
       return request;
     }),
   );
-  const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.scale(scale, scale);
-  ctx.translate(-area.x, -area.y);
+  const elevation = new Float32Array(width * height);
+  const weight = new Float32Array(width * height);
   for (const [i, t] of regions.entries()) {
     const image = images[i];
     if (!image) continue;
-    ctx.drawImage(image, t.x, t.y, t.width, t.height);
+    layTile({ elevation, weight }, readTile(image), t, area, width, height);
     if (detailed) image.close();
   }
-  return ctx.getImageData(0, 0, width, height).data;
+  return { elevation, weight };
+}
+
+function readTile(image: ImageBitmap) {
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(image, 0, 0);
+  return ctx.getImageData(0, 0, image.width, image.height);
+}
+
+/**
+ * Lay one tile over the relief, fading at its blue margin. Heights are decoded before
+ * they are interpolated: scaling the packed bytes would round off the high one.
+ */
+export function layTile(
+  relief: { elevation: Float32Array; weight: Float32Array },
+  tile: { data: Uint8ClampedArray; width: number; height: number },
+  bounds: TerrainWindow,
+  area: TerrainWindow,
+  width: number,
+  height: number,
+) {
+  const scale = width / area.width;
+  const { data } = tile;
+  const start = (from: number) => Math.max(0, Math.ceil(from * scale));
+  const right = Math.min(width, (bounds.x + bounds.width - area.x) * scale);
+  const bottom = Math.min(height, (bounds.y + bounds.height - area.y) * scale);
+  const limit = (cell: number, size: number) => Math.min(size - 1.001, Math.max(0, cell - 0.5));
+  for (let row = start(bounds.y - area.y); row < bottom; row++) {
+    const v = ((row / scale + area.y - bounds.y) / bounds.height) * tile.height;
+    const y = limit(v, tile.height);
+    for (let col = start(bounds.x - area.x); col < right; col++) {
+      const u = ((col / scale + area.x - bounds.x) / bounds.width) * tile.width;
+      const x = limit(u, tile.width);
+      const fx = x % 1;
+      const fy = y % 1;
+      const near = 4 * (Math.floor(y) * tile.width + Math.floor(x));
+      let above = 0;
+      let blend = 0;
+      for (let k = 0; k < 4; k++) {
+        const cell = near + (k & 1) * 4 + (k >> 1) * 4 * tile.width;
+        const share = (k & 1 ? fx : 1 - fx) * (k >> 1 ? fy : 1 - fy);
+        above += share * (data[cell] + data[cell + 1] / 256);
+        blend += (share * data[cell + 2]) / 255;
+      }
+      const i = row * width + col;
+      const below = relief.weight[i] * (1 - blend);
+      relief.weight[i] = below + blend;
+      if (relief.weight[i])
+        relief.elevation[i] = (relief.elevation[i] * below + above * blend) / relief.weight[i];
+    }
+  }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tilesFor } from './regional-heights';
+import { layTile, tilesFor } from './regional-heights';
 
 describe('regional relief', () => {
   const world = { x: -1500, y: -200, width: 5000, height: 3000 };
@@ -25,5 +25,51 @@ describe('regional relief', () => {
       'gondor',
       'mordor',
     ]);
+  });
+
+  it('interpolates decoded heights and keeps the lower tile under a faded margin', () => {
+    const area = { x: 0, y: 0, width: 4, height: 2 };
+    const tile = (cells: number[][]) => ({
+      data: new Uint8ClampedArray([...cells, ...cells].flat()),
+      width: cells.length,
+      height: 2,
+    });
+    const relief = { elevation: new Float32Array(8), weight: new Float32Array(8) };
+    layTile(
+      relief,
+      tile([
+        [5, 128, 255, 255],
+        [6, 128, 255, 255],
+      ]),
+      area,
+      area,
+      4,
+      2,
+    );
+    expect(relief.elevation[2]).toBeCloseTo(6);
+    layTile(
+      relief,
+      tile([
+        [90, 0, 0, 255],
+        [90, 0, 0, 255],
+      ]),
+      area,
+      area,
+      4,
+      2,
+    );
+    expect(relief.elevation[2]).toBeCloseTo(6);
+    layTile(
+      relief,
+      tile([
+        [90, 0, 255, 255],
+        [90, 0, 255, 255],
+      ]),
+      area,
+      area,
+      4,
+      2,
+    );
+    expect(relief.elevation[2]).toBeCloseTo(90);
   });
 });
