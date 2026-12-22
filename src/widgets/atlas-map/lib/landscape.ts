@@ -169,6 +169,8 @@ void main(){
   vec3 world=vec3(coord.x,-coord.y,altitude);
   sphere=vec3(0.,0.,1.);
   if(globe.z>0.){
+    // Seen from afar the mountains hardly rise above the rim.
+    altitude/=1.+1400.*globe.z;
     // Wrap the plain around a sphere that touches it below the camera.
     vec2 ray=world.xy-vec2(globe.x,-globe.y);
     float span=length(ray), angle=min(span*globe.z,3.);

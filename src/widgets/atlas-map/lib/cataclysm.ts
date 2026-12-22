@@ -264,10 +264,11 @@ vec3 spectacle(vec3 color,vec2 p,float h,vec4 field,vec4 n,vec4 grit,float wave)
       color=mix(color,mix(vec3(.17,.27,.27),vec3(.74,.82,.82),raft),over*.42);
     }
     // Aman and Eressëa pass into light, out of the circles of the world.
-    float west=1.-smoothstep(-1080.,-650.,p.x+330.*(n.g-.45)+110.*(grit.r-.45));
-    float light=west*smoothstep(.54,.68,phase)*(1.-smoothstep(.74,.86,phase));
-    float haze=ribbon(p+vec2(time*6.,0.),vec2(520.,210.));
-    vec3 radiance=mix(vec3(.40,.52,.66),vec3(.90,.92,.90),smoothstep(.22,.80,haze*.75+n.b*.4));
+    // Broad patterns, since the camera is already far away and small ones would repeat.
+    vec3 broad=texture2D(noiseMap,(p+vec2(time*9.,0.))/2900.).rgb;
+    float west=1.-smoothstep(-1330.,-610.,p.x+620.*(broad.r-.45)+90.*(n.g-.45));
+    float light=west*smoothstep(.54,.70,phase)*(1.-smoothstep(.74,.88,phase));
+    vec3 radiance=mix(vec3(.46,.60,.76),vec3(.96,.93,.84),smoothstep(.20,.62,broad.g+.12*(n.b-.35)));
     color=mix(color,radiance,light);
   }
   return color;
