@@ -147,7 +147,8 @@ vec4 terrain(vec2 p){
       *(1.-smoothstep(.12,.38,mix(a.a,b.a,t)));
     float bluff=smoothstep(0.,1.5,h)*(1.-smoothstep(1.5,6.,h));
     h+=closeUp*bluff*exposed*(4.2+crag.x*1.6+crag.y*2.);
-    float rockWeight=smoothstep(17.,60.,h);
+    // Eroded tiles bring their own gullies.
+    float rockWeight=smoothstep(17.,60.,h)*(1.-.85*weight);
     float fissure=texture2D(noiseMap,(face+crag*1.8)/vec2(64.,129.)).r;
     float cleft=1.-smoothstep(.0,.079,abs(fissure-.51));
     h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.44+crag.y*.3+

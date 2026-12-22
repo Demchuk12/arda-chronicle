@@ -28,25 +28,23 @@ Use a fresh matching snapshot before a new editing cycle.
 
 ## Misty Mountains
 
-Use Python with GDAL bindings, SciPy, NumPy and Pillow. The checked-in tile
-can be regenerated independently of the web build.
+Use Python with NumPy, SciPy, Pillow and fastscapelib (GPL-3.0, used offline only, the site ships just the PNG).
 
 ```sh
-python3 tools/bake-misty.py Arda.gpkg --tiff Misty.tif
+node tools/export-geography.mjs TA-3019 > /tmp/geography.json
+python3 tools/bake-misty.py /tmp/geography.json
 ```
 
-The generator reads TA_ranges and TA_rivers. It constructs synthetic terrain
-with a fixed random seed and three downhill erosion passes. Do not reproject
-the source layers. Load the optional TIFF in QGIS for inspection. Its height
-values are relative, with two samples per map unit. The shader decodes the PNG
-as red / 2 + green / 512 using byte values. Keep the origin, bounds and encoding
-aligned with landscape.ts. Rebuild the tile when local river paths change.
-The terrain uses the same spine across epochs after the Lamps. The broader
-world terrain remains the fallback outside the tile or if loading fails.
+The script raises the ground along the mapped ranges while streams cut it down, so ridges branch and
+valleys drain into the rivers of the atlas. It takes about 40 seconds and has a fixed random seed. Height
+values are relative, with two samples per map unit. The shader decodes the PNG as red / 2 + green / 512
+using byte values. Keep the origin, bounds and encoding aligned with landscape.ts. Rebuild the tile when
+local range or river paths change. The terrain uses the same spine across epochs after the Lamps. The
+broader world terrain remains the fallback outside the tile or if loading fails.
 
 ## Regional relief
 
-Run the generator with the same Python dependencies from the repository root.
+Run the generator with Python, GDAL bindings, SciPy, NumPy and Pillow from the repository root.
 The second example rebuilds only the named regions.
 
 ```sh

@@ -79,6 +79,8 @@ recording uses sampled browser frames and cannot establish real-time frame rates
 
 Realism pass (2026-12-22): shadows and valley shade are baked in `lib/sunlight.ts`, all settlements,
 the farms of Rohan and the cutaways of Moria and Erebor are rendered by `tools/render-settlements.py`.
+The Misty Mountains are cut by simulated rivers
+(`tools/bake-misty.py`). The other regions in `public/terrain` are to follow the same method.
 Places still without artwork include the Shire, Dol Guldur, Weathertop, Fornost, Pelargir and Umbar. The new shading has only been
 checked with software rendering, so measure it on a real phone.
 
