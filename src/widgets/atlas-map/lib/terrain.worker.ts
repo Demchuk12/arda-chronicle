@@ -1,5 +1,6 @@
-import { regionalHeights } from './regional-heights';
+import { mistyHeights, mistyWeight, regionalHeights } from './regional-heights';
 import { floodArrival } from './flood';
+import { bakeLight } from './sunlight';
 import { packRiver, type TerrainWindow } from './terrain-field';
 import { existsAt, WORLD, type Atlas, type GeographyState } from '@entities/atlas';
 import type { ArdaDate } from '@shared/lib';
@@ -146,6 +147,7 @@ async function bake(
   const height = Math.round((width * area.height) / area.width);
   const scale = width / area.width;
   const regional = regionalHeights(state, area, width, height, terrainBase);
+  const mistyRange = mistyHeights(state, area, width, height, terrainBase);
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.scale(scale, scale);
@@ -206,6 +208,8 @@ async function bake(
   const floodState = !region && (state === 'beleriand' || state === 'numenor');
   const elevation = floodState ? new Int16Array(width * height) : undefined;
   const heights = await regional;
+  const misty = await mistyRange;
+  const surface = new Float32Array(width * height);
   const pixels = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i++) {
     const coverage = land[i * 4 + 3] / 255;
@@ -304,6 +308,15 @@ async function bake(
         altitude *= 1 - Math.max(0.63 * eldanna, 0.71 * siril);
       }
     }
+    surface[i] = Math.max(0, altitude);
+    if (misty && misty[4 * i + 3]) {
+      // The shader draws the Misty Mountains from their own tile, so they must cast its shadows.
+      const relief = misty[4 * i] / 2 + misty[4 * i + 1] / 512;
+      surface[i] += (relief - surface[i]) * mistyWeight(x, y) * Math.min(1, surface[i] / 12);
+    }
+    // The Pelennor is levelled in landscape.ts. Mindolluin must not shade it as a slope.
+    const terrace = ((x - 1250) / 34) ** 2 + ((y - 944) / 31) ** 2;
+    if (terrace < 1.32) surface[i] = Math.min(surface[i], 17 + 60 * Math.max(0, terrace - 0.6));
     if (elevation) elevation[i] = Math.floor(altitude * (1 - 0.7 * channel));
     const packed = Math.min(65535, Math.round(32768 + altitude * 256));
     pixels[4 * i] = packed >> 8;
@@ -328,7 +341,14 @@ async function bake(
       Math.round(scale * (state === 'beleriand' ? 680 : 105)),
     );
   }
-  return { width, height, pixels, region, arrival };
+  return {
+    width,
+    height,
+    pixels,
+    region,
+    arrival,
+    light: bakeLight(surface, width, height, scale),
+  };
 }
 
 self.onmessage = async ({
@@ -343,7 +363,7 @@ self.onmessage = async ({
   };
 }) => {
   const field = await bake(data.atlas, data.state, data.width, data.terrainBase, data.region);
-  const transfer = [field.pixels.buffer];
+  const transfer = [field.pixels.buffer, field.light.buffer as ArrayBuffer];
   if (field.arrival) transfer.push(field.arrival.buffer as ArrayBuffer);
   self.postMessage({ state: data.state, ...field }, { transfer });
 };

@@ -1,5 +1,6 @@
 export const geography = `
 uniform sampler2D previousMap, nextMap, noiseMap, floodMap, localMap;
+uniform sampler2D previousLight, nextLight, localLight;
 uniform sampler2D mistyMap;
 uniform float mistyReady, volcanicActivity;
 uniform vec4 localBounds;
@@ -35,6 +36,8 @@ float decode(vec4 field){
 float riverWater(float encoded){
   return max(0.,(encoded-.4)/.6);
 }
+// Coordinates of the last terrain() lookup in the source fields.
+vec2 fieldPoint;
 vec4 terrain(vec2 p){
   float breakerFront=0.;
   vec2 warp=texture2D(noiseMap,p/1060.).rg-.5;
@@ -46,6 +49,7 @@ vec4 terrain(vec2 p){
     vec2 coves=texture2D(noiseMap,(p+inlets*4.)/54.).rg-.5;
     samplePoint+=nearView*(3.4*coves+1.1*(texture2D(noiseMap,p/17.).rg-.5));
   }
+  fieldPoint=samplePoint;
   vec2 uv=(samplePoint-bounds.xy)/bounds.zw;
   vec4 a=texture2D(previousMap,uv), b=texture2D(nextMap,uv);
   if(localBounds.z>0.){
@@ -196,6 +200,49 @@ float lavaRun(vec2 q,vec2 endPoint,float width){
   float t=clamp(dot(q,endPoint)/dot(endPoint,endPoint),0.,1.);
   return length(q-endPoint*t)-width*(1.-.81*t);
 }
+// Baked sun and height above the surroundings, see sunlight.ts.
+vec2 bakedLight(vec2 q){
+  vec2 uv=(q-bounds.xy)/bounds.zw;
+  vec2 light=mix(texture2D(previousLight,uv).rg,texture2D(nextLight,uv).rg,phase);
+  if(localBounds.z>0.){
+    vec2 localUV=(q-localBounds.xy)/localBounds.zw;
+    vec2 edge=min(localUV,1.-localUV);
+    light=mix(light,texture2D(localLight,localUV).rg,smoothstep(0.,.045,min(edge.x,edge.y)));
+  }
+  return vec2(light.r,(light.g-.502)*2.);
+}
+float hash(vec2 p){
+  p=fract(p*vec2(.1031,.1030));
+  p+=dot(p,p.yx+33.33);
+  return fract((p.x+p.y)*p.x);
+}
+// Separate trees for close views: nearest crown light, coverage and cast shade.
+vec4 treeCrowns(vec2 p,float cell,float density){
+  // Bend the lattice so rows of trunks never line up.
+  vec2 q=p/cell+2.6*(texture2D(noiseMap,p/(cell*64.)).rg-.5), base=floor(q);
+  float top=0.,light=0.,shade=0.,tone=0.;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    vec2 id=base+vec2(float(i),float(j));
+    float rank=hash(id);
+    if(rank>density) continue;
+    vec2 trunk=id+.5+.95*(vec2(hash(id+17.3),hash(id+41.7))-.5);
+    float radius=.30+.44*hash(id+7.9)*hash(id+1.7)+.1*hash(id+5.5);
+    vec2 d=(q-trunk)/radius;
+    d+=.22*(texture2D(noiseMap,q/11.+rank).rg-.5);
+    float r=dot(d,d);
+    if(r<1.){
+      float height=radius*sqrt(1.-r)*(1.2+rank);
+      if(height>top){
+        top=height;
+        light=.56-.42*d.x-.30*d.y+.24*(1.-r);
+        tone=hash(id+3.1);
+      }
+    }
+    vec2 fall=d-vec2(.62,.44);
+    shade=max(shade,1.-smoothstep(.45,1.05,dot(fall,fall)));
+  }
+  return vec4(light,smoothstep(.0,.12,top),shade,tone);
+}
 vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
   float strength=falloff(p,origin,radius);
   float ray=atan(p.y-origin.y,p.x-origin.x);
@@ -205,6 +252,7 @@ vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
 void main(){
   vec2 p=coord;
   vec4 field=terrain(p);
+  vec2 sun=bakedLight(fieldPoint);
   // SVG waterways use unwarped world coordinates. Sample the same banks
   // independently of the displacement used for mountains and shorelines.
   if(eventId==0){
@@ -249,7 +297,7 @@ void main(){
   // Warp the grain across the wind, keeping every patch anchored to the map.
   vec2 ground=p+26.*(n.rg-.5)+4.*(grit.rg-.5);
   vec2 grassWind=mat2(.8,.6,-.6,.8)*ground;
-  vec3 tussock=texture2D(noiseMap,grassWind/vec2(182.,64.)).rgb;
+  vec3 tussock=texture2D(noiseMap,grassWind/vec2(168.,97.)).rgb;
   // Broken stands climb the foothills, thinning to scrub at the tree line.
   float upland=smoothstep(16.,30.,h+5.*(grit.g-.5));
   float timber=1.-smoothstep(23.,36.,h+7.*(tussock.r-.5)+north*12.);
@@ -264,16 +312,19 @@ void main(){
   float flats=(1.-wood)*(1.-ash)*(1.-north)*(1.-field.z)
     *smoothstep(1.,7.,h)*(1.-smoothstep(18.,32.,h));
   float meadow=smoothstep(.18,.82,moisture*.57+n.g*.43);
-  vec3 grass=mix(vec3(.105,.245,.12),vec3(.69,.71,.32),meadow);
-  grass=mix(grass,vec3(.74,.66,.34),.69*pasture);
-  grass=mix(grass,vec3(.68,.52,.36),dry*.81);
+  vec3 grass=mix(vec3(.17,.25,.115),vec3(.54,.55,.30),meadow);
+  grass=mix(grass,vec3(.61,.56,.33),.62*pasture);
+  grass=mix(grass,vec3(.63,.52,.37),dry*.81);
+  // Damp hollows stay darker, open crests bleach to dry turf.
+  grass=mix(grass,vec3(.13,.21,.10),.62*smoothstep(.02,.42,-sun.g)*(1.-.6*dry));
+  grass=mix(grass,vec3(.57,.52,.36),.42*smoothstep(.03,.4,sun.g));
   float straw=smoothstep(.39,.69,.6*tussock.r+.4*grit.g);
   float swale=1.-smoothstep(.014,.082,abs(.65*n.g+.35*grit.r-.48));
-  vec3 herbs=mix(vec3(.23,.38,.14),vec3(.84,.71,.37),straw);
+  vec3 herbs=mix(vec3(.25,.33,.15),vec3(.66,.59,.35),straw);
   herbs=mix(herbs,vec3(.48,.34,.21),dry);
   grass=mix(grass,herbs,flats*(.16+.27*fine));
   grass*=1.+flats*((tussock.b-.5)*(.17+.32*fine)-swale*.10);
-  vec3 reeds=mix(vec3(.12,.30,.17),vec3(.54,.58,.22),straw);
+  vec3 reeds=mix(vec3(.145,.225,.125),vec3(.42,.43,.23),straw);
   grass=mix(grass,reeds,floodplain*(.68+.21*swale));
   // The Siril opens onto warmer meadows between the wooded headlands.
   float siril=falloff(p,vec2(-462.,822.),36.)*(1.-smoothstep(9.,24.,h));
@@ -297,13 +348,13 @@ void main(){
   float wilderMarsh=max(falloff(p,vec2(1528.,224.),24.),falloff(p,vec2(1742.,545.),28.))
     *(1.-smoothstep(5.,15.,h));
   grass=mix(grass,reeds,wilderMarsh*.62);
-  vec3 foliage=mix(vec3(.029,.118,.067),vec3(.15,.29,.108),grit.b);
+  vec3 foliage=mix(vec3(.045,.098,.052),vec3(.135,.205,.085),grit.b);
   float goldwood=falloff(hills,vec2(1075.,589.),63.)*field.y;
   float pine=smoothstep(.39,.72,.45*grit.g+.42*n.r+.39*upland+.37*north+.14*deepwood)
     *(1.-goldwood)*(1.-.65*floodplain);
-  foliage=mix(foliage,vec3(.046,.184,.14),.67*pine);
+  foliage=mix(foliage,vec3(.043,.118,.083),.67*pine);
   foliage=mix(foliage,vec3(.032,.116,.084),deepwood*(.78-.53*glade));
-  foliage=mix(foliage,mix(vec3(.27,.37,.098),vec3(.84,.64,.21),thicket),goldwood*.88);
+  foliage=mix(foliage,mix(vec3(.27,.31,.11),vec3(.70,.54,.20),thicket),goldwood*.88);
   grass=mix(grass,foliage,wood*(.97-.29*fine));
   grass=mix(grass,vec3(.68,.61,.5),north);
   grass=mix(grass,vec3(.105,.077,.106)+.1*n.r,ash);
@@ -332,7 +383,8 @@ void main(){
   float diffuse=max(0.,dot(normal,normalize(vec3(-.75,.5,.68))));
   float steep=smoothstep(.16,.62,1.-normal.z);
   float drift=13.*(grit.b-.5)+8.*(tussock.g-.5)+5.*normal.y;
-  float snow=smoothstep(30.,59.,h+north*49.+drift-6.*dry-11.*steep)
+  float snowline=47.+13.*smoothstep(420.,980.,p.y);
+  float snow=smoothstep(snowline-11.,snowline+11.,h+north*62.+drift+9.*sun.g-6.*dry-13.*steep)
     *(1.-.57*steep)*(1.-ash);
   // Expose weathered rock on steep valley walls below the snow line.
   float cliffs=smoothstep(.1,.47,1.-normal.z)*smoothstep(9.,29.,h)*(1.-snow);
@@ -343,8 +395,12 @@ void main(){
     *smoothstep(0.,.72,h)*(1.-floodplain)*fine;
   cliffs=max(cliffs,headland);
   base=mix(base,mix(vec3(.19,.17,.15),vec3(.73,.68,.57),ledges),headland);
-  vec3 land=base*(.55+.77*diffuse)*(.86+.21*n.b+.07*grit.g);
-  vec3 ice=mix(vec3(.47,.56,.68),vec3(1.08,1.06,1.01),smoothstep(.0,.94,diffuse));
+  // Direct sun fades inside cast shadows, leaving cool light from the sky.
+  float sunlit=diffuse*mix(.24,1.,sun.r);
+  float openSky=clamp(1.+.62*min(sun.g,0.)-.16*steep,.45,1.);
+  vec3 daylight=vec3(1.08,1.02,.92)*1.13*sunlit+vec3(.40,.44,.50)*openSky;
+  vec3 land=base*daylight*(.90+.17*n.b+.07*grit.g);
+  vec3 ice=mix(vec3(.43,.49,.58),vec3(1.04,1.02,.98),smoothstep(.0,.9,sunlit));
   land=mix(land,ice*(.94+.12*ledges),snow);
   // Resolve mineral bands at a finer scale than the height field.
   vec2 bedding=vec2(p.x+.23*p.y,p.y-.23*p.x)+2.6*(grit.rg-.5);
@@ -354,10 +410,11 @@ void main(){
   // tight bands on vertical walls where a pixel spans several height units.
   float seam=h*.52+dot(p,vec2(.11,-.07))+ledges*.63+chips.x*.19;
   float resolved=1.-smoothstep(.18,.65,fwidth(seam));
-  float strataLight=sin(6.283185*seam)*resolved;
+  // Broken beds of uneven thickness instead of an even contour pattern.
+  float strataLight=(texture2D(noiseMap,vec2(seam*.045,dot(p,vec2(.0021,.0016)))).r-.45)*3.2*resolved;
   float stone=max(cliffs,smoothstep(21.,47.,h)*(1.-snow));
   float talus=smoothstep(.49,.69,chips.y+.24*shelter)*(1.-steep);
-  land*=1.+fine*(faceDetail-.32*shelter+stone*(.17*strataLight+.16*talus));
+  land*=1.+fine*(faceDetail-.32*shelter+stone*(.13*strataLight+.16*talus));
   land+=fine*vec3(.09,.077,.053)*stone*talus*diffuse;
   // Small canopy crowns and rock faces only resolve at regional scale.
   if(fine>0.){
@@ -373,13 +430,27 @@ void main(){
       *(1.-smoothstep(limit-.08,limit+.08,crowns.ga));
     vec2 shadow=smoothstep(vec2(.01),vec2(.09),shade.ga)
       *(1.-smoothstep(limit-.08,limit+.08,shade.ga));
+    // The painted crowns blur when enlarged. Give way to separate trees up close.
+    float nearTrees=1.-smoothstep(150.,300.,extent.x);
     float canopyShade=max(shadow.x,shadow.y)*smoothstep(.02,.24,wood);
-    land*=1.-fine*habitat*canopyShade*.32;
+    land*=1.-fine*habitat*canopyShade*.32*(1.-nearTrees);
     vec3 leaves=foliage*(.68+.74*diffuse)+vec3(.04,.053,.008)*grain.g;
-    vec3 needles=mix(leaves,vec3(.043,.17,.126)*(.64+.86*diffuse),.51);
-    float visibility=habitat*fine*smoothstep(.015,.24,wood);
+    vec3 needles=mix(leaves,vec3(.045,.12,.082)*(.64+.86*diffuse),.51);
+    float visibility=habitat*fine*smoothstep(.015,.24,wood)*(1.-nearTrees);
     land=mix(land,leaves*(.33+1.44*crowns.r),visibility*cover.x);
     land=mix(land,needles*(.36+1.58*crowns.b),visibility*cover.y);
+    if(nearTrees>0.){
+      float stand=habitat*smoothstep(.10,.62,wood+.55*(grain.r-.5)+.35*(thicket-.5));
+      float tiny=1.-smoothstep(26.,62.,extent.x);
+      // Thin one size of tree out before the other grows in.
+      vec4 tree=treeCrowns(p,tiny>.5?.34:1.25,stand*abs(2.*tiny-1.));
+      vec3 crown=mix(foliage,needles,.3*pine)*vec3(1.04,.88,.72)*(.66+.6*tree.a);
+      land*=1.-nearTrees*(.46*tree.b+.18*stand);
+      land=mix(land,crown*(.22+1.75*max(0.,tree.r)*(.45+.55*sun.r)),nearTrees*tree.g);
+      // Turf, scree and soil below the size of the regional patches.
+      vec3 turf=texture2D(noiseMap,p/5.3).rgb*.6+texture2D(noiseMap,p.yx/1.7).rgb*.4;
+      land*=1.+nearTrees*(1.-tree.g)*((turf.r-.43)*.62+(turf.b-.3)*.22);
+    }
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
     land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.31);
   }
@@ -410,7 +481,7 @@ void main(){
       vec3(1.,.31,.023)*heat+vec3(.6,.43,.13)*smoothstep(.72,1.,heat));
   }
   land-=max(land-.8,vec3(0.))*.58;
-  if(eventId!=0) land=mix(land,vec3(.18,.41,.45),field.z*.9);
+  if(eventId!=0) land=mix(land,vec3(.15,.29,.33),field.z*.9);
   else if(fine>0. && field.z>0.){
     // Opposing samples distinguish shallow banks from the deeper channel.
     float core=field.z;
@@ -424,8 +495,8 @@ void main(){
       vec2 margin=min(uv,1.-uv);
       core=mix(core,smoothstep(1.,4.,across),smoothstep(0.,.045,min(margin.x,margin.y)));
     }
-    vec3 channel=mix(vec3(.23,.46,.40),vec3(.036,.21,.32),core);
-    channel=mix(vec3(.22,.49,.44),channel,smoothstep(0.,4.,h));
+    vec3 channel=mix(vec3(.25,.33,.26),vec3(.055,.155,.195),core);
+    channel=mix(vec3(.17,.35,.34),channel,smoothstep(0.,4.,h));
     channel*=.72+.38*ledges+.25*chips.y;
     land=mix(land,channel,fine*smoothstep(.02,.88,field.z));
   }
@@ -436,9 +507,9 @@ void main(){
   float seabed=depth*clamp(.98+1.3*(n.g-.5)+.78*(grit.b-.5),.48,1.6);
   float shelf=exp(-seabed*.064);
   float shallows=exp(-seabed*.24);
-  vec3 ocean=mix(vec3(.025,.083,.202),vec3(.075,.264,.486),.14+.57*moisture+.20*n.b);
-  ocean=mix(ocean,vec3(.055,.31,.43),shelf*.76);
-  ocean=mix(ocean,vec3(.19,.57,.54),shallows*(.34+.52*fine));
+  vec3 ocean=mix(vec3(.022,.072,.142),vec3(.052,.176,.298),.14+.57*moisture+.20*n.b);
+  ocean=mix(ocean,vec3(.055,.25,.33),shelf*.72);
+  ocean=mix(ocean,vec3(.20,.47,.44),shallows*(.34+.46*fine));
   // Stretch two bands of moving water around slow, broad eddies.
   vec2 currents=vec2(p.x+.36*p.y,p.y-.36*p.x)+78.*(n.rg-.5)+8.*(grit.rg-.5);
   vec2 driftUV=currents+vec2(-time*3.6,time*.32);

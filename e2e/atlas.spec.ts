@@ -103,10 +103,10 @@ test('settlement details appear at close zoom and retain keyboard selection', as
   await page.getByRole('button', { name: 'Наблизити' }).evaluate((button) => {
     for (let i = 0; i < 5; i++) (button as HTMLButtonElement).click();
   });
-  await expect(art).toHaveAttribute('href', 'settlements/edoras.svg');
+  await expect(art).toHaveAttribute('href', 'settlements/edoras.webp');
   await expect(art).toHaveCSS('opacity', '1');
   await page.getByRole('button', { name: 'Наблизити' }).click();
-  await expect(art).toHaveAttribute('href', 'settlements/edoras-plan.svg');
+  await expect(art).toHaveAttribute('href', 'settlements/edoras-plan.webp');
   await town.press('Enter');
   await expect(page).toHaveURL(/place=edoras/);
   await expect(town).toHaveAttribute('aria-pressed', 'true');
@@ -126,7 +126,14 @@ test('Edoras farms follow the city date while the Snowbourn joins the Entwash in
     await expect(farms).toHaveCount(year === 2569 ? 1 : 0);
     const joins = await page.locator('[data-river="snowbourn"]').evaluate((el) => {
       const river = el as SVGPathElement;
-      const mouth = river.getPointAtLength(river.getTotalLength());
+      // The banks run down one side and back up the other, so the mouth is the middle of the outline.
+      const points = river
+        .getAttribute('d')!
+        .slice(1, -1)
+        .split('L')
+        .map((pair) => pair.split(' ').map(Number));
+      const [left, right] = [points[points.length / 2 - 1], points[points.length / 2]];
+      const mouth = new DOMPoint((left[0] + right[0]) / 2, (left[1] + right[1]) / 2);
       return document.querySelector<SVGPathElement>('[data-river="entwash"]')?.isPointInFill(mouth);
     });
     expect(joins).toBe(true);
@@ -141,7 +148,7 @@ test('opening a city plan keeps the place selected and restores the map', async 
   const original = await layer.getAttribute('transform');
   await open.click();
   const plan = page.locator('svg.map .selected image');
-  await expect(plan).toHaveAttribute('href', 'settlements/minas-tirith-plan.svg');
+  await expect(plan).toHaveAttribute('href', 'settlements/minas-tirith-plan.webp');
   await expect(plan).toBeInViewport();
   const box = await plan.boundingBox();
   expect(box!.width).toBeGreaterThan(300);
@@ -156,7 +163,7 @@ test('Osgiliath keeps its plan through the sack and loses the crossing later', a
     Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
   });
   const plan = page.getByRole('button', { name: 'Роздивитися план' });
-  const asset = (name: string) => page.locator(`svg.map image[href="settlements/${name}.svg"]`);
+  const asset = (name: string) => page.locator(`svg.map image[href="settlements/${name}.webp"]`);
   await page.goto('/?t=SA-3319&place=osgiliath');
   await expect(page.locator('.place.selected')).toHaveClass(/gone/);
   await expect(plan).toHaveCount(0);
@@ -208,7 +215,7 @@ test('Mordor plans show the two falls of the tower and the breach of the gate', 
       const image = page.locator('svg.map .place image[href^="settlements/' + slug + '"]');
       await expect(image).toHaveAttribute(
         'href',
-        'settlements/' + slug + (intact ? '.svg' : '-ruins.svg'),
+        'settlements/' + slug + (intact ? '.webp' : '-ruins.webp'),
       );
       if (slug === selected) await expect(image).toBeInViewport();
     }
@@ -224,7 +231,7 @@ test('Rivendell gets a plan only from its founding year', async ({ page }) => {
   await open.click();
   await expect(page.locator('.selected image')).toHaveAttribute(
     'href',
-    'settlements/rivendell-plan.svg',
+    'settlements/rivendell-plan.webp',
   );
 });
 
@@ -237,7 +244,7 @@ test('the Eriador town plans are available in the mobile SVG fallback', async ({
     await page.goto('/?t=TA-3019&place=' + slug);
     await page.getByRole('button', { name: 'Роздивитися план' }).click();
     const plan = page.locator('svg.map .selected image');
-    await expect(plan).toHaveAttribute('href', 'settlements/' + slug + '-plan.svg');
+    await expect(plan).toHaveAttribute('href', 'settlements/' + slug + '-plan.webp');
     await expect(plan).toBeInViewport({ ratio: 1 });
     await plan.evaluate(async (el) => {
       const art = new Image();

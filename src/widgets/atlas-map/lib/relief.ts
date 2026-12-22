@@ -17,6 +17,7 @@ import {
   PlaneGeometry,
   RepeatWrapping,
   RedFormat,
+  RGFormat,
   RGBAFormat,
   Scene,
   ShaderMaterial,
@@ -135,6 +136,7 @@ export function createRelief(
   const floods = new Map<DataTexture, DataTexture>();
   let local: Field['region'];
   let localState: GeographyState | undefined;
+  const lights = new Map<DataTexture, DataTexture>();
   let localTexture: DataTexture | undefined;
   let tileTimer = 0;
   let loading = false;
@@ -143,8 +145,17 @@ export function createRelief(
     const field = new DataTexture(data.pixels, data.width, data.height);
     field.magFilter = field.minFilter = LinearFilter;
     field.needsUpdate = true;
+    const light = new DataTexture(data.light, data.width, data.height, RGFormat);
+    light.magFilter = light.minFilter = LinearFilter;
+    light.unpackAlignment = 1;
+    light.needsUpdate = true;
     if (data.region) {
-      localTexture?.dispose();
+      if (localTexture) {
+        lights.get(localTexture)?.dispose();
+        lights.delete(localTexture);
+        localTexture.dispose();
+      }
+      lights.set(field, light);
       localTexture = field;
       localState = data.state;
       local = data.region;
@@ -158,6 +169,7 @@ export function createRelief(
       flood.needsUpdate = true;
       floods.set(field, flood);
     }
+    lights.set(field, light);
     fields.set(data.state, field);
     pending.get(data.state)?.();
     pending.delete(data.state);
@@ -195,6 +207,9 @@ export function createRelief(
     floodMap: { value: null as DataTexture | null },
     localBounds: { value: new Vector4(0, 0, 0, 0) },
     localMap: { value: null as DataTexture | null },
+    localLight: { value: null as DataTexture | null },
+    previousLight: { value: null as DataTexture | null },
+    nextLight: { value: null as DataTexture | null },
     previousMap: { value: null as DataTexture | null },
     nextMap: { value: null as DataTexture | null },
     bounds: { value: new Vector4(WORLD.x, WORLD.y, WORLD.width, WORLD.height) },
@@ -354,6 +369,7 @@ export function createRelief(
     const active = localState === state;
     if (local && active && localTexture) {
       uniforms.localMap.value = localTexture;
+      uniforms.localLight.value = lights.get(localTexture) ?? null;
       uniforms.localBounds.value.set(local.x, local.y, local.width, local.height);
     }
     if (
@@ -398,6 +414,7 @@ export function createRelief(
       clearTimeout(tileTimer);
       uniforms.localBounds.value.set(0, 0, 0, 0);
       uniforms.localMap.value = null;
+      uniforms.localLight.value = null;
       if (!event) refine(view, height, from);
     }
     camera.left = -width / 2;
@@ -449,6 +466,8 @@ export function createRelief(
       uniforms.floodMap.value = floods.get(a) ?? floods.get(b) ?? null;
       uniforms.previousMap.value = a;
       uniforms.nextMap.value = b;
+      uniforms.previousLight.value = lights.get(a) ?? null;
+      uniforms.nextLight.value = lights.get(b) ?? null;
     },
     draw,
     dispose() {
@@ -456,6 +475,7 @@ export function createRelief(
       clearTimeout(tileTimer);
       localTexture?.dispose();
       for (const texture of floods.values()) texture.dispose();
+      for (const texture of lights.values()) texture.dispose();
       worker.terminate();
       pending.clear();
       scene.traverse((object) => {

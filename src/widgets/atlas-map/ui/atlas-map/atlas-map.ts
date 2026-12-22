@@ -39,6 +39,9 @@ const SETTLEMENTS = new Set([
   'erebor',
 ]);
 
+// Halls below ground keep their drawn cutaway plans. The rest are rendered relief.
+const UNDERGROUND = new Set(['moria', 'erebor']);
+
 @Component({
   selector: 'ac-atlas-map',
   imports: [MapLegend, MapZoom, SceneCaptionComponent],
@@ -139,6 +142,7 @@ export class AtlasMap {
         fortress,
         shown: !this.lamps() && (intact || remains),
         illustrated: SETTLEMENTS.has(p.slug),
+        underground: UNDERGROUND.has(p.slug),
         size: p.slug === 'osgiliath' || fortress ? 24 : 12,
         labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
       };

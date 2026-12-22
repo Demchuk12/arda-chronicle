@@ -147,3 +147,22 @@
   Nine, when Vilya passed to Elrond, and the spelling Aiglos / Aeglos. Ar-Pharazôn has no death date:
   he lies under the fallen hills of Aman. Second Age places in Númenor lie west of the original
   2000×1400 sheet, so the integrity test checks place coordinates against the world bounds.
+- **Baked sunlight.** The terrain worker derives cast shadows and height above the surroundings from
+  each elevation field (`lib/sunlight.ts`) and passes them as a second texture. One sweep down the
+  light costs far less than marching rays per pixel on a phone. The shader uses the same
+  west-northwest sun, damp hollows, bleached crests and a snow line that rises to the south. Colours
+  are muted towards satellite imagery. Below a span of about 300 map units separate procedural trees
+  replace the crown texture, which blurred when enlarged.
+- **Rendered settlements.** `tools/render-settlements.py` builds each surface settlement as a height
+  field with colours and renders it from straight above with the sun of the map, transparent at the
+  edges. This replaces the flat SVG plans for 9 places, the Pelennor and the Rammas. The result is our
+  own procedural work, not a photo texture, so the ban on photo textures in the interface stands. Moria and
+  Erebor stay as SVG cutaways because their halls lie underground.
+- **Settlement details.** Canonical, from _The Lord of the Rings_: the dark outer wall, seven
+  circles, alternating gates and dividing pier of Minas Tirith, the golden thatch of Meduseld, the
+  ring of Isengard with Orthanc's four piers, the hedge and dyke of Bree beside its hill, the
+  parapetless bridge of Rivendell and the dome of Osgiliath. Street patterns, house counts, field
+  layouts, the harbour of Mithlond and the stepped plan of Barad-dûr are artistic reconstructions.
+- **River shape.** Rivers and brooks taper from a thin spring and carry small meanders that vanish at
+  both ends. Anduin, Sirion and the Snowbourn keep their exact centrelines because crossings, towns and
+  confluences are drawn on them, and so do the other rivers that receive drawn tributaries.
