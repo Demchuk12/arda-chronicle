@@ -488,7 +488,7 @@ export function createRelief(
     slowFrames = Math.max(0, slowFrames + (gap > 38 ? 1 : -0.5));
     if (slowFrames < 10) return;
     slowFrames = 0;
-    sharpness = Math.max(0.8, sharpness * 0.9);
+    sharpness = Math.max(compact ? 0.64 : 0.8, sharpness * 0.9);
   }
   function resize() {
     const flying = uniforms.eventId.value > 0;
@@ -498,7 +498,7 @@ export function createRelief(
         : (flying ? sharpness : 1) *
           Math.min(
             Math.max(devicePixelRatio, software ? 1.25 : 1.6),
-            2,
+            compact ? 2.5 : 2,
             Math.sqrt(6500000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)),
           );
     const w = Math.max(1, Math.round(canvas.clientWidth * ratio));

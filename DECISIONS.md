@@ -131,8 +131,9 @@
 - **Sharpness in flight.** Every scene but the Lamps has a stage: a detailed terrain window baked
   by the worker for both of its end states. It fades in when ready and never delays the start. The
   mesh is laid out by screen orientation, so upright phones get square cells, and edges are
-  antialiased. The canvas drops its resolution, to 0.8 at the lowest, only when frames take longer
-  than 38 ms: a soft picture bothered the owner more than a slower one. Terrain normals use two
+  antialiased. The first `getContext` call in `atlas-map.ts` decides that, the renderer's own option
+  comes too late. Phones draw up to 2.5 pixels per CSS pixel, desktops up to 2. The canvas drops its
+  resolution in flight, to 1.6 at the lowest, only when frames take longer than 38 ms: a soft picture bothered the owner more than a slower one. Terrain normals use two
   samples instead of four, none on the seabed. The resting map keeps its own close-up window.
 - **Smoke meets the ground.** Smoke cards fade by their height above the terrain, because a card
   that cuts into a slope shows a hard straight line.

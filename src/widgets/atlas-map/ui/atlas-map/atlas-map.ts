@@ -250,7 +250,7 @@ export class AtlasMap {
         fail();
       };
       const init = async () => {
-        if (!canvas.getContext('webgl2', { antialias: false, alpha: false })) return;
+        if (!canvas.getContext('webgl2', { antialias: true, alpha: false })) return;
         try {
           const { createRelief } = await import('../../lib/relief');
           if (destroy.destroyed) return;
