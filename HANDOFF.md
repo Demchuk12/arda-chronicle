@@ -82,7 +82,7 @@ the farms of Rohan and the cutaways of Moria and Erebor are rendered by `tools/r
 All mountain ranges are cut by simulated rivers (`tools/bake-terrain.py`). Rivers up close are
 water of the relief with banks and gravel. The scenes between eras were rebuilt: `atmosphere.ts` (weather and light by phase), `flight.ts` (camera),
 `cataclysm.ts` (land and sea), `plumes.ts` (smoke, spray, leaves, lights) and `two-trees.ts`.
-Next for the map: close detail, sea and coast, light.
+The six stages of the realism plan are done, including close ground detail, sea and coast, colour and labels.
 Places still without artwork include the Shire, Dol Guldur, Weathertop, Fornost, Pelargir and Umbar. The new shading has only been
 checked with software rendering, so measure it on a real phone.
 

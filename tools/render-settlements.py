@@ -862,7 +862,7 @@ def pelennor():
     """Townlands in map coordinates enlarged eight times around (1248, 944)."""
     at = lambda x, y: ((x - 1248) * 8, (y - 944) * 8)
     move = lambda d: [(line - (1248, 944)) * 8 for line in trace(d)]
-    s = Scene(1254, -256, -240, 512, 480)
+    s = Scene(1254, -256, -240, 512, 480, 8.4)
     s.ground = (0.5 * s.broad).astype(np.float32)
     kinds = ("wheat", "green", "stubble", "soil", "wheat", "green")
     rammas = move("M1226 926L1238 923 1249 922 1259 925 1267 931 1274 941 1275 951 1272 958 1262 964 1251 966 1240 966 1230 962 1223 956Z")[0]
@@ -911,7 +911,7 @@ def pelennor():
 
 
 def rammas():
-    s = Scene(1254, -256, -240, 512, 480)
+    s = Scene(1254, -256, -240, 512, 480, 8.4)
     line = (trace("M1226 926L1238 923 1249 922 1259 925 1267 931 1274 941 1275 951 1272 958 1262 964 1251 966 1240 966 1230 962 1223 956")[0] - (1248, 944)) * 8
     s.start()
     s.wall([line], 5, 10, STONE, 0)

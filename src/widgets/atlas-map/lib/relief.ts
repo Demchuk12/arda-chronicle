@@ -527,8 +527,9 @@ export function createRelief(
     const span = Math.max(view.span, height);
     const resolution = compact ? 896 : 1344;
     // Include offscreen ridges and shores in the distance transform.
-    const level = span < 230 ? 450 : span < 400 ? 640 : span < 850 ? 1120 : 1900;
+    const level = span < 100 ? 260 : span < 230 ? 450 : span < 400 ? 640 : span < 850 ? 1120 : 1900;
     if (span > 1450) return;
+    const margin = Math.min(96, level * 0.14);
     const active = localState === state;
     if (local && active && localTexture) {
       uniforms.localMap.value = localTexture;
@@ -543,8 +544,8 @@ export function createRelief(
       (local &&
         active &&
         local.width === level &&
-        Math.abs(local.x + level / 2 - view.x) < (level - view.span) / 2 - 96 &&
-        Math.abs(local.y + level / 2 - view.y) < (level - height) / 2 - 96)
+        Math.abs(local.x + level / 2 - view.x) < (level - view.span) / 2 - margin &&
+        Math.abs(local.y + level / 2 - view.y) < (level - height) / 2 - margin)
     )
       return;
     const region: TerrainWindow = {

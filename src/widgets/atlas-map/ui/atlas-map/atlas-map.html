@@ -57,7 +57,7 @@
             height="76"
             aria-hidden="true"
             pointer-events="none"
-            style="opacity: var(--settlement)"
+            style="opacity: var(--country)"
           />
         }
         @if (pelennorVisible()) {
@@ -170,7 +170,6 @@
             <defs><path [attr.id]="'arc-' + label.id" [attr.d]="label.arc" /></defs>
           }
           <text
-            [class.volcanic]="label.id === 'mordor'"
             class="feature label"
             [class]="'label-' + label.kind"
             [class.gone]="!label.shown"

@@ -144,6 +144,16 @@
   Marshes. The books name these landscapes, while their exact outlines and all field patterns are
   artistic reconstructions. Fields appear only while their settlement stands (`tilled`), so the
   Shire is wild before TA 1601. Costly parts run only inside their own zone.
+- **Ground beside a town plan.** Below about 130 map units across, the shader adds tufts, clods,
+  herbs and loose stones, all procedural, so nothing extra is downloaded and nothing is borrowed.
+  Turf also gets duller there to meet the palette of the plans. The farms of the Westfold fade out
+  beside an open plan (`--country`), because their one wide image is too coarse for that scale and
+  a sharper one would be too large for a phone.
+- **Sandy and rocky shores.** One noise field decides which stretches of coast are sand and which
+  are rock, on land and under water. The books rarely say, so this is an artistic reconstruction.
+  Surf stays faint from afar and grows as the view comes down.
+- **One colour grade.** The last step of the shader applies the same grade in every era. All map
+  labels are light with a dark halo, since dark region names disappeared over mountains and woods.
 - **Woods in flight.** Tree models show only in the tilted view of a scene. Each scene plants the
   forests around its own stage, because every vertex of a tree looks up the terrain.
 - **Smoke meets the ground.** Smoke cards fade by their height above the terrain, because a card

@@ -323,6 +323,9 @@ export class AtlasMap {
           layer.style.setProperty('--track-scale', String(Math.min(1, scale * 7)));
           layer.style.setProperty('--water-ink', String(+(0.88 * (1 - water)).toFixed(3)));
           layer.style.setProperty('--settlement', String(detail));
+          // The fields of the Westfold are too coarse to stand beside an open town plan.
+          const country = Math.max(0, Math.min(1, (scale - 0.05) / 0.04));
+          layer.style.setProperty('--country', String(+(detail * country).toFixed(3)));
           this.closeView.set(detail > 0);
           this.detailed.set(scale < 0.14 || transform.k >= zoomer.scaleExtent()[1]);
           this.scheduleLabels();

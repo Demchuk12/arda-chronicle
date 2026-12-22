@@ -306,6 +306,28 @@ vec4 treeCrowns(vec2 p,float cell,float density){
   }
   return vec4(light,smoothstep(.0,.12,top),shade,tone);
 }
+// Loose stones of uneven size: light, cover, shade and tone of the one on top.
+vec4 scree(vec2 p,float cell,float density){
+  vec2 q=p/cell+1.7*(texture2D(noiseMap,p/(cell*47.)).rg-.5), base=floor(q);
+  vec4 found=vec4(0.);
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    vec2 id=base+vec2(float(i),float(j));
+    float rank=hash(id+3.7);
+    if(rank>density) continue;
+    float size=.18+.42*hash(id+9.1)*hash(id+23.);
+    vec2 d=(q-id-.5-.7*(vec2(hash(id+11.),hash(id+31.))-.5))/size;
+    // Flat faces turned at random keep the stones from looking like beads.
+    float turn=6.283*hash(id+5.9);
+    d=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*d*vec2(1.,1.35);
+    float r=max(max(abs(d.x),abs(d.y)),.74*(abs(d.x)+abs(d.y)));
+    vec2 world=vec2(cos(turn)*d.x-sin(turn)*d.y,sin(turn)*d.x+cos(turn)*d.y);
+    if(r<1.&&found.y<rank+.01) found=vec4(.62-.34*world.x-.26*world.y,rank+.01,found.z,hash(id+2.3));
+    vec2 fall=world-vec2(.45,.32);
+    found.z=max(found.z,1.-smoothstep(.55,1.15,length(fall)));
+  }
+  found.y=step(.001,found.y);
+  return found;
+}
 // A steady pool of light. The faint shafts turn slowly and never close into a star.
 vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
   vec2 ray=p-origin;
@@ -332,7 +354,7 @@ void main(){
   float moisture=noiseAt(p*.28);
   float fine=1.-smoothstep(320.,1350.,extent.x);
   vec2 hills=p+85.*(n.rg-.5);
-  float north=1.-smoothstep(-75.,285.,hills.y+moisture*115.);
+  float north=1.-smoothstep(-75.,285.,hills.y+moisture*115.+210.*(n.g-.5));
   // Steppe spreads towards the east, desert towards the south.
   float steppe=smoothstep(1570.,2130.,hills.x+moisture*220.);
   float desert=smoothstep(1230.,1470.,hills.y+80.*n.g)*smoothstep(760.,1280.,p.x);
@@ -451,7 +473,7 @@ void main(){
     farms=smoothstep(.30,.62,farms+.9*(n.g-.45)+.5*(grit.g-.45))*flats*(1.-smoothstep(21.,28.,h));
     if(farms>.01){
       vec4 plot=farmland(p,24.*(n.rg-.5)+4.*(grit.rg-.5),length(fwidth(p)));
-      grass=mix(grass,plot.rgb,farms*plot.a*.66);
+      grass=mix(grass,plot.rgb,farms*plot.a*mix(.62,.40,smoothstep(120.,420.,extent.x)));
     }
   }
   vec3 foliage=mix(vec3(.045,.098,.052),vec3(.135,.205,.085),grit.b);
@@ -504,10 +526,14 @@ void main(){
   vec2 strata=vec2(p.x+.38*p.y,h*.74+p.y*.13)+grit.rg*2.;
   float ledges=texture2D(noiseMap,strata/vec2(85.,22.)).b;
   base=mix(base,rock*(.72+.55*ledges),cliffs*(.48+.45*fine));
+  // Sandy bays alternate with rocky shores.
+  float sand=smoothstep(.32,.67,n.r+.34*(grit.g-.5));
+  float rocky=(1.-sand)*(1.-floodplain)*(1.-marsh);
   float headland=(1.-smoothstep(6.,10.,h))*smoothstep(.015,.145,1.-normal.z)
-    *smoothstep(0.,.72,h)*(1.-floodplain)*fine;
+    *smoothstep(0.,.72,h)*(1.-floodplain)*fine*mix(.12,1.,rocky);
   cliffs=max(cliffs,headland);
-  base=mix(base,mix(vec3(.19,.17,.15),vec3(.73,.68,.57),ledges),headland);
+  base=mix(base,mix(vec3(.16,.145,.13),vec3(.56,.52,.44),ledges),headland);
+  base=mix(base,vec3(.62,.58,.39),fine*.5*(1.-rocky)*(1.-smoothstep(.8,3.+3.*grit.b,h))*(1.-floodplain)*(1.-marsh)*(1.-north));
   // Grass bleaches on slopes that face the sun and stays lush in their lee.
   float sunward=clamp(-normal.y*2.6,-1.,1.)*(1.-cliffs)*(1.-snow)*(1.-ash)*(1.-desert);
   base*=1.+sunward*vec3(.11,.05,-.03);
@@ -575,6 +601,35 @@ void main(){
       // Turf, scree and soil below the size of the regional patches.
       vec3 turf=texture2D(noiseMap,p/5.3).rgb*.6+texture2D(noiseMap,p.yx/1.7).rgb*.4;
       land*=1.+nearTrees*(1.-tree.g)*((turf.r-.43)*.62+(turf.b-.3)*.22);
+      float close=1.-smoothstep(55.,130.,extent.x);
+      if(close>0.){
+        // Tufts and clods catch the light from the north-west, like the town plans.
+        vec2 q=mat2(.83,.56,-.56,.83)*p;
+        vec2 reach=vec2(.75,.5)*max(length(fwidth(p)),.009);
+        vec2 turned=mat2(.83,.56,-.56,.83)*reach;
+        float clods=texture2D(noiseMap,p/6.1).b-texture2D(noiseMap,(p-reach*2.4)/6.1).b;
+        float tufts=texture2D(noiseMap,q/1.1).b-texture2D(noiseMap,(q-turned)/1.1).b;
+        float bare=max(cliffs,smoothstep(.5,.9,stone))*(1.-snow);
+        float open=close*(1.-tree.g)*(1.-field.z);
+        land*=1.+open*clamp(clods*mix(.9,2.6,bare)+tufts*mix(1.15,2.2,bare),-.36,.36);
+        // Herbs, dry blades and trodden soil break up an even green.
+        vec3 patches=texture2D(noiseMap,q/9.7).rgb;
+        float meadow=open*(1.-bare)*(1.-snow)*(1.-ash)*(1.-dry);
+        // Seen from close by, turf is duller and darker than a whole province of it.
+        land=mix(land,mix(vec3(dot(land,vec3(.3,.6,.1))),land,.84)*vec3(.77,.87,.74),meadow);
+        land=mix(land,land*vec3(1.22,1.10,.80),meadow*.5*smoothstep(.45,.60,patches.r));
+        land=mix(land,land*vec3(.76,.88,.76),meadow*.5*smoothstep(.45,.60,patches.g));
+        float stones=open*(1.-snow)*max(bare,.05*smoothstep(.46,.62,patches.g));
+        if(stones>.02){
+          vec4 rocks=scree(p,.62,.25+.6*bare);
+          vec4 rubble=scree(q,.21,.2+.6*bare);
+          vec3 tone=mix(vec3(.36,.33,.29),vec3(.66,.61,.53),.6*rocks.w+.4*n.r)*(1.-.6*ash);
+          float cover=smoothstep(0.,.12,stones);
+          land*=1.-cover*.38*max(rocks.z,rubble.z);
+          land=mix(land,tone*rubble.x*1.35*(.45+.65*sunlit),cover*rubble.y*.8);
+          land=mix(land,tone*rocks.x*1.5*(.45+.65*sunlit),cover*rocks.y*.92);
+        }
+      }
     }
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
     land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.31);
@@ -645,20 +700,37 @@ void main(){
   float stream=texture2D(noiseMap,driftUV/vec2(1120.,178.)).r;
   float streak=texture2D(noiseMap,(currents+vec2(-time*5.,0.))/vec2(320.,41.)).b;
   float tide=smoothstep(2.,21.,depth)*(.36+.4*fine)*smoothstep(.32,.81,stream);
+  // Sandy bays shelve gently and shine. Rocky shores drop into darker water.
+  ocean=mix(ocean,vec3(.036,.135,.175),rocky*shallows*.62);
+  float ribs=texture2D(noiseMap,(currents.yx+h*5.)/vec2(210.,47.)).b;
+  ocean=mix(ocean,mix(vec3(.16,.43,.42),vec3(.42,.62,.50),ribs),
+    (1.-rocky)*exp(-seabed*.34)*(.16+.44*fine)*(1.-.6*north));
   ocean+=vec3(.036,.103,.11)*tide*(.48+streak);
   ocean+=vec3(.16,.25,.27)*tide*smoothstep(.67,.86,streak)*fine;
   float foam=smoothstep(.44,.8,swell*.35+grit.r);
   float breaker=exp(-abs(depth-.85)*1.65)+.38*exp(-abs(depth-2.3)*2.);
-  ocean+=vec3(.55,.65,.69)*breaker*foam*(.36+.64*fine);
+  // From afar the coast reads by its shoals. Surf only whitens as the view comes down.
+  float surf=breaker*foam*mix(.10,mix(.55,.95,rocky),fine);
+  if(fine>0.){
+    // Rollers run ashore in broken lines over sand and burst around skerries off rock.
+    float roll=sin(depth*3.1+time*1.3+9.*(n.g-.5)+5.*(grit.b-.5));
+    float torn=smoothstep(.42,.66,grit.g+.25*(chips.x-.5));
+    surf+=fine*(1.-rocky)*smoothstep(.80,.98,roll)*torn*exp(-abs(depth-2.2)*.55)*.62;
+    float skerry=rocky*smoothstep(.60,.68,.55*chips.y+.45*grit.r)*smoothstep(.3,.9,depth)*(1.-smoothstep(2.4,4.2,depth));
+    ocean=mix(ocean,vec3(.21,.19,.17)*(.6+.9*chips.x),fine*skerry*.85);
+    surf+=fine*rocky*.5*smoothstep(.50,.60,.55*chips.y+.45*grit.r)*(1.-skerry)*exp(-depth*.7);
+  }
+  ocean+=vec3(.55,.65,.69)*surf*(1.-.6*floodplain);
   // Silt fans out over the shelf. Sand bars shelter the reed beds.
   float plume=floodplain*exp(-depth*.15)*(.48+.38*streak);
   ocean=mix(ocean,vec3(.32,.52,.39),plume);
-  float sand=smoothstep(.32,.67,n.r+.34*(grit.g-.5));
   float bar=1.-smoothstep(.08,.54,abs(seabed-.75-1.35*grit.r));
   ocean=mix(ocean,vec3(.65,.69,.45),bar*sand*plume*fine);
   float beach=(1.-smoothstep(.04,.48+.65*grit.b,h))*sand*(1.-.74*floodplain);
   land=mix(land,vec3(.81,.75,.54),fine*beach*.76*(1.-north)*(1.-headland)*(1.-field.z));
-  ocean+=vec3(.44,.58,.75)*pow(wave,7.)*(.4+storm);
+  // Wet stone lines a rocky shore the way sand lines a bay.
+  land=mix(land,rock*(.34+.5*chips.y),fine*rocky*.7*(1.-smoothstep(.05,1.1+.8*grit.b,h))*(1.-north)*(1.-field.z));
+  ocean+=vec3(.44,.58,.75)*pow(wave,7.)*(mix(.07,.34,fine)+storm);
   float edge=clamp(fwidth(h)*.55,.085,1.15);
   ocean=mix(ocean,vec3(.17,.41,.43),marsh);
   vec3 color=mix(ocean,land,smoothstep(-edge,edge,h));
@@ -670,7 +742,7 @@ void main(){
   vec2 wind=vec2(p.x+.68*p.y,p.y)+n.rg*45.+vec2(time*3.,0.);
   float vapour=texture2D(noiseMap,wind/vec2(980.,260.)).r;
   float wisps=smoothstep(.625,.81,.55*vapour+.28*n.b+.17*grit.g);
-  color=mix(color,vec3(.91,.94,.99),wisps*(1.-fine)*max(north,1.-smoothstep(-52.,-4.,h))*.88);
+  color=mix(color,vec3(.91,.94,.99),wisps*(1.-fine)*max(north*.88,.42*(1.-smoothstep(-52.,-4.,h))));
   // Wind on the ridges lifts a thin veil over nearby valleys.
   float mist=smoothstep(.47,.76,vapour*.46+cloud*.54)
     *smoothstep(3.,15.,h)*(1.-smoothstep(23.,45.,h));
@@ -712,6 +784,10 @@ void main(){
     vapor+=flash*vec3(.27,.32,.42)*(falloff(p,strike,230.)+.25*falloff(p,strike,620.));
   }
   color=mix(color,vapor,clamp(cover*(.17+storm*.62),0.,1.));
+  // One grade for every age: deep shades lean to blue, lights to warm, greens stay calm.
+  float tone=dot(color,vec3(.30,.59,.11));
+  color=mix(vec3(tone),color,.93-.10*smoothstep(.02,.16,color.g-max(color.r,color.b)));
+  color*=mix(vec3(.95,1.,1.07),vec3(1.035,1.01,.95),smoothstep(.10,.62,tone));
   if(globe.z>0.){
     // The round world: day side, soft terminator and a thin rim of air.
     float day=smoothstep(-.12,.75,dot(sphere,normalize(vec3(-.48,.42,.62))));
