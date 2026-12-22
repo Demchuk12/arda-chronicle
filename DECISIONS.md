@@ -110,7 +110,33 @@
   the same progression. This is a visual model with no physical time or depth units.
 - **Montage selection.** For more than three crossings, prioritize the two inundations
   and the fall of the Lamps. Preserve chronological ordering and resolve all geography
-  and markers to the exact requested year on completion or skip.
+  and markers to the exact requested year on completion or skip. Clouds cover a cut between
+  events that do not follow one another.
+- **Scenes of the transitions.** Each scene shows what the books tell, with our own staging:
+  - _Lamps_ (_Of the Beginning of Days_): the pillars topple, flame spreads over the lands and
+    the seas rise behind it. The order of the two falls is ours.
+  - _Two Trees_ (_Of the Darkening of Valinor_, _Of the Sun and Moon_): the Unlight of Ungoliant,
+    darkness, then the Moon and after it the Sun, both first rising in the West.
+  - _Beleriand_ (_Of the Voyage of Eärendil_): Thangorodrim breaks, the sea enters through chasms.
+  - _Númenor raised_ (_Akallabêth_): bare seabed first, green later.
+  - _Downfall_ (_Akallabêth_): a chasm opens between Númenor and Aman, fire breaks from
+    Meneltarma, the wave covers the island from the west, Aman passes into light and the
+    world is made round. The globe covers the known map only and is no claim about the far side.
+  - _Barad-dûr_ (_The Return of the King_, _Mount Doom_ and _The Field of Cormallen_): eruption, the
+    fall of the tower, the shadow that leans out over the land and is blown away by the wind.
+- **Everything follows from the phase.** Land, water, light, smoke and camera are pure functions of
+  the phase of a transition (`atmosphere.ts`, `flight.ts`, `cataclysm.ts`, `plumes.ts`), with no
+  particle simulation. Scenes run backwards, stop anywhere and meet the resting map exactly at
+  both ends. Lightning stays at two soft flashes a scene. Reduced motion skips scenes altogether.
+- **Sharpness in flight.** Every scene but the Lamps has a stage: a detailed terrain window baked
+  by the worker for both of its end states. It fades in when ready and never delays the start. The
+  mesh is laid out by screen orientation, so upright phones get square cells, and edges are
+  antialiased. The first `getContext` call in `atlas-map.ts` decides that, the renderer's own option
+  comes too late. Phones draw up to 2.5 pixels per CSS pixel, desktops up to 2. The canvas drops its
+  resolution in flight, to 1.6 at the lowest, only when frames take longer than 38 ms: a soft picture bothered the owner more than a slower one. Terrain normals use two
+  samples instead of four, none on the seabed. The resting map keeps its own close-up window.
+- **Smoke meets the ground.** Smoke cards fade by their height above the terrain, because a card
+  that cuts into a slope shows a hard straight line.
 - **Aman, Eldamar and Tol Eressëa.** Canonical placements follow _The Silmarillion_ (_Of Valinor
   and the Two Trees_, _Of Eldamar and the Princes of the Eldalië_, _Akallabêth_): the Pelóri
   wall with Taniquetil, the pass of Calacirya with Tirion on Túna, the sheltered swan-haven of

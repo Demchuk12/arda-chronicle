@@ -1,42 +1,13 @@
 import { crossing, geographyAt, type CameraKeyframe, type WorldTransition } from '@entities/atlas';
 import type { ArdaDate } from '@shared/lib';
+import { ease } from './atmosphere';
+import { blend, flight } from './flight';
 import type { Relief } from './relief';
 
 export interface SceneCaption {
   title: string;
   date: string;
   progress: number;
-}
-
-function blend(a: CameraKeyframe, b: CameraKeyframe, t: number): CameraKeyframe {
-  const k = t * t * (3 - 2 * t);
-  return {
-    x: a.x + (b.x - a.x) * k,
-    y: a.y + (b.y - a.y) * k,
-    span: a.span * Math.pow(b.span / a.span, k),
-    tilt: a.tilt + (b.tilt - a.tilt) * k,
-  };
-}
-
-function shot(event: WorldTransition, aspect: number, phase: number) {
-  const focus = event.focus;
-  const target = { ...focus, span: focus.span * Math.max(0.88, aspect * 0.79) };
-  if (event.to === 'remnants') {
-    const falas = { x: -95, y: 718, span: Math.max(730, aspect * 590), tilt: 0.51 };
-    const sirion = { x: 73, y: 592, span: Math.max(700, aspect * 560), tilt: 0.63 };
-    const islands = { x: 183, y: 396, span: Math.max(810, aspect * 650), tilt: 0.32 };
-    const river = blend(falas, sirion, Math.min(1, Math.max(0, (phase - 0.14) / 0.37)));
-    return blend(river, islands, Math.min(1, Math.max(0, (phase - 0.53) / 0.32)));
-  }
-  if (event.to !== 'exile') return target;
-  const eldanna = { ...target, x: -515, y: 801, tilt: 0.55 };
-  const summit = { ...target, x: -469, y: 761, tilt: 0.71 };
-  const inland = blend(eldanna, summit, Math.min(1, Math.max(0, (phase - 0.18) / 0.37)));
-  return blend(
-    inland,
-    { x: -325, y: 724, span: Math.max(1210, 1050 * aspect), tilt: 0.33 },
-    Math.min(1, Math.max(0, (phase - 0.66) / 0.21)),
-  );
 }
 
 export function highlights(events: readonly WorldTransition[]) {
@@ -153,7 +124,7 @@ export class Journey {
       })),
     );
     if (id !== this.generation || !this.playing) return;
-    const duration = events.length === 1 ? events[0].seconds * 1000 : 8000;
+    const duration = events.length === 1 ? events[0].seconds * 1000 : events.length * 5500;
     this.started = performance.now();
     if (document.hidden) this.hiddenAt = this.started;
     let lastPercent = -1;
@@ -169,19 +140,30 @@ export class Journey {
       const { event, from, to } = frames[index];
       const phase = reverse ? 1 - local : local;
       const aspect = this.aspect();
-      const previous = index === 0 ? start : shot(frames[index - 1].event, aspect, reverse ? 0 : 1);
+      const previous =
+        index === 0 ? start : flight(frames[index - 1].event, aspect, reverse ? 0 : 1);
       const exit = index === frames.length - 1;
       const panorama = blend(
         previous,
-        shot(event, aspect, phase),
-        Math.min(1, local / (events.length === 1 ? 0.19 : 0.31)),
+        flight(event, aspect, phase),
+        Math.min(1, local / (events.length === 1 ? 0.2 : 0.34)),
       );
       const view = exit
-        ? blend(panorama, this.view(), Math.max(0, (local - 0.83) / 0.17))
+        ? blend(panorama, this.view(), Math.max(0, (local - 0.84) / 0.16))
         : panorama;
       this.current = view;
       this.relief.use(from, to);
-      this.relief.draw(view, event.from, event.to, phase, event, now / 1000, visible);
+      this.relief.prepare(event);
+      // Clouds close over a cut between eras that do not follow one another.
+      const after = frames[index + 1]?.event;
+      const before = frames[index - 1]?.event;
+      const cut = (a: WorldTransition, b: WorldTransition) =>
+        reverse ? a.from !== b.to : a.to !== b.from;
+      const veil = Math.max(
+        after && cut(event, after) ? ease(0.9, 1, local) : 0,
+        before && cut(before, event) ? 1 - ease(0, 0.1, local) : 0,
+      );
+      this.relief.draw(view, event.from, event.to, phase, event, now / 1000, visible, veil);
       this.ready(true);
       const percent = Math.floor(progress * 100);
       if (percent !== lastPercent) {

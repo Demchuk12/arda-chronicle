@@ -17,7 +17,6 @@ export interface WorldTransition {
   title: string;
   date: string;
   seconds: number;
-  focus: CameraKeyframe;
 }
 
 export const TRANSITIONS: readonly WorldTransition[] = [
@@ -27,8 +26,7 @@ export const TRANSITIONS: readonly WorldTransition[] = [
     boundary: { era: 'YT', year: 1 },
     title: 'Падіння Світильників',
     date: 'Кінець Років Світильників',
-    seconds: 7,
-    focus: { x: 400, y: 790, span: 2200, tilt: 0.56 },
+    seconds: 12,
   },
   {
     from: 'trees',
@@ -36,8 +34,7 @@ export const TRANSITIONS: readonly WorldTransition[] = [
     boundary: { era: 'FA', year: 1 },
     title: 'Згасання Двох Дерев',
     date: 'Кінець Років Дерев',
-    seconds: 6,
-    focus: { x: -1142, y: 745, span: 530, tilt: 0.84 },
+    seconds: 12,
   },
   {
     from: 'beleriand',
@@ -45,8 +42,7 @@ export const TRANSITIONS: readonly WorldTransition[] = [
     boundary: { era: 'FA', year: 588 },
     title: 'Затоплення Белеріанду',
     date: 'Війна Гніву · ПЕ 587',
-    seconds: 8,
-    focus: { x: 65, y: 525, span: 1160, tilt: 0.66 },
+    seconds: 13,
   },
   {
     from: 'remnants',
@@ -54,8 +50,7 @@ export const TRANSITIONS: readonly WorldTransition[] = [
     boundary: { era: 'SA', year: 1 },
     title: 'Постання Нуменору',
     date: 'Початок Другої епохи',
-    seconds: 5,
-    focus: { x: -464, y: 775, span: 490, tilt: 0.73 },
+    seconds: 10,
   },
   {
     from: 'numenor',
@@ -63,8 +58,7 @@ export const TRANSITIONS: readonly WorldTransition[] = [
     boundary: { era: 'SA', year: 3320 },
     title: 'Загибель Нуменору',
     date: 'ДЕ 3319',
-    seconds: 8,
-    focus: { x: -464, y: 775, span: 490, tilt: 0.78 },
+    seconds: 15,
   },
   {
     from: 'exile',
@@ -72,8 +66,7 @@ export const TRANSITIONS: readonly WorldTransition[] = [
     boundary: { era: 'TA', year: 3020 },
     title: 'Падіння Барад-дура',
     date: 'ТЕ 3019',
-    seconds: 6,
-    focus: { x: 1630, y: 899, span: 420, tilt: 0.9 },
+    seconds: 12,
   },
 ];
 

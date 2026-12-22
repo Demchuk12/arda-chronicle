@@ -36,9 +36,9 @@ export function tilesFor(state: GeographyState, area: TerrainWindow) {
 // Share overview requests between transition endpoints. Keep detailed bitmaps
 // only for the duration of one bake, relying on the browser's HTTP cache.
 const overviews = new Map<string, Promise<ImageBitmap | undefined>>();
-async function load(url: string) {
+async function load(url: string, patience = 3500) {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(3500) });
+    const response = await fetch(url, { signal: AbortSignal.timeout(patience) });
     if (response.ok)
       return await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
   } catch {
@@ -98,7 +98,8 @@ export async function regionalHeights(
   const images = await Promise.all(
     regions.map((t) => {
       const url = base + t.name + (detailed ? '.png' : '-overview.png');
-      if (detailed) return load(url);
+      // Detail arrives after the map is up, so it can wait for a slow network.
+      if (detailed) return load(url, 12000);
       const request = overviews.get(url) ?? load(url);
       overviews.set(url, request);
       return request;

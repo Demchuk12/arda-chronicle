@@ -365,10 +365,11 @@ self.onmessage = async ({
     width: number;
     terrainBase: string;
     region?: TerrainWindow;
+    stage?: GeographyState;
   };
 }) => {
   const field = await bake(data.atlas, data.state, data.width, data.terrainBase, data.region);
   const transfer = [field.pixels.buffer, field.light.buffer as ArrayBuffer];
   if (field.arrival) transfer.push(field.arrival.buffer as ArrayBuffer);
-  self.postMessage({ state: data.state, ...field }, { transfer });
+  self.postMessage({ state: data.state, stage: data.stage, ...field }, { transfer });
 };
