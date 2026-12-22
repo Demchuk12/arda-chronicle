@@ -225,12 +225,8 @@ async function bake(
     const channel = Math.max(0, 1 - valley[i] / (scale * 13));
     const lowland = Math.min(16, shore * 0.26) * (1 - 0.32 * channel);
     let summit = peak * peak * (17 + 64 * profile) * (1 + 1.08 * foothills) * (1 - 0.52 * channel);
-    // Decode the two elevation channels after resampling. Blue fades the
-    // tile into the procedural range. Keep shore and flood logic shared.
-    if (heights && heights[4 * i + 2]) {
-      const relief = heights[4 * i] + heights[4 * i + 1] / 256;
-      summit += (relief - summit) * (heights[4 * i + 2] / 255);
-    }
+    // Fade the tiles into the procedural range. Keep shore and flood logic shared.
+    if (heights) summit += (heights.elevation[i] - summit) * heights.weight[i];
     let altitude =
       shore < 0 ? Math.max(-100, shore * 0.55) : lowland + Math.min(1, shore / 36) * summit;
     if ((state === 'beleriand' || state === 'trees') && x > -230 && x < 160 && y > 85 && y < 880) {

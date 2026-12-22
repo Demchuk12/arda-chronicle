@@ -125,7 +125,7 @@ vec4 terrain(vec2 p){
   h+=smoothstep(0.,7.,h)*(detail-.5)*5.;
   // Keep the ridges in world coordinates as the camera moves.
   float closeUp=1.-smoothstep(320.,1350.,extent.x);
-  // Same origin and sample spacing as tools/bake-misty.py. Use the original
+  // Same origin and sample spacing as tools/bake-terrain.py. Use the original
   // elevation near seams, shorelines and the northern junction with the Grey Mountains.
   vec2 tile=(p-vec2(768.,16.))/vec2(384.,768.);
   vec2 margin=min(tile,1.-tile);

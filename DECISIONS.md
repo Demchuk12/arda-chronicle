@@ -181,7 +181,10 @@
   Tales_). The books give no founding year for the city, so the date is a convention.
 - **Running River.** It now leaves the Front Gate itself and bends east of Dale, as _The Hobbit_ describes a
   loop round the town. The exact course is ours.
-- **River-cut mountains.** `tools/bake-misty.py` simulates uplift along the mapped ranges against stream and
+- **River-cut mountains.** `tools/bake-terrain.py` simulates uplift along the mapped ranges against stream and
   slope erosion with fastscapelib. Noise around a line gave even ripples with no drainage. The mapped rivers
-  hold the base level, so valleys lead to them. The shader's own gullies fade where the tile applies. This is
-  the trial for the other regions, which still use `tools/bake-regions.py`.
+  and the sea hold the base level, so valleys lead to them. It replaces the GeoPackage script for all tiles.
+  Minor ridges and valleys are our reconstruction, only the ranges, rivers and named vales come from the atlas.
+- **Tile heights are decoded before scaling.** Letting the canvas resize the packed bytes rounded the high one
+  and drew worm-like steps on plains. The worker interpolates the decoded heights and lays tiles over each
+  other by their margin, which also removed the seam between Beleriand and Lindon.
