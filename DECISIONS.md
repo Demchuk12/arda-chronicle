@@ -110,7 +110,26 @@
   the same progression. This is a visual model with no physical time or depth units.
 - **Montage selection.** For more than three crossings, prioritize the two inundations
   and the fall of the Lamps. Preserve chronological ordering and resolve all geography
-  and markers to the exact requested year on completion or skip.
+  and markers to the exact requested year on completion or skip. Clouds cover a cut between
+  events that do not follow one another.
+- **Scenes of the transitions.** Each scene shows what the books tell, with our own staging:
+  - _Lamps_ (_Of the Beginning of Days_): the pillars topple, flame spreads over the lands and
+    the seas rise behind it. The order of the two falls is ours.
+  - _Two Trees_ (_Of the Darkening of Valinor_, _Of the Sun and Moon_): the Unlight of Ungoliant,
+    darkness, then the Moon and after it the Sun, both first rising in the West.
+  - _Beleriand_ (_Of the Voyage of Eärendil_): Thangorodrim breaks, the sea enters through chasms.
+  - _Númenor raised_ (_Akallabêth_): bare seabed first, green later.
+  - _Downfall_ (_Akallabêth_): a chasm opens between Númenor and Aman, fire breaks from
+    Meneltarma, the wave covers the island from the west, Aman passes into light and the
+    world is made round. The globe covers the known map only and is no claim about the far side.
+  - _Barad-dûr_ (_The Return of the King_, _Mount Doom_ and _The Field of Cormallen_): eruption, the
+    fall of the tower, the shadow that leans out over the land and is blown away by the wind.
+- **Everything follows from the phase.** Land, water, light, smoke and camera are pure functions of
+  the phase of a transition (`atmosphere.ts`, `flight.ts`, `cataclysm.ts`, `plumes.ts`), with no
+  particle simulation. Scenes run backwards, stop anywhere and meet the resting map exactly at
+  both ends. Lightning stays at two soft flashes a scene. Reduced motion skips scenes altogether.
+- **Sharpness in flight.** Terrain normals use two samples instead of four, none on the seabed, and
+  the canvas drops its resolution when frames take longer than 26 ms. The resting map is unaffected.
 - **Aman, Eldamar and Tol Eressëa.** Canonical placements follow _The Silmarillion_ (_Of Valinor
   and the Two Trees_, _Of Eldamar and the Princes of the Eldalië_, _Akallabêth_): the Pelóri
   wall with Taniquetil, the pass of Calacirya with Tirion on Túna, the sheltered swan-haven of

@@ -1,13 +1,18 @@
-export const geography = `
+import { spectacle, upheaval } from './cataclysm';
+
+export const geography =
+  `
 uniform sampler2D previousMap, nextMap, noiseMap, floodMap, localMap;
 uniform sampler2D previousLight, nextLight, localLight;
 uniform sampler2D mistyMap;
 uniform float mistyReady, volcanicActivity;
 uniform vec4 localBounds;
 uniform vec4 bounds;
-uniform float time, phase, storm, lamps, trees, dawn, eruption, night, renewal;
+uniform float time, phase, storm, lamps, trees, eruption, night, renewal;
 uniform int eventId;
-uniform vec2 centre, extent;
+uniform vec2 centre, extent, beacons, strike;
+uniform vec3 globe;
+uniform float flash, veil;
 uniform float tilt,meres;
 
 float noiseAt(vec2 point) {
@@ -52,10 +57,12 @@ float riverField(vec2 p){
   }
   return river;
 }
+` +
+  upheaval +
+  `
 // Coordinates of the last terrain() lookup in the source fields.
 vec2 fieldPoint;
 vec4 terrain(vec2 p){
-  float breakerFront=0.;
   vec2 warp=texture2D(noiseMap,p/1060.).rg-.5;
   vec2 inlets=texture2D(noiseMap,p/141.).rg-.5;
   vec2 samplePoint=p+warp*12.+inlets*5.;
@@ -79,65 +86,11 @@ vec4 terrain(vec2 p){
     vec2 edge=min(localUV,1.-localUV);
     a=mix(a,texture2D(localMap,localUV),smoothstep(0.,.045,min(edge.x,edge.y)));
   }
-  float t=phase;
-  if(eventId==3){
-    t=smoothstep(.2,.75,phase);
-  }else if(eventId==5){
-    t=p.x < -735.?smoothstep(.76,.89,phase):smoothstep(.25,.81,phase);
-  }else if(eventId==4){
-    t=smoothstep(.12,.8,phase);
-  }else if(eventId==1){
-    t=smoothstep(.23,.85,phase+.22*warp.x);
-  }
-  float ha=decode(a), hb=decode(b);
-  float h=mix(ha,hb,t);
-  if(eventId==3 || eventId==4 || eventId==5){
-
-    float before=eventId==4?hb:ha;
-    float after=eventId==4?ha:hb;
-    bool island=p.x> -715. && p.x< -220. && p.y>540. && p.y<995.;
-    if(before>0. && after<0. && (eventId==3 || island)){
-      float front=texture2D(floodMap,uv).r;
-      if(eventId!=4 && front==0.) front=1.;
-      float clock=eventId==4 ? 1.-phase:phase;
-      float start=eventId==3?.19:.27;
-      float offset=clock-start-(eventId==3?.49:.38)*front-.09*warp.g-.025*inlets.r;
-      // The crest follows the arrival field, including when time runs backwards.
-      breakerFront=(1.-smoothstep(.0,.031,abs(offset+.008)))*smoothstep(.0,.05,front);
-      float sink=smoothstep(-.085,.12,offset);
-      h=mix(before,0.,smoothstep(-.085,.0,offset))+
-        after*smoothstep(0.,.12,offset);
-      t=eventId==4?1.-sink:sink;
-      if(eventId==3){
-        // The cliff gives way before the water arrives. Low valleys flood
-        // early, while high ridges remain visible until their own front.
-        float escarpment=smoothstep(13.,55.,before);
-        float fracture=.65+.35*sin(92.*inlets.x+46.*warp.y);
-        float collapse=smoothstep(-.15,-.037,offset);
-        float face=before*(1.-.68*escarpment*fracture*collapse);
-        float inundation=smoothstep(-.04,.13,offset);
-        h=mix(face,after,inundation);
-        t=inundation;
-        // Positive values are breaking water, negative values its wake.
-        // Keep both bound to the arrival field when the scene runs backwards.
-        float crest=1.-smoothstep(.009,.031,abs(offset-.025));
-        float wake=smoothstep(.026,.055,offset)*(1.-smoothstep(.09,.22,offset));
-        breakerFront=crest-.68*wake;
-      }else if(eventId==5){
-        // Raise the tide into the low country first. Meneltarma and the
-        // headlands keep their height until the arrival field reaches them.
-        offset=phase-.22-.54*front-.035*warp.g-.018*inlets.r;
-        float ridge=smoothstep(12.,48.,before);
-        float swell=smoothstep(-.072,.015,offset);
-        float drop=smoothstep(-.006,.115,offset);
-        float shoal=mix(before,1.2,swell*(1.-.77*ridge));
-        h=mix(shoal,after,drop);
-        t=drop;
-        float breaker=1.-smoothstep(.007,.024,abs(offset-.022));
-        float undertow=smoothstep(.030,.060,offset)*(1.-smoothstep(.11,.21,offset));
-        breakerFront=breaker-.83*undertow;
-      }
-    }
+  float h=heave(p,uv,decode(a),decode(b),warp,inlets);
+  if(eventId!=0){
+    vec2 plain=(p-bounds.xy)/bounds.zw;
+    river=mix(texture2D(previousMap,plain).a,texture2D(nextMap,plain).a,morph);
+    dryland=bankDistance(river);
   }
   float detail=texture2D(noiseMap,p/690.).b;
   float rough=noiseAt(p*.21);
@@ -176,7 +129,7 @@ vec4 terrain(vec2 p){
     h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.44+crag.y*.3+
        rockWeight*(crag.y*3.8+crag.x*1.7-cleft*2.8));
   }
-  if(eventId==0 && h>0.){
+  if(h>0.){
     // A low uneven bank borders the water.
     float bank=1.-smoothstep(0.,.8+2.2*rough,dryland);
     h-=closeUp*min(h*.4,1.3*bank);
@@ -199,11 +152,7 @@ vec4 terrain(vec2 p){
     cone+=flank*(folds-.5)*17.*smoothstep(3.,10.,r);
     h=mix(h,cone,(1.-smoothstep(20.,54.,r))*smoothstep(0.,6.,h));
   }
-  if(eventId!=0) h-=riverWater(mix(a.a,b.a,t))*min(max(h,0.)*.44,1.8);
-  if(eventId==1) h-=storm*48.*(1.-smoothstep(.0,.014,abs(warp.x)));
-
-  if(eventId!=0) river=mix(a.a,b.a,t);
-  return vec4(h,mix(a.b,b.b,t),river,breakerFront);
+  return vec4(h,mix(a.b,b.b,morph),river,turmoil);
 }
 `;
 
@@ -211,11 +160,23 @@ export const groundVertex =
   geography +
   `
 varying vec2 coord;
+varying vec3 sphere;
 void main(){
   coord=centre+vec2(position.x,-position.y)*extent;
-  float altitude=max(0.,terrain(coord).x);
-  if(altitude==0.) altitude=storm*4.*noiseAt(coord*3.+time*4.);
-  gl_Position=projectionMatrix*viewMatrix*vec4(coord.x,-coord.y,altitude,1.);
+  float sea=seaLevel(coord);
+  float ground=terrain(coord).x;
+  float altitude=ground>sea?ground:sea+storm*4.*noiseAt(coord*3.+time*4.);
+  vec3 world=vec3(coord.x,-coord.y,altitude);
+  sphere=vec3(0.,0.,1.);
+  if(globe.z>0.){
+    // Wrap the plain around a sphere that touches it below the camera.
+    vec2 ray=world.xy-vec2(globe.x,-globe.y);
+    float span=length(ray), angle=min(span*globe.z,3.);
+    vec2 heading=ray/max(span,.001);
+    sphere=vec3(heading*sin(angle),cos(angle));
+    world=vec3(vec2(globe.x,-globe.y),0.)+sphere*(1./globe.z+altitude)-vec3(0.,0.,1./globe.z);
+  }
+  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }
 `;
 
@@ -223,6 +184,7 @@ export const groundFragment =
   geography +
   `
 varying vec2 coord;
+varying vec3 sphere;
 uniform sampler2D crownMap;
 // Signed distance across a cooling tongue, tapered from vent to tip.
 float lavaRun(vec2 q,vec2 endPoint,float width){
@@ -232,7 +194,7 @@ float lavaRun(vec2 q,vec2 endPoint,float width){
 // Baked sun and height above the surroundings, see sunlight.ts.
 vec2 bakedLight(vec2 q){
   vec2 uv=(q-bounds.xy)/bounds.zw;
-  vec2 light=mix(texture2D(previousLight,uv).rg,texture2D(nextLight,uv).rg,phase);
+  vec2 light=mix(texture2D(previousLight,uv).rg,texture2D(nextLight,uv).rg,morph);
   if(localBounds.z>0.){
     vec2 localUV=(q-localBounds.xy)/localBounds.zw;
     vec2 edge=min(localUV,1.-localUV);
@@ -272,20 +234,27 @@ vec4 treeCrowns(vec2 p,float cell,float density){
   }
   return vec4(light,smoothstep(.0,.12,top),shade,tone);
 }
+// A steady pool of light. The faint shafts turn slowly and never close into a star.
 vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
-  float strength=falloff(p,origin,radius);
-  float ray=atan(p.y-origin.y,p.x-origin.x);
-  float shafts=.85+.15*sin(ray*19.+sin(ray*32.)+time*.25);
-  return color*(strength*.55*shafts+falloff(p,origin,radius*.13)*1.35);
+  vec2 ray=p-origin;
+  float reach=length(ray)/radius;
+  float haze=texture2D(noiseMap,normalize(ray+.001)*.31+reach*.05+time*.0009).r;
+  float strength=.40*exp(-reach*reach)+.34*exp(-reach*reach*16.)+.10/(1.+18.*reach*reach);
+  return color*strength*(.80+.42*haze);
 }
+` +
+  spectacle +
+  `
 void main(){
   vec2 p=coord;
   vec4 field=terrain(p);
+  float held=morph;
   vec2 sun=bakedLight(fieldPoint);
   float bankside=bankDistance(field.z);
   float proximity=1.-bankside/36.;
   field.z=riverWater(field.z);
   float h=field.x;
+  if(eventId==5) h-=seaLevel(p);
   vec4 n=texture2D(noiseMap,p/400.);
   vec4 grit=texture2D(noiseMap,p/83.);
   float moisture=noiseAt(p*.28);
@@ -304,6 +273,8 @@ void main(){
   vale.x-=.26*vale.y;
   vec2 wastes=vale/vec2(26.,53.);
   ash=max(ash,(1.-smoothstep(.23,1.35,dot(wastes,wastes)))*(1.-.78*renewal));
+  // Mordor belongs to the world after the Lamps.
+  ash*=eventId==1?held:1.-lamps;
   float canopy=field.y+.7*(n.r-.5)+.7*(grit.g-.5)-.4*field.z;
   float wood=max(smoothstep(.07,1.04,canopy),smoothstep(.57,.78,n.g*.4+moisture*.6)*.79);
   // A broken fringe of trees follows wet ground below the foothills.
@@ -397,8 +368,14 @@ void main(){
     vec2 bowl=(westNorth+eastSouth-2.*h)/radius;
     shelter=smoothstep(.38,4.,bowl.x+bowl.y)*smoothstep(15.,42.,h);
   }else{
-    vec3 surface=vec3(p.x,-p.y,h*.71);
-    normal=normalize(cross(dFdx(surface),dFdy(surface)));
+    // Two samples instead of four, and none for the seabed, keep the flight smooth.
+    float radius=clamp(length(fwidth(p))*1.18,.46,6.);
+    normal=vec3(0.,0.,1.);
+    if(h>-3.){
+      vec2 fall=field.x-vec2(terrain(p+vec2(radius,0.)).x,terrain(p+vec2(0.,radius)).x);
+      normal=normalize(vec3(fall*2.,2.95*radius));
+      morph=held;
+    }
   }
   // Snow gathers on sheltered slopes and slides off steep rock faces.
   float diffuse=max(0.,dot(normal,normalize(vec3(-.75,.5,.68))));
@@ -502,8 +479,10 @@ void main(){
       vec3(1.,.31,.023)*heat+vec3(.6,.43,.13)*smoothstep(.72,1.,heat));
   }
   land-=max(land-.8,vec3(0.))*.58;
-  if(eventId!=0) land=mix(land,vec3(.15,.29,.33),field.z*.9);
-  else if(fine>0. && proximity>.6){
+  // The waterways of the SVG are hidden in flight.
+  if(eventId!=0) land=mix(land,vec3(.13,.26,.30),field.z*.8*(1.-fine)
+    *smoothstep(0.,.05,phase)*(1.-smoothstep(.95,1.,phase)));
+  if(fine>0. && proximity>.6){
     // Gravel bars and wet earth line the channel. Water darkens with its depth.
     float wet=1.-smoothstep(0.,.5+1.1*grit.g,bankside);
     float gravel=smoothstep(.50,.62,.75*grit.r+.25*tussock.g)
@@ -524,7 +503,7 @@ void main(){
     land=mix(land,channel,fine*smoothstep(0.,ripple,field.z));
   }
   float wave=noiseAt(p*3.+vec2(time*3.,-time*1.7));
-  float swell=sin(h*1.25+time*1.6+wave*7.+grit.g*3.);
+  float swell=sin(h*(eventId==0?1.25:.3)+time*1.6+wave*7.+grit.g*3.);
   // Vary shelf width with seabed relief while keeping the waterline at h=0.
   float depth=max(0.,-h);
   float seabed=depth*clamp(.98+1.3*(n.g-.5)+.78*(grit.b-.5),.48,1.6);
@@ -556,29 +535,10 @@ void main(){
   float edge=clamp(fwidth(h)*.55,.085,1.15);
   ocean=mix(ocean,vec3(.17,.41,.43),marsh);
   vec3 color=mix(ocean,land,smoothstep(-edge,edge,h));
-  if(eventId==3 || eventId==5){
-    float shallows=1.-smoothstep(2.,35.,abs(h));
-    float wake=max(0.,-field.w)*(1.-smoothstep(-4.,-.5,h));
-    vec3 sediment=mix(vec3(.24,.35,.31),vec3(.51,.48,.35),streak);
-    color=mix(color,sediment,wake*(.44+.29*shallows));
-    float foamVeins=smoothstep(.43,.72,streak*.55+grit.r*.3+wave*.15);
-    color+=vec3(.26,.42,.43)*wake*foamVeins*shallows;
-    if(eventId==5){
-      vec2 sea=p-vec2(-467.,765.);
-      sea.x*=.84;
-      float distanceFromIsland=length(sea);
-      float windWave=distanceFromIsland-(170.+(phase-.67)*420.)+10.*(n.r-.5)+4.*(grit.g-.5);
-      float surge=exp(-abs(windWave)*.06)+.49*exp(-abs(windWave+26.)*.096);
-      float dispersal=smoothstep(.63,.73,phase)*(1.-smoothstep(.84,.98,phase));
-      color+=vec3(.19,.31,.34)*surge*dispersal*foamVeins*smoothstep(3.,13.,depth);
-    }
-  }
-  if(field.w>0.){
-    float spray=smoothstep(.32,.72,.55*grit.g+.3*wave+.15*swell);
-    color=mix(color,vec3(.72,.88,.9),field.w*(.14+.65*spray));
-  }
+  if(eventId!=0) color=spectacle(color,p,h,field,n,grit,wave);
   float cloud=noiseAt(p*.37+vec2(time*4.,time*.7))*.7+.3*noiseAt(p*1.25+time*3.);
   float cover=smoothstep(.62-.3*storm,.84-.19*storm,cloud);
+  if(eventId==5) cover*=1.-chasm(p);
   // Wind-stretched wisps over open water and polar ice.
   vec2 wind=vec2(p.x+.68*p.y,p.y)+n.rg*45.+vec2(time*3.,0.);
   float vapour=texture2D(noiseMap,wind/vec2(980.,260.)).r;
@@ -591,40 +551,50 @@ void main(){
   float shade=texture2D(noiseMap,(wind-vec2(11.,18.))/vec2(980.,260.)).r;
   color*=1.-.18*cover-.32*storm-.095*smoothstep(.58,.79,shade);
   color*=mix(vec3(1.),vec3(.41,.57,.75),night*.75);
-  color*=1.-.45*lamps-.4*trees;
-  color+=lamps*(lightField(p,vec2(400.,140.),vec3(.72,.85,1.),570.)+
-          lightField(p,vec2(400.,1490.),vec3(1.,.72,.34),590.));
-  float silver=eventId==2?1.-smoothstep(.23,.46,phase):trees;
-  float gold=eventId==2?1.-smoothstep(.37,.62,phase):trees;
-  color+=silver*lightField(p,vec2(-1174.,741.),vec3(.76,.88,1.),154.)+
-          gold*lightField(p,vec2(-1110.,750.),vec3(1.,.74,.32),172.);
-  color+=vec3(.92,.46,.17)*dawn*exp(-abs(p.y-640.)/490.);
+  float gloom=eventId==1?mix(.45,.4,smoothstep(.4,1.,phase))+.08*storm:.45*lamps+.4*trees;
+  color*=1.-gloom;
+  if(eventId==2) color=firstDawn(color,p,n);
+  if(lamps+beacons.x+beacons.y>0.){
+    // The light goes down with its pillar and flares as the lamp breaks.
+    vec2 tips=vec2(lampTip(illuin,0.),lampTip(ormal,1.));
+    color+=beacons.x*(1.+1.7*lampBreak(0.))*lightField(p,illuin+vec2(tips.x,0.),vec3(.66,.82,1.),620.)+
+      beacons.y*(1.+1.7*lampBreak(1.))*lightField(p,ormal+vec2(tips.y,0.),vec3(1.,.73,.36),640.);
+  }
+  float silver=eventId==2?1.-smoothstep(.18,.34,phase):trees;
+  float gold=eventId==2?1.-smoothstep(.25,.43,phase):trees;
+  float flutter=eventId==2?1.-.30*smoothstep(.12,.3,phase)*texture2D(noiseMap,vec2(time*.013,.4)).r:1.;
+  color+=flutter*(silver*lightField(p,vec2(-1174.,741.),vec3(.72,.86,1.),165.)+
+          gold*lightField(p,vec2(-1110.,750.),vec3(1.,.74,.34),180.));
   if(eruption>0.){
     vec2 centreFire=orodruin;
-    color+=vec3(1.,.32,.025)*eruption*(falloff(p,centreFire,55.)+
-      falloff(p,centreFire,133.)*(1.-smoothstep(.0,.035,abs(n.r-.5))));
-    float plume=falloff(p,vec2(1700.,864.)+vec2(15.,-22.)*phase,20.+phase*64.);
-    color=mix(color,vec3(.53,.41,.33),smoothstep(.35,.66,phase)*(1.-smoothstep(.73,1.,phase))*plume*n.g);
+    float veins=1.-smoothstep(.0,.030,abs(n.r-.5+.16*(grit.r-.5)));
+    color+=vec3(.85,.24,.03)*eruption*falloff(p,centreFire,62.)*.55;
+    color+=eruption*moltenGround(falloff(p,centreFire,128.)*veins*smoothstep(0.,3.,h),grit.b*1.4)*.8;
     cover+=eruption*falloff(p,centreFire+vec2(62.,-44.),98.)*n.g;
   }
   float fog=tilt*smoothstep(.0,.7,(centre.y-p.y)/extent.y);
+  if(eventId==5) fog*=1.-.9*chasm(p);
   color=mix(color,vec3(.81,.84,.82),fog*.65);
-  vec3 vapor=mix(vec3(.95,.97,.98),vec3(.32,.37,.43),storm);
-  float shroud=eventId==5?smoothstep(.64,.78,phase)*(1.-smoothstep(.9,1.,phase))*(1.-smoothstep(-790.,-615.,p.x)):0.;
-  color=mix(color,vapor,clamp(cover*(.17+storm*.56)+shroud,0.,1.));
-  if(eventId==2){
-    float darkness=smoothstep(.28,.55,phase)*(1.-smoothstep(.56,.83,phase));
-    color=mix(color,vec3(.025,.034,.091)+vec3(.9)*smoothstep(.97,1.,grit.a),darkness*.88);
+  vec3 vapor=vec3(.95,.97,.98);
+  if(storm>0.){
+    // Light catches one side of the thunderheads.
+    vec2 ahead=p-vec2(9.,7.);
+    float beyond=noiseAt(ahead*.37+vec2(time*4.,time*.7))*.7+.3*noiseAt(ahead*1.25+time*3.);
+    float relief=clamp(.42+(cloud-beyond)*5.,0.,1.);
+    vapor=mix(vapor,mix(vec3(.105,.12,.15),vec3(.45,.48,.52),relief),smoothstep(0.,.32,storm));
+    vapor+=flash*vec3(.27,.32,.42)*(falloff(p,strike,230.)+.25*falloff(p,strike,620.));
   }
-  if(eventId==1){
-    vec2 origin=vec2(400.,790.);
-    float dust=falloff(p,origin,phase*780.+15.)*storm;
-    color=mix(color,vec3(.65,.55,.44),dust*cloud);
-    color+=vec3(1.,.42,.07)*dust*(1.-smoothstep(.0,.011,abs(n.r-.5)));
+  color=mix(color,vapor,clamp(cover*(.17+storm*.62),0.,1.));
+  if(globe.z>0.){
+    // The round world: day side, soft terminator and a thin rim of air.
+    float day=smoothstep(-.12,.75,dot(sphere,normalize(vec3(-.48,.42,.62))));
+    float limb=1.-clamp(sphere.z,0.,1.);
+    vec3 air=vec3(.30,.52,.82)*pow(limb,2.6)*(.25+.95*day);
+    color=color*(.10+.98*day)+air;
   }
-  if(eventId==4){
-    float crest=exp(-abs(h+1.+wave*1.3)*.62);
-    color+=vec3(.58,.75,.8)*storm*crest*smoothstep(.21,.68,grit.r+wave*.24);
+  if(veil>0.){
+    float mist=smoothstep(1.-veil,1.6-veil,.5+.6*cloud+.35*n.b);
+    color=mix(color,vec3(.80,.84,.86)*(.85+.25*cloud),max(mist,smoothstep(.72,1.,veil)));
   }
   gl_FragColor=vec4(color,1.);
 }
@@ -641,10 +611,12 @@ void main(){
   float scale=anchor.z*smoothstep(.0,3.,field.x);
   if(kind==0.)scale*=smoothstep(.1,.75,field.y)*smoothstep(0.,1.,(1600.-extent.x)/700.);
 
-  if(kind==3.||kind==4.)scale*=smoothstep(.0,.25,lamps);
-  if(kind>=5.)scale*=smoothstep(.0,.33,trees);
+  // Fallen pillars lie broken for a while. The trunks outlive the light of the Trees.
+  if(kind==3.||kind==4.)scale*=eventId==1?1.-smoothstep(.60,.74,phase):lamps;
+  if(kind==5.)scale*=eventId==2?1.-smoothstep(.64,.76,phase):smoothstep(.0,.5,trees);
   vec3 local=position*scale;
   if(kind==2.){
+    if(eventId==6) local*=1.-smoothstep(.56,.68,phase);
     float fall=smoothstep(.21,.84,renewal);
     float delay=.12*fract(anchor.x*.724+anchor.y*.44);
     float drop=smoothstep(delay,.94,fall);
@@ -653,16 +625,19 @@ void main(){
     local.z+=cos(anchor.y*4.)*drop*6.;
   }
   if(kind==3.||kind==4.){
-    float angle=(1.-lamps)*1.5*sign(anchor.y-790.);
-    local.xy=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*local.xy;
+    float angle=asin(clamp(lampTip(anchor.xy,step(790.,anchor.y))/260.,-1.,1.));
+    local.xy=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*local.xy;
   }
   vec3 world=vec3(anchor.x,-anchor.y,max(0.,field.x))+vec3(local.x,-local.z,local.y);
-  tint=kind==0.?vec3(.15,.29,.18):kind==2.?vec3(.13,.105,.09):vec3(.85,.72,.54);
-  tint*=.75+.32*normal.y-.33*normal.x;
-  if(kind==2.) tint+=vec3(.56,.17,.036)*eruption*(.3+max(0.,-normal.x));
-  if(kind==4.)tint=mix(vec3(.55,.36,.16),vec3(1.,.98,.8),lamps);
-  if(kind==5.)tint=vec3(.32,.24,.16);
-  if(kind==6.)tint=mix(vec3(.11,.13,.15),anchor.x < -1142.?vec3(.82,.94,1.):vec3(1.,.72,.22),trees)*(.87+.2*normal.y);
+  tint=kind==0.?vec3(.15,.29,.18):kind==2.?vec3(.062,.056,.060):vec3(.50,.46,.40);
+  tint*=.70+.38*normal.y-.36*normal.x;
+  if(kind==1.) tint*=.8+.5*fract(anchor.x*7.31+anchor.y*3.7);
+  if(kind==2.) tint+=vec3(.30,.075,.012)*eruption*(max(0.,-normal.x)+.12)*(1.-.6*position.y);
+  if(kind==3.) tint=mix(vec3(.46,.45,.44),vec3(.98,.96,.92),.5-.5*normal.x)*(.55+.45*(anchor.y<790.?beacons.x:beacons.y));
+  if(kind==4.) tint=mix(vec3(.22,.18,.15),vec3(1.,.98,.9),anchor.y<790.?beacons.x:beacons.y);
+  if(kind==5.) tint=mix(vec3(.075,.065,.062),anchor.x<-1142.?vec3(.42,.43,.42):vec3(.40,.31,.19),trees)
+    *(.72+.4*normal.y-.36*normal.x)+.16*trees;
+  if(eventId==2) tint*=mix(1.,.22,smoothstep(.22,.42,phase));
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }
 `;

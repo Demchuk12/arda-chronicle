@@ -1,0 +1,34 @@
+import { describe, it, expect } from 'vitest';
+import { TRANSITIONS } from '@entities/atlas';
+import { atmosphere } from './atmosphere';
+
+describe('Weather of the transitions', () => {
+  it.each(TRANSITIONS)('meets the resting map at both ends of $title', ({ from, to }) => {
+    // The spot of a lightning strike does not matter without a flash.
+    const strike = [0, 0];
+    expect({ ...atmosphere(from, to, 0), strike }).toEqual(atmosphere(from, from, 0));
+    expect({ ...atmosphere(from, to, 1), strike }).toEqual(atmosphere(to, to, 0));
+  });
+
+  it.each(TRANSITIONS)('changes without jumps during $title', ({ from, to }) => {
+    const step = 1 / 2000;
+    for (let phase = 0; phase < 1; phase += step) {
+      const now = atmosphere(from, to, phase);
+      const next = atmosphere(from, to, phase + step);
+      for (const key of ['storm', 'flash', 'lamps', 'trees', 'eruption', 'globe', 'shake'] as const)
+        expect(Math.abs(next[key] - now[key])).toBeLessThan(0.08);
+    }
+  });
+
+  it.each(TRANSITIONS)('keeps lightning rare in $title', ({ from, to, seconds }) => {
+    // WCAG 2.3.1 allows three flashes a second. These scenes have two at most.
+    let flashes = 0;
+    let bright = false;
+    for (let phase = 0; phase <= 1; phase += 1 / (seconds * 60)) {
+      const lit = atmosphere(from, to, phase).flash > 0.4;
+      if (lit && !bright) flashes++;
+      bright = lit;
+    }
+    expect(flashes).toBeLessThanOrEqual(2);
+  });
+});

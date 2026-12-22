@@ -3,6 +3,7 @@ import { canopyLight, canopySize } from './canopy';
 import type { Field, TerrainWindow } from './terrain-field';
 import {
   BoxGeometry,
+  BufferGeometry,
   CylinderGeometry,
   SphereGeometry,
   ConeGeometry,
@@ -23,6 +24,7 @@ import {
   ShaderMaterial,
   TextureLoader,
   Vector2,
+  Vector3,
   Vector4,
   WebGLRenderer,
 } from 'three';
@@ -34,7 +36,10 @@ import {
   type GeographyState,
   type WorldTransition,
 } from '@entities/atlas';
+import { atmosphere } from './atmosphere';
 import { groundVertex, groundFragment, objectVertex } from './landscape';
+import { createPlumes, type Leaf } from './plumes';
+import { growTree } from './two-trees';
 
 function noiseTexture() {
   const side = 512;
@@ -82,7 +87,7 @@ function noiseTexture() {
 }
 
 function instances(
-  shape: BoxGeometry | CylinderGeometry | SphereGeometry,
+  shape: BufferGeometry,
   positions: number[],
   kind: number,
   material: ShaderMaterial,
@@ -101,6 +106,24 @@ function instances(
   mesh.frustumCulled = false;
   return mesh;
 }
+
+/** Places without roofs, and the Dark Tower, which has a model of its own. */
+const OPEN_LAND = new Set([
+  'shire',
+  'dimrill-dale',
+  'lorien',
+  'gladden-fields-vale',
+  'celebrant-field',
+  'fangorn',
+  'fords-of-isen',
+  'orodruin',
+  'barad-dur',
+  'erebor',
+  'iron-hills',
+  'woodland-realm',
+  'meneltarma',
+  'dagorlad',
+]);
 
 export function createRelief(
   canvas: HTMLCanvasElement,
@@ -222,7 +245,6 @@ export function createRelief(
     storm: { value: 0 },
     lamps: { value: 0 },
     trees: { value: 0 },
-    dawn: { value: 0 },
     eruption: { value: 0 },
     volcanicActivity: { value: 0 },
     night: { value: 0 },
@@ -230,6 +252,11 @@ export function createRelief(
     tilt: { value: 0 },
     meres: { value: 0 },
     eventId: { value: 0 },
+    beacons: { value: new Vector2() },
+    strike: { value: new Vector2() },
+    globe: { value: new Vector3() },
+    flash: { value: 0 },
+    veil: { value: 0 },
   };
   const ground = new ShaderMaterial({
     uniforms,
@@ -268,23 +295,29 @@ export function createRelief(
     }
   const grove = instances(new ConeGeometry(0.37, 1.9, 5).translate(0, 0.8, 0), trees, 0, detail);
   objects.add(grove);
-  const pillars = [400, 140, 168, 400, 1490, 168];
-  objects.add(instances(new ConeGeometry(0.12, 1, 8).translate(0, 0.5, 0), pillars, 3, detail));
-  objects.add(instances(new SphereGeometry(0.135, 14, 10).translate(0, 1, 0), pillars, 4, detail));
-  const trunks = [-1174, 741, 63, -1110, 750, 56];
-  objects.add(instances(new ConeGeometry(0.063, 1, 8).translate(0, 0.49, 0), trunks, 5, detail));
-  const crowns: number[] = [];
-  for (let i = 0; i < 32; i++) {
-    const branch = i % 16;
-    const radius = branch * 1.42;
-    const centreX = i < 16 ? -1174 : -1110;
-    crowns.push(
-      centreX + Math.sin(i * 2.4) * radius,
-      745 + Math.cos(i * 2.4) * radius,
-      (i < 16 ? 68 : 57) - 1.55 * branch,
-    );
+  const pillars = [400, 140, 260, 400, 1490, 260];
+  objects.add(
+    instances(new CylinderGeometry(0.022, 0.05, 1, 12).translate(0, 0.5, 0), pillars, 3, detail),
+  );
+  objects.add(instances(new SphereGeometry(0.05, 16, 12).translate(0, 1, 0), pillars, 4, detail));
+  const leaves: Leaf[] = [];
+  // Telperion and Laurelin.
+  for (const [i, [x, y, height]] of [
+    [-1174, 741, 66],
+    [-1110, 750, 60],
+  ].entries()) {
+    const tree = growTree(4211 + i * 977, compact || software ? 150 : 280);
+    objects.add(instances(tree.wood, [x, y, height], 5, detail));
+    for (let j = 0; j < tree.leaves.length; j += 3)
+      leaves.push({
+        x: x + tree.leaves[j] * height,
+        y: y + tree.leaves[j + 2] * height,
+        height: tree.leaves[j + 1] * height,
+        tree: i,
+      });
   }
-  objects.add(instances(new SphereGeometry(0.19, 10, 7).translate(0, 0.94, 0), crowns, 6, detail));
+  const plumes = createPlumes(uniforms, leaves, compact || software ? 230 : 420);
+  scene.add(plumes);
   const tower = new Group();
   const citadel = [1700, 864, 66];
   tower.add(
@@ -318,36 +351,70 @@ export function createRelief(
     ),
   );
   objects.add(tower);
-  const island = instances(
-    new CylinderGeometry(0.22, 0.43, 1, 6).translate(0, 0.5, 0),
-    Array.from({ length: 55 }, (_, i) => [
-      -434 + Math.sin(i * 7) * Math.sqrt(i) * 2,
-      785 + Math.cos(i * 7) * Math.sqrt(i) * 1.5,
-      2 + (i % 6),
-    ]).flat(),
-    1,
-    detail,
-  );
-  objects.add(island);
-  const towns = atlas.places.map((place) => {
-    const buildings: number[] = [];
-    for (let i = 0; i < 12; i++)
-      buildings.push(
-        place.x + Math.sin(i * 5) * i * 0.8,
-        place.y + Math.cos(i * 5) * i * 0.8,
-        2 + (i % 5),
+  const towns = atlas.places
+    .filter((place) => !OPEN_LAND.has(place.slug))
+    .map((place) => {
+      const homes: number[] = [];
+      const towers: number[] = [];
+      for (let i = 0; i < 34; i++) {
+        const angle = i * 2.4;
+        const radius = 1.05 * Math.sqrt(i + 0.6);
+        const home = [place.x + Math.cos(angle) * radius, place.y + Math.sin(angle) * radius];
+        if (i % 9 === 2) towers.push(...home, 2.6 + (i % 4) * 0.5);
+        else homes.push(...home, 0.7 + ((i * 7) % 5) * 0.16);
+      }
+      const mesh = new Group();
+      mesh.add(
+        instances(new BoxGeometry(0.72, 0.9, 0.95).translate(0, 0.45, 0), homes, 1, detail),
+        instances(new CylinderGeometry(0.1, 0.13, 1, 7).translate(0, 0.5, 0), towers, 1, detail),
       );
-    const mesh = instances(new BoxGeometry(0.7, 1, 0.7).translate(0, 0.5, 0), buildings, 1, detail);
-    objects.add(mesh);
-    return { mesh, slug: place.slug };
-  });
+      objects.add(mesh);
+      return { mesh, slug: place.slug };
+    });
   scene.add(objects);
+  // Night sky behind the globe of the changed world.
+  const sky = new Mesh(
+    new PlaneGeometry(2, 2),
+    new ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      vertexShader:
+        'varying vec2 at; void main(){ at=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader: `varying vec2 at;
+        float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+        void main(){
+          vec2 cell=gl_FragCoord.xy/9., id=floor(cell);
+          vec2 offset=fract(cell)-.2-.6*vec2(hash(id),hash(id+7.));
+          float star=step(.955,hash(id+3.))*exp(-dot(offset,offset)*mix(90.,28.,hash(id+5.)));
+          gl_FragColor=vec4(vec3(.012,.018,.040)+vec3(.80,.86,1.)*star,1.);
+        }`,
+    }),
+  );
+  sky.frustumCulled = false;
+  sky.renderOrder = -2;
+  sky.visible = false;
+  scene.add(sky);
   const dark = matchMedia('(prefers-color-scheme: dark)');
+  // Flights lower the resolution when a device cannot keep up. Motion hides the difference.
+  let sharpness = 1;
+  let lastFrame = 0;
+  let slowFrames = 0;
+  function keepPace(now: number) {
+    const gap = now - lastFrame;
+    lastFrame = now;
+    if (gap > 250) return;
+    slowFrames = Math.max(0, slowFrames + (gap > 26 ? 1 : -0.5));
+    if (slowFrames < 10) return;
+    slowFrames = 0;
+    sharpness = Math.max(0.64, sharpness * 0.86);
+  }
   function resize() {
+    const flying = uniforms.eventId.value > 0;
     const ratio =
-      software && uniforms.eventId.value
+      software && flying
         ? 0.72
-        : Math.min(
+        : (flying ? sharpness : 1) *
+          Math.min(
             Math.max(devicePixelRatio, software ? 1.25 : 1.6),
             2,
             Math.sqrt(6500000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)),
@@ -400,9 +467,11 @@ export function createRelief(
     event: WorldTransition | undefined,
     time: number,
     visible: ReadonlySet<string>,
+    veil = 0,
   ) {
     if (disposed) return;
     uniforms.eventId.value = event ? TRANSITIONS.indexOf(event) + 1 : 0;
+    if (event && !software) keepPace(performance.now());
     const aspect = resize();
     const width = view.span,
       height = width / aspect;
@@ -425,38 +494,59 @@ export function createRelief(
     camera.rotation.x = tilt;
     camera.updateProjectionMatrix();
     uniforms.centre.value.set(view.x, view.y);
-    uniforms.extent.value.set(width, height / Math.cos(tilt) + 240 * Math.sin(tilt));
+    uniforms.extent.value.set(
+      width,
+      height / Math.cos(tilt) + (event ? 460 : 240) * Math.sin(tilt),
+    );
+    const sceneAir = atmosphere(from, event ? to : from, phase);
+    const reach = Math.hypot(width, height) / 2;
+    if (sceneAir.globe > 0) {
+      const radius = 0.38 * Math.min(width, height);
+      const curvature = sceneAir.globe / radius;
+      const bent = reach * curvature;
+      const cover = ((bent < 0.98 ? Math.asin(bent) * 1.08 : 1.68) / curvature) * 2;
+      uniforms.extent.value.set(
+        Math.max(uniforms.extent.value.x, cover),
+        Math.max(uniforms.extent.value.y, cover),
+      );
+      uniforms.globe.value.set(view.x, view.y, curvature);
+      // Keep the globe itself in the middle, not the point where it touches the plain.
+      const sink = radius * Math.sin(tilt) * sceneAir.globe * sceneAir.globe;
+      camera.position.y -= sink * Math.cos(tilt);
+      camera.position.z -= sink * Math.sin(tilt);
+    } else uniforms.globe.value.z = 0;
+    sky.visible = sceneAir.globe > 0;
+    if (sceneAir.shake > 0) {
+      const sway = sceneAir.shake * width * 0.0016;
+      const beat = phase * (event?.seconds ?? 0);
+      camera.position.x += sway * (Math.sin(beat * 31) + 0.6 * Math.sin(beat * 47 + 1));
+      camera.position.y += sway * (Math.sin(beat * 37 + 2) + 0.6 * Math.sin(beat * 53));
+    }
     uniforms.tilt.value = tilt;
+    uniforms.veil.value = veil;
     uniforms.meres.value =
       from === 'beleriand' ? 1 - phase : from === 'trees' ? 1 : to === 'trees' ? phase : 0;
     uniforms.time.value = time;
     uniforms.phase.value = phase;
-    const pulse = Math.sin(Math.PI * phase);
-    uniforms.storm.value = event
-      ? pulse *
-        (event.to === 'remnants'
-          ? 0.42
-          : event.to === 'numenor'
-            ? 0.18
-            : event.to === 'beleriand'
-              ? 0
-              : 0.85)
-      : 0;
-    uniforms.lamps.value = from === 'lamps' ? Math.min(1, Math.max(0, 2.1 - phase * 3.8)) : 0;
-    uniforms.trees.value =
-      (from === 'trees' ? Math.min(1, Math.max(0, 1.9 - phase * 3.4)) : 0) +
-      (to === 'trees' ? phase : 0);
-    uniforms.dawn.value =
-      event?.to === 'beleriand' ? Math.max(0, Math.sin(((phase - 0.55) * Math.PI) / 0.45)) : 0;
+    uniforms.storm.value = sceneAir.storm;
+    uniforms.flash.value = sceneAir.flash;
+    uniforms.strike.value.set(...sceneAir.strike);
+    uniforms.lamps.value = sceneAir.lamps;
+    uniforms.beacons.value.set(...sceneAir.beacons);
+    uniforms.trees.value = sceneAir.trees;
     uniforms.volcanicActivity.value = visible.has('barad-dur') || event?.to === 'renewed' ? 1 : 0;
-    uniforms.eruption.value = event?.to === 'renewed' ? pulse : 0;
-    uniforms.renewal.value = from === 'renewed' ? 1 : to === 'renewed' ? phase : 0;
-    uniforms.night.value = event?.to === 'beleriand' ? pulse : dark.matches ? 1 : 0;
+    uniforms.eruption.value = sceneAir.eruption;
+    uniforms.renewal.value = sceneAir.renewal;
+    uniforms.night.value = dark.matches ? 1 : 0;
+    plumes.visible = veil < 0.6 && (!!event || from === 'lamps' || from === 'trees');
     for (const town of towns)
       town.mesh.visible = tilt > 0 && width < 1350 && visible.has(town.slug);
     grove.visible = tilt > 0 && width < 740;
-    island.visible = tilt > 0 && width < 1600 && from === 'numenor' && phase < 0.95;
-    tower.visible = (tilt > 0 && visible.has('barad-dur')) || event?.to === 'renewed';
+    tower.visible = event
+      ? event.to === 'renewed' || (from === 'numenor' && visible.has('barad-dur'))
+      : tilt > 0 && visible.has('barad-dur');
+    // Models would stand out of the clouds that cover a cut.
+    objects.visible = veil < 0.6;
     renderer.render(scene, camera);
   }
   return {
@@ -487,6 +577,8 @@ export function createRelief(
       noiseMap.dispose();
       ground.dispose();
       detail.dispose();
+      plumes.material.dispose();
+      sky.material.dispose();
       renderer.dispose();
     },
   };
