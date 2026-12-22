@@ -1,7 +1,7 @@
 import { mistyHeights, mistyWeight, regionalHeights } from './regional-heights';
 import { floodArrival } from './flood';
 import { bakeLight } from './sunlight';
-import { packRiver, type TerrainWindow } from './terrain-field';
+import { packChannel, packRiver, type TerrainWindow } from './terrain-field';
 import { existsAt, WORLD, type Atlas, type GeographyState } from '@entities/atlas';
 import type { ArdaDate } from '@shared/lib';
 
@@ -205,6 +205,7 @@ async function bake(
     }
   const streams = read();
   const valley = distances(streams, width, height, true);
+  const depths = scale > 1 ? distances(streams, width, height, false) : undefined;
   const floodState = !region && (state === 'beleriand' || state === 'numenor');
   const elevation = floodState ? new Int16Array(width * height) : undefined;
   const heights = await regional;
@@ -229,6 +230,8 @@ async function bake(
     if (heights) summit += (heights.elevation[i] - summit) * heights.weight[i];
     let altitude =
       shore < 0 ? Math.max(-100, shore * 0.55) : lowland + Math.min(1, shore / 36) * summit;
+    // Valley walls keep any range clear of the rivers that cross it.
+    altitude = Math.min(altitude, 17 + (valley[i] / scale) * (3.2 + 4 * foothills));
     if ((state === 'beleriand' || state === 'trees') && x > -230 && x < 160 && y > 85 && y < 880) {
       if (shore > 0) {
         // Tumladen sits as a sheltered green vale inside the Echoriath, with Amon Gwareth at its centre.
@@ -318,7 +321,13 @@ async function bake(
     pixels[4 * i] = packed >> 8;
     pixels[4 * i + 1] = packed & 255;
     pixels[4 * i + 2] = Math.max(0, 255 - (trees[i] / scale) * 8);
-    pixels[4 * i + 3] = packRiver(valley[i] / scale, streams[4 * i + 3]);
+    const wet = streams[4 * i + 3];
+    if (depths) {
+      const bank = depths[i] - valley[i];
+      const covered = wet / 255;
+      const shore = (bank - Math.sign(bank) + covered - 0.5) / scale;
+      pixels[4 * i + 3] = packChannel(shore, covered / scale);
+    } else pixels[4 * i + 3] = packRiver(valley[i] / scale, wet);
   }
   let arrival: Uint8Array | undefined;
   if (elevation) {

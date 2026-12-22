@@ -73,7 +73,7 @@ test('river ink fades over detailed water and returns on zoom out', async ({ pag
     await page.getByRole('button', { name }).evaluate((button) => {
       for (let i = 0; i < 5; i++) (button as HTMLButtonElement).click();
     });
-    await expect(river).toHaveCSS('opacity', name === 'Наблизити' ? '0.23' : '0.88');
+    await expect(river).toHaveCSS('opacity', name === 'Наблизити' ? '0' : '0.88');
   }
 });
 

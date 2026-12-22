@@ -228,7 +228,7 @@ canvas {
   }
   .bank {
     stroke: #172e22;
-    opacity: 0.38;
+    opacity: calc(var(--water-ink, 0.88) * 0.43);
   }
   .river {
     --ac-water: #1b4252;

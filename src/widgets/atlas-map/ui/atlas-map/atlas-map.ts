@@ -318,8 +318,10 @@ export class AtlasMap {
           );
           layer.classList.toggle('local', scale < 1.5);
           const detail = Math.max(0, Math.min(1, (0.5 - scale) / 0.23));
+          // The relief draws its own water once the ground is detailed enough.
+          const water = Math.max(0, Math.min(1, (760 - this.view.span) / 330));
           layer.style.setProperty('--track-scale', String(Math.min(1, scale * 7)));
-          layer.style.setProperty('--water-ink', String(0.88 - 0.65 * detail));
+          layer.style.setProperty('--water-ink', String(+(0.88 * (1 - water)).toFixed(3)));
           layer.style.setProperty('--settlement', String(detail));
           this.closeView.set(detail > 0);
           this.detailed.set(scale < 0.14 || transform.k >= zoomer.scaleExtent()[1]);

@@ -17,10 +17,21 @@ export interface Field {
   light: Uint8Array;
 }
 
-// Share one byte between dry valley slopes (0–102) and river coverage
-// (102–255). A partially covered pixel is always on the bank.
+/**
+ * Share one byte between the distance to a river (0–102, finest at the bank) and its water
+ * (102–255). Overviews store coverage, so that channels thinner than a pixel survive.
+ */
 export function packRiver(distance: number, coverage: number): number {
   return coverage > 0
     ? 102 + Math.round(coverage * 0.6)
-    : Math.max(0, Math.round(102 * (1 - distance / 36)));
+    : Math.max(0, Math.round(102 * (1 - Math.sqrt(distance / 36))));
+}
+
+/**
+ * Detailed tiles store the distance from the bank instead of coverage, full at three map units.
+ * A spring narrower than a pixel has no inside, so half its covered width stands in for the depth.
+ */
+export function packChannel(shore: number, coveredWidth = 0): number {
+  const depth = Math.max(shore, coveredWidth / 2);
+  return depth > 0 ? 102 + Math.ceil(51 * Math.min(3, depth)) : packRiver(-shore, 0);
 }
