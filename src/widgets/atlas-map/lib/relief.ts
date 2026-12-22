@@ -125,6 +125,13 @@ const OPEN_LAND = new Set([
   'dagorlad',
 ]);
 
+/** Armenelos, Rómenna and Andúnië, at the coordinates of the place entity. */
+const NUMENOREAN_CITIES = [
+  [-430, 795],
+  [-410, 796],
+  [-617, 712],
+] as const;
+
 export function createRelief(
   canvas: HTMLCanvasElement,
   atlas: Atlas,
@@ -351,26 +358,29 @@ export function createRelief(
     ),
   );
   objects.add(tower);
+  const settlement = (x: number, y: number, scale = 1) => {
+    const homes: number[] = [];
+    const towers: number[] = [];
+    for (let i = 0; i < 34; i++) {
+      const angle = i * 2.4;
+      const radius = 1.05 * scale * Math.sqrt(i + 0.6);
+      const home = [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius];
+      if (i % 9 === 2) towers.push(...home, scale * (2.6 + (i % 4) * 0.5));
+      else homes.push(...home, scale * (0.7 + ((i * 7) % 5) * 0.16));
+    }
+    const group = new Group();
+    group.add(
+      instances(new BoxGeometry(0.72, 0.9, 0.95).translate(0, 0.45, 0), homes, 1, detail),
+      instances(new CylinderGeometry(0.1, 0.13, 1, 7).translate(0, 0.5, 0), towers, 1, detail),
+    );
+    objects.add(group);
+    return group;
+  };
   const towns = atlas.places
     .filter((place) => !OPEN_LAND.has(place.slug))
-    .map((place) => {
-      const homes: number[] = [];
-      const towers: number[] = [];
-      for (let i = 0; i < 34; i++) {
-        const angle = i * 2.4;
-        const radius = 1.05 * Math.sqrt(i + 0.6);
-        const home = [place.x + Math.cos(angle) * radius, place.y + Math.sin(angle) * radius];
-        if (i % 9 === 2) towers.push(...home, 2.6 + (i % 4) * 0.5);
-        else homes.push(...home, 0.7 + ((i * 7) % 5) * 0.16);
-      }
-      const mesh = new Group();
-      mesh.add(
-        instances(new BoxGeometry(0.72, 0.9, 0.95).translate(0, 0.45, 0), homes, 1, detail),
-        instances(new CylinderGeometry(0.1, 0.13, 1, 7).translate(0, 0.5, 0), towers, 1, detail),
-      );
-      objects.add(mesh);
-      return { mesh, slug: place.slug };
-    });
+    .map((place) => ({ mesh: settlement(place.x, place.y), slug: place.slug }));
+  // Cities of Númenor carry no marks on the map, so they are not among its places.
+  const island = NUMENOREAN_CITIES.map(([x, y]) => settlement(x, y, 1.7));
   scene.add(objects);
   // Night sky behind the globe of the changed world.
   const sky = new Mesh(
@@ -541,6 +551,7 @@ export function createRelief(
     plumes.visible = veil < 0.6 && (!!event || from === 'lamps' || from === 'trees');
     for (const town of towns)
       town.mesh.visible = tilt > 0 && width < 1350 && visible.has(town.slug);
+    for (const city of island) city.visible = tilt > 0 && width < 1600 && from === 'numenor';
     grove.visible = tilt > 0 && width < 740;
     tower.visible = event
       ? event.to === 'renewed' || (from === 'numenor' && visible.has('barad-dur'))
