@@ -115,7 +115,7 @@ test('settlement details appear at close zoom and retain keyboard selection', as
 test('Edoras farms follow the city date while the Snowbourn joins the Entwash in both years', async ({
   page,
 }) => {
-  const farms = page.locator('image[href="settlements/rohan.svg"]');
+  const farms = page.locator('image[href="settlements/rohan.webp"]');
   for (const year of [2568, 2569]) {
     await page.goto('/?t=TA-' + year);
     await expect(farms).toHaveCount(0);
@@ -261,7 +261,7 @@ test('the underground plan fits above the mobile card and closes with Escape', a
   await page.goto('/?t=TA-3019&place=moria');
   await page.getByRole('button', { name: 'Роздивитися план' }).click();
   const image = page.locator('svg.map .selected image');
-  await expect(image).toHaveAttribute('href', 'settlements/moria-plan.svg');
+  await expect(image).toHaveAttribute('href', 'settlements/moria-plan.webp');
   const box = await image.boundingBox();
   const card = await page.locator('.panel').boundingBox();
   expect(box!.y + box!.height).toBeLessThan(card!.y);
@@ -502,9 +502,32 @@ test('Erebor opens its cutaway mountain plan and restores the map view', async (
   const button = page.getByRole('button', { name: 'Роздивитися план' });
   await expect(button).toBeVisible();
   await button.click();
-  await expect(page.locator('svg.map image[href="settlements/erebor-plan.svg"]')).toBeVisible();
+  await expect(page.locator('svg.map image[href="settlements/erebor-plan.webp"]')).toBeVisible();
   await page.getByRole('button', { name: 'Повернутися до карти' }).click();
   await expect(button).toBeVisible();
+});
+
+test('Dale is marked only in a close view or when opened from a link', async ({ page }) => {
+  const dale = page.locator('svg.map .place[aria-label="Дол"]');
+  await page.goto('/?t=TA-3019');
+  await expect(dale).toHaveClass(/gone/);
+  await page.goto('/?t=TA-3019&place=dale');
+  await expect(dale).not.toHaveClass(/gone/);
+  await page.getByRole('button', { name: 'Роздивитися план' }).click();
+  await expect(page.locator('svg.map image[href="settlements/dale-plan.webp"]')).toBeVisible();
+  await expect(page.locator('svg.map image[href^="settlements/esgaroth"]')).toHaveCount(1);
+});
+
+test('Minas Ithil becomes Minas Morgul when the Nazgûl take it', async ({ page }) => {
+  for (const [year, name, art] of [
+    [2001, 'Мінас Ітіль', 'minas-ithil'],
+    [2002, 'Мінас-Морґул', 'minas-morgul'],
+  ] as const) {
+    await page.goto('/?t=TA-' + year + '&place=minas-morgul');
+    await expect(page.locator('svg.map .place.selected')).toHaveAttribute('aria-label', name);
+    await page.getByRole('button', { name: 'Роздивитися план' }).click();
+    await expect(page.locator(`svg.map image[href="settlements/${art}-plan.webp"]`)).toBeVisible();
+  }
 });
 
 test('the island and era controls fit a phone, with no labels under the frame', async ({

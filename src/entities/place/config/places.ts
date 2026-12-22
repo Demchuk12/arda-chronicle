@@ -255,9 +255,9 @@ export const PLACES: readonly PlaceEntry[] = [
     slug: 'helms-deep',
     name: NAMES['helms-deep'],
     kind: 'fortress',
-    coords: [876, 892],
+    coords: [880, 896],
     labelSide: 'end',
-    showOnMap: false,
+    showOnMap: 'near',
     exists: span(at('SA', 3320)),
     summary: 'Ущелина в Білих горах із твердинею Горнбург і Сяючими печерами Аґларонду.',
     retelling:
@@ -322,7 +322,7 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'fortress',
     coords: [1372, 956],
     labelSide: 'start',
-    showOnMap: false,
+    showOnMap: 'near',
     exists: span(at('SA', 3320), at('TA', 3019)),
     summary: 'Фортеця Мінас Ітіль, захоплена назґулами й перетворена на Вежу Чорного Чаклунства.',
     retelling:
@@ -396,7 +396,7 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'city',
     coords: [1540, 176],
     labelSide: 'end',
-    showOnMap: false,
+    showOnMap: 'near',
     exists: [{ from: at('TA', 2590), to: at('TA', 2770) }, { from: at('TA', 2941) }],
     summary: 'Місто людей Півночі в долині біля підніжжя Еребору, давній союзник ґномів.',
     retelling:
@@ -412,7 +412,7 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'city',
     coords: [1548, 224],
     labelSide: 'start',
-    showOnMap: false,
+    showOnMap: 'near',
     exists: span(at('TA', 2590)),
     summary: 'Торгове місто на палях посеред Довгого озера на південь від Еребору.',
     retelling:

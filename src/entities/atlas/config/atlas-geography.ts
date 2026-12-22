@@ -137,7 +137,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'erebor-road',
       exists: [{ from: { era: 'TA', year: 1999 } }],
-      d: 'M1544 146 Q1537 161 1540 176 Q1533 198 1539 221',
+      d: 'M1543.6 146 Q1536 159 1540 171.5 M1539.6 180.5 Q1535 198 1538 212 T1542.2 224.2',
     },
     {
       id: 'iron-hills-road',
@@ -360,7 +360,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     {
       id: 'running-river',
-      d: 'M1553 147 Q1525 168 1543 185 Q1558 200 1548 224 Q1541 246 1567 265 T1582 311 Q1591 353 1631 369 T1677 423',
+      d: 'M1544.1 145.6 Q1556 156 1549 166 Q1543 176 1548 187 Q1555 204 1548 224 Q1541 246 1567 265 T1582 311 Q1591 353 1631 369 T1677 423',
       width: 2.6,
     },
     {

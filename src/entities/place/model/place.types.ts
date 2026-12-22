@@ -10,8 +10,8 @@ export interface PlaceEntry {
   kind: PlaceKind;
   coords: Point;
   labelSide: LabelSide;
-  /** Whether this place is rendered as a marker on the overview atlas map. */
-  showOnMap: boolean;
+  /** Whether this place has a marker on the atlas map: always, never, or only in a close view. */
+  showOnMap: boolean | 'near';
   exists?: Existence;
   summary: string;
   retelling: string;

@@ -18,7 +18,15 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { WORLD, type CameraKeyframe, battleShownAt, existsAt, type Atlas } from '@entities/atlas';
+import {
+  LAKES,
+  WORLD,
+  type CameraKeyframe,
+  battleShownAt,
+  existsAt,
+  type Atlas,
+} from '@entities/atlas';
+import { NAMES } from '@shared/config';
 import { compareDates, type ArdaDate } from '@shared/lib';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, zoomTransform, type ZoomTransform, type ZoomBehavior } from 'd3-zoom';
@@ -37,10 +45,18 @@ const SETTLEMENTS = new Set([
   'rivendell',
   'grey-havens',
   'erebor',
+  'helms-deep',
+  'minas-morgul',
+  'lorien',
+  'esgaroth',
+  'dale',
 ]);
-
-// Halls below ground keep their drawn cutaway plans. The rest are rendered relief.
-const UNDERGROUND = new Set(['moria', 'erebor']);
+// These rivers are drawn through a lake, where the water of the lake covers their course.
+const LAKE_RIVERS = new Set(['forest-river', 'running-river', 'baranduin']);
+// Caras Galadhon is drawn from the year Galadriel and Celeborn took up the rule of Lórien.
+const GALADHRIM: ArdaDate = { era: 'TA', year: 1981 };
+// Minas Ithil fell to the Nazgûl and became Minas Morgul.
+const ITHIL_TAKEN: ArdaDate = { era: 'TA', year: 2002 };
 
 @Component({
   selector: 'ac-atlas-map',
@@ -83,8 +99,12 @@ export class AtlasMap {
   protected readonly rivers = computed(() =>
     (this.lamps() ? [] : this.atlas().rivers)
       .filter((river) => existsAt(river.exists, this.date()))
-      .map(riverChannel),
+      .map((river) => ({
+        ...riverChannel(river),
+        clip: LAKE_RIVERS.has(river.id) ? 'url(#outside-lakes)' : null,
+      })),
   );
+  protected readonly outsideLakes = `M-4000-4000H8000V8000H-4000Z${LAKES}`;
   protected readonly mountains = computed(() =>
     this.ranges()
       .filter((range) => existsAt(range.exists, this.date()))
@@ -118,8 +138,20 @@ export class AtlasMap {
     this.atlas().labels.map((l) => ({
       ...l,
       arc: this.arcs[l.id],
-      shown: (!this.lamps() || !!l.exists) && existsAt(l.exists, this.date()),
+      shown:
+        (!this.lamps() || !!l.exists) &&
+        existsAt(l.exists, this.date()) &&
+        !this.marked().has(l.id),
     })),
+  );
+  // A name lettered on the map gives way to the marker of the same place.
+  private readonly marked = computed(
+    () =>
+      new Set(
+        this.places()
+          .filter((p) => !this.hidden().has(p.slug))
+          .map((p) => p.slug + '-label'),
+      ),
   );
   readonly planAvailable = computed(() =>
     this.places().some(
@@ -136,25 +168,36 @@ export class AtlasMap {
       const fortress = p.slug === 'barad-dur' || p.slug === 'black-gate';
       const intact = existsAt(p.exists, this.date());
       const remains = fortress && !intact && compareDates(this.date(), { era: 'TA', year: 1 }) >= 0;
+      const ithil = p.slug === 'minas-morgul' && compareDates(this.date(), ITHIL_TAKEN) < 0;
       return {
         ...p,
+        name: ithil ? NAMES['minas-morgul'].aliases[0].uk : p.name,
+        art: ithil ? 'minas-ithil' : p.slug,
         remains,
         fortress,
         shown: !this.lamps() && (intact || remains),
-        illustrated: SETTLEMENTS.has(p.slug),
-        underground: UNDERGROUND.has(p.slug),
+        illustrated:
+          SETTLEMENTS.has(p.slug) &&
+          (p.slug !== 'lorien' || compareDates(this.date(), GALADHRIM) >= 0),
         size: p.slug === 'osgiliath' || fortress ? 24 : 12,
         labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
       };
     }),
   );
+  // Small places near a larger one get a marker only in a close view or when opened from a link.
+  protected readonly hidden = computed(
+    () =>
+      new Set(
+        this.places()
+          .filter((p) => !p.shown || (p.near && !this.closeView() && p.slug !== this.selected()))
+          .map((p) => p.slug),
+      ),
+  );
   protected readonly pelennorVisible = computed(
     () => this.closeView() && this.places().some((p) => p.slug === 'minas-tirith' && p.shown),
   );
   // Place the outer defences in the period after the fall of Minas Ithil.
-  protected readonly ramparts = computed(
-    () => compareDates(this.date(), { era: 'TA', year: 2002 }) >= 0,
-  );
+  protected readonly ramparts = computed(() => compareDates(this.date(), ITHIL_TAKEN) >= 0);
   protected readonly ruined = computed(() => this.date().era === 'TA' && this.date().year >= 2475);
   protected readonly brokenBridge = computed(() => this.ruined() && this.date().year >= 3018);
   protected readonly farmsVisible = computed(

@@ -347,6 +347,8 @@ class Scene:
         color = np.where(color > 0.75, 0.75 + 0.25 * np.tanh((color - 0.75) / 0.25), color)
         # Shadows fall on the map outside the drawn ground.
         dark = 0.5 * (1 - sun)
+        rows, cols = (np.minimum(np.arange(n), np.arange(n)[::-1]) / scale for n in self.shape)
+        dark *= smooth(0, 14, np.minimum(rows[:, None], cols[None, :]))
         alpha = 1 - (1 - self.alpha) * (1 - dark)
         premultiplied = color * self.alpha[..., None]
         out = np.dstack([premultiplied, alpha])
@@ -1106,6 +1108,592 @@ def black_gate(ruined=False):
     return s
 
 
+def delve(s, mass, rooms, tunnels, height=19, floor=(0.36, 0.34, 0.31)):
+    """Cut the roof off a mountain: sunken halls with dressed rims, linked by passages.
+
+    Rooms are (x, y, width, depth, angle, floor colour or None).
+    """
+    X, Y = s.grid()
+    shapes = []
+    for x, y, w, h, a, tone in rooms:
+        u = (X - x) * math.cos(a) + (Y - y) * math.sin(a)
+        v = (Y - y) * math.cos(a) - (X - x) * math.sin(a)
+        shapes.append((np.maximum(np.abs(u) - w / 2, np.abs(v) - h / 2), u, v, tone or floor))
+    paths, _ = s.distance(tunnels, 16)
+    near = np.min([gap for gap, *_ in shapes], axis=0)
+    mass = np.maximum(mass, smooth(33, 13, near + 4 * s.broad + 2 * s.tuft))
+    s.ground = (mass * (height + 5 + 9 * s.crag + 3 * s.broad)).astype(np.float32)
+    s.paint(smooth(0.03, 0.3, mass), ROCK, 0.1)
+    rock(s, smooth(0.03, 0.3, mass), (0.41, 0.39, 0.37))
+    # Snow lies on the crests around the cut, as on the map.
+    snow = smooth(0.1, 0.8, s.crag + 0.3 * s.broad) * smooth(0.15, 0.7, mass)
+    for k, tone in enumerate((0.74, 0.76, 0.79)):
+        s.color[..., k] += (tone - s.color[..., k]) * 0.8 * snow
+    for gap, *_ in [*shapes, (paths - 5,)]:
+        rim = gap < 5
+        s.ground[rim] = height
+        s.color[rim] = (np.asarray((0.55, 0.52, 0.46)) * (1 + 0.07 * s.grit[rim])[:, None])
+    for gap, u, v, tone in shapes:
+        inside = gap < 0
+        s.ground[inside] = 0
+        joint = np.minimum(np.abs((u + 400) % 9.5 - 4.75), np.abs((v + 400) % 9.5 - 4.75))
+        paved = np.asarray(tone) * (1 + 0.06 * s.tuft + 0.05 * s.grit - 0.22 * (joint < 0.45))[..., None]
+        s.color[inside] = paved[inside]
+        border = inside & (gap > -4) & (gap < -2.6)
+        s.color[border] = np.asarray((0.62, 0.53, 0.33))
+    lane = (paths < 5) & (np.min([gap for gap, *_ in shapes[1:]], axis=0) > 0)
+    s.ground[lane] = 0
+    s.color[lane] = np.asarray((0.45, 0.42, 0.36)) * (1 + 0.08 * s.grit[lane])[:, None]
+
+
+def pillars(s, x, y, w, h, a, cols, rows, height=16, r=3.1):
+    for i in range(1, cols):
+        for j in range(1, rows):
+            if 2 * i == cols or 2 * j == rows:
+                continue
+            u, v = i * w / cols - w / 2, j * h / rows - h / 2
+            px, py = x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a)
+            s.tower(px, py, r * 1.45, 2, (0.46, 0.44, 0.40), (0.46, 0.44, 0.40), 0, 8)
+            s.box(px, py, a, r * 1.9, r * 1.9, height, (0.60, 0.57, 0.51), True)
+
+
+def moria():
+    s = Scene(1981)
+    X, Y = s.grid()
+    a = -0.22
+    at = lambda x, y: (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
+    move = lambda d: turn(d, a)
+    edge = 0.99 + 0.03 * np.sin(np.arctan2(Y, X) * 5 + 1)
+    mass = smooth(248, 196, np.hypot(X, Y) / edge + 9 * s.broad + 3 * s.tuft)
+    halls = [(0, 0, 8, 10), (0, -157, 6, 4), (0, 153, 4, 4)]
+    for x in (-130, 130):
+        halls += [(x, -87, 4, 4), (x, 101, 4, 4), (x, 5, 2, 2)]
+    rooms = [(*at(x, y), 19 * c, 19 * r, a, (0.33, 0.33, 0.33) if c == 8 else None) for x, y, c, r in halls]
+    # The mined levels sink into the dark between the halls.
+    delve(s, mass, rooms, move("M-215 5L214 5" "M-130-87L-130 106M130-100L130 98M-130-86L126-86M-130 101L130 101M0-150L0 150"))
+    rift = move("M172-92L191-40 182-14 193 44 181 90")
+    chasm, _ = s.distance(rift, 40)
+    pit = smooth(12.5, 9, chasm + 1.8 * s.tuft)
+    s.ground = (s.ground * (1 - pit) - 46 * pit).astype(np.float32)
+    s.color *= (1 - 0.86 * pit)[..., None]
+    s.alpha = np.maximum(s.alpha, pit)
+    s.glow += (0.5 * smooth(6, 0, chasm + 2 * s.tuft))[..., None] * np.array([0.26, 0.07, 0.01], np.float32)
+    # The lake before the western doors.
+    lake = smooth(40, 34, np.hypot((X + 236) / 0.75, (Y - 62) / 1.5) + 2.5 * s.tuft) * smooth(-249, -238, X + 1.5 * s.tuft)
+    s.ground *= 1 - lake
+    s.paint(lake, (0.10, 0.17, 0.18), 0.1, 1)
+    s.start()
+    for x, y, c, r in halls:
+        pillars(s, *at(x, y), 19 * c, 19 * r, a, c, r)
+    # The narrow bridge without kerb or rail.
+    s.box(*at(186, 5), a, 38, 3.2, 1, (0.62, 0.59, 0.52), True)
+    # The doors of Durin between two great hollies.
+    s.box(*at(-216, 5), a, 6, 17, 21, (0.50, 0.50, 0.49), True)
+    for y in (-10, 20):
+        s.tree(*at(-222, y), 6.5, (0.10, 0.17, 0.08))
+    # The Great Gates and the stair down to the valley.
+    for y in (-6, 16):
+        s.box(*at(217, y), a, 11, 11, 25, (0.52, 0.50, 0.46), True)
+    for k in range(7):
+        s.box(*at(222 + 3 * k, 5), a, 3, 13, 4 - 0.6 * k, STONE, True)
+    # Balin's tomb in the chamber of records.
+    x, y = at(130, -87)
+    s.box(x, y, a, 11, 5, 4, (0.80, 0.80, 0.78), True)
+    for x, y, c, r in halls:
+        for u in (-0.36, 0.36):
+            for v in (-0.36, 0.36):
+                s.lit(*at(x + u * 19 * c, y + v * 19 * r), 4.6, (0.34, 0.20, 0.07))
+    s.lit(*at(0, 0), 13, (0.26, 0.16, 0.06))
+    return s
+
+
+def erebor():
+    s = Scene(1999)
+    X, Y = s.grid()
+    r, a = np.hypot(X, Y), np.arctan2(Y, X)
+    # Six great spurs spread from the Lonely Mountain. The gate opens between the southern two.
+    spur = 0.80 + 0.19 * np.cos(6 * (a - math.pi / 3)) + 0.02 * np.sin(a * 3)
+    mass = smooth(246, 176, r / spur + 8 * s.broad + 3 * s.tuft)
+    gold = (0.58, 0.43, 0.15)
+    rooms = [
+        (0, -12, 148, 160, 0, (0.31, 0.33, 0.33)), (0, -143, 104, 56, 0, gold), (-128, -32, 56, 68, 0, (0.30, 0.22, 0.18)),
+        (128, -32, 56, 68, 0, None), (-114, 68, 52, 52, 0, None), (114, 68, 52, 52, 0, None), (0, 112, 58, 40, 0, None),
+    ]
+    delve(s, mass, rooms, trace("M0-156L0 150M-128-36L128-36M-112 68L112 68M-128-36L-128 68M128-36L128 68"))
+    secret, _ = s.distance(trace("M-150-40Q-176-34-206-66"), 12)
+    s.ground[secret < 2.6] = 0
+    s.color[secret < 2.6] = (0.40, 0.37, 0.32)
+    # Running River springs within the halls and leaves through the Front Gate.
+    river, _ = s.distance(trace("M0 100Q4 150 2 246"), 40)
+    vale = smooth(30, 17, river + 2 * s.tuft) * smooth(132, 150, Y)
+    s.ground *= 1 - vale
+    s.color += (np.asarray((0.37, 0.36, 0.33)) * (1 + 0.1 * s.tuft)[..., None] - s.color) * vale[..., None]
+    s.alpha *= smooth(250, 232, Y)
+    water = smooth(7.5, 6.3, river + 0.5 * s.tuft)
+    s.ground[water > 0.5] = -2
+    s.paint(water, (0.12, 0.28, 0.32), 0.12, 1)
+    foam = water * smooth(0.7, 1.6, s.tuft + 0.7 * s.grit)
+    s.paint(0.7 * foam, (0.72, 0.78, 0.78))
+    s.road("M-13 140L-12 246", 7, (0.55, 0.52, 0.45))
+    # The hoard is heaped across the floor of the lowest hall.
+    heap = 9 * smooth(1, 0.1, np.hypot((X - 4) / 47, (Y + 143) / 24) + 0.1 * s.tuft)
+    s.ground += heap.astype(np.float32)
+    shine = smooth(0.4, 2.5, heap)
+    for k, tone in enumerate((0.86, 0.62, 0.20)):
+        s.color[..., k] += (tone * (1 + 0.3 * s.grit) - s.color[..., k]) * shine
+    s.glow += (shine * np.clip(s.grit - 0.9, 0, 1))[..., None] * np.array([0.5, 0.38, 0.12], np.float32)
+    s.start()
+    pillars(s, 0, -12, 148, 160, 0, 6, 8, r=3.6)
+    for x, y, c in ((128, -32, 4), (-114, 68, 4), (114, 68, 4)):
+        pillars(s, x, y, 52, 52, 0, c, 4, 13, 2.4)
+    # Throne on its stepped dais.
+    for k in range(4):
+        s.tower(0, -12, 19 - 4 * k, 1.5 + 1.5 * k, (0.55, 0.51, 0.42), (0.55, 0.51, 0.42) if k == 3 else None, 0, 8)
+    s.box(0, -14, 0, 5, 3, 12, (0.72, 0.58, 0.28), True)
+    # Forges, anvils and bellows.
+    for x, y in ((-142, -50), (-114, -50), (-142, -14), (-114, -14)):
+        s.box(x, y, 0, 11, 9, 6, (0.24, 0.22, 0.21), True)
+        s.lit(x, y, 5.5, (0.95, 0.36, 0.06))
+        s.box(x, y + 9, 0, 4, 2.4, 3, (0.40, 0.41, 0.42), True)
+    # Long tables and stores.
+    for y in (-54, -10):
+        s.box(128, y, 0, 34, 4, 3, TIMBER, True)
+    for _ in range(26):
+        x, y = s.rng.uniform(92, 136), s.rng.uniform(47, 89)
+        s.box(x, y, s.rng.uniform(0, 3), 3.4, 3, 3, (0.42, 0.30, 0.18), True)
+    # The Front Gate and its battlement.
+    for x in (-24, 24):
+        s.box(x, 146, 0, 24, 18, 27, (0.53, 0.51, 0.47), True)
+        s.tower(x * 1.6, 151, 10, 33, (0.50, 0.48, 0.45), base=0, sides=8)
+    s.box(0, 144, 0, 26, 7, 25, (0.58, 0.55, 0.50), True)
+    s.tower(-88, 208, 8, 15, (0.48, 0.46, 0.43), base=4, sides=8)
+    for x, y in ((-58, -76), (58, -76), (-58, 54), (58, 54), (-20, 112), (20, 112), (112, -32), (-114, 68), (114, 68)):
+        s.lit(x, y, 5, (0.36, 0.22, 0.08))
+    s.lit(0, -12, 13, (0.26, 0.18, 0.07))
+    return s
+
+
+def rohan():
+    """Farms of the Westfold in map coordinates enlarged eight times around (1018, 870)."""
+    s = Scene(2510, -1248, -304, 2496, 608, 2.5)
+    at = lambda x, y: ((x - 1018) * 8, (y - 870) * 8)
+    lanes = [(line - (1018, 870)) * 8 for line in trace(
+        "M875 891Q888 882 894 867L901 854M894 867Q905 866 919 876L926 864M939 872Q943 866 952 868L961 866 967 870Q970 876 967 887"
+        "M951 877L945 887M968 886Q977 879 972 868M986 882Q995 877 1005 876L1012 882M1013 882Q1017 870 1032 872T1052 867L1062 878"
+        "M1096 879Q1107 872 1121 869L1131 859M1121 869Q1133 867 1142 875L1147 890"
+    )]
+    snowbourn = [(line - (1018, 870)) * 8 for line in trace("M971 912 Q975 906 973 903 C969 896 981 896 978 888 S986 879 990 874 ")]
+    water, _ = s.distance(snowbourn, 60)
+    s.ground = (0.5 * s.broad).astype(np.float32)
+    paths, _ = s.distance(lanes, 60)
+    cell = lambda x, y: (min(s.shape[0] - 1, max(0, int((y + 304) * 2.5))), min(s.shape[1] - 1, max(0, int((x + 1248) * 2.5))))
+    clear = lambda x, y, d: abs(x) < 1225 and abs(y) < 262 and paths[cell(x, y)] > d and water[cell(x, y)] > 32 and math.hypot(x + 400, y - 144) > 72
+    farms = [at(*p) for p in ((919, 876), (972, 868), (1131, 859), (945, 887), (1005, 876), (1121, 869), (894, 867), (1052, 867), (1142, 875))]
+    # Trodden yards, then strips of tilled land and wide horse paddocks close to each farm.
+    X, Y = s.grid()
+    for x, y in farms:
+        s.paint(0.75 * smooth(34, 16, np.hypot(X - x, Y - y) + 6 * s.tuft), (0.47, 0.40, 0.27))
+    spots, kinds = [], ("wheat", "green", "stubble", "soil", "green")
+    paddocks = []
+    for fx, fy in farms:
+        for _ in range(260):
+            d, a = s.rng.uniform(46, 128), s.rng.uniform(0, 2 * math.pi)
+            x, y = polar(d, a, fx, fy)
+            if not clear(x, y, 24) or any(math.hypot(x - u, (y - v) * 1.35) < 58 for u, v in spots) or any(math.hypot(x - u, y - v) < 46 for u, v in farms):
+                continue
+            spots.append((x, y))
+            tilt = 0.35 * math.sin(x / 130)
+            w, h = s.rng.uniform(46, 60), s.rng.uniform(32, 42)
+            if s.rng.random() < 0.45:
+                paddocks.append((x, y, w + 4, h + 4, tilt))
+                area, U, V = s.window(x, y, 40)
+                mask = 1 - smooth(-2, 1, np.maximum(np.abs(U * math.cos(tilt) + V * math.sin(tilt)) - w / 2, np.abs(V * math.cos(tilt) - U * math.sin(tilt)) - h / 2))
+                full = np.zeros(s.shape, np.float32)
+                full[area] = 0.8 * mask
+                s.paint(full, (0.38, 0.42, 0.20), 0.16)
+            else:
+                s.field(x, y, w, h, tilt, kinds[s.rng.integers(5)])
+    # Weathered tones sit closer to the open grassland than the gardens of Gondor do.
+    grey = s.color.mean(axis=2, keepdims=True)
+    s.color += (0.35 * grey + 0.65 * np.asarray((0.40, 0.38, 0.22)) - s.color) * 0.42
+    s.alpha *= 0.86
+    for line in lanes:
+        s.road([line], 4)
+    s.start()
+    for x, y in farms:
+        a = s.rng.uniform(0, 3)
+        s.house(x, y, a, 19, 9, 4, 5, THATCH)
+        s.house(*polar(15, a + 1.4, x, y), a + math.pi / 2, 15, 8, 3.6, 4, np.asarray(THATCH) * 0.85)
+        s.house(*polar(15, a - 1.7, x, y), a, 12, 7, 3, 3.4, (0.42, 0.33, 0.21))
+        s.house(*polar(17, a + 3.1, x, y), a + 1.5, 8, 6, 3, 3, THATCH)
+        s.grove(*polar(30, a + 2.3, x, y), 9, 11, (2.6, 4.8))
+        for k in range(4):
+            s.tower(*polar(22 + 4 * k, a + 0.5, x, y), 1.9, 2.4, (0.62, 0.50, 0.25), (0.62, 0.50, 0.25))
+    for x, y, w, h, a in paddocks:
+        c, d = np.array(polar(w / 2, a)), np.array(polar(h / 2, a + math.pi / 2))
+        o = np.array((x, y))
+        corners = [o - c - d, o + c - d, o + c + d, o - c + d]
+        for p, q in zip(corners, corners[1:] + corners[:1]):
+            m, e = (p + q) / 2, q - p
+            s.box(*m, math.atan2(e[1], e[0]), np.hypot(*e), 0.9, 2.2, (0.46, 0.36, 0.23))
+        for _ in range(s.rng.integers(3, 8)):
+            u, v = s.rng.uniform(-0.8, 0.8, 2)
+            coat = [(0.72, 0.68, 0.60), (0.34, 0.20, 0.11), (0.20, 0.14, 0.10), (0.52, 0.36, 0.20)][s.rng.integers(4)]
+            s.box(*(o + u * c + v * d), s.rng.uniform(0, 3), 2.6, 1, 1.9, coat)
+    for _ in range(900):
+        fx, fy = farms[s.rng.integers(len(farms))]
+        x, y = polar(s.rng.uniform(40, 200), s.rng.uniform(0, 6.3), fx, fy)
+        if clear(x, y, 7) and all(math.hypot(x - u, (y - v) * 1.2) > 35 for u, v in spots):
+            s.tree(x, y, s.rng.uniform(2, 4.4))
+    return s
+
+
+def helms_deep():
+    s = Scene(3019)
+    X, Y = s.grid()
+    # The gorge opens to the north-west: u runs out of it, v towards the northern cliff.
+    c, d = math.cos(math.radians(222)), math.sin(math.radians(222))
+    u, v = X * c + Y * d, X * -d + Y * c
+    at = lambda p, q: (p * c - q * d, p * d + q * c)
+    line = lambda *points: [np.array([at(*p) for p in points])]
+    r = np.hypot(X, Y)
+    fade = smooth(246, 205, r + 9 * s.broad)
+    half = 33 + 8 * np.sin(u / 34) + 1.35 * np.clip(u - 34, 0, None) + 20 * smooth(-90, -130, u) * smooth(-185, -160, u)
+    cliff = smooth(half, half + 15, np.abs(v) + 5 * s.tuft + 6 * s.broad)
+    cliff = np.maximum(cliff, smooth(-168, -186, u + 6 * s.broad))
+    cliff *= smooth(35, 47, np.hypot(u - 50, v - 38) + 1.5 * s.tuft)
+    high = cliff * (44 + 7 * s.crag + 5 * s.broad + 9 * smooth(0, 160, np.abs(v)))
+    heel = smooth(44, 35, np.hypot(u - 50, v - 38) + 2 * s.tuft)
+    floor = 1.2 * s.broad + 6 * smooth(120, -60, u)
+    s.ground = (np.maximum(np.maximum(high, floor), heel * (22 + 0.8 * s.tuft)) * fade).astype(np.float32)
+    meadow(s, fade, (0.32, 0.37, 0.18))
+    dy, dx = np.gradient(gaussian_filter(s.ground, 3), 1 / s.scale)
+    rock(s, smooth(0.45, 0.95, np.hypot(dx, dy) + 0.1 * s.tuft) * fade, (0.47, 0.43, 0.38))
+    # The stream runs under the wall, past the foot of the Hornrock and out through the dike.
+    stream = line((-160, 8), (-110, -8), (-60, 6), (-10, -10), (32, -16), (70, -14), (104, 10), (140, 4), (190, 14), (250, 6))
+    smooth_stream = [np.array([gaussian_filter(np.interp(np.linspace(0, 9, 200), range(10), stream[0][:, k]), 7, mode="nearest") for k in (0, 1)]).T]
+    gap, _ = s.distance(smooth_stream, 12)
+    s.ground -= (2.5 * smooth(5, 1.5, gap)).astype(np.float32)
+    s.paint(smooth(4.6, 3.2, gap + 0.4 * s.tuft) * fade, (0.40, 0.36, 0.28))
+    s.paint(smooth(3, 2, gap + 0.3 * s.tuft) * fade, (0.16, 0.29, 0.31), 0.1, 1)
+    # Helm's Dike: a trench and rampart across the coomb.
+    dike = line(*((172 + 16 * math.cos(q / 95), q) for q in range(-150, 151, 10)))
+    bank, _ = s.distance(dike, 22)
+    breach = smooth(9, 14, gap) * fade * (1 - cliff)
+    s.ground += (9 * np.exp(-((bank / 5) ** 2)) * breach).astype(np.float32)
+    outer, _ = s.distance(line(*((183 + 16 * math.cos(q / 95), q) for q in range(-150, 151, 10))), 16)
+    s.ground -= (5 * np.exp(-((outer / 4) ** 2)) * breach).astype(np.float32)
+    s.road(line((248, 30), (190, 26), (150, 26), (124, 34), (110, 38)), 6)
+    s.alpha *= fade
+    s.start()
+    grey = (0.50, 0.48, 0.44)
+    s.wall(line((38, 12), (31, -14), (34, -54)), 9, 21, grey, 5, 1.6)
+    s.box(*at(32, -16), math.atan2(d, c), 11, 5, 11, (0.16, 0.16, 0.16), True)
+    # The Hornburg: two rings of wall round the tall tower on its heel of rock.
+    hx, hy = at(50, 38)
+    s.wall(ring(30, hx, hy), 5.5, 13, grey, 22, 1.5)
+    for k in range(7):
+        s.tower(*polar(30, k * 2 * math.pi / 7 + 0.3, hx, hy), 5, 18, grey, base=22)
+    s.wall(ring(17, hx, hy), 4, 19, grey, 22, 1.4)
+    s.tower(hx, hy, 10.5, 42, (0.55, 0.53, 0.48), base=22, sides=8)
+    s.tower(hx, hy, 6, 50, (0.55, 0.53, 0.48), base=22, sides=8)
+    for k in range(9):
+        s.house(*polar(23.6, k * 0.7, hx, hy), k * 0.7 + math.pi / 2, 9, 5.5, 5, 2.4, SLATE, 22)
+    # The causeway climbs to the great gate.
+    for k in range(18):
+        s.box(*at(79 + 1.8 * k, 38), math.atan2(d, c), 1.9, 9, 23 - 1.15 * k, STONE, True)
+    # Huts and corrals of the Westfolders in the coomb and gorge.
+    for p, q in ((128, -52), (140, -72), (120, -78), (134, 84), (146, 66), (-40, 16), (-58, -18), (-78, 20), (-96, 14)):
+        s.house(*at(p, q), s.rng.uniform(0, 3), 11, 7, 3.4, roof=THATCH)
+    # The Glittering Caves open at the head of the gorge.
+    for p, q in ((-166, 4), (-140, 44), (-146, -42)):
+        x, y = at(p, q)
+        area, U, V = s.window(x, y, 9)
+        mouth = np.hypot(U, V) < 7 + 0.8 * s.tuft[area]
+        s.top[area] = np.where(mouth, s.level(x, y) - 14, s.top[area])
+        s.color[area][mouth] = (0.07, 0.07, 0.09)
+        s.lit(x, y, 2.4, (0.20, 0.22, 0.30))
+    for _ in range(1500):
+        x, y = s.rng.uniform(-235, 235, 2)
+        i, j = int((y + 250) * s.scale), int((x + 250) * s.scale)
+        if fade[i, j] > 0.8 and gap[i, j] > 7 and heel[i, j] < 0.05 and math.hypot(dx[i, j], dy[i, j]) < 0.8:
+            if s.rng.random() < 0.10 + 0.5 * cliff[i, j] * (s.broad[i, j] > -0.2):
+                s.tree(x, y, s.rng.uniform(2.4, 4.6), PINE, True)
+    return s
+
+
+def morgul_vale(fallen=True):
+    """The city in the pass, first as Minas Ithil and then in the hands of the Nazgûl."""
+    s = Scene(2002)
+    X, Y = s.grid()
+    r = np.hypot(X, Y)
+    fade = smooth(246, 200, r + 10 * s.broad)
+    cx, cy = 34, 30
+    town = np.hypot(X - cx, Y - cy)
+    stream, _ = s.distance(trace("M250-96Q150-70 82-104T-70-60Q-112-10-150 40T-250 78"), 90)
+    # Black knees of the mountains to the south and east, a lower ridge to the north.
+    south = smooth(50, 135, Y - 0.32 * X + 16 * s.broad)
+    north = smooth(-128, -190, Y + 0.12 * X + 13 * s.broad)
+    east = smooth(130, 215, X + 14 * s.broad) * smooth(20, 60, stream)
+    steep = np.maximum(np.maximum(south, 0.8 * north), east) * smooth(112, 142, town + 4 * s.tuft) * smooth(18, 60, stream)
+    ledge = smooth(136, 112, town + 4 * s.tuft)
+    s.ground = (np.maximum(steep * (50 + 9 * s.crag + 4 * s.broad), ledge * 17) * fade).astype(np.float32)
+    meadow(s, fade, (0.24, 0.26, 0.17) if fallen else (0.30, 0.36, 0.18))
+    dy, dx = np.gradient(gaussian_filter(s.ground, 3), 1 / s.scale)
+    rock(s, smooth(0.32, 0.75, np.hypot(dx, dy) + 0.1 * s.tuft) * fade, (0.23, 0.225, 0.23) if fallen else (0.40, 0.38, 0.35))
+    water = smooth(6.5, 5.2, stream + 0.7 * s.tuft) * fade
+    s.ground -= 3 * smooth(11, 5, stream)
+    if fallen:
+        # Wide flats of pale white flowers on both banks.
+        flowers = smooth(52, 34, stream + 6 * s.broad) * smooth(8, 13, stream) * (1 - steep) * smooth(-0.7, 0.8, s.tuft + 0.6 * s.grit)
+        s.paint(0.72 * flowers * fade, (0.58, 0.63, 0.53), 0.1)
+    s.paint(water, (0.16, 0.24, 0.21) if fallen else (0.15, 0.30, 0.33), 0.1, 1)
+    s.road("M-250 0Q-190-30-140-28L-74-6", 8, (0.55, 0.53, 0.47))
+    # The path to the high pass climbs away to the north-east.
+    s.road("M-146-28Q-118-84-52-116T72-152T190-196", 5, (0.48, 0.45, 0.39))
+    s.alpha *= fade
+    s.start()
+    white = (0.56, 0.61, 0.56) if fallen else (0.82, 0.80, 0.73)
+    roof = (0.25, 0.28, 0.27) if fallen else (0.42, 0.46, 0.50)
+    gate = math.atan2(-2 - cy, -46 - cx)
+    s.box(-101, -15, 0.32, 40, 11, 5, white, True)
+    for x, y in ((-122, -28), (-118, -15), (-84, -15), (-80, -2)):
+        s.tower(x, y, 2.4, 12, white, base=0)
+    for level, (radius, count) in enumerate(((104, 13), (72, 10), (43, 8))):
+        base = 17 + 9 * level
+        s.tower(cx, cy, radius, 0.6, np.asarray(white) * 0.72, None, base, count)
+        s.top[(town < radius * 0.93) & (s.top < base + 0.6)] = base
+        corners = [np.array(polar(radius, gate + (k + 0.5) * 2 * math.pi / count, cx, cy)) for k in range(count + 1)]
+        s.wall([np.array(corners)], 6, 11 + 2 * level, white, base, 1.8)
+        for x, y in corners[:-1]:
+            s.tower(x, y, 6.2 - level, 19 + 3 * level, white, None if fallen else roof, base, 6)
+        for line, inset in enumerate((10.5, 23)):
+            a = 0.0
+            while level < 2 and a < 2 * math.pi:
+                size = s.rng.uniform(7, 12)
+                a += (size + s.rng.uniform(0.6, 3)) / (radius - inset)
+                if away(a, gate) < 0.13 or (fallen and s.rng.random() < 0.16):
+                    continue
+                x, y = polar((radius - inset) * math.cos(math.pi / count), a, cx, cy)
+                s.house(x, y, a + math.pi / 2, size, 7.4, s.rng.uniform(5, 9), roof=roof, base=base, hip=0.8)
+    # The tower of the moon.
+    s.tower(cx, cy, 24, 26, white, base=35, sides=8)
+    s.tower(cx, cy, 16, 62, white, base=35, sides=8)
+    s.tower(cx, cy, 11, 84, np.asarray(white) * 1.08, base=35)
+    for k in range(6):
+        s.tower(*polar(11.5, k * math.pi / 3, cx, cy), 2, 90, white, white, 35)
+    for side in (-1, 1):
+        s.tower(*polar(106, gate + side * 0.1, cx, cy), 8, 27, white, base=17, sides=6)
+    if fallen:
+        # Corpse-light: pale and without warmth, brightest at the topmost course.
+        s.glow += (0.11 * smooth(150, 40, town))[..., None] * np.array([0.35, 0.85, 0.62], np.float32) * s.alpha[..., None]
+        s.lit(cx, cy, 13, (0.10, 0.30, 0.21))
+    else:
+        s.lit(cx, cy, 9, (0.16, 0.17, 0.20))
+    for _ in range(1300):
+        x, y = s.rng.uniform(-235, 235, 2)
+        i, j = int((y + 250) * s.scale), int((x + 250) * s.scale)
+        if fade[i, j] < 0.8 or stream[i, j] < 14 or town[i, j] < 134 or (abs(y + 20) < 26 and x < -40):
+            continue
+        if s.rng.random() < (0.10 if fallen else 0.42) * (1.2 - steep[i, j]):
+            s.tree(x, y, s.rng.uniform(2.2, 4.8), (0.13, 0.12, 0.10) if fallen else LEAF)
+    return s
+
+
+def caras_galadhon():
+    s = Scene(1980)
+    X, Y = s.grid()
+    r, a = np.hypot(X, Y), np.arctan2(Y, X)
+    edge = r + 4 * np.sin(3 * a + 1) + 3 * np.sin(5 * a)
+    gate = math.radians(118)
+    s.ground = (30 * smooth(196, 30, edge + 5 * s.broad) + 0.5 * s.tuft - 13 * smooth(11, 4, np.abs(edge - 212))).astype(np.float32)
+    s.ground[edge > 224] = 0
+    meadow(s, smooth(243, 232, edge + 2 * s.tuft), (0.30, 0.40, 0.17))
+    s.road([np.array([polar(229 - 4 * math.sin(3 * t + 1) - 3 * math.sin(5 * t), t) for t in np.linspace(0, 2 * math.pi, 160)])], 7, (0.72, 0.71, 0.66))
+    s.road([np.array([polar(q, gate - 0.9 * ((196 - q) / 196) ** 1.4 * 3.2) for q in range(196, 26, -4)])], 6, (0.72, 0.71, 0.66))
+    for t in (0.4, 2.9, 4.4, 5.5):
+        s.road([np.array([polar(q, t + 0.5 * math.sin(q / 60)) for q in range(38, 188, 6)])], 3.6, (0.64, 0.62, 0.54))
+    s.paint(smooth(44, 38, r + 1.5 * s.tuft), (0.34, 0.47, 0.18), 0.1)
+    s.paint(smooth(11, 9.6, r), (0.80, 0.80, 0.76))
+    s.paint(smooth(8.4, 7.4, r), (0.20, 0.38, 0.41), 0.1, 1)
+    # A brook runs from the fountain down to Galadriel's glade on the southern slope.
+    brook, _ = s.distance(trace("M4 9Q24 50 14 84T46 150T52 186"), 12)
+    s.paint(smooth(3, 1.8, brook), (0.24, 0.41, 0.42), 0.1, 1)
+    paths = np.minimum(brook, 99)
+    bright = s.color.min(axis=2) > 0.5
+    s.start()
+    s.tower(0, 0, 2, 7, (0.84, 0.84, 0.80))
+    rim = [np.array([polar(199 - 4 * math.sin(3 * t + 1) - 3 * math.sin(5 * t), t) for t in np.linspace(gate + 0.06, gate + 2 * math.pi - 0.06, 200)])]
+    s.wall(rim, 7, 13, (0.38, 0.45, 0.27), 0, 0.4)
+    # The bridge of white stone and the overlapping ends of the wall at the gate.
+    s.box(*polar(212, gate), gate, 34, 10, 2.4, (0.76, 0.75, 0.70), True)
+    for side in (-1, 1):
+        s.tower(*polar(199, gate + side * 0.075), 6.5, 21, (0.74, 0.74, 0.68), (0.46, 0.55, 0.50), 0)
+        s.lit(*polar(199, gate + side * 0.075), 3, (0.34, 0.30, 0.16))
+    placed = [(0, 0, 44)]
+
+    def mallorn(x, y, size, house):
+        # Many boughs spread in tiers. A flet of pale wood shows between them.
+        base = s.level(x, y)
+        if house:
+            area, U, V = s.window(x, y, size)
+            s.put(area, np.hypot(U, V) < size * 0.6, base + size * 2.1, s.shade(area, (0.60, 0.55, 0.44), 0.08))
+            elven_hall(s, x, y, s.rng.uniform(0, 3), size * 0.72, size * 0.42, size * 2.1 + 2.5, (0.62, 0.66, 0.62), False)
+        for k in range(26):
+            t = k * 2.4 + s.rng.uniform(-0.2, 0.2)
+            q = size * (s.rng.uniform(0.6, 0.96) if house else 0.92 * math.sqrt((k + 0.3) / 26))
+            px, py = polar(q, t, x, y)
+            area, U, V = s.window(px, py, size * 0.42)
+            gap = np.hypot(U, V) / (size * s.rng.uniform(0.2, 0.34))
+            gap = gap * (1 + 0.12 * s.grit[area])
+            top = base + size * (1.9 - 0.75 * (q / size) ** 2) + size * 0.34 * np.sqrt(np.clip(1 - gap**2, 0, 1))
+            tone = np.asarray((0.55, 0.42, 0.15)) * s.rng.uniform(0.78, 1.18) * np.array([1, s.rng.uniform(0.93, 1.08), 1])
+            s.put(area, gap < 1, top + 0.5 * s.grit[area], s.shade(area, tone, 0.2))
+
+    homes = []
+    for _ in range(5000):
+        x, y = polar(188 * math.sqrt(s.rng.random()), s.rng.uniform(0, 6.3))
+        i, j = int((y + 250) * s.scale), int((x + 250) * s.scale)
+        size = s.rng.uniform(11, 17)
+        if edge[i, j] > 184 - 0.4 * size or paths[i, j] < size * 0.8 or bright[i - 9 : i + 10, j - 9 : j + 10].any():
+            continue
+        if any(math.hypot(x - u, y - v) < 0.78 * (size + w) for u, v, w in placed):
+            continue
+        placed.append((x, y, size))
+        house = s.rng.random() < 0.3
+        mallorn(x, y, size, house)
+        if house:
+            homes.append((x, y))
+    # The greatest tree bears the hall of Celeborn and Galadriel.
+    mallorn(-31, -36, 25, True)
+    for x, y in homes + [(-31, -36)]:
+        s.lit(*polar(6, s.rng.uniform(0, 6), x, y), 3, (0.30, 0.27, 0.16))
+    return s
+
+
+def esgaroth():
+    s = Scene(2941)
+    X, Y = s.grid()
+    r, a = np.hypot(X, Y), np.arctan2(Y, X)
+    plank = (0.45, 0.36, 0.25)
+    # Timber quarters on piles around a round market pool, parted by water lanes.
+    outer = 142 + 9 * np.sin(3 * a + 0.6) + 6 * np.sin(5 * a + 2)
+    cuts = [0.55, 1.75, 2.75, 4.05, 5.2]
+    lane = np.min([np.abs((a - c + math.pi) % (2 * math.pi) - math.pi) * r for c in cuts], axis=0)
+    deck = (r > 41) & (r < outer) & (lane > 5.5)
+    s.start()
+    grain = 1 + 0.10 * np.sin(np.where(np.cos(a * 5) > 0, X, Y) * 3.4) + 0.08 * s.tuft + 0.06 * s.grit
+    full = (slice(None), slice(None))
+    s.put(full, deck, np.full(s.shape, 5.0, np.float32), np.asarray(plank) * grain[..., None])
+    s.ground = s.top.copy()
+    # Piles along every edge, steps to the water and footbridges over the lanes.
+    for k in range(230):
+        t = k * 2 * math.pi / 230
+        for q in (40, 142 + 9 * math.sin(3 * t + 0.6) + 6 * math.sin(5 * t + 2)):
+            if min(away(t, c) for c in cuts) * q > 6 and (q > 41 or k % 3 == 0):
+                s.tower(*polar(q, t), 1.3, 7.4, TIMBER, TIMBER, 0)
+    for c in cuts:
+        for q in (62, 118):
+            s.box(*polar(q, c), c, 6, 16, 6.4, (0.54, 0.44, 0.31), True)
+    # The long bridge to the western shore, with its guardhouse.
+    s.box(-192, 6, 0.02, 116, 11, 5.4, (0.50, 0.41, 0.29), True)
+    for k in range(20):
+        for side in (-6, 6):
+            s.tower(-248 + 6 * k, 5 + side + 0.02 * 6 * k, 1.1, 7.6, TIMBER, TIMBER, 0)
+    for side in (-1, 1):
+        s.house(-133, 6 + side * 13, 0, 13, 11, 13, roof=(0.36, 0.27, 0.19), base=5)
+    s.box(-133, 6, 0, 4, 16, 13, TIMBER, True)
+    roofs = [(0.40, 0.29, 0.19), (0.34, 0.26, 0.19), THATCH, (0.45, 0.31, 0.20), (0.37, 0.33, 0.28)]
+    great = (64, -68)
+    placed = [(*great, 32), (-133, 6, 24)]
+    for q, size in ((52, 12), (70, 12), (88, 12), (106, 12.5), (125, 12)):
+        t = 0.0
+        while t < 2 * math.pi - 0.1:
+            w = size * s.rng.uniform(0.9, 1.35)
+            t += (w + s.rng.uniform(0.5, 3)) / q
+            x, y = polar(q + s.rng.uniform(-1.5, 1.5), t)
+            if min(away(t, c) for c in cuts) * q < 12 or (abs(y - 6) < 9 and x < -50):
+                continue
+            if any(math.hypot(x - u, y - v) < d for u, v, d in placed) or s.rng.random() < 0.08:
+                continue
+            s.house(x, y, t + math.pi / 2 * (s.rng.random() < 0.72), w, size * 0.68, 9 if q < 60 else 6, roof=roofs[s.rng.integers(5)], base=5)
+    # The great house of the Master.
+    s.house(*great, -0.8, 44, 19, 13, 10, (0.45, 0.30, 0.17), 5)
+    s.house(*great, -0.8 + math.pi / 2, 30, 13, 11, 7, (0.45, 0.30, 0.17), 5)
+    s.tower(*polar(17, -0.8, *great), 4, 30, TIMBER, (0.46, 0.42, 0.30), 5, 6)
+    # Boats in the pool, at the quays and out on the lake.
+    for x, y, t, n in ((-12, -14, 0.5, 13), (15, 12, 2.2, 14), (3, -26, 0.1, 11), (-20, 16, 1.2, 12), (182, 40, 1.4, 22), (176, -60, 1.9, 20), (60, 178, 0.1, 22), (-70, 172, 2.7, 20), (-60, -178, 0.4, 20), (40, -188, 3.0, 23)):
+        area, U, V = s.window(x, y, n)
+        p, q = (U * math.cos(t) + V * math.sin(t)) / n * 2, (V * math.cos(t) - U * math.sin(t)) / n * 2
+        beam = 0.27 * np.sqrt(np.clip(1 - np.abs(p) ** 2.4, 0, 1))
+        rim = np.abs(q) > beam - 0.09
+        s.put(area, np.abs(q) < beam, np.where(rim, 2.4, 1.2), np.where(rim[..., None], (0.52, 0.40, 0.26), (0.30, 0.21, 0.13)))
+    for _ in range(90):
+        x, y = polar(s.rng.uniform(44, 140), s.rng.uniform(0, 6.3))
+        if deck[int((y + 250) * s.scale), int((x + 250) * s.scale)] and s.top[int((y + 250) * s.scale), int((x + 250) * s.scale)] < 6:
+            s.box(x, y, s.rng.uniform(0, 3), 2.6, 2.2, 2.2, [(0.55, 0.41, 0.24), (0.50, 0.24, 0.16), (0.36, 0.40, 0.42)][s.rng.integers(3)])
+    return s
+
+
+def dale():
+    s = Scene(1541)
+    X, Y = s.grid()
+    outline = trace("M-140-120Q-90-190 0-184T126-128Q176-60 170 14T112 140Q40 196-60 178T-168 84Q-190-20-140-120Z")[0]
+    gap, _ = s.distance([outline], 60)
+    inner = s.inside(outline)
+    signed = np.where(inner, gap, -gap)
+    s.ground = (6 * smooth(-4, 6, signed) + 9 * smooth(150, 20, np.hypot(X + 10, Y + 20) + 8 * s.broad)).astype(np.float32) * inner
+    meadow(s, smooth(-44, -16, signed + 3 * s.tuft + 5 * s.broad), (0.34, 0.38, 0.19))
+    s.paint(smooth(0, 5, signed) * smooth(0.9, -0.3, s.broad + 0.3 * s.tuft) * 0.8, (0.50, 0.46, 0.38), 0.12)
+    streets = "M-6-184Q-16-100-8-20Q0 90-16 184", "M-176 10Q-90-10-8-20T168-10", "M-120-110Q-70-70-8-20Q60 50 104 118", "M-128 128Q-66 60-8-20Q50-90 100-128", "M-98-60Q-118 20-84 84Q-10 130 72 84Q112 10 82-70Q0-128-98-60"
+    for d in streets:
+        s.road(d, 6.5, (0.62, 0.58, 0.49))
+    # Channels cut by the dwarves carry clear water beside the streets.
+    canal, _ = s.distance(trace("M64-160Q34-90 44-20T22 176"), 9)
+    s.paint(smooth(4.2, 3.4, canal) * inner, (0.60, 0.57, 0.50))
+    s.paint(smooth(2.7, 2, canal) * inner, (0.17, 0.35, 0.39), 0.1, 1)
+    square = np.hypot(X + 8, Y + 20)
+    s.paint(smooth(31, 29, square), (0.66, 0.61, 0.51), 0.08)
+    s.start()
+    paths, _ = s.distance([line for d in streets for line in trace(d)], 60)
+    roofs = [TILE, (0.52, 0.29, 0.17), (0.40, 0.27, 0.19), SLATE, (0.50, 0.35, 0.20)]
+    placed = [(-8, -20, 36), (-62, -122, 24)]
+    for _ in range(9000):
+        x, y = s.rng.uniform(-180, 175, 2)
+        i, j = int((y + 250) * s.scale), int((x + 250) * s.scale)
+        if signed[i, j] < 13 or paths[i, j] < 9 or canal[i, j] < 8.5:
+            continue
+        size = s.rng.uniform(9.5, 14)
+        if any(math.hypot(x - u, y - v) < 0.5 * size + w for u, v, w in placed):
+            continue
+        placed.append((x, y, 0.52 * size))
+        gy, gx = paths[i + 3, j] - paths[i - 3, j], paths[i, j + 3] - paths[i, j - 3]
+        s.house(x, y, math.atan2(gy, gx) + math.pi / 2 * (s.rng.random() < 0.7), size, size * 0.68, s.rng.uniform(6, 9), roof=roofs[s.rng.integers(5)])
+    pale = (0.66, 0.61, 0.52)
+    s.wall([np.vstack([outline, outline[:1]])], 6.5, 15, pale, 2, 1.5)
+    for k in range(0, len(outline) - 1, max(1, len(outline) // 16)):
+        s.tower(*outline[k], 7, 21, pale, (0.44, 0.27, 0.18), 2, 8)
+    for x, y, a in ((-6, -184, 0), (-16, 184, 0), (-178, 10, 1.57)):
+        for side in (-1, 1):
+            s.tower(*polar(side * 10, a, x, y), 7.5, 25, pale, SLATE, 2, 8)
+        s.box(x, y, a, 14, 9, 17, pale, True)
+    # Bell tower, fountain and market stalls on the square, the king's hall to the north.
+    s.box(-32, -42, 0.4, 13, 13, 30, pale)
+    s.house(-32, -42, 0.4, 12, 12, 30, 12, (0.36, 0.45, 0.42), hip=1)
+    s.tower(-6, -18, 6.5, 2.4, pale)
+    s.tower(-6, -18, 1.4, 6, pale, pale)
+    for k in range(11):
+        s.house(*polar(20, 0.3 + k * 0.5, -6, -18), 0.3 + k * 0.5, 4.4, 3.8, 2.2, 1.6, [(0.62, 0.22, 0.15), (0.72, 0.62, 0.40), (0.26, 0.38, 0.46)][k % 3])
+    s.house(-62, -122, 0.5, 44, 17, 14, 9, (0.30, 0.40, 0.40), hip=0.6)
+    s.house(-62, -122, 0.5 + math.pi / 2, 30, 13, 12, 7, (0.30, 0.40, 0.40), hip=0.6)
+    for _ in range(330):
+        x, y = s.rng.uniform(-200, 200, 2)
+        i, j = int((y + 250) * s.scale), int((x + 250) * s.scale)
+        if (signed[i, j] > 10 and paths[i, j] > 12 and canal[i, j] > 6 and s.top[i, j] - s.ground[i, j] < 1) or (-24 < signed[i, j] < -9 and s.rng.random() < 0.3):
+            s.tree(x, y, s.rng.uniform(2.6, 4.6))
+    return s
+
+
 PLACES = {
     "minas-tirith": minas_tirith,
     "edoras": edoras,
@@ -1113,9 +1701,18 @@ PLACES = {
     "bree": bree,
     "rivendell": rivendell,
     "grey-havens": grey_havens,
+    "moria": moria,
+    "erebor": erebor,
+    "helms-deep": helms_deep,
+    "minas-morgul": morgul_vale,
+    "minas-ithil": lambda: morgul_vale(False),
+    "lorien": caras_galadhon,
+    "esgaroth": esgaroth,
+    "dale": dale,
 }
 # Shown without a separate symbol. Ruins replace the plan by date.
 SITES = {
+    "rohan": rohan,
     "pelennor": pelennor,
     "rammas": rammas,
     "osgiliath": osgiliath,
