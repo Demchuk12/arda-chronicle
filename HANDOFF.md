@@ -83,7 +83,8 @@ All mountain ranges are cut by simulated rivers (`tools/bake-terrain.py`). River
 water of the relief with banks and gravel. The scenes between eras were rebuilt: `atmosphere.ts` (weather and light by phase), `flight.ts` (camera),
 `cataclysm.ts` (land and sea), `plumes.ts` (smoke, spray, leaves, lights) and `two-trees.ts`.
 The six stages of the realism plan are done, including close ground detail, sea and coast, colour and labels.
-Places still without artwork include the Shire, Dol Guldur, Weathertop, Fornost, Pelargir and Umbar. The new shading has only been
+A second pass added hills, forest edges, Mordor, six more plans (Hobbiton, Weathertop, Dol Guldur, Fornost,
+Pelargir, Umbar) and labels that avoid markers. The new shading has only been
 checked with software rendering, so measure it on a real phone.
 
 Read the world atlas acceptance criteria in ROADMAP.md. The M5 sheet is a starting point.

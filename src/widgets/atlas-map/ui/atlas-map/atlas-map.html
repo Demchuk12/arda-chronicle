@@ -209,7 +209,7 @@
             [class.gone]="hidden().has(place.slug)"
             [class.selected]="place.slug === selected()"
             role="button"
-            [attr.aria-label]="place.name"
+            [attr.aria-label]="place.name + (place.remains ? ' · руїни' : '')"
             [attr.tabindex]="!hidden().has(place.slug) && !caption() ? 0 : -1"
             [attr.aria-hidden]="hidden().has(place.slug) || null"
             [attr.aria-pressed]="place.slug === selected()"

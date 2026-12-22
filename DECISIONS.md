@@ -152,6 +152,15 @@
 - **Sandy and rocky shores.** One noise field decides which stretches of coast are sand and which
   are rock, on land and under water. The books rarely say, so this is an artistic reconstruction.
   Surf stays faint from afar and grows as the view comes down.
+- **Low hills and rolling ground.** The downs, the Weather Hills, the mountains of Mirkwood and the
+  Morgai are listed in `terrain.worker.ts` rather than baked into tiles, since they are small. The
+  books name them, their outlines are an artistic reconstruction. Open country also rolls by a few
+  units of height, so the light has something to fall on.
+- **Mordor in two parts.** Gorgoroth is ash, slag and dry cracks. Nurn, round its lake, is dry
+  steppe with fields, after the slave-worked fields of _The Return of the King_, VI 2.
+- **Ruins stay on the map.** Weathertop and Fornost keep a marker and a ruined plan after their
+  fall, because Frodo is wounded on one and Bree remembers the other as Deadmen's Dike. Pelargir and
+  Umbar moved a few units to the water their harbours need.
 - **One colour grade.** The last step of the shader applies the same grade in every era. All map
   labels are light with a dark halo, since dark region names disappeared over mountains and woods.
 - **Woods in flight.** Tree models show only in the tilted view of a scene. Each scene plants the

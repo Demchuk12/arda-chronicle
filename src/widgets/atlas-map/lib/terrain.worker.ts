@@ -39,12 +39,67 @@ const rhunHills = [
   { x: 1774, y: 632, length: 34, width: 18, rise: 9, angle: 0.25 },
 ].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
 
-// Hills of Evendim, Weather Hills and the Barrow-downs in Eriador.
+// Low hills that the books name in Eriador. Their outlines are an artistic reconstruction.
 const eriadorHills = [
+  // North Downs on both sides of Fornost.
+  { x: 566, y: 372, length: 46, width: 15, rise: 12, angle: 0.62 },
+  { x: 618, y: 398, length: 40, width: 14, rise: 11, angle: 0.18 },
+  { x: 668, y: 392, length: 36, width: 13, rise: 10, angle: -0.42 },
+  // Weather Hills run north from Amon Sûl.
+  { x: 752, y: 402, length: 30, width: 12, rise: 14, angle: 1.7 },
+  { x: 764, y: 352, length: 32, width: 12, rise: 12, angle: 1.3 },
+  // South Downs.
+  { x: 706, y: 556, length: 42, width: 15, rise: 11, angle: 0.24 },
+  { x: 752, y: 582, length: 34, width: 13, rise: 9, angle: 0.6 },
+  // White Downs, Far Downs and the Tower Hills west of the Shire.
+  { x: 494, y: 510, length: 32, width: 11, rise: 10, angle: 1.42 },
+  { x: 474, y: 556, length: 30, width: 11, rise: 9, angle: 1.9 },
+  { x: 458, y: 496, length: 19, width: 10, rise: 12, angle: 1.1 },
+  // Broken country of Rhudaur and the Ettenmoors.
+  { x: 838, y: 406, length: 40, width: 17, rise: 13, angle: 0.9 },
+  { x: 872, y: 352, length: 44, width: 19, rise: 15, angle: -0.7 },
+  { x: 822, y: 340, length: 36, width: 16, rise: 12, angle: 0.35 },
   { x: 552, y: 325, length: 34, width: 17, rise: 15, angle: 1.15 },
   { x: 756, y: 452, length: 32, width: 14, rise: 16, angle: 1.42 },
   { x: 656, y: 518, length: 24, width: 13, rise: 10, angle: 0.48 },
 ].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
+
+// The mountains of Mirkwood stand inside the forest, north of its middle.
+const greenwoodRidges = [
+  { x: 1352, y: 292, length: 42, width: 17, rise: 19, angle: 0.22 },
+  { x: 1398, y: 314, length: 38, width: 16, rise: 22, angle: 0.55 },
+  { x: 1434, y: 346, length: 34, width: 14, rise: 15, angle: 0.8 },
+  // The bare height of Amon Lanc under Dol Guldur.
+  { x: 1268, y: 528, length: 11, width: 9, rise: 16, angle: 0.4 },
+].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
+
+// The Morgai, a lower inner wall under the Ephel Dúath, and slag hills of Gorgoroth.
+const mordorRidges = [
+  { x: 1432, y: 862, length: 62, width: 10, rise: 17, angle: 1.5 },
+  { x: 1438, y: 962, length: 64, width: 10, rise: 18, angle: 1.62 },
+  { x: 1430, y: 1050, length: 50, width: 10, rise: 15, angle: 1.45 },
+  { x: 1510, y: 852, length: 40, width: 12, rise: 8, angle: 0.5 },
+  { x: 1642, y: 910, length: 46, width: 13, rise: 9, angle: -0.4 },
+  { x: 1500, y: 1010, length: 42, width: 12, rise: 7, angle: 0.2 },
+  { x: 1668, y: 1000, length: 38, width: 13, rise: 8, angle: 0.75 },
+].map((ridge) => ({ ...ridge, east: Math.cos(ridge.angle), north: Math.sin(ridge.angle) }));
+
+function lattice(x: number, y: number) {
+  const mixed = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  const spread = Math.imul(mixed ^ (mixed >>> 13), 1274126177);
+  return ((spread ^ (spread >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Smooth noise from -1 to 1 with one knot per map unit. */
+function rolling(x: number, y: number) {
+  const col = Math.floor(x),
+    row = Math.floor(y);
+  const u = (x - col) ** 2 * (3 - 2 * (x - col)),
+    v = (y - row) ** 2 * (3 - 2 * (y - row));
+  const north = lattice(col, row) * (1 - u) + lattice(col + 1, row) * u;
+  const south = lattice(col, row + 1) * (1 - u) + lattice(col + 1, row + 1) * u;
+  return 2 * (north * (1 - v) + south * v) - 1;
+}
 
 // Twin rocky heights of Tolfalas and the fortified headland of Umbar.
 const belfalasRidges = [
@@ -268,8 +323,22 @@ async function bake(
         altitude *= 1 - bank * (1 - 0.78 * straitDepth);
       }
     }
-    if (state !== 'lamps' && x > 505 && x < 795 && y > 280 && y < 560 && shore > 0) {
-      altitude += ridgeRelief(eriadorHills, x, y, shore, foothills, channel);
+    if (shore > 12 && altitude < 34) {
+      // Open country rolls a little. River valleys and the Pelennor stay level.
+      const open =
+        Math.min(1, (shore - 12) / 40) * (1 - channel) * Math.min(1, (34 - altitude) / 14);
+      const swell = 0.68 * rolling(x / 31, y / 31) + 0.32 * rolling(y / 13 + 57, x / 13);
+      altitude += 3.4 * open * swell;
+    }
+    if (state !== 'lamps' && shore > 0) {
+      // Uneven crests keep the hills from looking like smooth mounds.
+      const crest = 1 + 0.34 * rolling(x / 9, y / 9) + 0.2 * rolling(y / 4.2, x / 4.2 + 31);
+      if (x > 430 && x < 920 && y > 280 && y < 620)
+        altitude += crest * ridgeRelief(eriadorHills, x, y, shore, foothills, channel);
+      if (x > 1250 && x < 1475 && y > 268 && y < 545)
+        altitude += crest * ridgeRelief(greenwoodRidges, x, y, shore, foothills, channel);
+      if (x > 1410 && x < 1715 && y > 790 && y < 1110)
+        altitude += crest * ridgeRelief(mordorRidges, x, y, shore, foothills, channel);
     }
     if (drownedCoast && shore < 0 && x > 325 && x < 610 && y > -35 && y < 210) {
       // Glacial shallows line the enclosed Icebay of Forochel.

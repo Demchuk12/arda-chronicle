@@ -353,8 +353,10 @@ void main(){
   vec4 grit=texture2D(noiseMap,p/83.);
   float moisture=noiseAt(p*.28);
   float fine=1.-smoothstep(320.,1350.,extent.x);
+  // Slow changes across whole provinces, on a warped and turned grid of their own.
+  vec3 realm=texture2D(noiseMap,(mat2(.79,.61,-.61,.79)*p+60.*(n.rg-.5))/1730.).rgb;
   vec2 hills=p+85.*(n.rg-.5);
-  float north=1.-smoothstep(-75.,285.,hills.y+moisture*115.+210.*(n.g-.5));
+  float north=1.-smoothstep(-75.,285.,hills.y+moisture*115.+150.*(n.g-.5)+620.*(realm.g-.45));
   // Steppe spreads towards the east, desert towards the south.
   float steppe=smoothstep(1570.,2130.,hills.x+moisture*220.);
   float desert=smoothstep(1230.,1470.,hills.y+80.*n.g)*smoothstep(760.,1280.,p.x);
@@ -375,7 +377,9 @@ void main(){
   ash=max(ash,(1.-smoothstep(.23,1.35,dot(wastes,wastes)))*(1.-.78*renewal));
   // Mordor belongs to the world after the Lamps.
   ash*=eventId==1?held:1.-lamps;
-  float canopy=field.y+.7*(n.r-.5)+.7*(grit.g-.5)-.4*field.z;
+  // The edge of a forest breaks into tongues, bays and outlying copses.
+  float fringe=4.*field.y*(1.-field.y);
+  float canopy=field.y+(.7+.9*fringe)*(n.r-.5)+(.7+.8*fringe)*(grit.g-.5)-.4*field.z;
   float wood=max(smoothstep(.07,1.04,canopy),smoothstep(.57,.78,n.g*.4+moisture*.6)*.79);
   // A broken fringe of trees follows wet ground below the foothills.
   float wetness=proximity+.41*(n.g-.5)+.28*(grit.r-.5);
@@ -410,6 +414,9 @@ void main(){
   float meadow=smoothstep(.18,.82,moisture*.57+n.g*.43);
   vec3 grass=mix(vec3(.17,.25,.115),vec3(.54,.55,.30),meadow);
   grass=mix(grass,vec3(.61,.56,.33),.62*pasture);
+  // Lush lowland, chalk turf and heath follow one another from province to province.
+  grass=mix(grass,vec3(.25,.35,.14),.55*smoothstep(.44,.62,realm.r));
+  grass=mix(grass,vec3(.50,.46,.27),.50*smoothstep(.44,.60,realm.g));
   grass=mix(grass,mix(vec3(.47,.45,.26),vec3(.70,.63,.41),meadow),steppe*.86);
   vec3 sands=mix(vec3(.57,.43,.28),vec3(.80,.65,.44),smoothstep(.25,.75,.55*n.r+.45*moisture));
   // Dark gravel plains lie between the seas of sand.
@@ -482,10 +489,33 @@ void main(){
     *(1.-goldwood)*(1.-.65*floodplain);
   foliage=mix(foliage,vec3(.043,.118,.083),.67*pine);
   foliage=mix(foliage,vec3(.032,.116,.084),deepwood*(.78-.53*glade));
+  // Stands of beech, oak and old dark wood.
+  foliage*=.80+.62*smoothstep(.30,.66,.6*realm.r+.4*n.g);
+  foliage=mix(foliage,vec3(.175,.205,.075),.42*smoothstep(.50,.64,.55*n.b+.45*realm.b));
   foliage=mix(foliage,mix(vec3(.27,.31,.11),vec3(.70,.54,.20),thicket),goldwood*.88);
   grass=mix(grass,foliage,wood*(.97-.29*fine));
   grass=mix(grass,vec3(.68,.61,.5),north);
-  grass=mix(grass,vec3(.105,.077,.106)+.1*n.r,ash);
+  vec3 cinder=vec3(.105,.077,.106)+.1*n.r;
+  if(ash>.01){
+    // Gorgoroth: pale ash in drifts, dark slag and dry cracks across the plain.
+    float drifts=texture2D(noiseMap,(mat2(.9,.43,-.43,.9)*p+22.*(n.rg-.5))/vec2(196.,71.)).g;
+    cinder=mix(cinder,vec3(.29,.245,.24),.72*smoothstep(.45,.63,drifts));
+    cinder=mix(cinder,vec3(.17,.105,.085),.6*smoothstep(.50,.66,grit.r));
+    vec2 parched=texture2D(noiseMap,(p+7.*(grit.rg-.5))/137.).rg;
+    float thin=1.-smoothstep(.0,.010+.010*(1.-fine),abs(parched.r-.47));
+    thin=max(thin,1.-smoothstep(.0,.008+.010*(1.-fine),abs(parched.g-.5)));
+    cinder*=1.-(.30+.34*fine)*thin*(1.-smoothstep(24.,34.,h));
+    // Nurn, round its bitter sea, is dry but tilled.
+    float nurn=smoothstep(.22,.58,falloff(hills,vec2(1655.,1068.),150.)+.4*(n.b-.4))*(1.-smoothstep(26.,36.,h));
+    nurn*=smoothstep(985.,1035.,hills.y);
+    vec3 fallow=mix(vec3(.25,.225,.13),vec3(.43,.37,.215),straw);
+    if(nurn>.02&&renewal+volcanicActivity>0.){
+      vec4 plot=farmland(p,24.*(n.rg-.5)+4.*(grit.rg-.5),length(fwidth(p)));
+      fallow=mix(fallow,plot.rgb*vec3(.86,.76,.68),.44*plot.a*smoothstep(.40,.55,n.r));
+    }
+    cinder=mix(cinder,fallow,nurn);
+  }
+  grass=mix(grass,cinder,ash);
   vec3 rock=mix(vec3(.22,.175,.144),vec3(.62,.56,.49),n.r);
   rock=mix(rock,vec3(.19,.17,.21),ash*.87);
   vec3 base=mix(grass,rock,smoothstep(21.,43.,h));
@@ -762,8 +792,10 @@ void main(){
   float silver=eventId==2?1.-smoothstep(.18,.34,phase):trees;
   float gold=eventId==2?1.-smoothstep(.25,.43,phase):trees;
   float flutter=eventId==2?1.-.30*smoothstep(.12,.3,phase)*texture2D(noiseMap,vec2(time*.013,.4)).r:1.;
-  color+=flutter*(silver*lightField(p,vec2(-1174.,741.),vec3(.72,.86,1.),165.)+
+  // The light falls on the land instead of covering it.
+  vec3 radiance=flutter*(silver*lightField(p,vec2(-1174.,741.),vec3(.72,.86,1.),165.)+
           gold*lightField(p,vec2(-1110.,750.),vec3(1.,.74,.34),180.));
+  color+=radiance*(.16+2.1*color);
   if(eruption>0.){
     vec2 centreFire=orodruin;
     float veins=1.-smoothstep(.0,.030,abs(n.r-.5+.16*(grit.r-.5)));

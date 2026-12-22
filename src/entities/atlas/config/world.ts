@@ -373,7 +373,7 @@ export const WORLD_LABELS: MapLabel[] = [
   { id: 'almaren', text: NAMES.almaren.uk, x: 399, y: 788, kind: 'feature', exists: LAMPS },
   { id: 'rhun', text: NAMES.rhun.uk.toUpperCase(), x: 1935, y: 441, kind: 'region' },
   { id: 'harad', text: NAMES.harad.uk.toUpperCase(), x: 1610, y: 1448, kind: 'region' },
-  { id: 'umbar', text: NAMES.umbar.uk, x: 1373, y: 1558, kind: 'detail' },
+  { id: 'umbar-label', text: NAMES.umbar.uk, x: 1373, y: 1558, kind: 'detail' },
   { id: 'tolfalas', text: 'Толфалас', x: 1158, y: 1393, kind: 'local', exists: drowned },
   { id: 'gulf-of-lune', text: 'Затока Лун', x: 316, y: 512, kind: 'local', exists: drowned },
   { id: 'forlindon', text: 'Форліндон', x: 321, y: 450, kind: 'local', exists: drowned },
