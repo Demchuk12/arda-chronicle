@@ -99,7 +99,7 @@ describe('riverChannel', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns a filled Channel preserving River fields and scaling width by 0.46', () => {
+  it('returns a filled Channel preserving River fields and scaling width by 0.12', () => {
     mockSvgPathGeometry();
     const river: River = {
       id: 'test-river',
@@ -113,7 +113,7 @@ describe('riverChannel', () => {
     expect(channel.id).toBe('test-river');
     expect(channel.exists).toEqual(river.exists);
     expect(channel.filled).toBe(true);
-    expect(channel.width).toBeCloseTo(4 * 0.46, 10);
+    expect(channel.width).toBeCloseTo(4 * 0.12, 10);
     expect(channel.d).toMatch(/^M-?\d+\.\d{2} -?\d+\.\d{2}(?:L-?\d+\.\d{2} -?\d+\.\d{2})+Z$/);
     expect(river.d).toBe('M0 10 L10 10');
     expect(river.width).toBe(4);
@@ -192,17 +192,17 @@ describe('riverChannel', () => {
     const sirionPolygons = parsePolygons(riverChannel(sirion).d);
     expect(sirionPolygons).toHaveLength(2);
     expect(sourceSpanY(sirionPolygons[0])).toBeCloseTo(defaultSourceSpan, 5);
-    expect(sourceSpanY(sirionPolygons[1])).toBeCloseTo(2 * 4 * 0.31 * 0.75, 1);
+    expect(sourceSpanY(sirionPolygons[1])).toBeCloseTo(2 * 4 * 0.5 * 0.75, 1);
     expect(sourceSpanY(sirionPolygons[1])).toBeGreaterThan(sourceSpanY(sirionPolygons[0]));
 
     const gelionPolygons = parsePolygons(riverChannel(gelion).d);
     expect(gelionPolygons).toHaveLength(2);
     expect(sourceSpanY(gelionPolygons[0])).toBeCloseTo(defaultSourceSpan, 5);
-    expect(sourceSpanY(gelionPolygons[1])).toBeCloseTo(2 * 4 * 0.31 * 0.25, 1);
+    expect(sourceSpanY(gelionPolygons[1])).toBeCloseTo(2 * 4 * 0.5 * 0.25, 1);
     expect(sourceSpanY(gelionPolygons[1])).toBeLessThan(sourceSpanY(gelionPolygons[0]));
 
     const [mouthPolygon] = parsePolygons(riverChannel(anduinMouth).d);
-    expect(sourceSpanY(mouthPolygon)).toBeCloseTo(2 * 4 * 0.31 * 0.7, 1);
+    expect(sourceSpanY(mouthPolygon)).toBeCloseTo(2 * 4 * 0.5 * 0.7, 1);
     expect(sourceSpanY(mouthPolygon)).toBeGreaterThan(defaultSourceSpan);
   });
 
@@ -212,7 +212,7 @@ describe('riverChannel', () => {
 
     const channel = riverChannel(shortest);
     expect(channel.filled).toBe(true);
-    expect(channel.width).toBeCloseTo(2 * 0.46, 10);
+    expect(channel.width).toBeCloseTo(2 * 0.12, 10);
 
     const polygons = parsePolygons(channel.d);
     expect(polygons).toHaveLength(1);

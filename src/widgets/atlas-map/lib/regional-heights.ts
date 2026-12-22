@@ -48,6 +48,42 @@ async function load(url: string) {
   return undefined;
 }
 
+const MISTY = { x: 768, y: 16, width: 384, height: 768 };
+
+// Matches the blend of mistyMap in landscape.ts.
+export function mistyWeight(x: number, y: number) {
+  const u = (x - MISTY.x) / MISTY.width;
+  const v = (y - MISTY.y) / MISTY.height;
+  const fade = (t: number) => t * t * (3 - 2 * t);
+  const clamp = (t: number) => Math.min(1, Math.max(0, t));
+  return fade(clamp(Math.min(u, 1 - u) / 0.18)) * fade(clamp(Math.min(v, 1 - v) / 0.13));
+}
+
+export async function mistyHeights(
+  state: GeographyState,
+  area: TerrainWindow,
+  width: number,
+  height: number,
+  base: string,
+) {
+  const apart =
+    MISTY.x > area.x + area.width ||
+    area.x > MISTY.x + MISTY.width ||
+    MISTY.y > area.y + area.height ||
+    area.y > MISTY.y + MISTY.height;
+  if (state === 'lamps' || apart) return;
+  const image = await load(base + 'misty.png');
+  if (!image) return;
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const scale = width / area.width;
+  ctx.scale(scale, scale);
+  ctx.translate(-area.x, -area.y);
+  ctx.drawImage(image, MISTY.x, MISTY.y, MISTY.width, MISTY.height);
+  image.close();
+  return ctx.getImageData(0, 0, width, height).data;
+}
+
 export async function regionalHeights(
   state: GeographyState,
   area: TerrainWindow,

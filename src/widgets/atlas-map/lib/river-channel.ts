@@ -7,13 +7,29 @@ export interface Channel extends River {
 
 // Preserve the original centreline for GIS edits. Each independent reach has
 // its own banks so the underground part of Sirion stays dry on the map.
-function banks(path: SVGPathElement, width: number, start: number, end: number) {
+function banks(path: SVGPathElement, width: number, start: number, end: number, sway = 0) {
   const length = path.getTotalLength();
   if (!length) return '';
   const count = Math.ceil(length / 1.6);
-  const samples = Array.from({ length: count + 1 }, (_, i) =>
+  const centre = Array.from({ length: count + 1 }, (_, i) =>
     path.getPointAtLength((length * i) / count),
   );
+  // Small meanders fade out at both ends so springs and confluences stay in place.
+  const samples = centre.map((point, i) => {
+    const s = (i / count) * length;
+    const free = Math.min(1, Math.max(0, Math.min(s, length - s) / 16 - 0.6));
+    if (!sway || !free) return point;
+    const a = centre[i - 1];
+    const b = centre[i + 1];
+    const norm = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const phase = centre[0].x + centre[0].y;
+    const shift =
+      sway * free * (0.62 * Math.sin(s * 0.23 + phase) + 0.38 * Math.sin(s * 0.41 + phase * 1.7));
+    return {
+      x: point.x - ((b.y - a.y) * shift) / norm,
+      y: point.y + ((b.x - a.x) * shift) / norm,
+    };
+  });
   const left = [],
     right = [];
   for (const [i, point] of samples.entries()) {
@@ -26,7 +42,7 @@ function banks(path: SVGPathElement, width: number, start: number, end: number) 
     const s = t * length;
     const breadth = start + (end - start) * t;
     const bars = 0.21 * Math.sin(s * 0.22) + 0.13 * Math.sin(s * 0.47) + 0.09 * Math.sin(s * 0.93);
-    const radius = width * 0.31 * breadth * (1 + bars);
+    const radius = width * 0.5 * breadth * (1 + bars);
     const bend = 0.17 * Math.sin(s * 0.34);
     const side = (r: number) =>
       [(point.x - (dy * r) / norm).toFixed(2), (point.y + (dx * r) / norm).toFixed(2)].join(' ');
@@ -36,11 +52,16 @@ function banks(path: SVGPathElement, width: number, start: number, end: number) 
   return 'M' + left.concat(right.reverse()).join('L') + 'Z';
 }
 
+// Distributaries split from a full river, and the Edoras bridge has a fixed place on the Snowbourn.
+const branching = /delta|mouth|meres/;
+const fixed = /^(anduin|sirion|snowbourn)/;
+
 export function riverChannel(river: River): Channel {
   const cached = channels.get(river);
   if (cached) return cached;
   const plain = { ...river, filled: false };
-  if (river.width < 2 || typeof document === 'undefined') return plain;
+  if ((river.width < 2 && branching.test(river.id)) || typeof document === 'undefined')
+    return plain;
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   if (!path.getTotalLength) return plain;
   const outlines = river.d.split(/(?=M)/).map((reach, i) => {
@@ -49,10 +70,11 @@ export function riverChannel(river: River): Channel {
     if (river.id === 'sirion' && i === 1) return banks(path, river.width, 0.75, 1);
     if (river.id === 'gelion' && i > 0) return banks(path, river.width, 0.25, 0.48);
     if (river.id === 'anduin-mouth') return banks(path, river.width, 0.7, 1.1);
-    return banks(path, river.width, 0.32, 0.94);
+    const sway = fixed.test(river.id) ? 0 : 1.5;
+    return banks(path, river.width, river.width < 2 ? 0.12 : 0.32, 0.94, sway);
   });
   const result = outlines.every(Boolean)
-    ? { ...river, d: outlines.join(''), width: river.width * 0.46, filled: true }
+    ? { ...river, d: outlines.join(''), width: river.width * 0.12, filled: true }
     : plain;
   channels.set(river, result);
   return result;

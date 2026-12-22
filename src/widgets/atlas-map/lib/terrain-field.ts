@@ -14,6 +14,7 @@ export interface Field {
   height: number;
   region?: TerrainWindow;
   arrival?: Uint8Array;
+  light: Uint8Array;
 }
 
 // Share one byte between dry valley slopes (0–102) and river coverage

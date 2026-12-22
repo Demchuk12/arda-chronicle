@@ -231,7 +231,7 @@ canvas {
     opacity: 0.38;
   }
   .river {
-    --ac-water: #164568;
+    --ac-water: #1b4252;
     &[data-river^='anduin'] {
       --ac-water: url(#anduin-estuary);
     }
