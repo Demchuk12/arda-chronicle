@@ -9,8 +9,15 @@ uniform float mistyReady, volcanicActivity;
 uniform vec4 localBounds;
 uniform float localWeight;
 uniform vec4 bounds;
-uniform float time, phase, storm, lamps, trees, eruption, night, renewal;
+uniform float time, storm, lamps, trees, eruption, night, renewal;
+// The resting map gets a program of its own, so the compiler can drop every scene from it.
+#ifdef RESTING
+const int eventId=0;
+const float phase=0.;
+#else
 uniform int eventId;
+uniform float phase;
+#endif
 uniform vec2 centre, extent, beacons, strike;
 uniform vec3 globe;
 uniform float flash, veil;
@@ -56,13 +63,18 @@ float localShare(vec2 p){
 }
 float riverField(vec2 p,float share){
   vec2 uv=(p-bounds.xy)/bounds.zw;
-  vec2 rivers=vec2(texture2D(previousMap,uv).a,texture2D(nextMap,uv).a);
   float near=localShare(p);
+#ifdef RESTING
+  float river=texture2D(previousMap,uv).a;
+  return near>0.?mix(river,texture2D(localMap,(p-localBounds.xy)/localBounds.zw).a,near):river;
+#else
+  vec2 rivers=vec2(texture2D(previousMap,uv).a,texture2D(nextMap,uv).a);
   if(near>0.){
     vec2 localUV=(p-localBounds.xy)/localBounds.zw;
     rivers=mix(rivers,vec2(texture2D(localMap,localUV).a,texture2D(localNext,localUV).a),near);
   }
   return mix(rivers.x,rivers.y,share);
+#endif
 }
 ` +
   upheaval +
@@ -87,13 +99,23 @@ vec4 terrain(vec2 p){
   samplePoint=mix(p,samplePoint,smoothstep(1.,30.,valley));
   fieldPoint=samplePoint;
   vec2 uv=(samplePoint-bounds.xy)/bounds.zw;
-  vec4 a=texture2D(previousMap,uv), b=texture2D(nextMap,uv);
+  vec4 a=texture2D(previousMap,uv);
+#ifdef RESTING
+  vec4 b=a;
+#else
+  vec4 b=texture2D(nextMap,uv);
+#endif
   // Heights are packed in two bytes. Decode each source before blending them.
   float ha=decode(a), hb=decode(b);
   float near=localShare(samplePoint);
   if(near>0.){
     vec2 localUV=(samplePoint-localBounds.xy)/localBounds.zw;
-    vec4 closeA=texture2D(localMap,localUV), closeB=texture2D(localNext,localUV);
+    vec4 closeA=texture2D(localMap,localUV);
+#ifdef RESTING
+    vec4 closeB=closeA;
+#else
+    vec4 closeB=texture2D(localNext,localUV);
+#endif
     ha=mix(ha,decode(closeA),near);
     hb=mix(hb,decode(closeB),near);
     a=mix(a,closeA,near);
@@ -208,12 +230,17 @@ float lavaRun(vec2 q,vec2 endPoint,float width){
 // Baked sun and height above the surroundings, see sunlight.ts.
 vec2 bakedLight(vec2 q){
   vec2 uv=(q-bounds.xy)/bounds.zw;
-  vec2 light=mix(texture2D(previousLight,uv).rg,texture2D(nextLight,uv).rg,morph);
   float near=localShare(q);
+#ifdef RESTING
+  vec2 light=texture2D(previousLight,uv).rg;
+  if(near>0.) light=mix(light,texture2D(localLight,(q-localBounds.xy)/localBounds.zw).rg,near);
+#else
+  vec2 light=mix(texture2D(previousLight,uv).rg,texture2D(nextLight,uv).rg,morph);
   if(near>0.){
     vec2 localUV=(q-localBounds.xy)/localBounds.zw;
     light=mix(light,mix(texture2D(localLight,localUV).rg,texture2D(localNextLight,localUV).rg,morph),near);
   }
+#endif
   return vec2(light.r,(light.g-.502)*2.);
 }
 float hash(vec2 p){

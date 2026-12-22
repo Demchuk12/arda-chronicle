@@ -339,6 +339,12 @@ export function createRelief(
     uniforms,
     vertexShader: groundVertex,
     fragmentShader: groundFragment,
+    defines: { RESTING: '' },
+  });
+  const flyingGround = new ShaderMaterial({
+    uniforms,
+    vertexShader: groundVertex,
+    fragmentShader: groundFragment,
   });
   const detail = new ShaderMaterial({
     uniforms,
@@ -347,15 +353,14 @@ export function createRelief(
   });
   // Rows matter most in a tilted portrait view, where they draw the mountain skyline.
   const upright = canvas.clientHeight > canvas.clientWidth;
-  const terrain = new Mesh(
-    new PlaneGeometry(
-      1,
-      1,
-      software ? 100 : upright ? 250 : 380,
-      software ? 72 : upright ? 380 : 270,
-    ),
-    ground,
-  );
+  const plain = (across: number, down: number) =>
+    software
+      ? new PlaneGeometry(1, 1, 100, 72)
+      : new PlaneGeometry(1, 1, upright ? down : across, upright ? across : down);
+  // Every vertex runs the whole terrain function. The dense mesh is for flights only.
+  const restingPlain = compact ? plain(144, 104) : plain(260, 180);
+  const flyingPlain = compact ? plain(290, 190) : plain(380, 270);
+  const terrain = new Mesh(restingPlain, ground);
   terrain.frustumCulled = false;
   terrain.renderOrder = -1;
   scene.add(terrain);
@@ -477,7 +482,10 @@ export function createRelief(
   sky.visible = false;
   scene.add(sky);
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  // Flights lower the resolution when a device cannot keep up. Motion hides the difference.
+  // Compiled ahead of the first flight, which would otherwise freeze for a moment.
+  const rehearsal = new Mesh(flyingPlain, flyingGround);
+  let warmUp: number | undefined;
+  // Motion lowers the resolution when a device cannot keep up, and hides the difference.
   let sharpness = 1;
   let lastFrame = 0;
   let slowFrames = 0;
@@ -488,17 +496,17 @@ export function createRelief(
     slowFrames = Math.max(0, slowFrames + (gap > 38 ? 1 : -0.5));
     if (slowFrames < 10) return;
     slowFrames = 0;
-    sharpness = Math.max(compact ? 0.64 : 0.8, sharpness * 0.9);
+    sharpness = Math.max(0.75, sharpness * 0.9);
   }
   function resize() {
     const flying = uniforms.eventId.value > 0;
     const ratio =
       software && flying
         ? 0.72
-        : (flying ? sharpness : 1) *
+        : sharpness *
           Math.min(
             Math.max(devicePixelRatio, software ? 1.25 : 1.6),
-            compact ? 2.5 : 2,
+            2,
             Math.sqrt(6500000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)),
           );
     const w = Math.max(1, Math.round(canvas.clientWidth * ratio));
@@ -556,7 +564,17 @@ export function createRelief(
   ) {
     if (disposed) return;
     uniforms.eventId.value = event ? TRANSITIONS.indexOf(event) + 1 : 0;
-    if (event && !software) keepPace(performance.now());
+    // A still view redraws rarely on purpose, so only motion tells how fast the device is.
+    if (event || view !== previousView) {
+      if (!software) keepPace(performance.now());
+    } else {
+      lastFrame = 0;
+      warmUp ??= window.setTimeout(() => {
+        if (!disposed) void renderer.compileAsync(rehearsal, camera, scene);
+      }, 1500);
+    }
+    terrain.geometry = event ? flyingPlain : restingPlain;
+    terrain.material = event ? flyingGround : ground;
     const aspect = resize();
     const width = view.span,
       height = width / aspect;
@@ -656,6 +674,7 @@ export function createRelief(
     dispose() {
       disposed = true;
       clearTimeout(tileTimer);
+      clearTimeout(warmUp);
       clearStage();
       localTexture?.dispose();
       for (const texture of floods.values()) texture.dispose();
@@ -669,7 +688,10 @@ export function createRelief(
       misty.dispose();
       canopyTexture.dispose();
       noiseMap.dispose();
+      restingPlain.dispose();
+      flyingPlain.dispose();
       ground.dispose();
+      flyingGround.dispose();
       detail.dispose();
       plumes.material.dispose();
       sky.material.dispose();
