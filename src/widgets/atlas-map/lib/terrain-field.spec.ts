@@ -14,5 +14,12 @@ it('preserves antialiasing at both banks even for subpixel channels', () => {
 });
 
 it('grades a detailed channel from its bank to the deepest water', () => {
-  expect([-36, -9, 0, 1, 3, 9].map(packChannel)).toEqual([0, 51, 102, 153, 255, 255]);
+  expect([-36, -9, 0, 1, 3, 9].map((shore) => packChannel(shore))).toEqual([
+    0, 51, 102, 153, 255, 255,
+  ]);
+});
+
+it('keeps water in reaches thinner than a pixel of the detailed tile', () => {
+  expect(packChannel(-0.51, 0.33)).toBeGreaterThan(108);
+  expect(packChannel(-0.4, 0.01)).toBeGreaterThan(102);
 });

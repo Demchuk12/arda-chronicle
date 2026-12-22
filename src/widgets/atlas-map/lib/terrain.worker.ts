@@ -324,7 +324,9 @@ async function bake(
     const wet = streams[4 * i + 3];
     if (depths) {
       const bank = depths[i] - valley[i];
-      pixels[4 * i + 3] = packChannel((bank - Math.sign(bank) + wet / 255 - 0.5) / scale);
+      const covered = wet / 255;
+      const shore = (bank - Math.sign(bank) + covered - 0.5) / scale;
+      pixels[4 * i + 3] = packChannel(shore, covered / scale);
     } else pixels[4 * i + 3] = packRiver(valley[i] / scale, wet);
   }
   let arrival: Uint8Array | undefined;

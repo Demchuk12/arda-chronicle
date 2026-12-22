@@ -27,7 +27,11 @@ export function packRiver(distance: number, coverage: number): number {
     : Math.max(0, Math.round(102 * (1 - Math.sqrt(distance / 36))));
 }
 
-/** Detailed tiles store the distance from the bank instead of coverage, full at three map units. */
-export function packChannel(shore: number): number {
-  return shore > 0 ? 102 + Math.round(51 * Math.min(3, shore)) : packRiver(-shore, 0);
+/**
+ * Detailed tiles store the distance from the bank instead of coverage, full at three map units.
+ * A spring narrower than a pixel has no inside, so half its covered width stands in for the depth.
+ */
+export function packChannel(shore: number, coveredWidth = 0): number {
+  const depth = Math.max(shore, coveredWidth / 2);
+  return depth > 0 ? 102 + Math.ceil(51 * Math.min(3, depth)) : packRiver(-shore, 0);
 }
