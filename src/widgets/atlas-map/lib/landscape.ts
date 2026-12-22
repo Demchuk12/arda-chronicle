@@ -477,7 +477,8 @@ void main(){
     float farms=max(max(tilled.x*max(falloff(p,vec2(540.,512.),46.),.8*falloff(p,vec2(690.,494.),17.)),
       tilled.y*falloff(p,vec2(1516.,196.),16.)),
       tilled.z*max(falloff(p,vec2(1168.,1128.),66.),.9*falloff(p,vec2(1040.,1120.),50.)));
-    farms=smoothstep(.30,.62,farms+.9*(n.g-.45)+.5*(grit.g-.45))*flats*(1.-smoothstep(21.,28.,h));
+    // Noise breaks up the edge of the fields but never sows any outside their own country.
+    farms=smoothstep(.04,.22,farms)*smoothstep(.30,.62,farms+.9*(n.g-.45)+.5*(grit.g-.45))*flats*(1.-smoothstep(21.,28.,h));
     if(farms>.01){
       vec4 plot=farmland(p,24.*(n.rg-.5)+4.*(grit.rg-.5),length(fwidth(p)));
       grass=mix(grass,plot.rgb,farms*plot.a*mix(.62,.40,smoothstep(120.,420.,extent.x)));
