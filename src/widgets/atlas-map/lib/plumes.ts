@@ -31,6 +31,7 @@ attribute float kind;
 varying vec2 uvs;
 varying vec4 tone;
 varying vec3 make;
+varying float clearance;
 const vec2 tower=vec2(1700.,864.);
 
 float pulse(float a,float b,float c,float d){
@@ -59,7 +60,7 @@ void main(){
     at.xy+=2.*wither*vec2(sin(seed.y*30.+phase*20.),cos(seed.z*30.));
     at.z=mix(at.z,2.,wither*wither);
     at.z+=.35*sin(time*.7+seed.y*20.);
-    size=(4.4+4.2*seed.z)*grown*(1.-.75*wither);
+    size=(2.9+3.4*seed.z)*grown*(1.-.75*wither);
     vec3 glow=mix(vec3(.80,.90,.95),vec3(1.,.77,.30),anchor.z);
     vec3 under=mix(vec3(.10,.20,.16),vec3(.17,.23,.06),anchor.z);
     // Leaves deep in the crown stay green, the outer ones carry the light.
@@ -213,6 +214,8 @@ void main(){
   float spin=kind==2.?0.:seed.y*6.283+(kind==0.?(seed.z-.5)*phase*5.:0.);
   vec2 corner=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*position.xy*size;
   // Turn the card towards the tilted camera.
+  // Smoke thins out where a card would cut into the ground.
+  clearance=kind==0.?(at.z+corner.y*sin(tilt)-max(0.,terrain(vec2(at.x,-at.y)).x))/(.22*size):1.;
   at+=vec3(corner.x,corner.y*cos(tilt),corner.y*sin(tilt));
   gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
 }
@@ -224,6 +227,7 @@ uniform float time;
 varying vec2 uvs;
 varying vec4 tone;
 varying vec3 make;
+varying float clearance;
 void main(){
   float r=length(uvs);
   if(r>1.) discard;
@@ -247,7 +251,7 @@ void main(){
   }
   float billow=cell.r*.65+.35*texture2D(noiseMap,uvs*.31-make.zy+time*.002).g;
   float body=(1.-r)*1.25+(billow-.47)*1.7-.12;
-  float a=smoothstep(0.,.62,body)*tone.a;
+  float a=smoothstep(0.,.62,body)*tone.a*smoothstep(0.,1.,clearance);
   float light=.74+.34*dot(uvs,vec2(-.5,.62))+.95*(billow-.44);
   gl_FragColor=vec4(tone.rgb*max(.12,light)*a,a);
 }

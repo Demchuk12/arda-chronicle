@@ -153,6 +153,7 @@ export class Journey {
         : panorama;
       this.current = view;
       this.relief.use(from, to);
+      this.relief.prepare(event);
       // Clouds close over a cut between eras that do not follow one another.
       const after = frames[index + 1]?.event;
       const before = frames[index - 1]?.event;

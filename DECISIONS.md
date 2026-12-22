@@ -128,8 +128,14 @@
   the phase of a transition (`atmosphere.ts`, `flight.ts`, `cataclysm.ts`, `plumes.ts`), with no
   particle simulation. Scenes run backwards, stop anywhere and meet the resting map exactly at
   both ends. Lightning stays at two soft flashes a scene. Reduced motion skips scenes altogether.
-- **Sharpness in flight.** Terrain normals use two samples instead of four, none on the seabed, and
-  the canvas drops its resolution when frames take longer than 26 ms. The resting map is unaffected.
+- **Sharpness in flight.** Every scene but the Lamps has a stage: a detailed terrain window baked
+  by the worker for both of its end states. It fades in when ready and never delays the start. The
+  mesh is laid out by screen orientation, so upright phones get square cells, and edges are
+  antialiased. The canvas drops its resolution, to 0.8 at the lowest, only when frames take longer
+  than 38 ms: a soft picture bothered the owner more than a slower one. Terrain normals use two
+  samples instead of four, none on the seabed. The resting map keeps its own close-up window.
+- **Smoke meets the ground.** Smoke cards fade by their height above the terrain, because a card
+  that cuts into a slope shows a hard straight line.
 - **Aman, Eldamar and Tol Eressëa.** Canonical placements follow _The Silmarillion_ (_Of Valinor
   and the Two Trees_, _Of Eldamar and the Princes of the Eldalië_, _Akallabêth_): the Pelóri
   wall with Taniquetil, the pass of Calacirya with Tirion on Túna, the sheltered swan-haven of

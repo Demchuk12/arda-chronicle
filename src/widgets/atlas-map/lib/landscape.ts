@@ -2,11 +2,12 @@ import { spectacle, upheaval } from './cataclysm';
 
 export const geography =
   `
-uniform sampler2D previousMap, nextMap, noiseMap, floodMap, localMap;
-uniform sampler2D previousLight, nextLight, localLight;
+uniform sampler2D previousMap, nextMap, noiseMap, floodMap, localMap, localNext;
+uniform sampler2D previousLight, nextLight, localLight, localNextLight;
 uniform sampler2D mistyMap;
 uniform float mistyReady, volcanicActivity;
 uniform vec4 localBounds;
+uniform float localWeight;
 uniform vec4 bounds;
 uniform float time, phase, storm, lamps, trees, eruption, night, renewal;
 uniform int eventId;
@@ -47,15 +48,21 @@ float bankDistance(float encoded){
   return 36.*k*k;
 }
 // Rivers use unwarped world coordinates, like the waterways of the SVG.
-float riverField(vec2 p){
+float localShare(vec2 p){
+  if(localBounds.z<=0.) return 0.;
+  vec2 localUV=(p-localBounds.xy)/localBounds.zw;
+  vec2 edge=min(localUV,1.-localUV);
+  return localWeight*smoothstep(0.,.045,min(edge.x,edge.y));
+}
+float riverField(vec2 p,float share){
   vec2 uv=(p-bounds.xy)/bounds.zw;
-  float river=mix(texture2D(previousMap,uv).a,texture2D(nextMap,uv).a,phase);
-  if(localBounds.z>0.){
+  vec2 rivers=vec2(texture2D(previousMap,uv).a,texture2D(nextMap,uv).a);
+  float near=localShare(p);
+  if(near>0.){
     vec2 localUV=(p-localBounds.xy)/localBounds.zw;
-    vec2 edge=min(localUV,1.-localUV);
-    river=mix(river,texture2D(localMap,localUV).a,smoothstep(0.,.045,min(edge.x,edge.y)));
+    rivers=mix(rivers,vec2(texture2D(localMap,localUV).a,texture2D(localNext,localUV).a),near);
   }
-  return river;
+  return mix(rivers.x,rivers.y,share);
 }
 ` +
   upheaval +
@@ -73,7 +80,7 @@ vec4 terrain(vec2 p){
     samplePoint+=nearView*(3.4*coves+1.1*(texture2D(noiseMap,p/17.).rg-.5));
   }
   // Valleys and river mouths must meet their rivers, so the distortion fades towards the water.
-  float river=riverField(p);
+  float river=riverField(p,phase);
   float dryland=bankDistance(river);
   // The overview changes slowly enough to hide the steps of its packed distance.
   float valley=bankDistance(texture2D(previousMap,(p-bounds.xy)/bounds.zw).a);
@@ -81,15 +88,20 @@ vec4 terrain(vec2 p){
   fieldPoint=samplePoint;
   vec2 uv=(samplePoint-bounds.xy)/bounds.zw;
   vec4 a=texture2D(previousMap,uv), b=texture2D(nextMap,uv);
-  if(localBounds.z>0.){
+  // Heights are packed in two bytes. Decode each source before blending them.
+  float ha=decode(a), hb=decode(b);
+  float near=localShare(samplePoint);
+  if(near>0.){
     vec2 localUV=(samplePoint-localBounds.xy)/localBounds.zw;
-    vec2 edge=min(localUV,1.-localUV);
-    a=mix(a,texture2D(localMap,localUV),smoothstep(0.,.045,min(edge.x,edge.y)));
+    vec4 closeA=texture2D(localMap,localUV), closeB=texture2D(localNext,localUV);
+    ha=mix(ha,decode(closeA),near);
+    hb=mix(hb,decode(closeB),near);
+    a=mix(a,closeA,near);
+    b=mix(b,closeB,near);
   }
-  float h=heave(p,uv,decode(a),decode(b),warp,inlets);
+  float h=heave(p,uv,ha,hb,warp,inlets);
   if(eventId!=0){
-    vec2 plain=(p-bounds.xy)/bounds.zw;
-    river=mix(texture2D(previousMap,plain).a,texture2D(nextMap,plain).a,morph);
+    river=riverField(p,morph);
     dryland=bankDistance(river);
   }
   float detail=texture2D(noiseMap,p/690.).b;
@@ -197,10 +209,10 @@ float lavaRun(vec2 q,vec2 endPoint,float width){
 vec2 bakedLight(vec2 q){
   vec2 uv=(q-bounds.xy)/bounds.zw;
   vec2 light=mix(texture2D(previousLight,uv).rg,texture2D(nextLight,uv).rg,morph);
-  if(localBounds.z>0.){
+  float near=localShare(q);
+  if(near>0.){
     vec2 localUV=(q-localBounds.xy)/localBounds.zw;
-    vec2 edge=min(localUV,1.-localUV);
-    light=mix(light,texture2D(localLight,localUV).rg,smoothstep(0.,.045,min(edge.x,edge.y)));
+    light=mix(light,mix(texture2D(localLight,localUV).rg,texture2D(localNextLight,localUV).rg,morph),near);
   }
   return vec2(light.r,(light.g-.502)*2.);
 }

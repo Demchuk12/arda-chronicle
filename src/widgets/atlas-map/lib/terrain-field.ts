@@ -13,6 +13,8 @@ export interface Field {
   width: number;
   height: number;
   region?: TerrainWindow;
+  /** Set for the detailed ground of a transition: the state that the scene leads to. */
+  stage?: GeographyState;
   arrival?: Uint8Array;
   light: Uint8Array;
 }

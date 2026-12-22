@@ -125,6 +125,15 @@ const OPEN_LAND = new Set([
   'dagorlad',
 ]);
 
+/** Ground seen from close by in a scene, drawn from its own detailed field. */
+const STAGES: Partial<Record<GeographyState, TerrainWindow>> = {
+  beleriand: { x: -1440, y: 430, width: 640, height: 640 },
+  remnants: { x: -470, y: -60, width: 1000, height: 1000 },
+  numenor: { x: -815, y: 425, width: 700, height: 700 },
+  exile: { x: -815, y: 425, width: 700, height: 700 },
+  renewed: { x: 1290, y: 590, width: 680, height: 680 },
+};
+
 /** Armenelos, Rómenna and Andúnië, at the coordinates of the place entity. */
 const NUMENOREAN_CITIES = [
   [-430, 795],
@@ -140,7 +149,7 @@ export function createRelief(
 ) {
   const terrainAtlas = { ...atlas, rivers: atlas.rivers.map(riverChannel) };
   const compact = canvas.clientWidth < 720;
-  const renderer = new WebGLRenderer({ canvas, alpha: false });
+  const renderer = new WebGLRenderer({ canvas, alpha: false, antialias: true });
   const gl = renderer.getContext();
   const debug = gl.getExtension('WEBGL_debug_renderer_info');
   const software =
@@ -164,12 +173,26 @@ export function createRelief(
   const pending = new Map<GeographyState, () => void>();
   const tasks = new Map<GeographyState, Promise<void>>();
   const floods = new Map<DataTexture, DataTexture>();
+  let disposed = false;
   let local: Field['region'];
   let localState: GeographyState | undefined;
   const lights = new Map<DataTexture, DataTexture>();
   let localTexture: DataTexture | undefined;
   let tileTimer = 0;
   let loading = false;
+  // Detailed ground of the scene in play, one window for both of its ends.
+  let stage: GeographyState | undefined;
+  let stageOpened = 0;
+  const stageFields = new Map<GeographyState, DataTexture>();
+  function clearStage() {
+    for (const texture of stageFields.values()) {
+      lights.get(texture)?.dispose();
+      lights.delete(texture);
+      texture.dispose();
+    }
+    stageFields.clear();
+    stage = undefined;
+  }
   worker.onerror = fail;
   worker.onmessage = ({ data }: { data: Field }) => {
     const field = new DataTexture(data.pixels, data.width, data.height);
@@ -179,6 +202,16 @@ export function createRelief(
     light.magFilter = light.minFilter = LinearFilter;
     light.unpackAlignment = 1;
     light.needsUpdate = true;
+    if (data.stage) {
+      if (disposed || data.stage !== stage) {
+        field.dispose();
+        light.dispose();
+        return;
+      }
+      lights.set(field, light);
+      stageFields.set(data.state, field);
+      return;
+    }
     if (data.region) {
       if (localTexture) {
         lights.get(localTexture)?.dispose();
@@ -204,8 +237,43 @@ export function createRelief(
     pending.get(data.state)?.();
     pending.delete(data.state);
   };
+  // These neighbours share their land.
+  const landOf = (state: GeographyState): GeographyState =>
+    state === 'trees' ? 'beleriand' : state === 'renewed' ? 'exile' : state;
+  /** Ask for the detailed ground of a scene. It fades in when ready and never delays the start. */
+  function prepare(event: WorldTransition) {
+    const region = STAGES[event.to];
+    if (stage === event.to || !region) return;
+    clearStage();
+    stage = event.to;
+    for (const state of new Set([landOf(event.from), landOf(event.to)]))
+      worker.postMessage({
+        atlas: terrainAtlas,
+        terrainBase,
+        state,
+        stage,
+        width: compact ? 1152 : 1536,
+        region,
+      });
+  }
+  function openStage(event: WorldTransition) {
+    const from = stage === event.to ? stageFields.get(landOf(event.from)) : undefined;
+    const to = stage === event.to ? stageFields.get(landOf(event.to)) : undefined;
+    const region = STAGES[event.to];
+    if (!from || !to || !region) {
+      stageOpened = 0;
+      return;
+    }
+    stageOpened ||= performance.now();
+    uniforms.localMap.value = from;
+    uniforms.localNext.value = to;
+    uniforms.localLight.value = lights.get(from) ?? null;
+    uniforms.localNextLight.value = lights.get(to) ?? null;
+    uniforms.localBounds.value.set(region.x, region.y, region.width, region.height);
+    uniforms.localWeight.value = Math.min(1, (performance.now() - stageOpened) / 600);
+  }
   function load(state: GeographyState) {
-    const key = state === 'trees' ? 'beleriand' : state === 'renewed' ? 'exile' : state;
+    const key = landOf(state);
     if (!tasks.has(key)) {
       tasks.set(
         key,
@@ -222,7 +290,6 @@ export function createRelief(
     }
     return tasks.get(key)!.then(() => fields.get(key)!);
   }
-  let disposed = false;
   const mistyReady = { value: 0 };
   // The global terrain remains available when the optional regional tile is offline.
   const misty = new TextureLoader().load('terrain/misty.png', () => {
@@ -238,6 +305,9 @@ export function createRelief(
     localBounds: { value: new Vector4(0, 0, 0, 0) },
     localMap: { value: null as DataTexture | null },
     localLight: { value: null as DataTexture | null },
+    localNext: { value: null as DataTexture | null },
+    localNextLight: { value: null as DataTexture | null },
+    localWeight: { value: 1 },
     previousLight: { value: null as DataTexture | null },
     nextLight: { value: null as DataTexture | null },
     previousMap: { value: null as DataTexture | null },
@@ -275,12 +345,14 @@ export function createRelief(
     vertexShader: objectVertex,
     fragmentShader: 'varying vec3 tint; void main(){gl_FragColor=vec4(tint,1.);}',
   });
+  // Rows matter most in a tilted portrait view, where they draw the mountain skyline.
+  const upright = canvas.clientHeight > canvas.clientWidth;
   const terrain = new Mesh(
     new PlaneGeometry(
       1,
       1,
-      software ? 100 : compact ? 144 : 260,
-      software ? 72 : compact ? 104 : 180,
+      software ? 100 : upright ? 250 : 380,
+      software ? 72 : upright ? 380 : 270,
     ),
     ground,
   );
@@ -291,12 +363,12 @@ export function createRelief(
   const trees: number[] = [];
   for (const forest of atlas.forests)
     for (const [x, y] of forest.points) {
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 28; i++) {
         const angle = i * 2.4 + x;
         trees.push(
-          x + Math.cos(angle) * 4 * Math.sqrt(i),
-          y + Math.sin(angle) * 4 * Math.sqrt(i),
-          2 + (i % 4),
+          x + Math.cos(angle) * 3.2 * Math.sqrt(i) + 1.4 * Math.sin(i * 12.9),
+          y + Math.sin(angle) * 3.2 * Math.sqrt(i) + 1.4 * Math.sin(i * 7.7),
+          1.3 + 0.45 * ((i * 5) % 4),
         );
       }
     }
@@ -313,7 +385,7 @@ export function createRelief(
     [-1174, 741, 66],
     [-1110, 750, 60],
   ].entries()) {
-    const tree = growTree(4211 + i * 977, compact || software ? 150 : 280);
+    const tree = growTree(4211 + i * 977, software ? 150 : compact ? 300 : 420);
     objects.add(instances(tree.wood, [x, y, height], 5, detail));
     for (let j = 0; j < tree.leaves.length; j += 3)
       leaves.push({
@@ -323,7 +395,7 @@ export function createRelief(
         tree: i,
       });
   }
-  const plumes = createPlumes(uniforms, leaves, compact || software ? 230 : 420);
+  const plumes = createPlumes(uniforms, leaves, software ? 230 : compact ? 320 : 460);
   scene.add(plumes);
   const tower = new Group();
   const citadel = [1700, 864, 66];
@@ -413,10 +485,10 @@ export function createRelief(
     const gap = now - lastFrame;
     lastFrame = now;
     if (gap > 250) return;
-    slowFrames = Math.max(0, slowFrames + (gap > 26 ? 1 : -0.5));
+    slowFrames = Math.max(0, slowFrames + (gap > 38 ? 1 : -0.5));
     if (slowFrames < 10) return;
     slowFrames = 0;
-    sharpness = Math.max(0.64, sharpness * 0.86);
+    sharpness = Math.max(0.8, sharpness * 0.9);
   }
   function resize() {
     const flying = uniforms.eventId.value > 0;
@@ -447,6 +519,9 @@ export function createRelief(
     if (local && active && localTexture) {
       uniforms.localMap.value = localTexture;
       uniforms.localLight.value = lights.get(localTexture) ?? null;
+      uniforms.localNext.value = localTexture;
+      uniforms.localNextLight.value = uniforms.localLight.value;
+      uniforms.localWeight.value = 1;
       uniforms.localBounds.value.set(local.x, local.y, local.width, local.height);
     }
     if (
@@ -494,7 +569,13 @@ export function createRelief(
       uniforms.localBounds.value.set(0, 0, 0, 0);
       uniforms.localMap.value = null;
       uniforms.localLight.value = null;
-      if (!event) refine(view, height, from);
+      uniforms.localNext.value = null;
+      uniforms.localNextLight.value = null;
+      if (event) openStage(event);
+      else {
+        clearStage();
+        refine(view, height, from);
+      }
     }
     camera.left = -width / 2;
     camera.right = width / 2;
@@ -563,6 +644,7 @@ export function createRelief(
   return {
     ambientMotion: !software,
     load,
+    prepare,
     use(a: DataTexture, b: DataTexture) {
       uniforms.floodMap.value = floods.get(a) ?? floods.get(b) ?? null;
       uniforms.previousMap.value = a;
@@ -574,6 +656,7 @@ export function createRelief(
     dispose() {
       disposed = true;
       clearTimeout(tileTimer);
+      clearStage();
       localTexture?.dispose();
       for (const texture of floods.values()) texture.dispose();
       for (const texture of lights.values()) texture.dispose();

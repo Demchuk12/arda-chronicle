@@ -46,9 +46,9 @@ float chasm(vec2 p){
   float along=(p.y-760.)/400.;
   float taper=max(0.,1.-along*along);
   float width=(3.+27.*chasmDepth())*sqrt(taper);
-  float teeth=26.*(texture2D(noiseMap,p/170.).r-.43)+9.*(texture2D(noiseMap,p/41.).g-.43);
+  float teeth=26.*(texture2D(noiseMap,p/170.).r-.43)+4.*(texture2D(noiseMap,p/53.).g-.43);
   float gap=(p.x-chasmLine(p.y)+teeth)/max(width,.01);
-  return taper>0.?chasmDepth()*exp(-gap*gap*gap*gap):0.;
+  return taper>0.?chasmDepth()*exp(-abs(gap*gap*gap)):0.;
 }
 // Level of the sea surface. It stands at zero except around the Downfall.
 float seaLevel(vec2 p){
@@ -89,6 +89,9 @@ float heave(vec2 p,vec2 uv,float ha,float hb,vec2 warp,vec2 inlets){
     t=smoothstep(.2,.72,phase);
     h=mix(ha,hb,t);
     if(ha>0. && hb<0.){
+      // The coming shore joins the land that stays without a step.
+      float lost=smoothstep(0.,-7.,hb);
+      float still=h;
       float front=texture2D(floodMap,uv).r;
       if(front==0.) front=1.;
       float offset=phase-.17-.50*front-.09*warp.g-.025*inlets.r;
@@ -97,15 +100,15 @@ float heave(vec2 p,vec2 uv,float ha,float hb,vec2 warp,vec2 inlets){
       float line=abs(warp.r+.32*inlets.g-.01);
       float chasm=1.-smoothstep(.0,.004+.020*rent,line);
       float escarpment=smoothstep(13.,55.,ha);
-      float fracture=.65+.35*sin(92.*inlets.x+46.*warp.y);
+      float fracture=.65+.35*sin(15.*inlets.x+12.*warp.y);
       float collapse=smoothstep(-.15,-.03,offset);
       float face=ha*(1.-.68*escarpment*fracture*collapse);
       face=mix(face,-7.,chasm*rent);
-      t=smoothstep(-.05,.13,offset);
-      h=mix(face,hb,t);
+      t=mix(t,smoothstep(-.05,.13,offset),lost);
+      h=mix(still,mix(face,hb,t),lost);
       float crest=1.-smoothstep(.004,.022,abs(offset-.020));
       float wake=smoothstep(.022,.055,offset)*(1.-smoothstep(.08,.24,offset));
-      turmoil=crest-.68*wake;
+      turmoil=(crest-.68*wake)*lost;
     }
   }else if(eventId==4){
     float front=0.;
@@ -151,7 +154,7 @@ float ribbon(vec2 p,vec2 stretch){
 vec3 disturbedSea(vec3 color,vec2 p,float h,vec4 grit,float wave){
   // The level around the Downfall is steep enough to need its own light.
   float level=seaLevel(p);
-  if(abs(level)<.25) return color;
+  if(abs(level)<.002) return color;
   float high=max(waveHeight(),1.);
   vec2 gauge=vec2(2.6,0.);
   vec2 slope=(vec2(seaLevel(p+gauge),seaLevel(p+gauge.yx))-level)/gauge.x;
