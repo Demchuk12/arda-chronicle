@@ -39,6 +39,8 @@ export interface Place {
   y: number;
   side: LabelSide;
   exists?: Existence;
+  /** Marked only in a close view. */
+  near?: boolean;
 }
 
 export interface BattleMark {

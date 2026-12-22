@@ -23,6 +23,9 @@
           <stop offset="0.62" stop-color="#23586a" />
           <stop offset="1" stop-color="#46796f" />
         </linearGradient>
+        <clipPath id="outside-lakes">
+          <path [attr.d]="outsideLakes" clip-rule="evenodd" />
+        </clipPath>
       </defs>
       <g #layer [attr.aria-hidden]="caption() ? true : null">
         <rect
@@ -47,7 +50,7 @@
         }
         @if (farmsVisible()) {
           <image
-            href="settlements/rohan.svg"
+            href="settlements/rohan.webp"
             x="862"
             y="832"
             width="312"
@@ -121,6 +124,7 @@
             <path
               class="bank"
               [attr.d]="river.d"
+              [attr.clip-path]="river.clip"
               [attr.fill]="river.filled ? '#172e22' : 'none'"
               stroke-linecap="round"
               [style.stroke-width]="'calc(' + (river.width + 1.6) + 'px * var(--river-scale, 1))'"
@@ -132,6 +136,7 @@
             [attr.d]="river.d"
             class="river"
             [attr.data-river]="river.id"
+            [attr.clip-path]="river.clip"
             [attr.fill]="river.filled ? 'var(--ac-water)' : 'none'"
             stroke="var(--ac-water)"
             stroke-linecap="round"
@@ -202,12 +207,12 @@
         @for (place of places(); track place.slug) {
           <g
             class="feature place"
-            [class.gone]="!place.shown"
+            [class.gone]="hidden().has(place.slug)"
             [class.selected]="place.slug === selected()"
             role="button"
             [attr.aria-label]="place.name"
-            [attr.tabindex]="place.shown && !caption() ? 0 : -1"
-            [attr.aria-hidden]="!place.shown || null"
+            [attr.tabindex]="!hidden().has(place.slug) && !caption() ? 0 : -1"
+            [attr.aria-hidden]="hidden().has(place.slug) || null"
             [attr.aria-pressed]="place.slug === selected()"
             (click)="placeSelect.emit(place.slug)"
             (keydown.enter)="placeSelect.emit(place.slug)"
@@ -245,9 +250,9 @@
                   aria-hidden="true"
                   [attr.href]="
                     'settlements/' +
-                    place.slug +
+                    place.art +
                     (place.fortress ? (place.remains ? '-ruins' : '') : detailed() ? '-plan' : '') +
-                    (place.underground ? '.svg' : '.webp')
+                    '.webp'
                   "
                   [attr.x]="place.x - place.size / 2"
                   [attr.y]="place.y - place.size / 2"

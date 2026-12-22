@@ -64,7 +64,7 @@ the elevation with the procedural terrain across the outer 40 units.
 
 ## Settlements
 
-`tools/render-settlements.py` renders the settlements above ground. It needs NumPy, SciPy and Pillow.
+`tools/render-settlements.py` renders every settlement on the atlas. It needs NumPy, SciPy and Pillow.
 
 ```sh
 python3 tools/render-settlements.py
@@ -78,8 +78,9 @@ Pelennor and Rammas share the window 1216, 914, 64 x 60 of the atlas, enlarged e
 aligned with the diffuse light in landscape.ts. Output is WebP with alpha in `public/settlements`: a plan of 1200
 pixels and, for the towns, a small symbol for regional zoom.
 
-Run `node tools/city-plans.mjs` to rebuild the SVG cutaway of Moria. The plan of Erebor is edited by hand.
+The farms of Rohan share the window 862, 832, 312 x 76. Moria and Erebor are cutaways: `delve` lifts the
+roof off a mountain and sinks halls and passages into it.
 The plans are schematic reconstructions and do not describe distances in the GeoPackage.
 
 For an additional town, add its function to `PLACES` and register its slug in `SETTLEMENTS` in the map
-component. Existing place dates control whether the artwork and plan button appear.
+component. A place with `showOnMap: 'near'` gets its marker only in a close view. Existing place dates control whether the artwork and plan button appear.

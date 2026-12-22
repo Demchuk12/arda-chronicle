@@ -77,9 +77,9 @@ compare FA 587/588, SA 3319/3320 and TA 3019/3020, then jump between Lamps and F
 Profile on physical mobile and desktop GPUs before signing off performance. The visual
 recording uses sampled browser frames and cannot establish real-time frame rates.
 
-Realism pass (2026-12-22): shadows and valley shade are baked in `lib/sunlight.ts`, settlements above
-ground are rendered by `tools/render-settlements.py`. Still flat: the farms of Rohan
-(`settlements/rohan.svg`) and the underground plans of Moria and Erebor. The new shading has only been
+Realism pass (2026-12-22): shadows and valley shade are baked in `lib/sunlight.ts`, all settlements,
+the farms of Rohan and the cutaways of Moria and Erebor are rendered by `tools/render-settlements.py`.
+Places still without artwork include the Shire, Dol Guldur, Weathertop, Fornost, Pelargir and Umbar. The new shading has only been
 checked with software rendering, so measure it on a real phone.
 
 Read the world atlas acceptance criteria in ROADMAP.md. The M5 sheet is a starting point.

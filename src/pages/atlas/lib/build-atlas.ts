@@ -10,6 +10,7 @@ export function buildAtlas(): Atlas {
     y: p.coords[1],
     side: p.labelSide,
     exists: p.exists,
+    near: p.showOnMap === 'near',
   }));
 
   const battles: readonly BattleMark[] = [...BATTLES, ...BATTLE_MARKERS].map((b) => ({

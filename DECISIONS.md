@@ -155,9 +155,9 @@
   replace the crown texture, which blurred when enlarged.
 - **Rendered settlements.** `tools/render-settlements.py` builds each surface settlement as a height
   field with colours and renders it from straight above with the sun of the map, transparent at the
-  edges. This replaces the flat SVG plans for 9 places, the Pelennor and the Rammas. The result is our
+  edges. This replaces the flat SVG plans for every place, the farms of Rohan, the Pelennor and the Rammas. The result is our
   own procedural work, not a photo texture, so the ban on photo textures in the interface stands. Moria and
-  Erebor stay as SVG cutaways because their halls lie underground.
+  Erebor are cutaways of the same kind: the roof is lifted off and the halls are lit as a model would be.
 - **Settlement details.** Canonical, from _The Lord of the Rings_: the dark outer wall, seven
   circles, alternating gates and dividing pier of Minas Tirith, the golden thatch of Meduseld, the
   ring of Isengard with Orthanc's four piers, the hedge and dyke of Bree beside its hill, the
@@ -166,3 +166,18 @@
 - **River shape.** Rivers and brooks taper from a thin spring and carry small meanders that vanish at
   both ends. Anduin, Sirion and the Snowbourn keep their exact centrelines because crossings, towns and
   confluences are drawn on them, and so do the other rivers that receive drawn tributaries.
+- **Close-view places.** Helm's Deep, Minas Morgul, Esgaroth and Dale use `showOnMap: 'near'`. Their
+  markers would crowd larger neighbours on the overview, so they appear with the artwork or when opened
+  from a link. Lettering for the same place then gives way to the marker.
+- **New settlement plans.** Canonical, from _The Lord of the Rings_ and _The Hobbit_: the Hornburg on its
+  heel of rock by the northern cliff, the Deeping Wall with its culvert, Helm's Dike and the caves; the
+  bridge, pale flowers and corpse-light of Minas Morgul; the fosse, white road, green wall and southern
+  gate of Caras Galadhon; Lake-town on piles round a market pool with a bridge to the western shore; Dale
+  in the loop of the Running River; the spurs, Front Gate and side door of Erebor; the narrow bridge and
+  both gates of Moria. Orientation of the Deep, street patterns, hall layouts and the whole plan of Minas
+  Ithil are artistic reconstructions.
+- **Dated variants.** The city in the Morgul Vale is named and drawn as Minas Ithil until TA 2002. Caras
+  Galadhon is drawn from TA 1981, when Celeborn and Galadriel took up the rule of Lórien (_Unfinished
+  Tales_). The books give no founding year for the city, so the date is a convention.
+- **Running River.** It now leaves the Front Gate itself and bends east of Dale, as _The Hobbit_ describes a
+  loop round the town. The exact course is ours.
