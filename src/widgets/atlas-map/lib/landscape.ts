@@ -36,6 +36,22 @@ float decode(vec4 field){
 float riverWater(float encoded){
   return max(0.,(encoded-.4)/.6);
 }
+// Map units to the nearest bank on dry land.
+float bankDistance(float encoded){
+  float k=max(0.,1.-encoded/.4);
+  return 36.*k*k;
+}
+// Rivers use unwarped world coordinates, like the waterways of the SVG.
+float riverField(vec2 p){
+  vec2 uv=(p-bounds.xy)/bounds.zw;
+  float river=mix(texture2D(previousMap,uv).a,texture2D(nextMap,uv).a,phase);
+  if(localBounds.z>0.){
+    vec2 localUV=(p-localBounds.xy)/localBounds.zw;
+    vec2 edge=min(localUV,1.-localUV);
+    river=mix(river,texture2D(localMap,localUV).a,smoothstep(0.,.045,min(edge.x,edge.y)));
+  }
+  return river;
+}
 // Coordinates of the last terrain() lookup in the source fields.
 vec2 fieldPoint;
 vec4 terrain(vec2 p){
@@ -49,6 +65,12 @@ vec4 terrain(vec2 p){
     vec2 coves=texture2D(noiseMap,(p+inlets*4.)/54.).rg-.5;
     samplePoint+=nearView*(3.4*coves+1.1*(texture2D(noiseMap,p/17.).rg-.5));
   }
+  // Valleys and river mouths must meet their rivers, so the distortion fades towards the water.
+  float river=riverField(p);
+  float dryland=bankDistance(river);
+  // The overview changes slowly enough to hide the steps of its packed distance.
+  float valley=bankDistance(texture2D(previousMap,(p-bounds.xy)/bounds.zw).a);
+  samplePoint=mix(p,samplePoint,smoothstep(1.,30.,valley));
   fieldPoint=samplePoint;
   vec2 uv=(samplePoint-bounds.xy)/bounds.zw;
   vec4 a=texture2D(previousMap,uv), b=texture2D(nextMap,uv);
@@ -144,7 +166,7 @@ vec4 terrain(vec2 p){
     vec2 crag=texture2D(noiseMap,face/39.).rb-.5;
     // Lift exposed headlands behind the waterline. Leave estuaries flat.
     float exposed=smoothstep(.34,.61,rough+.32*inlets.y)
-      *(1.-smoothstep(.12,.38,mix(a.a,b.a,t)));
+      *smoothstep(2.,25.,dryland);
     float bluff=smoothstep(0.,1.5,h)*(1.-smoothstep(1.5,6.,h));
     h+=closeUp*bluff*exposed*(4.2+crag.x*1.6+crag.y*2.);
     // Eroded tiles bring their own gullies.
@@ -153,6 +175,11 @@ vec4 terrain(vec2 p){
     float cleft=1.-smoothstep(.0,.079,abs(fissure-.51));
     h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.44+crag.y*.3+
        rockWeight*(crag.y*3.8+crag.x*1.7-cleft*2.8));
+  }
+  if(eventId==0 && h>0.){
+    // A low uneven bank borders the water.
+    float bank=1.-smoothstep(0.,.8+2.2*rough,dryland);
+    h-=closeUp*min(h*.4,1.3*bank);
   }
   // Cut a narrow pass between the two ranges at the Morannon.
   vec2 gap=p-vec2(1432.,744.);
@@ -175,7 +202,8 @@ vec4 terrain(vec2 p){
   if(eventId!=0) h-=riverWater(mix(a.a,b.a,t))*min(max(h,0.)*.44,1.8);
   if(eventId==1) h-=storm*48.*(1.-smoothstep(.0,.014,abs(warp.x)));
 
-  return vec4(h,mix(a.ba,b.ba,t),breakerFront);
+  if(eventId!=0) river=mix(a.a,b.a,t);
+  return vec4(h,mix(a.b,b.b,t),river,breakerFront);
 }
 `;
 
@@ -254,17 +282,8 @@ void main(){
   vec2 p=coord;
   vec4 field=terrain(p);
   vec2 sun=bakedLight(fieldPoint);
-  // SVG waterways use unwarped world coordinates. Sample the same banks
-  // independently of the displacement used for mountains and shorelines.
-  if(eventId==0){
-    field.z=texture2D(previousMap,(p-bounds.xy)/bounds.zw).a;
-    if(localBounds.z>0.){
-      vec2 uv=(p-localBounds.xy)/localBounds.zw;
-      vec2 margin=min(uv,1.-uv);
-      field.z=mix(field.z,texture2D(localMap,uv).a,smoothstep(0.,.045,min(margin.x,margin.y)));
-    }
-  }
-  float proximity=min(1.,field.z*2.5);
+  float bankside=bankDistance(field.z);
+  float proximity=1.-bankside/36.;
   field.z=riverWater(field.z);
   float h=field.x;
   vec4 n=texture2D(noiseMap,p/400.);
@@ -363,7 +382,8 @@ void main(){
   rock=mix(rock,vec3(.19,.17,.21),ash*.87);
   vec3 base=mix(grass,rock,smoothstep(21.,43.,h));
   vec3 strand=mix(vec3(.53,.49,.31),vec3(.76,.74,.65),eldamar*.72);
-  base=mix(mix(strand,vec3(.25,.38,.21),marsh),base,smoothstep(.1,3.4,h));
+  base=mix(mix(strand,vec3(.25,.38,.21),marsh),base,
+    smoothstep(.1,3.4,h+3.4*smoothstep(8.,1.,bankside)*smoothstep(0.,.6,h)));
   base=mix(base,reeds,floodplain*(1.-smoothstep(.05,3.4,h))*.86);
   vec3 normal;
   float shelter=0.;
@@ -483,23 +503,25 @@ void main(){
   }
   land-=max(land-.8,vec3(0.))*.58;
   if(eventId!=0) land=mix(land,vec3(.15,.29,.33),field.z*.9);
-  else if(fine>0. && field.z>0.){
-    // Opposing samples distinguish shallow banks from the deeper channel.
-    float core=field.z;
-    if(localBounds.z>0.){
-      vec2 uv=(p-localBounds.xy)/localBounds.zw;
-      vec2 offset=vec2((1.1+.6*chips.x)/localBounds.z,0.);
-      float across=riverWater(texture2D(localMap,uv-offset).a)
-                  +riverWater(texture2D(localMap,uv+offset).a)
-                  +riverWater(texture2D(localMap,uv-offset.yx).a)
-                  +riverWater(texture2D(localMap,uv+offset.yx).a);
-      vec2 margin=min(uv,1.-uv);
-      core=mix(core,smoothstep(1.,4.,across),smoothstep(0.,.045,min(margin.x,margin.y)));
-    }
-    vec3 channel=mix(vec3(.25,.33,.26),vec3(.055,.155,.195),core);
-    channel=mix(vec3(.17,.35,.34),channel,smoothstep(0.,4.,h));
-    channel*=.72+.38*ledges+.25*chips.y;
-    land=mix(land,channel,fine*smoothstep(.02,.88,field.z));
+  else if(fine>0. && proximity>.6){
+    // Gravel bars and wet earth line the channel. Water darkens with its depth.
+    float wet=1.-smoothstep(0.,.5+1.1*grit.g,bankside);
+    float gravel=smoothstep(.50,.62,.75*grit.r+.25*tussock.g)
+      *(1.-smoothstep(.2,.5+2.*chips.x,bankside))*(1.-ash);
+    land=mix(land,land*vec3(.56,.55,.50),fine*wet*.75);
+    land=mix(land,mix(vec3(.43,.40,.33),vec3(.70,.66,.55),chips.y),fine*gravel*.72);
+    float deep=1.-exp(-field.z*(2.6+1.8*n.g));
+    vec3 channel=mix(vec3(.22,.29,.20),vec3(.115,.235,.225),smoothstep(.03,.4,deep));
+    channel=mix(channel,vec3(.046,.14,.168),smoothstep(.4,.95,deep));
+    channel=mix(channel,mix(vec3(.36,.38,.30),vec3(.55,.52,.42),chips.y),
+      gravel*(1.-smoothstep(.05,.4,deep))*.7);
+    // Current lines and a soft reflection of the sky.
+    float current=texture2D(noiseMap,(p+3.*(grit.rg-.5)+vec2(0.,-time*.5))/vec2(9.,23.)).b;
+    channel*=.93+.17*current;
+    channel+=vec3(.05,.07,.075)*smoothstep(.45,.80,current)*smoothstep(.1,.6,deep);
+    channel*=.62+.38*sun.r;
+    float ripple=max(fwidth(field.z),.02);
+    land=mix(land,channel,fine*smoothstep(0.,ripple,field.z));
   }
   float wave=noiseAt(p*3.+vec2(time*3.,-time*1.7));
   float swell=sin(h*1.25+time*1.6+wave*7.+grit.g*3.);

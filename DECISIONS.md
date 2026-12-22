@@ -188,3 +188,8 @@
 - **Tile heights are decoded before scaling.** Letting the canvas resize the packed bytes rounded the high one
   and drew worm-like steps on plains. The worker interpolates the decoded heights and lays tiles over each
   other by their margin, which also removed the seam between Beleriand and Lindon.
+- **Rivers belong to the relief.** Up close the shader draws the water and the SVG strokes fade out, they had
+  looked like painted tubes. Detailed tiles pack the distance from the bank into the river byte, so depth, gravel
+  and wet banks follow the channel. Dry distance is packed by its square root, finest at the bank. It is too
+  coarse for heights, so the worker cuts the valley walls. The coast and height distortion fades near rivers to
+  keep valleys under them.
