@@ -139,6 +139,13 @@
   any scene code, and a coarser mesh, because every vertex runs the whole terrain function. With
   the dense flight mesh and 2.5 pixels per CSS pixel it lagged on the owner's Android phone. The
   flight program is compiled in the background after the first still frame.
+- **Natural zones.** Colour follows place as well as noise: grassland of the Mark, steppe in Rhûn,
+  dunes and gravel plains in Harad, moors in the north-west, the withered Brown Lands and the Dead
+  Marshes. The books name these landscapes, while their exact outlines and all field patterns are
+  artistic reconstructions. Fields appear only while their settlement stands (`tilled`), so the
+  Shire is wild before TA 1601. Costly parts run only inside their own zone.
+- **Woods in flight.** Tree models show only in the tilted view of a scene. Each scene plants the
+  forests around its own stage, because every vertex of a tree looks up the terrain.
 - **Smoke meets the ground.** Smoke cards fade by their height above the terrain, because a card
   that cuts into a slope shows a hard straight line.
 - **Aman, Eldamar and Tol Eressëa.** Canonical placements follow _The Silmarillion_ (_Of Valinor

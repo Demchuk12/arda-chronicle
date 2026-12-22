@@ -37,9 +37,10 @@ import {
   type WorldTransition,
 } from '@entities/atlas';
 import { atmosphere } from './atmosphere';
-import { groundVertex, groundFragment, objectVertex } from './landscape';
+import { groundVertex, groundFragment, objectFragment, objectVertex } from './landscape';
 import { createPlumes, type Leaf } from './plumes';
 import { growTree } from './two-trees';
+import { broadleaf, conifer, plantTrees } from './woodland';
 
 function noiseTexture() {
   const side = 512;
@@ -328,6 +329,7 @@ export function createRelief(
     renewal: { value: 0 },
     tilt: { value: 0 },
     meres: { value: 0 },
+    tilled: { value: new Vector3() },
     eventId: { value: 0 },
     beacons: { value: new Vector2() },
     strike: { value: new Vector2() },
@@ -349,7 +351,7 @@ export function createRelief(
   const detail = new ShaderMaterial({
     uniforms,
     vertexShader: objectVertex,
-    fragmentShader: 'varying vec3 tint; void main(){gl_FragColor=vec4(tint,1.);}',
+    fragmentShader: objectFragment,
   });
   // Rows matter most in a tilted portrait view, where they draw the mountain skyline.
   const upright = canvas.clientHeight > canvas.clientWidth;
@@ -365,20 +367,24 @@ export function createRelief(
   terrain.renderOrder = -1;
   scene.add(terrain);
   const objects = new Group();
-  const trees: number[] = [];
-  for (const forest of atlas.forests)
-    for (const [x, y] of forest.points) {
-      for (let i = 0; i < 28; i++) {
-        const angle = i * 2.4 + x;
-        trees.push(
-          x + Math.cos(angle) * 3.2 * Math.sqrt(i) + 1.4 * Math.sin(i * 12.9),
-          y + Math.sin(angle) * 3.2 * Math.sqrt(i) + 1.4 * Math.sin(i * 7.7),
-          1.3 + 0.45 * ((i * 5) % 4),
-        );
-      }
-    }
-  const grove = instances(new ConeGeometry(0.37, 1.9, 5).translate(0, 0.8, 0), trees, 0, detail);
-  objects.add(grove);
+  // Woods show only in flight, so each scene plants the ones around its own stage.
+  const groves = new Map<GeographyState, Group>();
+  const perPoint = software ? 16 : compact ? 46 : 70;
+  for (const [state, stage] of Object.entries(STAGES) as [GeographyState, TerrainWindow][]) {
+    const trees = plantTrees(
+      atlas.forests,
+      perPoint,
+      stage,
+      // The camera comes closest to the Two Trees.
+      state === 'beleriand' ? 1.7 : 1,
+    );
+    const grove = new Group().add(
+      instances(broadleaf(), trees.broad, 0, detail),
+      instances(conifer(), trees.needle, 7, detail),
+    );
+    groves.set(state, grove);
+    objects.add(grove);
+  }
   const pillars = [400, 140, 260, 400, 1490, 260];
   objects.add(
     instances(new CylinderGeometry(0.022, 0.05, 1, 12).translate(0, 0.5, 0), pillars, 3, detail),
@@ -644,6 +650,11 @@ export function createRelief(
     uniforms.beacons.value.set(...sceneAir.beacons);
     uniforms.trees.value = sceneAir.trees;
     uniforms.volcanicActivity.value = visible.has('barad-dur') || event?.to === 'renewed' ? 1 : 0;
+    uniforms.tilled.value.set(
+      +visible.has('shire'),
+      +visible.has('dale'),
+      +visible.has('minas-tirith'),
+    );
     uniforms.eruption.value = sceneAir.eruption;
     uniforms.renewal.value = sceneAir.renewal;
     uniforms.night.value = dark.matches ? 1 : 0;
@@ -651,7 +662,8 @@ export function createRelief(
     for (const town of towns)
       town.mesh.visible = tilt > 0 && width < 1350 && visible.has(town.slug);
     for (const city of island) city.visible = tilt > 0 && width < 1600 && from === 'numenor';
-    grove.visible = tilt > 0 && width < 740;
+    for (const [state, grove] of groves)
+      grove.visible = tilt > 0 && width < 740 && event?.to === state;
     tower.visible = event
       ? event.to === 'renewed' || (from === 'numenor' && visible.has('barad-dur'))
       : tilt > 0 && visible.has('barad-dur');
