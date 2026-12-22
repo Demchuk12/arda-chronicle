@@ -132,9 +132,13 @@
   by the worker for both of its end states. It fades in when ready and never delays the start. The
   mesh is laid out by screen orientation, so upright phones get square cells, and edges are
   antialiased. The first `getContext` call in `atlas-map.ts` decides that, the renderer's own option
-  comes too late. Phones draw up to 2.5 pixels per CSS pixel, desktops up to 2. The canvas drops its
-  resolution in flight, to 1.6 at the lowest, only when frames take longer than 38 ms: a soft picture bothered the owner more than a slower one. Terrain normals use two
+  comes too late. The canvas has up to 2 pixels per CSS pixel. While the picture moves it drops to
+  1.5 at the lowest, and only when frames take longer than 38 ms: a soft picture bothered the owner more than a slower one. Terrain normals use two
   samples instead of four, none on the seabed. The resting map keeps its own close-up window.
+- **The resting map stays light.** The resting map has its own shader program (`RESTING`), without
+  any scene code, and a coarser mesh, because every vertex runs the whole terrain function. With
+  the dense flight mesh and 2.5 pixels per CSS pixel it lagged on the owner's Android phone. The
+  flight program is compiled in the background after the first still frame.
 - **Smoke meets the ground.** Smoke cards fade by their height above the terrain, because a card
   that cuts into a slope shows a hard straight line.
 - **Aman, Eldamar and Tol Eressëa.** Canonical placements follow _The Silmarillion_ (_Of Valinor
