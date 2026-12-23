@@ -27,6 +27,8 @@ interface Finger {
 })
 export class ModelViewer {
   readonly model = input.required<Model>();
+  /** The viewer fills its parent and opens at once: the reader comes from the map above. */
+  readonly arrival = input(false);
 
   protected readonly view = linkedSignal<ModelView>(() => this.model().views[0]);
   protected readonly state = signal<'closed' | 'loading' | 'ready' | 'failed'>('loading');
@@ -42,7 +44,7 @@ export class ModelViewer {
   constructor() {
     afterNextRender(() => {
       // A city weighs a megabyte or more, so it waits for a tap.
-      if (this.model().kind === 'city') this.state.set('closed');
+      if (this.model().kind === 'city' && !this.arrival()) this.state.set('closed');
       else void this.open();
     });
   }
@@ -56,7 +58,7 @@ export class ModelViewer {
         return;
       }
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const stage = await openStage(canvas, this.model(), calm);
+      const stage = await openStage(canvas, this.model(), calm, this.arrival());
       if (this.destroy.destroyed) {
         stage.dispose();
         return;
@@ -121,7 +123,7 @@ export class ModelViewer {
   }
   /** A plain wheel scrolls the page. In full screen, or as a pinch, it brings the model closer. */
   protected wheel(event: WheelEvent) {
-    if (!event.ctrlKey && !this.wide()) return;
+    if (!event.ctrlKey && !this.wide() && !this.arrival()) return;
     event.preventDefault();
     this.stage?.zoom(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)));
   }

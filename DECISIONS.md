@@ -278,3 +278,24 @@
   taken from illustrations or films. There is no flaming eye on Barad-dûr.
 - **The flat plans stay on the atlas.** Views of the models from straight above were tried in their place. Real
   shadows of the cliffs hid half of Isengard and Minas Tirith, and the drawn plans read better at that size.
+- **First Age places.** Twenty-one places and twelve events open the archive of Beleriand. Canonical, from _The
+  Silmarillion_ and _Unfinished Tales_: positions relative to rivers, ranges and each other, the reasons for
+  each fall, the year 455 of the Dagor Bragollach, the birth of Eärendil in 503 and the fall of Gondolin seven
+  years later. The books give no year for most foundings and falls. Those are estimates that keep the told
+  order, and a note or the word "близько" says so. Belegost, Nogrod and the Hill of the Slain stand where we
+  reconstruct them. Events name people without links until the figures of the First Age are written.
+- **Ard-galen before Anfauglith.** The plain changes its name on the map in 455, when it burns.
+- **Lighter cities for phones.** Six models above 175,000 triangles have a `.phone` copy with 21 to 37 % fewer triangles. Only
+  leaves, rock and, if needed, walls lose corners. Windows, paving, water, grass and lamps stay whole, because a
+  first try that simplified everything erased the windows of Minas Tirith and cut the paths of Lórien. Minas
+  Tirith keeps 221,000 triangles, fewer would cost it the battlements. A narrow or low window picks the copy.
+- **From the map into a city.** The map dives straight down until the drawn plan fills the sheet, mist covers the
+  change, and the eye in the 3D scene starts above the same place with north at the top before it sinks to the
+  first view. Both pictures are seen from above, so they join without a tilted map, which the SVG layer cannot
+  follow. The city is a dialog over the atlas with its own address (`&view=3d`), so the back button of a phone
+  returns to the map. With reduced motion both flights are cuts.
+- **Style of the cities.** The owner chose the look of _The Battle for Middle-earth II_ as the benchmark for
+  architecture, first of all for Elves and Arnor. We take general traits only. Elves: ivory stone, pointed
+  arches, hollow roofs with raised corners, leaf shapes, slender towers with open galleries, gilded finials.
+  Arnor: massive pale stone, piers, deep crowns on corbels, steep blue slate, silver stars. Every shape is our
+  own code. No model, texture or building plan of the game was copied, and the game is no source of facts.

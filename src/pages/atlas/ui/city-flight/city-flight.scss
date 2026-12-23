@@ -1,0 +1,71 @@
+dialog {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #59636b;
+  color: var(--ac-ink);
+  animation: mist 500ms ease-in;
+
+  &::backdrop {
+    background: none;
+  }
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vd-space-3);
+  padding: var(--vd-space-2) var(--vd-space-4);
+  border-block-end: 1px solid var(--ac-ink);
+  background: var(--ac-paper);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--vd-text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+a {
+  color: var(--ac-cinnabar);
+  font-size: var(--vd-text-sm);
+}
+
+button {
+  min-block-size: 2.75rem;
+  padding-inline: var(--vd-space-4);
+  border: 1px solid var(--ac-ink);
+  background: var(--ac-ink);
+  color: var(--ac-paper);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ac-cinnabar);
+  }
+}
+
+ac-model-viewer {
+  flex: 1;
+  min-block-size: 0;
+}
+
+@keyframes mist {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog {
+    animation: none;
+  }
+}

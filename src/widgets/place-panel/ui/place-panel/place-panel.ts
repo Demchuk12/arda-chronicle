@@ -33,6 +33,7 @@ export class PlacePanel {
   readonly planOpen = input(false);
   readonly modelAvailable = input(false);
   readonly planToggle = output<void>();
+  readonly descend = output<void>();
   readonly closed = output<void>();
 
   protected readonly kindLabel = computed(() => KIND_LABELS[this.place().kind]);

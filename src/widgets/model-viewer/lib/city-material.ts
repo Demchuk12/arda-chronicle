@@ -150,6 +150,11 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     float head=high-half_;
     float d=max(abs(p.x)-half_,max(-p.y,p.y-high));
     if(arched&&p.y>head)d=length(vec2(p.x,p.y-head))-half_;
+    if((form&32)>0){
+      // Two arcs of twice the half width meet in a point.
+      float foot=high-1.732*half_;
+      d=p.y>foot?length(vec2(abs(p.x)+half_,p.y-foot))-2.*half_:max(abs(p.x)-half_,-p.y);
+    }
     if((form&16)>0)d=length(p-vec2(0.,high*.5))-half_;
     if(d>(framed?.17:0.))discard;
     float frame=smoothstep(-.02,.02,d);
@@ -157,7 +162,10 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     vec3 glass=mix(color,vec3(.16,.14,.11),bars*seen(.3,px));
     if(solid){
       float board=abs(fract(p.x/.3)-.5)*.3;
+      vec3 niche=color*(.8+.3*mid)*mix(.5,1.,smoothstep(0.,-.7,d))*mix(1.,.72,smoothstep(0.,high,p.y));
       glass=color*(.7+.5*mid)*mix(1.,.55+.45*smoothstep(.0,.03,board),seen(.3,px))*mix(1.,.45,smoothstep(.05,.02,abs(p.x)));
+      // A pale filling is a blind arch of stone, not a door.
+      if(s.glow<.5)glass=mix(glass,niche,smoothstep(.2,.26,color.g));
     }
     s.color=mix(glass,vec3(.56,.53,.47)*(.8+.4*mid),frame);
     s.rough=mix(solid?.7:.18,.9,frame);

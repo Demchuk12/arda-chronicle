@@ -10,12 +10,13 @@ import math
 
 import numpy as np
 
+import elven
 from kit import *
 
 RIVER = spline([(520, 330), (330, 270), (232, 190), (196, 60), (110, -40), (10, -78), (-69, -104), (-130, -140), (-190, -222), (-260, -380), (-300, -640)], 7)
 SHELF = [(-190, 8), (-150, 150), (-40, 196), (80, 190), (170, 150), (182, 60), (134, -8), (70, -34), (0, -50), (-80, -62), (-150, -48)]
 HOUSE = (5, 66)
-ROOF = (0.12, 0.17, 0.165)
+ROOF = (0.095, 0.16, 0.16)
 AUTUMN = ((0.26, 0.16, 0.035), (0.20, 0.17, 0.04), (0.30, 0.13, 0.03), (0.12, 0.15, 0.04), (0.09, 0.13, 0.035))
 
 
@@ -122,47 +123,50 @@ LODGES = [(-128, 34, 21), (128, 118, 22), (130, 34, 19), (-104, 112, 21), (66, -
 def house(c):
     x, y = HOUSE
     z = 28.4
-    pale, warm = (0.66, 0.62, 0.53), (0.60, 0.53, 0.42)
+    pale, warm = elven.IVORY, (0.60, 0.545, 0.45)
+    base = (0.50, 0.48, 0.42)
     # A terrace in three steps carries the house and its courts.
     for k, (l, w, h) in enumerate(((150, 84, 0), (132, 66, 2.2))):
-        c.box(x, y - 4 + 3 * k, 0.04, l, w, z - 16, z - 2 + h, (0.46, 0.44, 0.39), ASHLAR, top_color=(0.40, 0.37, 0.31), top_kind=PAVING)
+        c.box(x, y - 4 + 3 * k, 0.04, l, w, z - 16, z - 2 + h, base, ASHLAR, top_color=(0.44, 0.41, 0.34), top_kind=PAVING)
         p = c.corners(x, y - 4 + 3 * k, 0.04, l - 1, w - 1)
         for i, j in ((0, 1), (1, 2), (3, 0)):
             line = [p[i] + (p[j] - p[i]) * t for t in np.linspace(0, 1, 14)]
-            if i == 0:
-                c.balustrade(line[:6], z - 2 + h, pale)
-                c.balustrade(line[8:], z - 2 + h, pale)
-            else:
-                c.balustrade(line, z - 2 + h, pale)
-    c.stairs(x, y - 57, math.pi / 2, 14, c.at(x, y - 57), z - 2, 12, (0.46, 0.44, 0.39))
-    c.stairs(x, y - 36, math.pi / 2, 14, z - 2, z + 0.2, 5, (0.46, 0.44, 0.39))
+            for part in (line[:6], line[8:]) if i == 0 else (line,):
+                elven.rail(c, part, z - 2 + h, pale)
+    # Blind arches lighten the tall face of the terrace.
+    p = c.corners(x, y - 4, 0.04, 150, 84)
+    for i, j, n in ((0, 1, 26), (1, 2, 14), (3, 0, 14)):
+        for t in (np.arange(n) + 0.5) / n:
+            q = p[i] + (p[j] - p[i]) * t
+            if i or abs(t - 0.5) > 0.07:
+                c.window(*q, z - 7.4, math.atan2(*(p[j] - p[i])[::-1]) - math.pi / 2, 3.4, 4.8, color=(0.30, 0.285, 0.25), frame=0.17, pointed=True)
+    c.stairs(x, y - 57, math.pi / 2, 14, c.at(x, y - 57), z - 2, 12, base)
+    c.stairs(x, y - 36, math.pi / 2, 14, z - 2, z + 0.2, 5, base)
+    elven.gate(c, x - 0.3, y - 44, z - 2, -math.pi / 2, 9, 11, color=pale)
     z += 0.2
     # The great hall and its wings. The Hall of Fire closes the northern court.
-    c.hall(x, y + 4, 0.04, 44, 14, z, 11, ROOF, pale, rise=12)
-    c.hall(x - 42, y + 2, math.pi / 2 + 0.10, 38, 12, z, 8, ROOF, warm, rise=9.5)
-    c.hall(x + 42, y + 2, math.pi / 2 - 0.02, 38, 12, z, 8, ROOF, warm, rise=9.5)
-    c.hall(x, y + 27, 0.04, 30, 13, z, 7.5, ROOF, warm, rise=9, porch=0)
+    elven.hall(c, x, y + 4, 0.04, 46, 15, z, 12, ROOF, pale, rise=15)
+    elven.hall(c, x - 42, y + 2, math.pi / 2 + 0.10, 38, 12, z, 9, ROOF, warm, rise=12)
+    elven.hall(c, x + 42, y + 2, math.pi / 2 - 0.02, 38, 12, z, 9, ROOF, warm, rise=12)
+    elven.hall(c, x, y + 28, 0.04, 30, 13, z, 9, ROOF, warm, rise=11, porch=0)
+    # A round porch before the great door, crowned with a spire.
+    elven.arcade(c, [polar(5.4, a, x, y - 9) for a in np.linspace(0, TAU, 9)], z, 4, 8.4, 0.26, pale)
+    elven.spire(c, x, y - 9, z + 9.2, 5.6, ROOF, 2.3, trim=pale)
     for side in (-1, 1):
         # Covered walks join the wings, with round pavilions at the corners.
-        c.arcade([(x + side * 24, y - 8), (x + side * 36, y - 8.5)], z, 3, 5, 0.24, pale)
-        c.arcade([(x + side * 24, y - 4), (x + side * 36, y - 4.5)], z, 3, 5, 0.24, pale)
-        c.swept(x + side * 30, y - 6, 0, 13, 4.4, z + 5.7, 2.2, ROOF, 0.6, finials=False)
-        c.pavilion(x + side * 58, y - 27, z - 2.2, 5.2, pale, ROOF)
-        c.pavilion(x + side * 24, y - 24, z, 3.6, pale, ROOF)
-    # The bell tower and a slender stair turret.
-    t = (x + 17, y + 17)
-    c.lathe(*t, [(4.6, z - 1), (4.2, z + 2), (3.7, z + 24)], pale, PLASTER, 8, flat=True)
-    c.lathe(*t, [(3.7, z + 23), (4.9, z + 24.6), (4.9, z + 25.2), (0, z + 25.2)], pale, ASHLAR, 16)
-    c.arcade([polar(4, a, *t) for a in np.linspace(0, TAU, 9)], z + 25.2, 3, 4.4, 0.26, pale)
-    c.lathe(*t, [(1.5, z + 26.2), (1.1, z + 27.6), (0.4, z + 28.4)], (0.45, 0.30, 0.10), METAL, 12)
-    c.lathe(*t, [(5.3, z + 29.9), (3.9, z + 33), (2.1, z + 37.5), (0, z + 44)], ROOF, TILES, 16)
-    for k in range(8):
-        a = (k + 0.5) * TAU / 8
-        for h in (5, 13, 19):
-            c.window(*polar(3.75 + (24 - h) * 0.02, a, *t), z + h, a, 0.9, 2.8, frame=0.2)
+        for v in (-8, -4):
+            elven.arcade(c, [(x + side * 24, y + v), (x + side * 36, y + v - 0.5)], z, 3, 5, 0.2, pale)
+        elven.roof(c, x + side * 30, y - 6, 0, 13, 4.4, z + 5.7, 2.8, ROOF, 0.6, trim=pale, crest=False)
+        elven.pavilion(c, x + side * 58, y - 27, z - 2.2, 5.2, pale, ROOF)
+        elven.pavilion(c, x + side * 24, y - 24, z, 3.6, pale, ROOF)
+        elven.tower(c, x + side * 57, y + 25, z - 2, 3.7, 27 if side < 0 else 21, pale, ROOF, levels=3)
+    # The bell tower stands over all the roofs.
+    t = (x + 19, y + 19)
+    elven.tower(c, *t, z, 4.4, 38, pale, ROOF, levels=4, steep=5, bell=True)
     # Garden in the southern court: a pool, clipped beds and seats.
-    c.lathe(x, y - 20, [(5, z - 0.1), (5, z + 0.6), (4.5, z + 0.6), (4.5, z + 0.3), (0, z + 0.3)], pale, ASHLAR, 24)
-    c.lathe(x, y - 20, [(4.48, z + 0.38), (0, z + 0.38)], (0.05, 0.12, 0.11), WATER, 24)
+    c.lathe(x, y - 21, [(5, z - 0.1), (5, z + 0.6), (4.5, z + 0.6), (4.5, z + 0.3), (0, z + 0.3)], pale, ASHLAR, 24)
+    c.lathe(x, y - 21, [(4.48, z + 0.38), (0, z + 0.38)], (0.05, 0.12, 0.11), WATER, 24)
+    c.lathe(x, y - 21, [(0.8, z + 0.3), (0.35, z + 1.6), (1.7, z + 2.3), (0.3, z + 2.2), (0.2, z + 3.4), (0, z + 3.6)], pale, PLASTER, 12)
     for side in (-1, 1):
         for u in (13, 34, 46):
             c.box(x + side * u, y - 20 + 0.04 * side * u, 0.04, 9, 7, z - 0.2, z + 0.25, (0.11, 0.17, 0.05), GRASS)
@@ -172,7 +176,7 @@ def house(c):
         h = max(c.at(*p) for p in c.corners(u, v, 0, 12, 12))
         a = math.atan2(v - 60, u) + 0.5
         if w < 17:
-            c.pavilion(u, v, h, 4.4, pale, ROOF)
+            elven.pavilion(c, u, v, h, 4.4, pale, ROOF)
         else:
-            c.hall(u, v, a, 17 + 2 * (k % 3), 9, h, 5.4, ROOF, warm if k % 2 else pale, rise=7, porch=2)
-
+            elven.hall(c, u, v, a, 17 + 2 * (k % 3), 9, h, 6.4, ROOF, warm if k % 2 else pale, rise=9, porch=2)
+            elven.tower(c, *polar(10.5, a, *polar(5.5, a + math.pi / 2, u, v)), h, 2.0, 12 + 2 * (k % 3), pale, ROOF, fins=4, levels=2)

@@ -5,10 +5,12 @@
       <a class="open-map" routerLink="/" [queryParams]="mapParams()">Показати на карті →</a>
     </figcaption>
     <div class="frame">
-      <svg class="svg" [attr.viewBox]="'220 60 1580 1240'" role="img" [attr.aria-label]="caption()">
-        <rect x="0" y="0" [attr.width]="width" [attr.height]="height" class="sea" />
-        <path [attr.d]="coast" class="land" fill-rule="evenodd" />
-        @for (river of rivers; track river.id) {
+      <svg class="svg" [attr.viewBox]="view()" role="img" [attr.aria-label]="caption()">
+        <rect x="-1800" y="-600" width="4800" height="3200" class="sea" />
+        @for (coast of coasts(); track coast.id) {
+          <path [attr.d]="coast.d" class="land" fill-rule="evenodd" />
+        }
+        @for (river of rivers(); track river.id) {
           <path [attr.d]="river.d" class="river" />
         }
         @if (routePath()) {

@@ -473,7 +473,7 @@ class City:
                 a = k * TAU / 3 + level * 1.1 + 0.4
                 self.window(*polar(r * 1.005 + (batter - 1) * r * 0.25, a, x, y), z + h * (0.42 + 0.3 * level), a, r * 0.16 + 0.35, r * 0.3 + 1.1)
 
-    def window(self, x, y, z, a, w, h, arched=True, out=0.07, color=None, frame=0.16, glow=False, round=False):
+    def window(self, x, y, z, a, w, h, arched=True, out=0.07, color=None, frame=0.16, glow=False, round=False, pointed=False):
         """An opening on a wall whose outward side faces the angle `a`.
 
         One quad carries the stone frame too. The shader cuts the arch out of it. With a
@@ -482,8 +482,9 @@ class City:
         c, s = math.cos(a), math.sin(a)
         x, y = x + out * c, y + out * s
         k = w / 2 + frame
-        spots = [(-k, -frame * 0.6), (k, -frame * 0.6), (k, h + frame), (-k, h + frame)]
-        mark = (min(255, int(w / 2 / 0.04 + 0.5)), min(255, int(h / 0.1 + 0.5)), (16 if round else 1 if arched else 0) + (0 if color is None else 2) + (0 if frame else 4) + (8 if glow else 0))
+        top = frame * (2 if pointed else 1)
+        spots = [(-k, -frame * 0.6), (k, -frame * 0.6), (k, h + top), (-k, h + top)]
+        mark = (min(255, int(w / 2 / 0.04 + 0.5)), min(255, int(h / 0.1 + 0.5)), (16 if round else 1 if arched else 0) + (0 if color is None else 2) + (0 if frame else 4) + (8 if glow else 0) + (32 if pointed else 0))
         self.quads([(x - u * s, y + u * c, z + v) for u, v in spots], GLASS if color is None else color, WINDOW, uv=np.array([spots]), mark=mark)
 
     # Buildings
@@ -564,36 +565,6 @@ class City:
             for end in (-1, 1):
                 p = end * (L - hip * W)
                 self.lathe(x + p * c, y + p * s, [(0.32, z + rise - 0.3), (0.16, z + rise + 0.8), (0.3, z + rise + 1.1), (0, z + rise + 2.6)], color, METAL, 6)
-
-    def hall(self, x, y, a, l, w, z, h, roof=LEAD, color=PALE, rise=None, porch=2.6, plinth=1.0, bay=3.4, curl=1.18):
-        """An Elvish hall: tall arched windows behind an open arcade, under a swept roof."""
-        rise = w * 0.75 if rise is None else rise
-        self.box(x, y, a, l + 2 * porch + 1, w + 2 * porch + 1, z - 5, z + plinth, (0.48, 0.46, 0.41), ASHLAR, top_kind=PAVING)
-        z += plinth
-        self.box(x, y, a, l, w, z, z + h, color, PLASTER, top=False)
-        for n, (off, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
-            face = a - math.pi / 2 + n * math.pi / 2
-            count = max(1, round(run / bay))
-            for k in range(count):
-                v = (k + 0.5) * run / count - run / 2
-                spot = polar(off, face, *polar(v, face + math.pi / 2, x, y))
-                if k == count // 2 and n % 2 == 0:
-                    self.window(*spot, z, face, min(2.4, bay * 0.6), h * 0.72, color=(0.15, 0.085, 0.04), frame=0.25)
-                else:
-                    self.window(*spot, z + h * 0.16, face, min(1.7, bay * 0.45), h * 0.62, frame=0.22)
-        if porch:
-            p = self.corners(x, y, a, l + 2 * porch, w + 2 * porch)
-            for k in range(4):
-                self.arcade([p[k], p[(k + 1) % 4]], z, bay, h * 0.8, 0.22, color, beam=0.5, depth=0.5, sides=6)
-            self.swept(x, y, a, l + 2 * porch, w + 2 * porch, z + h * 0.8 + 0.5, h * 0.2 + rise * 0.28, roof, 0.6, hip=1, curl=1, finials=False, steps=1)
-        self.swept(x, y, a, l, w, z + h + (rise * 0.12 if porch else 0), rise, roof, 0.8, hip=0.55, curl=curl)
-
-    def pavilion(self, x, y, z, r, color=PALE, roof=LEAD, h=4.4, foot=4):
-        """A round open pavilion under a low dome."""
-        self.lathe(x, y, [(r + 1.2, z - foot), (r + 1.2, z + 0.5), (0, z + 0.5)], (0.46, 0.44, 0.39), ASHLAR, 16)
-        self.arcade([polar(r, a, x, y) for a in np.linspace(0, TAU, 9)], z + 0.5, 2 * r * math.sin(math.pi / 8), h, 0.22, color, beam=0.45, depth=0.45)
-        top = z + 0.9 + h
-        self.lathe(x, y, [(r + 0.9, top), (r * 0.98, top + r * 0.22), (r * 0.7, top + r * 0.52), (r * 0.34, top + r * 0.72), (r * 0.12, top + r * 0.8), (0, top + r * 1.25)], roof, TILES, 16)
 
     def balustrade(self, path, z, color=PALE, h=1.0):
         """A low parapet with posts along a path."""

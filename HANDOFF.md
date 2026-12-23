@@ -54,6 +54,7 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
     with `city-material.ts` for a city from `public/models` (`config/cities.ts` holds light, stops and
     captions). Three.js loads only with a model, a city only after a tap on its poster. To add a city: a
     module in `tools/cities/places`, its slug in `config/modelled-places.ts`, an entry in `CITIES`, a poster.
+    `tools/cities/elven.py` and `arnor.py` hold the building parts of those two peoples.
   - `battle-map/` — interactive SVG tactical battle map (CSS `transform`/`opacity` transitions by
     stable unit ID, keyboard arrows/Home/End/Space, touch swipe, autoplay, `prefers-reduced-motion`).
 - `src/pages/`:
@@ -91,6 +92,10 @@ The six stages of the realism plan are done, including close ground detail, sea 
 A second pass added hills, forest edges, Mordor, six more plans (Hobbiton, Weathertop, Dol Guldur, Fornost,
 Pelargir, Umbar) and labels that avoid markers. The new shading has only been
 checked with software rendering, so measure it on a real phone.
+
+First Age (2026-12-23): `entities/place/config/beleriand.ts` and `entities/event/config/first-age.ts` hold its
+places and events. `pages/atlas/ui/city-flight` shows a 3D city over the map after `AtlasMap.approach()`.
+The next stages are listed under M7 in ROADMAP.md.
 
 Read the world atlas acceptance criteria in ROADMAP.md. The M5 sheet is a starting point.
 The owner requires a detailed map with credible continental silhouettes including Aman and

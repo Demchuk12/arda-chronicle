@@ -1,0 +1,106 @@
+// Lighter copies of the city models for phones: node tools/cities/lighten.mjs [slug…]
+import { createRequire } from 'node:module';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gunzipSync, gzipSync } from 'node:zlib';
+
+// The packages are not dependencies of the site. TOOLS names the folder they are installed in.
+const from = createRequire(join(process.env.TOOLS ?? process.cwd(), 'package.json'));
+const load = (name) => import(pathToFileURL(from.resolve(name)).href);
+const { NodeIO } = await load('@gltf-transform/core');
+const { EXTMeshoptCompression, KHRMeshQuantization } = await load('@gltf-transform/extensions');
+const { compactPrimitive } = await load('@gltf-transform/functions');
+const { MeshoptDecoder, MeshoptSimplifier } = await load('meshoptimizer');
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const MODELS = join(HERE, '../../public/models');
+/** A smaller model serves phones as it is: a copy would save too little. */
+const HEAVY = 175_000;
+/** Triangles of the copy, as far as the look allows. */
+const BUDGET = 150_000;
+/** Share of the size of the model by which a surface may move. */
+const TOLERANCE = 0.004;
+// Kinds follow kit.py. Windows are single quads that the shader draws from their corners. Paving and
+// water lie a hand above grass and fields, so neither may move. Lamps are tiny but seen from afar.
+const KEPT = new Set([6, 7, 9, 10, 12, 14]);
+/** Rock and leaves lose their corners before any building does. */
+const LAND = new Set([5, 8]);
+/** Least share of the land and of the buildings that stays. */
+const LEAST_LAND = 0.5;
+const LEAST_BUILT = 0.7;
+
+await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+const io = new NodeIO()
+  .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const scratch = mkdtempSync(join(tmpdir(), 'cities-'));
+const asked = process.argv.slice(2);
+const all = readdirSync(MODELS)
+  .filter((name) => name.endsWith('.glb.gz') && !name.endsWith('.phone.glb.gz'))
+  .map((name) => name.slice(0, -7));
+
+for (const slug of asked.length ? asked : all) {
+  const document = await io.readBinary(
+    new Uint8Array(gunzipSync(readFileSync(join(MODELS, `${slug}.glb.gz`)))),
+  );
+  const [mesh] = document.getRoot().listMeshes();
+  const [primitive] = mesh.listPrimitives();
+  const indices = new Uint32Array(primitive.getIndices().getArray());
+  if (indices.length / 3 <= HEAVY) continue;
+
+  const read = (name) => primitive.getAttribute(name);
+  const count = read('POSITION').getCount();
+  const places = new Float32Array(count * 3);
+  const traits = new Float32Array(count * 7);
+  for (let i = 0; i < count; i++) {
+    places.set(read('POSITION').getElement(i, []), i * 3);
+    traits.set(read('NORMAL').getElement(i, []), i * 7);
+    traits.set(read('_TINT').getElement(i, []), i * 7 + 3);
+  }
+  const kinds = read('_KIND');
+  const parts = { kept: [], land: [], built: [] };
+  for (let i = 0; i < indices.length; i += 3) {
+    const [kind] = kinds.getElement(indices[i], []);
+    const part = KEPT.has(kind) ? 'kept' : LAND.has(kind) ? 'land' : 'built';
+    parts[part].push(indices[i], indices[i + 1], indices[i + 2]);
+  }
+  const lighten = (part, room, least) =>
+    MeshoptSimplifier.simplifyWithAttributes(
+      new Uint32Array(part),
+      places,
+      3,
+      traits,
+      7,
+      [0.4, 0.4, 0.4, 0.5, 0.5, 0.5, 0.3],
+      null,
+      Math.ceil(Math.max(room, part.length * least) / 3) * 3,
+      TOLERANCE,
+      ['Prune'],
+    )[0];
+  const room = BUDGET * 3 - parts.kept.length;
+  const land = lighten(parts.land, room - parts.built.length, LEAST_LAND);
+  const built =
+    land.length + parts.built.length > room
+      ? lighten(parts.built, room - land.length, LEAST_BUILT)
+      : parts.built;
+  const light = new Uint32Array([...parts.kept, ...land, ...built]);
+  primitive.getIndices().setArray(light);
+  compactPrimitive(primitive);
+  document
+    .getRoot()
+    .listExtensionsUsed()
+    .find((e) => e.extensionName === 'EXT_meshopt_compression')
+    ?.dispose();
+  const raw = join(scratch, `${slug}.glb`);
+  const small = join(scratch, `${slug}.min.glb`);
+  await io.write(raw, document);
+  execFileSync('node', [join(HERE, 'pack.mjs'), raw, small]);
+  const packed = gzipSync(readFileSync(small), { level: 9 });
+  writeFileSync(join(MODELS, `${slug}.phone.glb.gz`), packed);
+  console.log(
+    `${slug}: ${indices.length / 3} to ${light.length / 3} triangles, ${packed.length >> 10} kB`,
+  );
+}

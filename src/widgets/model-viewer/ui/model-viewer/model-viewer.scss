@@ -131,3 +131,45 @@ figcaption {
     touch-action: none;
   }
 }
+
+.arrival {
+  block-size: 100%;
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+
+  .hall {
+    background: none;
+  }
+
+  canvas {
+    transition: opacity 700ms ease-out;
+  }
+
+  .tools {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+  }
+
+  canvas.hidden {
+    opacity: 0;
+  }
+
+  figcaption {
+    max-block-size: 40%;
+    overflow-y: auto;
+    padding: var(--vd-space-3) var(--vd-space-4);
+    border-block-start: 1px solid var(--ac-ink);
+    background: var(--ac-paper);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival canvas {
+    transition: none;
+  }
+}

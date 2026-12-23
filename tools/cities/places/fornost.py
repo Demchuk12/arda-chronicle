@@ -9,14 +9,15 @@ import math
 
 import numpy as np
 
+import arnor
 from kit import *
 
 S = 1.2
 WALL = svg("M-168-104L-96-176 22-190 132-150 186-46 170 78 96 160-30 186-142 134-190 18Z", S)[0]
 STREETS = [svg(d, S)[0] for d in ("M20 178Q10 120 4 60T-14-24", "M-184 26Q-90 30 2 48T172 30", "M-132-108Q-120 0-96 104", "M118-134Q104-20 100 126", "M-108 96Q0 128 104 92", "M-120-60Q-96-140-14-150T108-84")]
 KEEP = (-14 * S, 62 * S)
-PALE_ = (0.47, 0.45, 0.40)
-ROOFS = ((0.12, 0.14, 0.16), (0.17, 0.17, 0.165), (0.21, 0.15, 0.10), (0.13, 0.17, 0.20))
+PALE_ = arnor.ASH
+ROOFS = ((0.085, 0.11, 0.14), (0.13, 0.14, 0.15), (0.16, 0.135, 0.11), (0.08, 0.115, 0.155))
 
 
 def build():
@@ -58,7 +59,7 @@ def build():
     c.settle([*STREETS, *rings], ok, home, size=(11, 17), aspect=(0.58, 0.72), setback=4, spacing=(0.5, 4), skip=0.08, placed=placed)
     clear = lambda x, y: min(gap(x, y, s)[0] for s in (*STREETS, *OUT)) > 7 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed)
     c.spread(240, (-220, 220, -230, 230), lambda x, y: ok(x, y, 0) and clear(x, y), (2.2, 4), 0.2, detail=1)
-    c.spread(1300, (-1100, 1100, -1100, 1100), lambda x, y: not inside(x, y, WALL) and gap(x, y, WALL)[0] > 60 and clear(x, y) and noise(x, y, 130) > 0.18, (3.4, 6.2), 0.55)
+    c.spread(1150, (-1100, 1100, -1100, 1100), lambda x, y: not inside(x, y, WALL) and gap(x, y, WALL)[0] > 60 and clear(x, y) and noise(x, y, 130) > 0.18, (3.4, 6.2), 0.55)
     c.reach = 14
     return c
 
@@ -80,49 +81,39 @@ def walls(c):
             run.append(p)
             continue
         if len(run) > 2:
-            c.wall(np.array(run), -3, np.full(len(run), 25.0), 6, PALE_, batter=0.07, merlons=3, tall=1.5)
+            arnor.curtain(c, run, -3, 25.0, 6, PALE_)
         run = []
     for p in WALL[:-1]:
-        c.lathe(*p, [(11.4, -6), (10, 10), (9.4, 31), (10.8, 33.5), (10.8, 34.5), (0, 34.5)], PALE_, ASHLAR, 8, flat=True)
-        c.boxes(*np.array([polar(10, a, *p) for a in np.linspace(0, TAU, 13)[:-1]]).T, np.linspace(0, TAU, 13)[:-1], 1.2, 2.6, 34.5, 36.4, PALE_)
-        c.lathe(*p, [(7.4, 34.4), (7.4, 38), (8.4, 38), (0, 49)], ROOFS[0], TILES, 8, flat=True)
-        for a in np.linspace(0, TAU, 9)[:-1] + 0.39:
-            c.window(*polar(9.0, a, *p), 20, a, 0.9, 3, out=0.35)
-    for g in gates:
+        arnor.tower(c, *p, 6, 10, 32, PALE_, foot=12, tiers=1)
+    for k, g in enumerate(gates):
         a = math.atan2(g[1], g[0])
         z = c.at(*g)
-        c.arch(*g, a, 8, 11, 13, 20, 20, z - 0.4, PALE_, door=OAK)
-        c.boxes(*np.array([polar(u, a + math.pi / 2, *polar(6, a, *g)) for u in np.arange(-8.4, 8.5, 2.8)]).T, a, 1, 1.5, z + 19.6, z + 21, PALE_)
+        arnor.gatehouse(c, *g, z, a, 9 - k, 25 - 2 * k, 14, PALE_, reach=1.4)
         for side in (-1, 1):
-            c.lathe(*polar(side * 15, a + math.pi / 2, *g), [(8.6, -6), (7.6, z + 4), (7, 36), (8.4, 38.5), (8.4, 39.5), (0, 39.5)], PALE_, ASHLAR, 8, flat=True)
-            c.lathe(*polar(side * 15, a + math.pi / 2, *g), [(6.6, 39.4), (6.6, 42), (7.4, 42), (0, 53)], ROOFS[3], TILES, 8, flat=True)
-            c.banner(*polar(9.4, a, *polar(side * 11, a + math.pi / 2, *g)), z, 13, (0.05, 0.06, 0.09), a + 1.6)
+            r = (9 - k) * 0.868
+            tower = polar(side * (r * 1.095 + r * 0.8), a + math.pi / 2, *polar(1.5, a, *g))
+            arnor.pennon(c, *polar(r * 1.06, a, *tower), z + 31, a, r * 0.42, 9)
+            q = polar(side * 10, a + math.pi / 2, *polar(27, a, *g))
+            arnor.king(c, *q, c.at(*q), a, 15)
 
 
 def keep(c):
     x, y = KEEP
     z = c.at(x, y)
-    c.lathe(x, y, [(47, z - 22), (46, z), (0, z)], (0.37, 0.35, 0.30), ASHLAR, 32)
+    c.lathe(x, y, [(49, z - 24), (47, z), (0, z)], (0.40, 0.385, 0.34), ASHLAR, 32)
     start = -1.35
-    ring = [polar(47, start + t, x, y) for t in np.linspace(0.15, TAU - 0.15, 40)]
-    c.wall(ring, z - 22, z + 9, 4.4, PALE_, merlons=2.8)
-    g = polar(47, start, x, y)
-    c.arch(*g, start, 6, 8, 9, 15, 13, z - 0.2, PALE_, door=OAK)
+    ring = [polar(46, start + t, x, y) for t in np.linspace(0.2, TAU - 0.2, 40)]
+    arnor.curtain(c, ring, z - 24, z + 9, 4.4, PALE_, bay=12)
+    for t in np.linspace(0, TAU, 9)[1:-1]:
+        arnor.tower(c, *polar(47, start + t, x, y), z - 12, 4.6, 27, PALE_, foot=12, turn=start + t + math.pi / 8, levels=2)
+    g = polar(46, start, x, y)
+    arnor.gatehouse(c, *g, z, start, 6.4, 15, 9, PALE_, reach=1.1)
     c.stairs(*polar(64, start, x, y), start + math.pi, 7, c.at(*polar(64, start, x, y)), z, 14, PALE_, 24)
     a = 0.1
-    roof = (0.12, 0.17, 0.21)
-    white = (0.62, 0.60, 0.54)
-    c.house(x, y, a, 58, 20, z, 16, 12, roof, white, ASHLAR, storeys=2, hip=0.5, chimney=0, eaves=0.9)
-    c.house(x, y, a + math.pi / 2, 44, 16, z, 14, 10, roof, white, ASHLAR, storeys=2, hip=0.5, chimney=0, eaves=0.9)
+    # The royal halls cross under the great tower.
+    arnor.hall(c, x, y, a, 62, 20, z, 18, 17)
+    arnor.hall(c, x, y, a + math.pi / 2, 50, 17, z, 16, 15)
+    arnor.tower(c, x, y, z, 10.5, 54, arnor.CHALK, turn=a + math.pi / 8, tiers=3, steep=3.2, foot=0)
     for k in range(4):
-        q = polar(35, a + math.pi / 4 + k * math.pi / 2, x, y)
-        c.lathe(*q, [(6, z - 6), (5.4, z + 6), (4.8, z + 30), (6, z + 32), (6, z + 33), (0, z + 33)], PALE_, ASHLAR, 8, flat=True)
-        c.lathe(*q, [(5.6, z + 33), (0, z + 46)], roof, TILES, 8, flat=True)
-        for level in (9, 18, 26):
-            for b in np.arange(4) * math.pi / 2 + math.pi / 8:
-                c.window(*polar(4.9, b, *q), z + level, b, 1, 2.8, out=0.3)
-    c.lathe(x, y, [(9, z), (8, z + 20), (7, z + 54), (8.8, z + 57), (8.8, z + 58.4), (0, z + 58.4)], white, ASHLAR, 8, flat=True)
-    c.lathe(x, y, [(6.6, z + 58.3), (6.6, z + 63), (7.6, z + 63), (0, z + 82)], roof, TILES, 8, flat=True)
-    for level in (30, 40, 49):
-        for b in np.arange(8) * math.pi / 4 + math.pi / 8:
-            c.window(*polar(7.1 - (level - 30) * 0.02, b, x, y), z + level, b, 1.5, 4.4, out=0.35)
+        q = polar(20, a + math.pi / 4 + k * math.pi / 2, x, y)
+        arnor.tower(c, *q, z, 4.4, 36, arnor.CHALK, turn=a + math.pi / 8, levels=3, steep=3)

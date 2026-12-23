@@ -1,6 +1,7 @@
 import { NAMES } from '@shared/config';
 import type { ArdaDate, EraId } from '@shared/lib';
 import type { ChronicleEvent } from '../model/event.types';
+import { FIRST_AGE_EVENTS } from './first-age';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 
@@ -10,6 +11,7 @@ const secondAgeSource = {
 } as const;
 
 export const EVENTS: readonly ChronicleEvent[] = [
+  ...FIRST_AGE_EVENTS,
   {
     slug: 'event-lindon-founded',
     name: NAMES['event-lindon-founded'],
