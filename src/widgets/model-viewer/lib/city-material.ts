@@ -366,6 +366,8 @@ reflectedLight.directDiffuse*=mix(.72,1.,open);
 float cover=smoothstep(.40,.62,.65*grain(vSpot.xz*.0036+5.)+.35*grain(vSpot.xz*.0105));
 // Relief must not catch the sun on a side turned away from it.
 if(kind!=8&&veil==1.)reflectedLight.directDiffuse*=smoothstep(.02,.20,dot(normalize(vNormal)*(gl_FrontFacing?1.:-1.),(viewMatrix*vec4(sun,0.)).xyz));
+// Smooth water would throw the sun back as a white sheet, so only glints stay bright.
+if(kind==9)reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.03+.2*smoothstep(.62,.8,grain(vSpot.xz*1.3))*seen(1.2,length(fwidth(vSpot.xz)))));
 reflectedLight.directDiffuse*=1.-.45*cover*smoothstep(0.,.5,clouds);
 if(kind==8){
   vec3 dir=normalize(vSpot-cameraPosition);

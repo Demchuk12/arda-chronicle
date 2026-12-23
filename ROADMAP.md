@@ -44,6 +44,7 @@ Each milestone ends with a working deploy.
   - [x] Shared rock, turf, fields, stone, sky with clouds and stars.
   - [x] Trees with a natural shape.
   - [x] Water with depth, shores and foam; falls with drops.
+  - [x] Gondolin rebuilt after the references of the owner.
 
 ## M6 atlas progress
 

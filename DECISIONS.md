@@ -363,7 +363,7 @@
   Tirion, the haven of Umbar with the white pillar on its headland that Sauron's servants threw down, Osgiliath
   on both banks with houses on its bridge, the northward gate and the bridge of Minas Morgul, the bald hill of Dol
   Guldur, the many walls and towers of Barad-dûr. All else is ours: Fornost as three wards on a ridge, Armenelos
-  as five terraces, the three shelves of Gondolin, the horseshoe of Tirion, the island under the Dome of Stars,
+  as five terraces, the horseshoe of Tirion, the island under the Dome of Stars,
   the crescent of Minas Morgul (after its old name, the Tower of the Moon), the cloven hill of Dol Guldur.
   Stops of the 3D view say which is which.
 - **Bree, Edoras and Esgaroth.** These three looked round too. Bree now follows the text more closely: dike and hedge
@@ -382,3 +382,8 @@
   a depth pass, which phones would pay for in every frame. White water carries its thickness there and parts into
   threads at the edges. Clouds of drops at the foot of a fall are the one see-through part, drawn from an index
   of their own. The water does not move: a resting view would then draw all the time and drain phones.
+- **Gondolin after two illustrations.** The owner chose two pictures as style references, one of them by Ted Nasmith.
+  We took their shared traits: a dense white city that climbs a rocky hill, one tall slender tower on top, many
+  spires, high walls, a gate over a bridge, a plain of fields. Plan, buildings and proportions are ours, no view
+  repeats a picture: the crooked brow, the bent causeway on arches, the rings of streets and the mere are drawn by
+  our own script. The books still give no plan, and the stops of the 3D view say what is conjecture.
