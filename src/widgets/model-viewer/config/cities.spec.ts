@@ -13,6 +13,6 @@ describe('city models', () => {
   it('gives phones the lighter copy of a heavy model only', () => {
     expect(modelFile('minas-tirith', true)).toBe('models/minas-tirith.phone.glb.gz');
     expect(modelFile('minas-tirith', false)).toBe('models/minas-tirith.glb.gz');
-    expect(modelFile('edoras', true)).toBe('models/edoras.glb.gz');
+    expect(modelFile('angband', true)).toBe('models/angband.glb.gz');
   });
 });

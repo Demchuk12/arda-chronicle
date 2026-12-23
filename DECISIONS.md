@@ -395,3 +395,10 @@
   mountains stands further out. To keep the phone copy near 350,000 triangles, `kit.py` marks small details that
   `lighten.mjs` leaves out (`SPARE`) and open ground that it may coarsen (`LOOSE`). In software rendering at phone size
   the whole view costs no more than before, and near views up to 38 % more.
+- **Lands apart in one model.** A stop of the 3D view may name a land `apart` from the heart of the place, with its own
+  weather, sun, haze and reach of the shadows: Dimrill Dale lies in the morning while the western doors of Moria keep
+  their moonlight, and the Pelennor needs shadows over 1,500 m. The way between such lands is a cut, as with halls.
+- **Distances drawn together.** The Rammas Echor stood leagues from Minas Tirith and Bywater a mile from Hobbiton.
+  At true scale the space between would be empty, so both are drawn nearer and the stop says so.
+- **Halls without their roofs.** Aglarond and Meduseld follow the halls of Moria and Erebor: they stand far from the
+  open land and have no roof, so that the eye can move about. Fire and light come from the lamps of the halls.

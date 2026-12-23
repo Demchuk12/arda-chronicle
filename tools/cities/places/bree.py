@@ -165,15 +165,14 @@ def smial(c, x, y, a, r, door=None):
     """A turfed mound with a round door and round windows facing `a`."""
     z = c.at(x, y)
     c.lathe(x, y, [(r * 1.15, z - 2.5), (r * 1.05, z + r * 0.1), (r * 0.86, z + r * 0.42), (r * 0.5, z + r * 0.62), (0, z + r * 0.7)], (0.14, 0.18, 0.055), GRASS, 18)
-    f = polar(r * 0.80, a, x, y)
-    low = c.at(*polar(r * 1.3, a, x, y))
-    base = min(z, low + 0.4)
+    f = polar(r * 0.93, a, x, y)
+    base = min(z, c.at(*polar(r * 1.25, a, x, y)) + 0.1)
     c.box(*f, a, r * 0.5, r * 1.35, base - 2, base + r * 0.52, (0.47, 0.41, 0.31), PLASTER, top_color=(0.14, 0.18, 0.055), top_kind=GRASS)
-    spot = polar(r * 1.05, a, x, y)
+    spot = polar(r * 1.18, a, x, y)
     colors = ((0.05, 0.13, 0.05), (0.30, 0.19, 0.04), (0.05, 0.10, 0.17), (0.25, 0.05, 0.03))
     c.window(*spot, base + 0.1, a, 2.1, 2.1, round=True, color=colors[c.rng.integers(4)] if door is None else door, frame=0.25)
     for side in (-1, 1):
         c.window(*polar(side * r * 0.42, a + math.pi / 2, *spot), base + 0.8, a, 1.2, 1.2, round=True, frame=0.2)
     c.box(*polar(-r * 0.2, a, *polar(r * 0.35, a + 1.57, x, y)), a, 0.8, 0.8, z, z + r * 0.62 + 1.4, (0.32, 0.16, 0.10), ASHLAR)
     for k in range(5):
-        c.blob(*polar((k - 2) * 1.4 + (0.9 if k > 2 else -0.9 if k < 2 else 9), a + math.pi / 2, *polar(r * 1.05 + 1.2, a, x, y)), base + 0.1, 0.55, ((0.35, 0.12, 0.10), (0.35, 0.28, 0.06), (0.12, 0.17, 0.05))[k % 3], rings=2, sides=5, base=0)
+        c.blob(*polar((k - 2) * 1.4 + (0.9 if k > 2 else -0.9 if k < 2 else 9), a + math.pi / 2, *polar(r * 1.18 + 1.1, a, x, y)), base + 0.1, 0.55, ((0.35, 0.12, 0.10), (0.35, 0.28, 0.06), (0.12, 0.17, 0.05))[k % 3], rings=2, sides=5, base=0)

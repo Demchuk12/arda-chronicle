@@ -1,11 +1,14 @@
-"""Moria: the West-gate by night, the Chamber of Mazarbul, the great hall and Durin's Bridge.
+"""Moria: the West-gate by night, the halls within, Durin's Bridge and Dimrill Dale beyond the Great Gates.
 
 The Fellowship of the Ring, book II, chapters 4 and 5. Two holly trees stand by the smooth
 cliff with the Doors of Durin before a dark lake. Within: a vast hall upheld by many mighty
 pillars; the square chamber with the tomb under a shaft of light; the Second Hall, where a
 double line of pillars is carved like boles of trees with branching boughs of stone; a fiery
 fissure; and a slender bridge without kerb or rail that spans the chasm in one curving
-spring of fifty feet. The halls stand apart from the gate, without their roofs.
+spring of fifty feet. The halls stand apart from the gate, without their roofs. In the west the dammed
+Sirannon fills the valley, and stairs climb beside its old falls. Chapter 6 leads out by worn steps to
+the Mirrormere, a long oval pointing north, Durin's Stone by the road, the torrent of the Dimrill Stair and
+the three white peaks.
 """
 
 import math
@@ -15,7 +18,8 @@ import numpy as np
 from kit import *
 
 HALL = (1500.0, 0.0)
-SECOND = (1500.0, -190.0)
+SECOND = (1500.0, -240.0)
+DALE = (620.0, 1650.0)
 BLACKISH = (0.105, 0.105, 0.115)
 FLOOR = (0.13, 0.128, 0.13)
 MITHRIL = (0.30, 0.44, 0.55)
@@ -27,6 +31,7 @@ def build():
     hall(c)
     mazarbul(c)
     second(c)
+    dale(c)
     c.reach = 18
     return c
 
@@ -41,14 +46,19 @@ def gate(c):
         side = np.maximum(0, np.abs(y) - 130 + 30 * noise(x, y, 70)) * 0.8 * noise.broken(x, y, 110, 4)
         shore = -26 + 5 * noise(x, y, 26)
         z = np.maximum(rock, side) + 0.7 * noise.soft(x, y, 14)
-        lake = smooth(shore + 3, shore - 6, x) * smooth(-330, -300, x) * smooth(150, 120, np.abs(y) + 14 * noise(x, y, 40))
-        return z * (1 - lake) - 5 * lake
+        # The lake fills the valley up to a fallen ledge in the west, where the stream once ran.
+        lake = smooth(shore + 3, shore - 6, x) * smooth(-452, -430, x + 10 * noise(x, y, 30)) * smooth(212, 176, np.abs(y - 26) + 26 * noise(x, y, 60))
+        below = -14 * smooth(-462, -486, x + 9 * noise(x, y, 26)) * smooth(230, 190, np.abs(y))
+        z = z + below + 1.6 * smooth(-470, -455, x) * smooth(-425, -445, x) * (1 + noise(x, y, 9))
+        bed = smooth(9, 4, np.abs(y - 30 - 14 * np.sin(x / 60))) * smooth(-480, -492, x)
+        return z * (1 - lake) - 5 * lake - 1.6 * bed
 
     far = np.arange(-700, -90, 22)
     ys = np.concatenate([far, np.arange(-90, 91, 3.0), -far[::-1]])
-    xs = np.concatenate([np.arange(-700, -80, 22), np.arange(-80, 61, 2.6), np.arange(80, 420, 22)])
+    xs = np.concatenate([np.arange(-760, -520, 20), np.arange(-520, -410, 5), np.arange(-400, -80, 20), np.arange(-80, 61, 2.6), np.arange(80, 420, 22)])
     c.ground(xs, ys, height, c.land((0.075, 0.085, 0.055), (0.15, 0.15, 0.155), snow=1000))
-    c.sea(np.arange(-340, 1, 85), np.arange(-160, 161, 80), -0.7, (0.02, 0.028, 0.032))
+    c.sea(np.arange(-470, 1, 47), np.arange(-220, 261, 80), -0.7, (0.02, 0.028, 0.032))
+    falls_of_sirannon(c)
     # The smooth cliff face, and the doors drawn on it in ithildin.
     x = 6.0
     z = c.at(-2, 0)
@@ -58,7 +68,7 @@ def gate(c):
     face = x + rough * (3.5 + 5.5 * noise(U * 1.0, H + 300, 13) + 2.6 * noise(U, H + 700, 5)) + 10 * smooth(34, 46, np.abs(U)) + 14 * smooth(32, 46, H)
     g = np.stack([face, U, z + H], 2)[:, ::-1]
     c.surface(g, (0.15, 0.15, 0.156), np.where(rough < 0.2, PLASTER, ROCK)[:, ::-1])
-    line = lambda points, r=0.05: c.tube([(x - 0.12 + 0.012 * (h - 0), u, z + 0.2 + h) for u, h in points], r, MITHRIL, GLOW, 4)
+    line = lambda points, r=0.05: c.tube([(x - 0.12 + 0.012 * (h - 0), u, z + 0.2 + h) for u, h in points], r + 0.012, MITHRIL, GLOW, 4)
     for r, up in ((2.9, 4.4), (2.45, 4.4)):
         line([(-r, 0), (-r, 2), (-r, up)] + [(-r * math.cos(t), up + r * math.sin(t)) for t in np.linspace(0, math.pi, 17)][1:] + [(r, 2), (r, 0)], 0.055)
     line([(0, 0), (0, 3), (0, 6.6)], 0.03)
@@ -94,10 +104,48 @@ def gate(c):
             c.tree(u, v, rng.uniform(2, 3.6), color=(0.03, 0.045, 0.025), conifer=rng.random() < 0.5, detail=0)
 
 
+def falls_of_sirannon(c):
+    """The Stair Falls: a dry ledge with a thin trickle, steps beside it, stumps in the shallows and one long arm."""
+    rng = c.rng
+    x0, x1 = -494, -458
+    low, high = c.at(x0, 52), c.at(x1, 52)
+    c.stairs(x0, 52, 0, 9, low, high + 0.4, x1 - x0, (0.17, 0.17, 0.175), 26)
+    for side in (-5.4, 5.4):
+        c.box((x0 + x1) / 2, 52 + side, 0, x1 - x0, 1.4, low - 3, high + 1.0, (0.15, 0.15, 0.155), ASHLAR)
+    c.road([(-760, 40), (-640, 60), (-560, 48), (x0, 52)], 7, (0.15, 0.15, 0.15), lift=0.25)
+    c.fall([(-452, 30, -0.4), (-468, 30, -1.6), (-476, 30, -6), (-486, 30, low + 1.4), (-500, 28, low - 0.4)], 5)
+    for _ in range(46):
+        # Drowned stumps of the hollies that once lined the road.
+        x, y = rng.uniform(-420, -34), rng.uniform(-130, 180)
+        h = rng.uniform(0.6, 4.5)
+        r = rng.uniform(0.4, 0.8)
+        c.lathe(x, y, [(r * 1.3, -4), (r, h * 0.6), (r * 0.7, h), (0, h - 0.2)], (0.085, 0.075, 0.062), TIMBER, 6)
+        if h > 2.6:
+            a = rng.uniform(0, TAU)
+            c.tube([(x, y, h * 0.7), (*polar(1.6, a, x, y), h * 1.1), (*polar(2.8, a + 0.4, x, y), h * 1.7)], r * 0.32, (0.085, 0.075, 0.062), TIMBER, 4, 0.05)
+    for x, y, turn, tall in ((-44, 26, 0.3, 11), (-52, 20, 1.4, 8), (-41, 15, -0.6, 13), (-58, 30, 2.4, 6), (-55, 9, -1.6, 9), (-47, 35, 0.9, 9), (-64, 18, 3.0, 5)):
+        # Pale arms of the Watcher break the water.
+        t = np.linspace(0, 1, 26)
+        reach = 7 * t + 2.2 * np.sin(t * 5.5)
+        sway = 1.6 * np.sin(t * 6 + turn)
+        rise = -2 + (tall + 2) * np.sin(np.minimum(t * 1.9, 2.6)) - 1.5 * smooth(0.7, 1, t)
+        line = np.column_stack([x + reach * math.cos(turn) - sway * math.sin(turn), y + reach * math.sin(turn) + sway * math.cos(turn), rise])
+        c.tube(line, 0.72, (0.15, 0.21, 0.155), PLASTER, 7, 0.1)
+
+
 def pillar(c, x, y, z, h, r, color=BLACKISH):
-    c.lathe(x, y, [(r * 1.7, z), (r * 1.7, z + 0.9), (r * 1.3, z + 1.8), (r, z + 2.4), (r * 0.94, z + h - 3.4), (r * 1.25, z + h - 2.4), (r * 1.7, z + h - 0.8), (r * 1.7, z + h), (0, z + h)], color, BASALT, 8, flat=True, turn=math.pi / 8)
-    for k in (0.3, 0.62):
-        c.lathe(x, y, [(r * 1.12, z + h * k), (r * 1.12, z + h * k + 0.7)], (0.30, 0.25, 0.15), METAL, 8, flat=True, turn=math.pi / 8)
+    """A mighty pillar of the Dwarves: a stepped foot, sixteen flutes, bands of metal and a head like an anvil."""
+    c.box(x, y, 0, r * 4.0, r * 4.0, z, z + 0.7, color, BASALT)
+    c.box(x, y, 0, r * 3.3, r * 3.3, z + 0.7, z + 1.5, color, BASALT)
+    a = np.linspace(0, TAU, 33)
+    flute = np.where(np.arange(33) % 2, 0.9, 1.0)
+    levels = ((1.5, 1.35), (2.4, 1.12), (3.0, 1.0), (h - 5.2, 0.94), (h - 4.4, 1.12))
+    rows = [np.column_stack([x + r * q * flute * np.cos(a), y + r * q * flute * np.sin(a), np.full(33, z + up)]) for up, q in levels]
+    c.surface(np.stack(rows), color, BASALT, True, flat=True)
+    for k, wide in enumerate((2.5, 3.1, 3.8)):
+        c.box(x, y, math.pi / 4 * (k == 0), r * wide, r * wide, z + h - 4.5 + 1.5 * k, z + h - 3.0 + 1.5 * k, color, BASALT)
+    for k in (0.16, 0.5, 0.78):
+        c.lathe(x, y, [(r * 1.0, z + h * k), (r * 1.09, z + h * k + 0.1), (r * 1.09, z + h * k + 0.8), (r * 1.0, z + h * k + 0.9)], (0.34, 0.28, 0.16), METAL, 16, flat=True)
 
 
 def band(c, x0, x1, y, side, z, h=0.7, color=(0.34, 0.27, 0.15)):
@@ -113,43 +161,82 @@ def lamp(c, x, y, z, color=(0.75, 0.30, 0.055)):
 
 
 def hall(c):
-    """The hall where the Company slept, four rows of pillars on a polished floor."""
+    """The vast hall where the Company slept: rows of mighty pillars on a floor polished like glass."""
     x, y = HALL
-    c.room(x, y, 150, 86, 0, 34, BLACKISH, FLOOR, BASALT)
-    us, vs = np.linspace(-63, 63, 8), np.linspace(-30, 30, 4)
-    for u in us:
-        for v in vs:
-            pillar(c, x + u, y + v, 0, 27, 1.9)
+    long, wide, high = 260, 132, 48
+    c.room(x, y, long, wide, 0, high, BLACKISH, FLOOR, BASALT)
+    us, vs = np.linspace(-114, 114, 11), np.array([-50.0, -30.0, -10.5, 10.5, 30.0, 50.0])
     stone = np.asarray(BLACKISH) * 1.15
     for i, u in enumerate(us):
         for j, v in enumerate(vs):
+            pillar(c, x + u, y + v, 0, 36, 2.3)
             if i + 1 < len(us):
-                c.rib((x + u, y + v), (x + us[i + 1], y + v), 27, 7, 0.8, stone, BASALT)
+                c.rib((x + u, y + v), (x + us[i + 1], y + v), 36, 9, 0.9, stone, BASALT)
             if j + 1 < len(vs):
-                c.rib((x + u, y + v), (x + u, y + vs[j + 1]), 27, 7, 0.8, stone, BASALT)
-    for v in (-42.6, 42.6):
-        for h in (5.5, 24):
-            band(c, x - 75, x + 75, y + v, -math.copysign(1, v), h)
-        for u in np.linspace(-54, 54, 7):
-            c.window(x + u, y + v * 0.996, 0, math.copysign(math.pi / 2, -v), 5, 11 if abs(u) > 1 else 14, color=(0.012, 0.012, 0.014), frame=0.5, out=0.3)
-    for u in (-74.4, 74.4):
-        c.window(x + u, y, 0, 0 if u < 0 else math.pi, 9, 17, color=(0.012, 0.012, 0.014), frame=0.6, out=0.3)
-    # A path of paler stone and inlaid stars down the middle.
-    c.box(x, y, 0, 148, 7, -1, 0.06, (0.24, 0.235, 0.225), PAVING)
-    for u in np.linspace(-54, 54, 7):
-        c.lathe(x + u, y, [(2.6, 0.05), (2.6, 0.12), (0, 0.12)], (0.36, 0.30, 0.17), METAL, 8, flat=True)
-    for u in us[::2] + 9:
-        for v in (-20, 20):
+                c.rib((x + u, y + v), (x + u, y + vs[j + 1]), 36, 9, 0.9, stone, BASALT)
+                if i + 1 < len(us):
+                    # Cross ribs meet over every bay.
+                    c.rib((x + u, y + v), (x + us[i + 1], y + vs[j + 1]), 36, 11, 0.55, stone, BASALT)
+                    c.rib((x + us[i + 1], y + v), (x + u, y + vs[j + 1]), 36, 11, 0.55, stone, BASALT)
+    for v in (-wide / 2, wide / 2):
+        s = math.copysign(1, v)
+        for h in (4.6, 20, 36):
+            band(c, x - long / 2, x + long / 2, y + v - s * 0.35, -s, h)
+        for k, u in enumerate(np.linspace(-102.6, 102.6, 10)):
+            face = -s * math.pi / 2
+            spot = (x + u, y + v - s * 0.2)
+            if k % 3 == 1:
+                # Black archways lead on to other halls.
+                c.window(*spot, 0, face, 8, 15, color=(0.012, 0.012, 0.014), frame=1.0, out=0.4)
+            else:
+                # Kings of old in niches between the pilasters.
+                c.window(*spot, 3.4, face, 6, 13, color=(0.03, 0.03, 0.033), frame=0.8, out=0.3)
+                dwarf(c, x + u, y + v - s * 2.6, 0, face)
+            c.window(*spot, 23, face, 5.4, 8.5, color=(0.02, 0.02, 0.022), frame=0.6, out=0.3)
+        for u in us:
+            c.box(x + u, y + v - s * 0.9, 0, 3.6, 1.8, 0, 40, stone, BASALT)
+    for s in (-1, 1):
+        a = 0 if s < 0 else math.pi
+        c.window(x + s * (long / 2 - 0.3), y, 0, a, 13, 24, color=(0.012, 0.012, 0.014), frame=1.4, out=0.3)
+        for v in (-30, 30):
+            # Shafts cut through the mountain let in a pale morning.
+            c.window(x + s * (long / 2 - 0.3), y + v, 25, a, 4.2, 9, color=(0.40, 0.47, 0.54) if s > 0 else (0.02, 0.02, 0.022), frame=0.8, out=0.3, glow=s > 0)
+    # A path of paler stone with inlaid stars runs down the middle, narrow ones cross it.
+    c.box(x, y, 0, long - 2, 9, -1, 0.06, (0.24, 0.235, 0.225), PAVING)
+    for u in us[::2]:
+        c.box(x + u + 11.4, y, 0, 3, wide - 6, -1, 0.05, (0.21, 0.205, 0.20), PAVING)
+    for u in us[:-1] + 11.4:
+        star = [polar(3.6 if k % 2 == 0 else 1.5, k * TAU / 16, x + u, y) for k in range(16)]
+        for p, q in zip(star, star[1:] + star[:1]):
+            c.quads([(x + u, y, 0.14), (*p, 0.14), (*q, 0.14), (*q, 0.14)], (0.40, 0.33, 0.18), METAL)
+    for u in us[:-1:2] + 11.4:
+        for v in (-20, 20, -40, 40):
             lamp(c, x + u, y + v, 0)
-    for _ in range(60):
-        u, v = c.rng.uniform(-72, 72), c.rng.uniform(-40, 40)
-        s = c.rng.uniform(0.3, 1.1)
+    for _ in range(130):
+        u, v = c.rng.uniform(-126, 126), c.rng.uniform(-63, 63)
+        s = c.rng.uniform(0.3, 1.2)
         c.box(x + u, y + v, c.rng.uniform(0, 3), s * 1.4, s, 0, s * 0.6, c.tint((0.16, 0.16, 0.165), 0.2), BASALT)
+
+
+def dwarf(c, x, y, z, a, tall=11.0, color=(0.17, 0.168, 0.17)):
+    """A squat king of stone who leans on his axe."""
+    k = tall / 11
+    put = lambda u, v: polar(v * k, a, *polar(u * k, a + math.pi / 2, x, y))
+    c.box(x, y, a, 4.6 * k, 5.4 * k, z, z + 3.2 * k, color, BASALT)
+    z += 3.2 * k
+    c.prism(c.corners(*put(0, 0), a, 2.6 * k, 4.0 * k), z, z + 3.4 * k, color, BASALT, taper=0.86)
+    c.prism(c.corners(*put(0, 0), a, 2.5 * k, 4.4 * k), z + 3.4 * k, z + 5.4 * k, color, BASALT, taper=0.8)
+    c.lathe(*put(0, 0.1), [(0.95 * k, z + 5.2 * k), (1.15 * k, z + 6.0 * k), (1.0 * k, z + 6.9 * k), (1.1 * k, z + 7.0 * k), (0.5 * k, z + 7.9 * k), (0, z + 8.2 * k)], color, BASALT, 8, flat=True)
+    c.prism(c.corners(*put(0, 1.25), a, 0.8 * k, 1.8 * k), z + 2.6 * k, z + 5.9 * k, color, BASALT, taper=1.1)
+    for side in (-1, 1):
+        c.tube([(*put(side * 2.0, 0), z + 5.0 * k), (*put(side * 2.0, 0.9), z + 3.8 * k), (*put(side * 0.35, 2.1), z + 3.7 * k)], 0.5 * k, color, BASALT, 5, flat=True)
+    c.box(*put(0, 2.2), a, 0.34 * k, 0.34 * k, z, z + 4.1 * k, (0.30, 0.25, 0.15), METAL)
+    c.box(*put(0, 2.2), a, 0.3 * k, 2.8 * k, z + 0.1 * k, z + 1.4 * k, (0.30, 0.25, 0.15), METAL)
 
 
 def mazarbul(c):
     """The square chamber of records with Balin's tomb under the shaft."""
-    x, y = HALL[0] + 20, HALL[1] + 86
+    x, y = HALL[0] + 20, HALL[1] + 120
     c.room(x, y, 26, 24, 0, 15, (0.19, 0.185, 0.18), (0.20, 0.195, 0.185))
     c.box(x, y, 0, 6.4, 4.2, -0.5, 0.35, (0.26, 0.255, 0.245), ASHLAR)
     c.box(x, y, 0, 4.4, 2.0, 0.35, 1.25, (0.30, 0.295, 0.28), ASHLAR)
@@ -169,7 +256,30 @@ def mazarbul(c):
         q = (x + u + c.rng.uniform(-1, 1), y + 9.6)
         c.box(*q, c.rng.uniform(-0.4, 0.4), 1.9, 1.1, 0, 0.9, (0.13, 0.08, 0.045), TIMBER)
         c.box(q[0], q[1] + 0.8, 0.2, 1.9, 0.15, 0.1, 1.5, (0.13, 0.08, 0.045), TIMBER)
-    for _ in range(110):
+    stone = (0.225, 0.22, 0.21)
+    for u in (-12.6, -5.4, 1.6, 8, 12.6):
+        # Pilasters and a cornice give the walls their depth.
+        c.box(x + u, y + 11.5, 0, 1.2, 1.0, 0, 12.6, stone, ASHLAR)
+        c.box(x + u, y + 11.4, 0, 1.6, 1.3, 0, 1.0, stone, ASHLAR)
+    for v in (-11.4, -4.2, 4.2, 11.4):
+        c.box(x + 12.5, y + v, 0, 1.0, 1.2, 0, 12.6, stone, ASHLAR)
+        c.box(x + 12.4, y + v, 0, 1.3, 1.6, 0, 1.0, stone, ASHLAR)
+    c.box(x, y + 11.4, 0, 26, 1.2, 12.6, 13.6, stone, ASHLAR)
+    c.box(x + 12.4, y, 0, 1.2, 24, 12.6, 13.6, stone, ASHLAR)
+    band(c, x - 13, x + 13, y + 11.85, -1, 7.4, 0.5)
+    for u in (-8, -3, 6, 10):
+        for h in (1.5, 2.5, 3.5):
+            # A few books are left on the shelves.
+            c.box(x + u, y + 11.7, 0, 2.6, 0.5, h, h + 0.1, (0.16, 0.10, 0.055), TIMBER)
+            for k in range(c.rng.integers(1, 6)):
+                c.box(x + u - 1.1 + 0.3 * k, y + 11.65, 0, 0.2, 0.4, h + 0.1, h + c.rng.uniform(0.5, 0.75), ((0.20, 0.06, 0.04), (0.07, 0.10, 0.08), (0.22, 0.17, 0.09))[c.rng.integers(3)], PLASTER)
+    for u, v in ((3.6, -1.2), (3.9, 0.9), (-3.8, 2.2), (-7, -3), (7.5, 4), (1, -6)):
+        # Round shields and helms of the last defenders.
+        c.lathe(x + u, y + v, [(0.75, 0.02), (0.7, 0.14), (0.2, 0.26), (0, 0.34)], (0.30, 0.24, 0.13), METAL, 12)
+        c.lathe(x + u + 1.1, y + v + 0.5, [(0.27, 0), (0.27, 0.2), (0.16, 0.38), (0, 0.44)], (0.22, 0.21, 0.21), METAL, 8)
+    # The torn Book of Mazarbul by the tomb.
+    c.box(x - 2.9, y - 1.5, 0.4, 0.9, 0.65, 0.35, 0.47, (0.50, 0.44, 0.31), PLASTER)
+    for _ in range(170):
         u, v = c.rng.uniform(-12, 12), c.rng.uniform(-11, 11)
         if abs(u) > 3.4 or abs(v) > 2.4:
             long = c.rng.random() < 0.5
@@ -218,8 +328,8 @@ def second(c):
     for v0, v1 in ((y0, y - 7.5), (y + 7.5, y1)):
         # The fissure with red light leaves a way through in the middle.
         c.quads([(flame0, v0, -9), (flame1, v0, -9), (flame1, v1, -9), (flame0, v1, -9)], (0.95, 0.30, 0.05), GLOW)
-        c.quads([(flame0, v1, -9), (flame0, v1, z), (flame0, v0, z), (flame0, v0, -9)][::-1], (0.25, 0.10, 0.05), ROCK)
-        c.quads([(flame1, v0, -9), (flame1, v0, z), (flame1, v1, z), (flame1, v1, -9)][::-1], (0.25, 0.10, 0.05), ROCK)
+        c.quads([(flame0, v1, -9), (flame0, v1, z), (flame0, v0, z), (flame0, v0, -9)], (0.25, 0.10, 0.05), ROCK)
+        c.quads([(flame1, v0, -9), (flame1, v0, z), (flame1, v1, z), (flame1, v1, -9)], (0.25, 0.10, 0.05), ROCK)
         for _ in range(16):
             u, v = c.rng.uniform(flame0 + 0.6, flame1 - 0.6), c.rng.uniform(v0 + 0.5, v1 - 0.5)
             h = c.rng.uniform(4, 9.5)
@@ -252,6 +362,30 @@ def second(c):
         fire = np.stack([0.15 * shade + 0.42 * shade[::-1] ** 2, 0.14 * shade + 0.09 * shade[::-1] ** 2, 0.145 * shade], 1)
         c.surface(g, np.broadcast_to(fire[:, None], g.shape), ROCK, flat=False)
     c.quads([(east - 2, y0, deep), (east + gap_w + 2, y0, deep), (east + gap_w + 2, y1, deep), (east - 2, y1, deep)], (0.75, 0.20, 0.03), GLOW)
+    for v, s in ((y1, 1), (y0, -1)):
+        # The side walls go down with it.
+        us = np.linspace(east - 2.5, east + gap_w + 2.5, 8)
+        hs = np.linspace(deep, z, 12)
+        rough = c.rng.uniform(0, 1.5, (12, 8)) * np.minimum(1, (11 - np.arange(12)) / 3)[:, None]
+        g = np.stack(np.broadcast_arrays(us[None], v - s * rough, hs[:, None]), 2)
+        shade = np.clip(np.linspace(0.06, 1, 12), 0.06, 1)
+        fire = np.stack([0.15 * shade + 0.42 * shade[::-1] ** 2, 0.14 * shade + 0.09 * shade[::-1] ** 2, 0.145 * shade], 1)
+        c.surface(g if s > 0 else g[:, ::-1], np.broadcast_to(fire[:, None], g.shape), ROCK, flat=False)
+    for u in np.append(np.linspace(west + 2, east - 40, 8), (east - 20, east - 3, east + gap_w + 3, east + gap_w + 38)):
+        for v, s in ((y1, 1), (y0, -1)):
+            # Half pillars and dark side doors along the walls.
+            c.box(u, v - s * 0.7, 0, 2.6, 1.4, z, z + 26, (0.13, 0.127, 0.132), BASALT)
+            c.box(u, v - s * 0.9, 0, 3.4, 1.8, z, z + 1.6, (0.13, 0.127, 0.132), BASALT)
+            c.box(u, v - s * 0.9, 0, 3.4, 1.8, z + 25, z + 27, (0.13, 0.127, 0.132), BASALT)
+    for u in np.linspace(west + 2, east - 40, 8)[:-1] + 4.6:
+        for v, s in ((y1, 1), (y0, -1)):
+            c.window(u, v - s * 0.1, z, -s * math.pi / 2, 4, 8, color=(0.012, 0.012, 0.014), frame=0.6, out=0.25)
+    for _ in range(60):
+        # Arrows, slabs and dust: the hall was fought over.
+        u, v = c.rng.uniform(west + 4, east - 2), c.rng.uniform(y0 + 2, y1 - 2)
+        if not flame0 - 1 < u < flame1 + 1:
+            q = c.rng.uniform(0.2, 0.9)
+            c.box(u, v, c.rng.uniform(0, 3), q * 1.6, q, z, z + q * 0.6, c.tint((0.16, 0.157, 0.16), 0.2), BASALT)
     # One curving spring of fifty feet, no kerb and no rail.
     n = 15
     t = np.linspace(0, 1, n)
@@ -274,3 +408,129 @@ def second(c):
     for v in (-12, 12):
         lamp(c, far + 12, y + v, z)
         lamp(c, west + 6, y + v, z)
+
+
+LAKE = spline([(-58, -92), (-92, -10), (-96, 110), (-70, 220), (-20, 330), (30, 412), (56, 330), (76, 220), (78, 90), (58, -20), (6, -96)], 9, closed=True)
+ROAD = spline([(-292, -96), (-240, -112), (-170, -120), (-90, -142), (10, -190), (120, -290), (210, -450), (330, -760)], 8)
+STAIR = np.array([(30, 408, 1.0), (28, 452, 12), (36, 500, 30), (30, 548, 48), (40, 600, 70), (30, 652, 96), (36, 706, 124), (22, 762, 158)], float)
+RILL = spline([(-10, -100), (24, -170), (96, -240), (150, -330), (196, -470), (300, -760)], 8)
+
+
+def dale(c):
+    """Dimrill Dale by day: the Great Gates, the Mirrormere, Durin's Stone and the Dimrill Stair."""
+    ox, oy = DALE
+    noise, rng = c.noise, c.rng
+
+    def local(u, v):
+        u, v = np.asarray(u, float), np.asarray(v, float)
+        bend = 0.16 * np.maximum(0, -v - 200)
+        west = -286 + 16 * noise(u + 90, v, 90) - 0.10 * np.maximum(0, v - 100) * -1
+        east = 250 + 34 * noise(u, v + 40, 120) + bend - 0.24 * np.maximum(0, v - 60)
+        wild = noise.broken(u + 500, v, 330, 5)
+        # Walls stand on both sides; the northern glen narrows and climbs between them.
+        left = np.maximum(0, west - u) * smooth(900, 300, v)
+        right = np.maximum(0, u - east)
+        z = 150 * smooth(0, 90, left) + 0.8 * left * (0.55 + 0.9 * wild)
+        z = np.maximum(z, 60 * smooth(0, 130, right) + 0.8 * right * (0.4 + 1.0 * wild))
+        glen = np.maximum(0, v - 430)
+        z = z + 0.46 * glen * (0.7 + 0.6 * wild) * smooth(430, 760, v)
+        # Three white peaks: Celebdil, Caradhras and Fanuidhol.
+        for pu, pv, high, wide in ((-560, 520, 400, 430), (-70, 1040, 450, 470), (600, 760, 400, 430)):
+            d = np.hypot(u - pu, v - pv) / wide
+            z = np.maximum(z, high * np.maximum(0, 1 - d) ** 1.25 * (0.72 + 0.56 * wild) * 1.2)
+        ground = 5 + 4 * noise.soft(u, v, 90) - 26 * smooth(-150, -760, v)
+        z = z + ground
+        # The torrent has cut a gully with steps.
+        d, t = gap(u, v, STAIR)
+        run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(STAIR[:, :2], axis=0).T))])
+        bed = np.interp(t, run / run[-1], STAIR[:, 2])
+        z = z + (bed - 1 - z) * smooth(46, 12, d) * smooth(400, 430, v)
+        d, t = gap(u, v, ROAD)
+        z = z + (5 - 26 * smooth(-150, -760, v) - z) * smooth(26, 9, d) * smooth(-262, -240, u)
+        d, _ = gap(u, v, RILL)
+        z = z - 3.2 * smooth(9, 3, d)
+        d = np.where(inside(u, v, LAKE), -gap(u, v, LAKE)[0], gap(u, v, LAKE)[0])
+        shore = smooth(34, 4, d)
+        z = z + (3.4 + 0.05 * np.maximum(d, 0) - z) * shore
+        return np.where(d < 0, np.maximum(2.6 + d * 0.8, -26), z)
+
+    def height(x, y):
+        return local(np.asarray(x, float) - ox, np.asarray(y, float) - oy)
+
+    def extra(x, y, z, slope):
+        u, v = x - ox, y - oy
+        yield 0.55 * smooth(60, 6, gap(u, v, LAKE)[0]) * (slope < 0.6), (0.10, 0.20, 0.045), GRASS
+
+    us = np.concatenate([np.arange(-900, -420, 32), np.arange(-420, 321, 8.6), np.arange(350, 1000, 34)])
+    vs = np.concatenate([np.arange(-760, -260, 26), np.arange(-260, 480, 8.6), np.arange(490, 1200, 26)])
+    before = c.height
+    c.ground(us + ox, vs + oy, height, c.land((0.11, 0.15, 0.05), (0.27, 0.26, 0.255), snow=265, extra=extra, steep=(0.55, 0.95)))
+    c.sea(np.arange(-110, 91, 40) + ox, np.arange(-110, 451, 40) + oy, 2.6, (0.016, 0.045, 0.105), step=10)
+    c.road(ROAD + (ox, oy), 9, (0.36, 0.34, 0.29), lift=0.35)
+    c.river(np.column_stack([RILL + (ox, oy), [local(*q) + 1.5 for q in RILL]]), 5, color=(0.05, 0.13, 0.15))
+    stair = spline(STAIR, 6)
+    # White lace over an endless ladder of short falls.
+    steps = stair.copy()
+    order = np.arange(len(steps))
+    steps[:, 2] = steps[:, 2] + 2.4 * ((order * 0.5) % 1 > 0.4)
+    c.fall((steps + (ox, oy, 0))[::-1], 17, lift=1.0)
+    great_gates(c, ox - 281, oy - 96)
+    # Durin's Stone: a lone column, its top broken, where he first looked into the water.
+    x, y = ox - 96, oy - 86
+    z = c.at(x, y)
+    c.lathe(x, y, [(3.4, z - 2), (3.4, z + 0.5), (2.6, z + 0.5), (2.6, z + 1.0)], (0.40, 0.39, 0.36), ASHLAR, 10)
+    c.lathe(x, y, [(1.5, z + 1.0), (1.3, z + 4), (1.22, z + 11), (0.9, z + 12.2), (0.2, z + 11.6)], (0.44, 0.43, 0.40), ASHLAR, 9, flat=True)
+    for k, (u, v) in enumerate(((4.4, 1.0), (5.6, -2.0), (3.6, -3.4))):
+        c.box(x + u, y + v, 0.6 * k, 1.8, 1.4, z - 0.4, z + 0.9, (0.42, 0.41, 0.38), ASHLAR)
+    # The spring of the Silverlode in its stone basin.
+    x, y = ox + 30, oy - 158
+    z = c.at(x, y)
+    c.lathe(x, y, [(4.2, z - 2), (4.2, z + 1.2), (3.6, z + 1.2), (3.6, z + 0.4)], (0.42, 0.41, 0.38), ASHLAR, 14)
+    c.lathe(x, y, [(3.6, z + 0.8), (0, z + 0.8)], (0.06, 0.17, 0.20), WATER, 14)
+    free = lambda x, y: 5 < c.at(x, y) < 150 and gap(x - ox, y - oy, ROAD)[0] > 12 and gap(x - ox, y - oy, LAKE)[0] > 42 and gap(x - ox, y - oy, STAIR)[0] > 24
+    c.spread(900, (ox - 420, ox + 620, oy - 700, oy + 640), lambda x, y: free(x, y) and noise(x, y, 110) > 0, (3.2, 6), 0.85, detail=-1)
+    c.spread(260, (ox + 60, ox + 640, oy - 760, oy - 420), lambda x, y: c.at(x, y) < 60 and noise(x, y, 90) > -0.2, (5, 8), 0, color=(0.36, 0.25, 0.05), detail=-1)
+    for _ in range(90):
+        x, y = ox + rng.uniform(-300, 250), oy + rng.uniform(-300, 420)
+        if free(x, y):
+            c.boulder(x, y, rng.uniform(1, 4.4), color=(0.27, 0.26, 0.255))
+    c.height = before
+
+
+def great_gates(c, x, y):
+    """The eastern doors: a huge arch under the shadow of the mountain, its broken leaves and worn steps."""
+    stone, dark = (0.33, 0.32, 0.31), (0.012, 0.012, 0.014)
+    z = 13.0
+    c.box(x - 26, y, 0, 52, 96, -8, z + 74, (0.27, 0.262, 0.255), ASHLAR, taper=0.96)
+    c.box(x + 8, y, 0, 36, 62, -8, z, stone, ASHLAR, top_kind=PAVING)
+    for k in range(4):
+        # The frame steps inward four times.
+        w, h, d = 40 - 5 * k, 52 - 5 * k, 7 - 2 * k
+        c.arch(x + d / 2, y, 0, w - 7, h - 8, d, w, h, z, np.asarray(stone) * (1.05 - 0.07 * k), ASHLAR, sides=12)
+    c.window(x + 0.4, y, z, 0, 18, 29, color=dark, frame=0.0, out=0.35)
+    for side in (-1, 1):
+        for k, (u, h) in enumerate(((25, 60), (34, 50), (43, 40))):
+            c.box(x + 2.2, y + side * u, 0, 6 - k, 5.6, -8, z + h, stone, ASHLAR, taper=0.92)
+            c.box(x + 2.2, y + side * u, 0, 7.4 - k, 7, z + h, z + h + 2.4, stone, ASHLAR)
+            c.box(x + 2.2, y + side * u, math.pi / 4, 4, 4, z + h + 2.4, z + h + 8, stone, ASHLAR, taper=0.05)
+        for h in (22, 38):
+            c.window(x + 0.1, y + side * 29.5, z + h, 0, 3, 7, color=dark, frame=0.5, out=0.4)
+            c.window(x + 0.1, y + side * 38.5, z + h - 8, 0, 3, 7, color=dark, frame=0.5, out=0.4)
+        dwarf(c, x + 15, y + side * 24, z, 0, 21, stone)
+        # One leaf hangs from its hinge, the other lies on the steps.
+        if side > 0:
+            c.box(x + 4, y + side * 8.4, 0.75, 9, 0.8, z, z + 21, (0.20, 0.19, 0.18), METAL)
+    fallen = c.corners(x + 17, y - 7, 0.5, 17, 8.6)
+    c.prism(fallen, z, z + 0.9, (0.20, 0.19, 0.18), METAL)
+    for k in range(5):
+        c.box(*polar(-6 + 3 * k, 0.5, x + 17, y - 7), 0.5, 0.7, 8.8, z + 0.9, z + 1.3, (0.30, 0.25, 0.16), METAL)
+    c.stairs(x + 58, y, math.pi, 30, c.at(x + 60, y) - 0.5, z, 32, stone, 22)
+    for _ in range(34):
+        u, v = c.rng.uniform(4, 74), c.rng.uniform(-34, 34)
+        s = c.rng.uniform(0.7, 2.6)
+        h = z if u < 25 else c.at(x + u, y + v)
+        if abs(v) > 8:
+            c.box(x + u, y + v, c.rng.uniform(0, 3), s * 1.5, s, h - 1, h + s * 0.7, c.tint(stone, 0.2), ASHLAR)
+    # Broken towers of the old watch flank the road.
+    for v, h in ((-62, 26), (58, 18)):
+        c.ruin(x + 60, y + v, 0.2, 15, 15, c.at(x + 60, y + v), h, stone, 8, 0.2)

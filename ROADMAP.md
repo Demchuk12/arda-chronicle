@@ -46,6 +46,14 @@ Each milestone ends with a working deploy.
   - [x] Water with depth, shores and foam; falls with drops.
   - [x] Gondolin rebuilt after the references of the owner, then widened after the books and the early tale.
   - [ ] Every other city checked against the books and Tolkien's notes, widened and detailed where it falls short.
+        Done: Moria (the lake before the doors, a new great hall, Dimrill Dale with the Mirrormere and the Great Gates),
+        Helm's Deep (a new Hornburg, the dike, the rear gate, a hall of Aglarond), Minas Tirith (the Pelennor, the Rammas
+        Echor, the Harlond, Rath Dinen, the Houses of Healing), Hobbiton (Bagshot Row, Bywater with its pool and the Green
+        Dragon), Edoras (more houses, paddocks, Meduseld from within),
+        Erebor (the hidden door, Ravenhill). Then: Grey Havens (both shores), Fornost, Pelargir, Barad-dur,
+        Minas Morgul (the wayside of the Morgul vale), Isengard (the ring as a wall of rock, the Orthanc stair), Esgaroth.
+        Last, already close to the texts: Lorien, Rivendell, Bree, Dale, Osgiliath, Umbar, Dol Guldur, the cities of the
+        Elder Days and Numenor.
 
 ## M6 atlas progress
 

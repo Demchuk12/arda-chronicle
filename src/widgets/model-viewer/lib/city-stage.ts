@@ -239,20 +239,24 @@ export async function createCityStage(
   scene.add(sky);
   const lamp = new DirectionalLight();
   let surroundings: WebGLRenderTarget | undefined;
-  let inside: boolean | undefined;
+  let inside = false;
+  /** Air, sun and shadows of the part of the model on show. */
+  let land: CityView['apart'];
   /** Place and size of the last shadow map. */
   let lit = '';
 
   /** Sky, haze and sun of the open air or of the halls under a mountain. */
-  function breathe(next: boolean) {
-    if (inside === next) return;
+  function breathe({ inside: hall, apart = city }: CityView) {
+    const next = !!hall;
+    if (inside === next && land === apart) return;
     inside = next;
+    land = apart;
     lit = '';
-    const mood = next ? UNDERGROUND : WEATHER[city.weather];
-    towards.copy(direction(next ? UNDERGROUND_SUN : city.sun));
+    const mood = next ? UNDERGROUND : WEATHER[land.weather];
+    towards.copy(direction(next ? UNDERGROUND_SUN : land.sun));
     air.haze.value.set(mood.haze);
     air.shine.value.set(mood.shine);
-    air.density.value = next ? UNDERGROUND_HAZE : city.haze;
+    air.density.value = next ? UNDERGROUND_HAZE : land.haze;
     air.clouds.value = mood.clouds;
     air.stars.value = mood.stars;
     zenith.set(mood.zenith);
@@ -322,9 +326,10 @@ export async function createCityStage(
 
   /** The shadow map follows the eye in steps, so that near walls get finer shadows. */
   function light() {
-    const half = Math.min(city.radius, 2 ** Math.ceil(Math.log2(pose.distance * 0.75)));
+    const { radius } = land ?? city;
+    const half = Math.min(radius, 2 ** Math.ceil(Math.log2(pose.distance * 0.75)));
     const grid = half / 4;
-    const far = half >= city.radius && !inside;
+    const far = half >= radius && !inside && land === city;
     const x = far ? 0 : Math.round(pose.at.x / grid) * grid;
     const z = far ? 0 : Math.round(pose.at.z / grid) * grid;
     const key = `${half} ${x} ${z}`;
@@ -332,12 +337,12 @@ export async function createCityStage(
     lit = key;
     const high = pose.at.y;
     lamp.target.position.set(x, high, z);
-    lamp.position.set(x, high, z).addScaledVector(towards, city.radius * 2);
+    lamp.position.set(x, high, z).addScaledVector(towards, radius * 2);
     const box = lamp.shadow.camera;
     box.left = box.bottom = -half;
     box.right = box.top = half;
     box.near = 1;
-    box.far = city.radius * 4;
+    box.far = radius * 4;
     box.updateProjectionMatrix();
     lamp.shadow.normalBias = (half / side) * 3.2;
     lamp.shadow.bias = -0.0004;
@@ -352,7 +357,7 @@ export async function createCityStage(
       pose.at.z - flat * Math.sin(pose.turn),
     );
     camera.near = Math.max(0.4, pose.distance * 0.03);
-    camera.far = pose.distance + city.radius * 6;
+    camera.far = pose.distance + (land ?? city).radius * 6;
     camera.updateProjectionMatrix();
     camera.lookAt(pose.at);
   }
@@ -400,12 +405,14 @@ export async function createCityStage(
     drift.x = drift.y = 0;
   }
 
+  const together = (a: CityView, b: CityView) => !!a.inside === !!b.inside && a.apart === b.apart;
+
   function show(next: CityView) {
-    // Halls stand far from the gate, so the way between them is a cut.
-    const opening = !view || !!view.inside !== !!next.inside;
+    // Halls and lands apart stand far from the gate, so the way between them is a cut.
+    const opening = !view || !together(view, next);
     const descent = arrival && !view;
     view = next;
-    breathe(!!next.inside);
+    breathe(next);
     const to = poseFor(next);
     still();
     if (calm) pose = to;
@@ -463,11 +470,13 @@ export async function createCityStage(
       const { turn: t } = pose;
       pose.at.x += right * Math.sin(t) - ahead * Math.cos(t);
       pose.at.z += right * Math.cos(t) + ahead * Math.sin(t);
-      const [cx, cz] = view?.inside ? [view.at[0], -view.at[1]] : [0, 0];
+      const [cx, cz] = view?.inside || view?.apart ? [view.at[0], -view.at[1]] : [0, 0];
       const flat = Math.hypot(pose.at.x - cx, pose.at.z - cz);
       const limit = view?.inside
         ? 90
-        : Math.max(city.radius * 0.7, Math.hypot(view?.at[0] ?? 0, view?.at[1] ?? 0) + 60);
+        : view?.apart
+          ? view.apart.radius * 0.7
+          : Math.max(city.radius * 0.7, Math.hypot(view?.at[0] ?? 0, view?.at[1] ?? 0) + 60);
       if (flat > limit) {
         pose.at.x = cx + ((pose.at.x - cx) * limit) / flat;
         pose.at.z = cz + ((pose.at.z - cz) * limit) / flat;
@@ -476,9 +485,11 @@ export async function createCityStage(
     },
     zoom(factor: number) {
       still();
-      const wide = view?.inside ? view : city.views[0];
+      const near = city.views.filter((other) => !view || together(view, other));
+      const widest = Math.max(...near.map((other) => poseFor(other).distance));
+      const most = view?.inside ? poseFor(view).distance : widest;
       const least = view?.inside ? 6 : city.radius * 0.06;
-      pose.distance = MathUtils.clamp(pose.distance / factor, least, poseFor(wide).distance * 1.5);
+      pose.distance = MathUtils.clamp(pose.distance / factor, least, most * 1.5);
       request();
     },
     hold(active: boolean) {
