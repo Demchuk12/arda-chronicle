@@ -45,7 +45,7 @@ Each milestone ends with a working deploy.
   - [x] Trees with a natural shape.
   - [x] Water with depth, shores and foam; falls with drops.
   - [x] Gondolin rebuilt after the references of the owner, then widened after the books and the early tale.
-  - [ ] Every other city checked against the books and Tolkien's notes, widened and detailed where it falls short.
+  - [x] Every other city checked against the books and Tolkien's notes, widened and detailed where it falls short.
         Done: Moria (the lake before the doors, a new great hall, Dimrill Dale with the Mirrormere and the Great Gates),
         Helm's Deep (a new Hornburg, the dike, the rear gate, a hall of Aglarond), Minas Tirith (the Pelennor, the Rammas
         Echor, the Harlond, Rath Dinen, the Houses of Healing), Hobbiton (Bagshot Row, Bywater with its pool and the Green
@@ -54,8 +54,9 @@ Each milestone ends with a working deploy.
         Cross-roads, the Tower of Cirith Ungol), Barad-dur (Orodruin and the Sammath Naur), Isengard (the wasted valley,
         the pillar of the White Hand), Fornost (Deadmen's Dike), Pelargir (the Sirith, the black fleet), Esgaroth (the
         cape and the mouth of the Forest River).
-        Last, already close to the texts: Lorien, Rivendell, Bree, Dale, Osgiliath, Umbar, Dol Guldur, the cities of the
-        Elder Days and Numenor.
+        Lorien (Cerin Amroth), Rivendell (the Ford of Bruinen), Bree (the common room of the Pony), Dol Guldur (the
+        pits) and Armenelos (the Temple). Read again and left as they are: Dale, Osgiliath, Umbar, Menegroth,
+        Nargothrond, Angband, Tirion, Alqualonde.
 
 ## M6 atlas progress
 

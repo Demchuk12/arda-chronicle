@@ -72,7 +72,31 @@ const DEADMENS_DIKE: CityView['apart'] = {
   weather: 'overcast',
   sun: [-160, 22],
   radius: 430,
-  haze: 0.00024,
+  haze: 0.0001,
+};
+
+/** The mound of Amroth in the winter light. */
+const CERIN_AMROTH: CityView['apart'] = {
+  weather: 'morning',
+  sun: [-160, 32],
+  radius: 150,
+  haze: 0.0003,
+};
+
+/** The Ford under the Misty Mountains, in the evening. */
+const FORD_OF_BRUINEN: CityView['apart'] = {
+  weather: 'dusk',
+  sun: [-160, 26],
+  radius: 160,
+  haze: 0.0003,
+};
+
+/** Numenor under the smoke of the Temple. */
+const LAST_YEARS: CityView['apart'] = {
+  weather: 'overcast',
+  sun: [-100, 34],
+  radius: 520,
+  haze: 0.0001,
 };
 
 /** Townlands of Minas Tirith, far wider than the city itself. */
@@ -406,6 +430,16 @@ export const CITIES: readonly City[] = [
         lift: 14,
         distance: 180,
       },
+      {
+        id: 'ford',
+        label: 'Бруїненський брід',
+        note: 'Тракт рівно біжить до броду, а за водою здіймається крутий берег зі звивистою стежкою. На слово Елронда річка здійнялася валом, і Ґандальф додав хвилям подоби білих коней («Братство Персня», кн. I, розд. 12; кн. II, розд. 1).',
+        at: [3204, 62, 7],
+        from: -108,
+        lift: 9,
+        distance: 105,
+        apart: FORD_OF_BRUINEN,
+      },
     ],
   },
   {
@@ -453,6 +487,16 @@ export const CITIES: readonly City[] = [
         from: -60,
         lift: 24,
         distance: 90,
+      },
+      {
+        id: 'cerin-amroth',
+        label: 'Керін Амрот',
+        note: 'Зелений пагорб із подвійним вінцем дерев: зовнішні білі й безлисті, внутрішні — малорни в блідому золоті, а посередині високий білий поміст. У траві цвітуть золота еланор і біла ніфредиль («Братство Персня», кн. II, розд. 6).',
+        at: [3000, 0, 36],
+        from: -102,
+        lift: 12,
+        distance: 205,
+        apart: CERIN_AMROTH,
       },
     ],
   },
@@ -636,6 +680,16 @@ export const CITIES: readonly City[] = [
         from: -150,
         lift: 14,
         distance: 300,
+      },
+      {
+        id: 'common-room',
+        label: 'Зала «Брикливого поні»',
+        note: 'Велика й низька зала: палають дрова, на сволоках висять три лампи. У темному кутку під стіною сидів Блукач із високим кухлем і довгою люлькою («Братство Персня», кн. I, розд. 9). Розставлення столів наше.',
+        at: [2601, 0.4, 1.1],
+        from: 212,
+        lift: 6,
+        distance: 8.8,
+        inside: true,
       },
     ],
   },
@@ -1244,6 +1298,16 @@ export const CITIES: readonly City[] = [
         lift: 14,
         distance: 260,
       },
+      {
+        id: 'pits',
+        label: 'Підземелля',
+        note: 'У ямах Дол Ґулдура загинув Траїн, і тут Ґандальф отримав від нього мапу й ключ від Еребору («Братство Персня», кн. II, розд. 2; «Незакінчені оповіді», част. III, розд. 3). Вигляд підземелля книги не подають, він наш.',
+        at: [3000, 0, 1.2],
+        from: 34,
+        lift: 24,
+        distance: 21,
+        inside: true,
+      },
     ],
   },
   {
@@ -1790,6 +1854,16 @@ export const CITIES: readonly City[] = [
         from: 4,
         lift: 8,
         distance: 1150,
+      },
+      {
+        id: 'temple',
+        label: 'Храм Саурона',
+        note: 'Останні роки Нуменору. Коло п’ятсот футів завширшки, стіни п’ятсот футів заввишки, а срібний купол почорнів від диму, що йшов крізь отвір угорі («Акаллабет»). Візерунок стін наш, а міста довкола показано лише частину.',
+        at: [4600, 0, 135],
+        from: 214,
+        lift: 10,
+        distance: 620,
+        apart: LAST_YEARS,
       },
     ],
   },

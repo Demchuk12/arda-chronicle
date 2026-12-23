@@ -4,6 +4,8 @@ The Fellowship of the Ring, book II, chapters 2 and 6, and Unfinished Tales, "Th
 Galadriel and Celeborn". A stony height where nothing wholesome grows, over a dark forest of
 fir. Its form is never described: the hill cloven by a ravine, the squat keep on one crag, the
 riven tower on the other, the ditches and the stakes are a reconstruction.
+The pits stand apart: there Thrain was held and Gandalf found him (The Council of Elrond and
+Unfinished Tales, "The Quest of Erebor"). No book describes them.
 """
 
 import math
@@ -106,6 +108,7 @@ def build():
                 c.lathe(x, y, [(size * (1 - 0.26 * k), low), (0, low + h * 0.42)], dark * (0.8 + 0.25 * k), LEAVES, 6, turn=rng.uniform(0, 6))
         else:
             c.blob(x, y, c.at(x, y) + size * 1.3, size, dark * 1.25, tall=0.8, rings=3, sides=6)
+    pits(c)
     c.reach = 18
     return c
 
@@ -295,3 +298,82 @@ def riven_tower(c):
     east = np.array((x - 28, y - 2))
     h = z + 18
     c.bridge((*west, h + 8), (*east, h), 6, 2, IRON, 2, 3, 0.6, foot=c.at(4, 20) - 6, pier=5)
+
+
+def pits(c):
+    """The dungeons under the hill: a round shaft, cells behind bars, and one that stands open."""
+    rng = c.rng
+    x, y = 3000.0, 0.0
+    rock, wall, iron = (0.115, 0.112, 0.105), (0.15, 0.146, 0.136), (0.055, 0.052, 0.05)
+    glow = (0.22, 0.55, 0.20)
+    n, r, h = 16, 15.0, 9.0
+    corner = lambda q, k: polar(q, (k + 0.5) * TAU / n, x, y)
+    # The floor is a ring round the shaft.
+    for k in range(n):
+        c.quads([(*corner(5.2, k), 0), (*corner(r + 3, k), 0), (*corner(r + 3, k + 1), 0), (*corner(5.2, k + 1), 0)], rock, PAVING)
+        c.quads([(*corner(5.2, k + 1), 0), (*corner(5.2, k + 1), -16), (*corner(5.2, k), -16), (*corner(5.2, k), 0)], (0.085, 0.09, 0.08), ASHLAR)
+        a = (k + 1) * TAU / n
+        side = r * math.cos(math.pi / n)
+        half = r * math.sin(math.pi / n)
+        put = lambda u, v: polar(v, a + math.pi / 2, *polar(side + u, a, x, y))
+        cell = k % 2 == 0 and k != 8
+        if k == 8:
+            # A stair comes down from the keep.
+            c.stairs(*put(0.4, 0), a, 2 * half, 0, 7.5, 12, rock, 24)
+            for s in (-1, 1):
+                p, q = put(0, s * half), put(13, s * half)
+                line = [(*p, 0), (*q, 0), (*q, h + 3), (*p, h + 3)]
+                c.quads(line if s > 0 else line[::-1], wall, ASHLAR)
+            continue
+        if not cell:
+            c.quads([(*put(0, half), 0), (*put(0, -half), 0), (*put(0, -half), h), (*put(0, half), h)], wall, ASHLAR)
+            c.lathe(*put(-0.5, 0), [(0.05, 3.3), (0.42, 3.7), (0.38, 3.8), (0, 3.7)], iron, METAL, 8)
+            c.lathe(*put(-0.5, 0), [(0.28, 3.72), (0.2, 4.2), (0, 4.9)], glow, GLOW, 7)
+            c.box(*put(-0.25, 0), a, 0.6, 0.1, 3.3, 3.42, iron, METAL)
+            continue
+        # A cell: low, deep, with bars across its mouth.
+        w = half * 0.72
+        for s in (-1, 1):
+            v0, v1 = s * half, s * w
+            line = [(*put(0, max(v0, v1)), 0), (*put(0, min(v0, v1)), 0), (*put(0, min(v0, v1)), h), (*put(0, max(v0, v1)), h)]
+            c.quads(line, wall, ASHLAR)
+            line = [(*put(0, v1), 0), (*put(5, v1), 0), (*put(5, v1), 3.4), (*put(0, v1), 3.4)]
+            c.quads(line if s > 0 else line[::-1], rock, ROCK)
+        c.quads([(*put(0, w), 3.4), (*put(0, -w), 3.4), (*put(0, -w), h), (*put(0, w), h)], wall, ASHLAR)
+        c.quads([(*put(5, w), 0), (*put(5, -w), 0), (*put(5, -w), 3.4), (*put(5, w), 3.4)], np.asarray(rock) * 0.6, ROCK)
+        c.quads([(*put(0, -w), 3.4), (*put(0, w), 3.4), (*put(5, w), 3.4), (*put(5, -w), 3.4)], np.asarray(rock) * 0.5, ROCK)
+        c.quads([(*put(0, -w), 0.02), (*put(5, -w), 0.02), (*put(5, w), 0.02), (*put(0, w), 0.02)], np.asarray(rock) * 0.7, ROCK)
+        open_ = k == 4
+        for v in np.linspace(-w + 0.1, w - 0.1, 13):
+            if open_ and v > 0:
+                # The door of one cell has swung out.
+                c.box(*put(-(v + 0.1), w * 0.02), a, 0.09, 0.09, 0, 3.0, iron, METAL)
+            else:
+                c.box(*put(0.1, v), a, 0.1, 0.1, 0, 3.4, iron, METAL)
+        for level in (0.4, 1.7, 2.9):
+            c.box(*put(0.1, -w / 2 if open_ else 0), a, 0.12, w if open_ else 2 * w, level, level + 0.12, iron, METAL)
+            if open_:
+                c.box(*put(-w / 2, w * 0.02), a, w, 0.12, level, level + 0.12, iron, METAL)
+        c.box(*put(4.2, 0.6), a, 0.9, 2.0, 0, 0.35, (0.16, 0.13, 0.07), THATCH)
+        for u in (-0.9, 0.9):
+            c.tube([(*put(4.9, u), 2.3), (*put(4.6, u), 1.5), (*put(4.3, u * 1.1), 0.5), (*put(3.7, u), 0.08)], 0.05, iron, METAL, 5)
+    # Ribs of black stone, and a chain with a cage over the shaft.
+    for k in range(0, n, 2):
+        a = (k + 0.5) * TAU / n
+        c.prism(c.corners(*polar(r - 0.3, a, x, y), a, 1.7, 1.5), 0, h + 0.8, (0.075, 0.073, 0.072), BASALT, taper=0.8)
+    for k in range(8):
+        a = (k + 0.5) * TAU / 8
+        c.box(*polar(5.4, a, x, y), a, 0.7, 4.3, 0, 0.55, wall, ASHLAR)
+        c.lathe(*polar(5.4, a + TAU / 16, x, y), [(0.34, 0), (0.26, 1.2), (0, 1.9)], iron, METAL, 4, flat=True)
+    c.lathe(x, y, [(5.2, -5.5), (0, -5.5)], (0.06, 0.14, 0.05), GLOW, 16)
+    for k in range(30):
+        z = 2.7 + 0.3 * k
+        c.box(x, y, k % 2 * math.pi / 2, 0.05, 0.16, z, z + 0.34, iron, METAL)
+    for k in range(12):
+        a = k * TAU / 12
+        c.tube([(*polar(0.1, a, x, y), 2.7), (*polar(0.95, a, x, y), 2.0), (*polar(1.0, a, x, y), 0.6), (*polar(0.6, a, x, y), 0.1)], 0.05, iron, METAL, 4)
+    for z in (0.1, 1.2, 2.0):
+        c.tube([(*polar((0.62, 1.03, 0.98)[(0.1, 1.2, 2.0).index(z)], a, x, y), z) for a in np.linspace(0, TAU, 17)], 0.05, iron, METAL, 4)
+    for _ in range(60):
+        a, q = rng.uniform(0, TAU), rng.uniform(7, 14)
+        c.blob(*polar(q, a, x, y), 0, rng.uniform(0.08, 0.35), rock, ROCK, 0.6, 0.35, 3, 5, base=0)

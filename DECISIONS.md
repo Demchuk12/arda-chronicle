@@ -404,5 +404,7 @@
   open land and have no roof, so that the eye can move about. Fire and light come from the lamps of the halls.
 - **Two ages of one place.** Fornost stands twice in its model: whole before 1974 and as Deadmen's Dike a thousand years
   later. Both use one height function, so the spur is the same and only the works of men change.
+- **The Temple beside the city.** The kings' palace and the Temple held the same hill at different times, so Armenelos of
+  the last years stands apart with a round of streets only. The measures of the Temple are those of the Akallabêth.
 - **Orodruin at half its height.** At 1,370 m it would dwarf Barad-dur and coarsen the 16-bit grid that all corners of a
   model share. The stop says so. The fire in the Crack of Doom lies near the lip, or no view from the floor would show it.

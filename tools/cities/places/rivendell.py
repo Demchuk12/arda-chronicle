@@ -4,6 +4,8 @@ The Fellowship of the Ring, book II, chapter 1, and The Hobbit, chapter 3. A ste
 pines above and beech and oak below, a stone bridge without a parapet, falls and running
 water on all sides, a big house with many rooms, porches, terraced gardens and a bell.
 The plan of the house is a reconstruction.
+The Ford of Bruinen stands apart (book I, chapter 12): the Road runs flat from the pines to the
+water, beyond it a steep brown bank with a winding path; the flood comes down with white riders.
 """
 
 import math
@@ -113,6 +115,7 @@ def build():
         tone = PINE if pine else AUTUMN[c.rng.integers(len(AUTUMN))]
         c.tree(x, y, c.rng.uniform(3.2, 6) * (0.75 if pine else 1), z - 0.3, tone, pine, detail=0 if math.hypot(x, y - 40) > 150 else 1)
     c.spread(900, (-800, 800, -800, 800), lambda x, y: math.hypot(x, y) > 330 and c.at(x, y) < 330, (4.5, 8), 1.0, steep=1.7)
+    ford(c)
     c.reach = 16
     return c
 
@@ -180,3 +183,81 @@ def house(c):
         else:
             elven.hall(c, u, v, a, 17 + 2 * (k % 3), 9, h, 6.4, ROOF, warm if k % 2 else pale, rise=9, porch=2)
             elven.tower(c, *polar(10.5, a, *polar(5.5, a + math.pi / 2, u, v)), h, 2.0, 12 + 2 * (k % 3), pale, ROOF, fins=4, levels=2)
+
+
+FORD = (3200.0, 0.0)
+
+
+def ford(c):
+    """The Loudwater rises at the Ford and the flood comes down."""
+    noise, rng = c.noise, c.rng
+    ox, oy = FORD
+    river = spline([(ox + 40, oy + 900), (ox - 30, oy + 520), (ox + 26, oy + 240), (ox, oy), (ox - 22, oy - 260), (ox + 40, oy - 560), (ox - 10, oy - 900)], 10)
+    road = spline([(ox - 900, oy - 60), (ox - 420, oy + 14), (ox - 120, oy - 4), (ox - 24, oy)], 8)
+    climb = spline([(ox + 24, oy), (ox + 40, oy + 26), (ox + 62, oy + 34), (ox + 74, oy - 2), (ox + 96, oy - 20), (ox + 124, oy + 14), (ox + 170, oy + 30), (ox + 420, oy - 20), (ox + 800, oy + 60)], 6)
+
+    def height(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        d, _ = gap(x, y, river)
+        east = np.where(x > ox + 0.02 * (y - oy), d, 0)
+        wild = noise.broken(x, y, 170, 5)
+        z = 3.2 + 1.6 * noise.soft(x, y, 90)
+        z = z + 40 * smooth(26, 92, east + 9 * noise(x, y, 46)) + 9 * (wild - 0.4) * smooth(30, 110, east)
+        z = z + np.maximum(0, east - 230) * (0.25 + 1.1 * wild) * 0.75
+        z = z + 24 * smooth(330, 520, np.where(x < ox, d, 0)) * smooth(26, 110, gap(x, y, road)[0]) * (0.5 + wild)
+        shallow = -0.5 - 3.6 * smooth(12, 60, np.abs(y - oy))
+        z = z + (shallow - z) * smooth(33, 20, d)
+        for line, rise in ((road, ((0, 6), (0.6, 3.4), (1, 0.6))), (climb, ((0, 0.6), (0.075, 12), (0.16, 27), (0.24, 42), (0.5, 60), (1, 150)))):
+            g, t = gap(x, y, line)
+            z = z + (np.interp(t, *zip(*rise)) - z) * smooth(9, 3.4, g)
+        return z
+
+    def extra(x, y, z, slope):
+        yield smooth(2.4, 0.8, z), (0.33, 0.31, 0.27), ROCK
+
+    before = c.height
+    xs = np.concatenate([np.arange(-900, -210, 40), np.arange(-200, 201, 6), np.arange(214, 900, 26)])
+    ys = np.concatenate([np.arange(-900, -190, 40), np.arange(-180, 301, 6.6), np.arange(320, 900, 40)])
+    c.ground(xs + ox, ys + oy, height, c.land((0.150, 0.150, 0.055), (0.27, 0.225, 0.175), snow=420, extra=extra, steep=(0.62, 1.05)))
+    c.river(river, 58, 0.35, (0.045, 0.10, 0.10))
+    c.road(road[:-2], 6, (0.30, 0.25, 0.17), GRASS, lift=0.25)
+    c.road(climb[3:], 2.6, (0.31, 0.25, 0.17), GRASS, lift=0.25)
+    foam, white = (0.62, 0.68, 0.70), (0.80, 0.83, 0.84)
+    # Three walls of water, one behind the other, plumed with foam.
+    for n, (at, high) in enumerate(((70, 6.0), (112, 9.0), (166, 12.0))):
+        k = int(np.argmin(np.abs(river[:, 1] - (oy + at))))
+        cx = river[k, 0]
+        us = np.linspace(-29, 29, 34)
+        lean = np.linspace(0, 1, 9)
+        crest = high * (0.75 + 0.25 * np.sin(us / 5.0 + n) + 0.12 * np.sin(us / 1.9 + 2 * n)) * np.clip((31 - np.abs(us)) / 9, 0.12, 1)
+        front = np.stack([np.stack([cx + us, oy + at - 9 * np.sin(t * 2.0) + 3 * np.sin(us / 7 + n) + 9 * (1 - t), 0.3 + crest * np.sin(t * math.pi / 2)], 1) for t in lean])
+        back = np.stack([np.stack([cx + us, front[-1, :, 1] + 34 * t, 0.3 + crest * (1 - t) ** 1.6], 1) for t in lean])
+        c.surface(front, (0.40, 0.48, 0.49), FALLS, mark=foam_mark(np.broadcast_to((0.55 + 0.45 * lean)[:, None], front.shape[:2])))
+        c.surface(back, (0.36, 0.45, 0.47), FALLS, mark=foam_mark(np.broadcast_to((1 - 0.45 * lean)[:, None], back.shape[:2])))
+        for u, h, y in zip(us[2:-2:4], crest[2:-2:4], front[-1, 2:-2:4, 1]):
+            horse(c, cx + u + rng.uniform(-1.4, 1.4), y - rng.uniform(0, 3), h * rng.uniform(0.55, 0.8), 1.0 + 0.10 * high, white)
+        for _ in range(150):
+            u = rng.uniform(-28, 28)
+            y = oy + at - rng.uniform(-6, 9)
+            c.blob(cx + u, y, float(np.interp(u, us, crest)) * rng.uniform(0.3, 1.0), rng.uniform(0.35, 1.3), foam, PLASTER, 0.6, 0.4, 3, 6)
+    for _ in range(120):
+        u, v = rng.uniform(-34, 34), rng.uniform(-240, 260)
+        k = int(np.argmin(np.abs(river[:, 1] - (oy + v))))
+        if abs(v) > 11:
+            c.boulder(river[k, 0] + u, oy + v, rng.uniform(0.6, 2.6), color=(0.25, 0.235, 0.21))
+    clear = lambda x, y: gap(x, y, river)[0] > 38 and gap(x, y, road)[0] > 9 and gap(x, y, climb)[0] > 7
+    c.spread(260, (ox - 260, ox - 40, oy - 240, oy + 300), lambda x, y: clear(x, y) and noise(x, y, 60) > 0.15, (3, 5.5), 0.5, detail=1)
+    c.spread(900, (ox - 800, ox + 700, oy - 800, oy + 800), lambda x, y: clear(x, y) and noise(x, y, 110) > (0.35 if x < ox and x > ox - 330 else -0.25) and c.at(x, y) < 260, (4, 7.5), 0.9, steep=1.3)
+    c.height = before
+
+
+def horse(c, x, y, z, s, color):
+    """The neck and head of a horse in the foam, facing down the river."""
+    p = lambda v, h, u=0.0: (x + u * s, y - v * s, z + h * s)
+    c.tube([p(-3.0, -0.5), p(-1.0, 0.75), p(0.55, 1.75)], 0.80 * s, color, PLASTER, 7, 0.34 * s)
+    c.tube([p(0.35, 1.8), p(1.1, 1.62), p(1.85, 1.1)], 0.37 * s, color, PLASTER, 7, 0.17 * s)
+    for side in (-1, 1):
+        c.lathe(*p(0.45, 0, 0.17 * side)[:2], [(0.10 * s, z + 1.98 * s), (0, z + 2.45 * s)], color, PLASTER, 4)
+    for t in np.linspace(0, 1, 6):
+        # A frothing mane, blown back.
+        c.blob(*p(-2.3 + 2.4 * t, 0.95 + 1.15 * t), (0.62 - 0.32 * t) * s, color, PLASTER, 0.8, 0.4, 3, 5)

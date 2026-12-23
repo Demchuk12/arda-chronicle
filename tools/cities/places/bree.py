@@ -4,6 +4,8 @@ The Fellowship of the Ring, book I, chapter 9. Some hundred stone houses of the 
 mostly above the Road, with windows looking west; a deep dike with a thick hedge on the
 inner side in more than half a circle from the hill and back; gates where the Road pierces
 it; the inn with two wings running back into the hill round an arched courtyard.
+The common room stands apart: big and low, a blazing log-fire, three lamps
+on the beams half veiled in smoke, long tables, and a dark corner by the wall.
 """
 
 import math
@@ -98,6 +100,7 @@ def build():
     c.spread(620, (20, 400, 90, 420), lambda x, y: clear(x, y) and c.at(x, y) > 30 and noise(x, y, 40) > -0.25, (3, 5.4), 0.1, detail=1)
     c.spread(120, (-220, 220, -230, 200), lambda x, y: clear(x, y) and inside(x, y, HEDGE), (2.2, 4), 0.05, detail=1)
     c.spread(1100, (-900, 900, -900, 900), lambda x, y: clear(x, y) and not inside(x, y, HEDGE) and (noise(x, y, 130) > 0.12 or math.hypot(x, y) > 640), (3.5, 6), 0.25)
+    common_room(c)
     c.reach = 11
     return c
 
@@ -176,3 +179,108 @@ def smial(c, x, y, a, r, door=None):
     c.box(*polar(-r * 0.2, a, *polar(r * 0.35, a + 1.57, x, y)), a, 0.8, 0.8, z, z + r * 0.62 + 1.4, (0.32, 0.16, 0.10), ASHLAR)
     for k in range(5):
         c.blob(*polar((k - 2) * 1.4 + (0.9 if k > 2 else -0.9 if k < 2 else 9), a + math.pi / 2, *polar(r * 1.18 + 1.1, a, x, y)), base + 0.1, 0.55, ((0.35, 0.12, 0.10), (0.35, 0.28, 0.06), (0.12, 0.17, 0.05))[k % 3], rings=2, sides=5, base=0)
+
+
+def common_room(c):
+    """The Prancing Pony of an evening, before the guests come in."""
+    rng = c.rng
+    x, y = 2600.0, 0.0
+    long, wide, high = 17.0, 11.0, 3.3
+    oak, pale = np.asarray(OAK) * 1.3, (0.52, 0.44, 0.31)
+    c.room(x, y, long, wide, 0, high, pale, (0.23, 0.17, 0.11), PLASTER)
+    for v in np.arange(-wide / 2 + 0.25, wide / 2, 0.5):
+        c.box(x, y + v, math.pi / 2, 0.46, long, -0.2, 0.02, c.tint((0.20, 0.135, 0.08), 0.18), TIMBER)
+    # Posts, rails and the low beams with three lamps.
+    for u in np.arange(-8, 8.1, 2.0):
+        for s in (-1, 1):
+            c.box(x + u, y + s * (wide / 2 - 0.08), 0, 0.24, 0.16, 0, high, oak, TIMBER)
+    for s in (-1, 1):
+        c.box(x, y + s * (wide / 2 - 0.07), 0, long, 0.14, 0.9, 1.06, oak, TIMBER)
+        c.box(x, y + s * (wide / 2 - 0.10), 0, long, 0.2, high - 0.25, high, oak, TIMBER)
+        for v in np.arange(-5, 5.1, 2.0):
+            c.box(x + s * (long / 2 - 0.08), y + v, 0, 0.16, 0.24, 0, high, oak, TIMBER)
+    for u in (-5.5, -1.8, 1.9, 5.6):
+        c.box(x + u, y, 0, 0.32, wide, high - 0.1, high + 0.25, oak * 0.9, TIMBER)
+    # The ceiling shows from below alone, so an eye above it looks in.
+    p = [(x + u * long / 2, y + v * wide / 2, high + 0.24) for u, v in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
+    c.quads(p, (0.36, 0.30, 0.21), PLASTER)
+    for u, v in ((-5.5, 0.4), (-1.8, -0.6), (1.9, 0.5)):
+        c.lathe(x + u, y + v, [(0.015, high - 0.5), (0.015, high - 0.1)], IRON_, METAL, 4)
+        c.lathe(x + u, y + v, [(0.05, high - 0.45), (0.2, high - 0.58), (0.2, high - 0.62)], IRON_, METAL, 8)
+        c.lathe(x + u, y + v, [(0.09, high - 0.98), (0.15, high - 0.8), (0.12, high - 0.6)], (0.95, 0.55, 0.16), GLOW, 8)
+        c.lathe(x + u, y + v, [(0, high - 1.02), (0.15, high - 1.0), (0.15, high - 0.96)], IRON_, METAL, 8)
+    # The hearth in the end wall.
+    hx = x + long / 2 - 0.7
+    stone = (0.30, 0.275, 0.235)
+    for s in (-1, 1):
+        c.box(hx, y + s * 1.75, 0, 1.4, 0.8, 0, 1.9, stone, ASHLAR)
+    c.box(hx, y, 0, 1.4, 4.3, 1.75, 2.25, stone, ASHLAR)
+    c.box(hx, y, 0, 1.6, 4.6, 2.25, 2.37, oak, TIMBER)
+    c.box(hx + 0.1, y, 0, 1.2, 3.4, 2.37, high + 0.9, stone, ASHLAR, taper=0.8)
+    c.box(hx + 0.55, y, 0, 0.2, 2.7, 0, 1.75, (0.03, 0.026, 0.023), ROCK)
+    c.box(hx - 0.2, y, 0, 1.8, 2.8, -0.1, 0.1, stone, ASHLAR)
+    for k in range(6):
+        v = -0.75 + 0.3 * k
+        c.tube([(hx + 0.1, y + v - 0.35, 0.24 + 0.12 * (k % 2)), (hx + 0.2, y + v + 0.45, 0.3 + 0.1 * (k % 3))], 0.11, (0.10, 0.06, 0.035), TIMBER, 6)
+        c.lathe(hx + 0.15, y + v, [(0.17, 0.32), (0.13, 0.6), (0.05, 0.95), (0, 1.0 + rng.uniform(0, 0.4))], (0.95, 0.40, 0.07), GLOW, 6)
+    for k, tone in enumerate(((0.52, 0.42, 0.20), (0.33, 0.35, 0.36), (0.52, 0.42, 0.20), (0.28, 0.12, 0.07))):
+        c.lathe(hx - 0.35, y - 1.5 + k, [(0.1, 2.37), (0.13, 2.5), (0.09, 2.62), (0.11, 2.68), (0, 2.66)], tone, METAL, 8)
+
+    def table(u, v, l, w=0.95):
+        c.box(x + u, y + v, 0, l, w, 0.70, 0.78, np.asarray(OAK) * 2.0, TIMBER)
+        for e in (-l / 2 + 0.3, l / 2 - 0.3):
+            c.box(x + u + e, y + v, 0, 0.12, w * 0.8, 0, 0.7, np.asarray(OAK) * 1.6, TIMBER)
+        for s in (-1, 1):
+            c.box(x + u, y + v + s * (w / 2 + 0.35), 0, l * 0.94, 0.3, 0.40, 0.46, np.asarray(OAK) * 1.8, TIMBER)
+            for e in (-l * 0.4, l * 0.4):
+                c.box(x + u + e, y + v + s * (w / 2 + 0.35), 0, 0.08, 0.26, 0, 0.4, np.asarray(OAK) * 1.5, TIMBER)
+        for _ in range(int(l * 2)):
+            q = (x + u + rng.uniform(-l / 2 + 0.2, l / 2 - 0.2), y + v + rng.uniform(-0.3, 0.3))
+            if rng.random() < 0.7:
+                c.lathe(*q, [(0.055, 0.78), (0.06, 0.92), (0.05, 0.92), (0.045, 0.88), (0, 0.88)], c.tint((0.30, 0.18, 0.09), 0.3), TIMBER, 8)
+            else:
+                c.lathe(*q, [(0.05, 0.78), (0.13, 0.81), (0.12, 0.815), (0, 0.79)], (0.42, 0.38, 0.30), PLASTER, 10)
+
+    table(-3.4, 1.5, 4.6)
+    table(2.6, 2.5, 3.8)
+    table(1.8, -1.7, 3.6)
+    table(-4.6, -1.6, 3.2)
+    # The bar with its barrels.
+    c.box(x - 2.4, y + 4.2, 0, 6.4, 0.7, 0, 1.05, np.asarray(OAK) * 1.5, TIMBER)
+    c.box(x - 2.4, y + 4.15, 0, 6.7, 0.9, 1.05, 1.13, np.asarray(OAK) * 2.1, TIMBER)
+    for k in range(5):
+        u = x - 5 + 1.25 * k
+        rim = [0.30, 0.40, 0.43, 0.40, 0.30]
+        turn = np.linspace(0, TAU, 15)
+        for h in ((1.0,) if k % 2 else (1.0, 1.9)):
+            rows = [np.column_stack([u + r * np.cos(turn), np.full(15, y + 4.72 + 0.17 * i), h + r * np.sin(turn)]) for i, r in enumerate(rim)]
+            c.surface(np.stack(rows)[::-1], np.asarray(OAK) * 1.9, TIMBER, True)
+            c.face([tuple(p) for p in rows[0][:-1]], np.asarray(OAK) * 2.3, TIMBER)
+            c.tube([(u, y + 4.72, h - 0.2), (u, y + 4.55, h - 0.2), (u, y + 4.55, h - 0.29)], 0.025, (0.5, 0.38, 0.14), METAL, 5)
+            for i in (1, 3):
+                c.surface(np.stack([np.column_stack([u + (rim[i] + 0.012) * np.cos(turn), np.full(15, y + 4.72 + 0.17 * i + d), h + (rim[i] + 0.012) * np.sin(turn)]) for d in (-0.03, 0.03)]), IRON_, METAL, True)
+        c.box(u, y + 5.05, 0, 0.7, 0.7, 0, 0.6, np.asarray(OAK) * 1.4, TIMBER)
+    # The corner where a traveller sat: a small table, a tall tankard, a long pipe and a cloak.
+    u, v = x - 7.2, y - 4.1
+    c.lathe(u, v, [(0.24, 0), (0.05, 0.12), (0.05, 0.66), (0.42, 0.70), (0.42, 0.76), (0, 0.76)], np.asarray(OAK) * 1.8, TIMBER, 14)
+    c.lathe(u + 0.12, v + 0.05, [(0.07, 0.76), (0.06, 1.0), (0.05, 1.0), (0, 0.96)], (0.36, 0.37, 0.38), METAL, 10)
+    c.tube([(u - 0.28, v + 0.1, 0.78), (u + 0.05, v - 0.2, 0.79)], 0.012, (0.45, 0.36, 0.22), TIMBER, 5)
+    c.lathe(u - 0.29, v + 0.11, [(0.022, 0.77), (0.03, 0.82), (0, 0.81)], (0.36, 0.25, 0.14), TIMBER, 7)
+    c.box(u, y - wide / 2 + 0.35, 0, 1.7, 0.42, 0.42, 0.48, np.asarray(OAK) * 1.6, TIMBER)
+    for e in (-0.7, 0.7):
+        c.box(u + e, y - wide / 2 + 0.35, 0, 0.1, 0.36, 0, 0.42, np.asarray(OAK) * 1.4, TIMBER)
+    t, f = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-1, 1, 13))
+    sheet = np.stack([u + 1.35 + (0.05 + 0.27 * t) * f, y - wide / 2 + 0.2 + 0.05 * np.sin(f * 9) * t + 0.06, 1.95 - 1.45 * t], 2)
+    c.surface(sheet, (0.075, 0.09, 0.055), PLASTER)
+    c.surface(sheet[::-1], (0.075, 0.09, 0.055), PLASTER)
+    # Small windows with red curtains, and the door.
+    for w_ in (-4, 0, 4):
+        c.box(x + w_, y - wide / 2 + 0.05, 0, 1.2, 0.1, 1.2, 2.2, (0.02, 0.025, 0.04), PLASTER)
+        c.box(x + w_, y - wide / 2 + 0.12, 0, 0.06, 0.06, 1.2, 2.2, oak, TIMBER)
+        for s in (-1, 1):
+            c.box(x + w_ + s * 0.68, y - wide / 2 + 0.16, 0, 0.36, 0.1, 1.1, 2.3, (0.34, 0.06, 0.04), PLASTER)
+    c.box(x - long / 2 + 0.08, y + 0.6, 0, 0.12, 1.3, 0, 2.2, np.asarray(OAK) * 1.7, TIMBER)
+    c.lathe(x - long / 2 + 0.2, y + 0.1, [(0.05, 1.0), (0.05, 1.08), (0, 1.1)], (0.5, 0.38, 0.14), METAL, 7)
+
+
+IRON_ = (0.07, 0.065, 0.06)
