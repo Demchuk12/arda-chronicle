@@ -80,6 +80,9 @@ def pack(city, slug, quick=False):
         # Corners start a little off their own surface.
         light = shade(points + n[first] * 0.03, faces, city.reach)
         light = np.where(light < 0.04, 0.42, light)
+        # A white crown shades itself too much for its thin leaves, light passes through them.
+        for x, y, z, r in city.airy:
+            light = np.where(np.linalg.norm(points - (x, y, z), axis=1) < r, np.maximum(light, 0.8), light)
     print(f"{slug}: {len(faces)} triangles, {len(points)} corners, sky {time.time() - start:.0f}s")
     flip = lambda v, sign: np.stack([v[:, 0], v[:, 2], sign - v[:, 1] if sign else -v[:, 1]], 1)
     top = int(row["q"][:, 1].max())

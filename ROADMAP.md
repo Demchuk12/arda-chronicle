@@ -28,7 +28,7 @@ Each milestone ends with a working deploy.
   - [x] Elvish and Arnorian building styles for Rivendell, the Grey Havens, Lórien and Fornost.
   - [x] 3D model of Gondolin.
   - [x] 3D models of Menegroth, Nargothrond and Angband.
-  - [ ] 3D models of Tirion, Alqualondë, Armenelos.
+  - [x] 3D models of Tirion, Alqualondë and Armenelos, map pages of the first two.
   - [ ] Figures and artifacts of the First Age.
   - [ ] Tactical maps of the great battles of Beleriand.
 - [ ] **M8+ — Other eras**: Lamps and Trees with places of Aman, Fourth Age.

@@ -318,3 +318,14 @@
   after the fires of 455. Walls, bastions, the lit openings in the cliff and the plan of the hall are ours. The
   crown lies on the throne, because the models hold no figures. Real distances would hide the peaks behind the
   gate, so they are drawn together. The serpent columns of _The Lay of Leithian_ are outside our canon.
+- **Tirion, Alqualondë and Armenelos in 3D.** Canonical for Tirion: the pass of the Calacirya in the Pelóri, a deep
+  valley open to the sea, the high green hill of Túna, white walls and terraces, long white stairs, the Mindon
+  Eldaliéva with its silver lamp and Galathilion in the courts beneath it. The sun stands in the west, where the
+  Two Trees gave their light. Canonical for Alqualondë: the arch of living rock at the gate of the harbour, swan
+  ships with beaks of gold and eyes of gold and jet, the mansions of Olwë made of pearl, many lamps, jewels
+  strewn on the shore, clear starlight. Canonical for Armenelos: the hill, the tower and citadel of Elros,
+  Nimloth in the king's courts, and the Meneltarma with five ridges, a spiral road and a flat hollow summit. The
+  model shows the city before Sauron's temple stood there. Plans, gates, statues, domes and golden roofs are
+  ours, the last after the name "Armenelos the Golden". The mountain stands closer than it should.
+- **Years of Tirion and Alqualondë.** _The Silmarillion_ gives none. 1140 and 1165 of the Trees only keep the
+  order of the story, and the pages say that they are estimates.

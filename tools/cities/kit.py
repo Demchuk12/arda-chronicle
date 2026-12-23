@@ -173,6 +173,7 @@ class Noise:
 
 class City:
     def __init__(self, seed):
+        self.airy = []  # spheres (x, y, z, r) that the baked shade darkens only a little
         self.rng = np.random.default_rng(seed)
         self.noise = Noise(seed)
         # Triangle soups: positions, normals, uv, colour, kind.

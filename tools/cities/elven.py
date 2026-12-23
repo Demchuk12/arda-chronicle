@@ -140,8 +140,11 @@ def hall(c, x, y, a, l, w, z, h, tiles=TEAL, color=IVORY, rise=None, porch=2.6, 
     roof(c, x, y, a, l, w, z + up, rise, tiles, 0.9 + 0.04 * w, trim=color)
 
 
-def house(c, x, y, a, l, w, z, h, tiles=TEAL, color=IVORY):
-    """A plain dwelling: pointed windows, one leaf-shaped gable over the door, a sweeping roof."""
+def house(c, x, y, a, l, w, z, h, tiles=TEAL, color=IVORY, lit=None):
+    """A plain dwelling: pointed windows, one leaf-shaped gable over the door, a sweeping roof.
+
+    With a colour in `lit` two windows of three shine by night.
+    """
     c.box(x, y, a, l, w, z, z + h, c.tint(color, 0.08), PLASTER, top=False)
     for n, (off, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
         face = a - math.pi / 2 + n * math.pi / 2
@@ -149,7 +152,8 @@ def house(c, x, y, a, l, w, z, h, tiles=TEAL, color=IVORY):
         for k in range(count):
             spot = polar(off, face, *polar((k + 0.5) * run / count - run / 2, face + math.pi / 2, x, y))
             door = k == count // 2 and n % 2 == 0
-            c.window(*spot, z + (0 if door else h * 0.2), face, 1.4 if door else 1.2, h * 0.55, color=(0.12, 0.10, 0.08) if door else None, frame=0.17, pointed=True)
+            glow = lit is not None and not door and (n + k) % 3 > 0
+            c.window(*spot, z + (0 if door else h * 0.2), face, 1.4 if door else 1.2, h * 0.55, color=(0.12, 0.10, 0.08) if door else lit if glow else None, frame=0.17, pointed=True, glow=glow)
     gable(c, *polar(w / 2 + 0.2, a - math.pi / 2, x, y), z + h * 0.8, a - math.pi / 2, w * 0.4, w * 0.75, color)
     roof(c, x, y, a, l, w, z + h, w * 0.85, tiles, 0.9, trim=color, steps=3, across=4)
 
@@ -331,3 +335,56 @@ def loggia(c, x, y, z, a, w=7.0, h=6.0, color=IVORY, deep=9.0, lit=(0.55, 0.32, 
     for k in (-1, 0, 1):
         c.window(*put(k * w / 3, 0), z, a, w * 0.17, h * 0.58, color=lit, frame=0.16, pointed=True, glow=True)
     gable(c, *put(0, 0.9), z + h, a, w * 0.55, h * 0.62, color)
+
+
+def dome(c, x, y, z, r, h, color=IVORY, cover=TEAL, bays=10, foot=5, rise=1.0, lit=None):
+    """A round hall: an open ring of arches, a tall drum with windows and a dome that ends in a bud."""
+    c.lathe(x, y, [(r * 1.34, z - foot), (r * 1.34, z + 0.7), (0, z + 0.7)], np.asarray(color) * 0.88, ASHLAR, 28)
+    z += 0.7
+    ring = lambda q, n: [polar(q, a, x, y) for a in np.linspace(0, TAU, n + 1)]
+    arcade(c, ring(r * 1.18, bays), z, TAU * r * 1.18 / bays, h * 0.66, 0.05 * r * 0.55 + 0.12, color, beam=0.7, depth=0.6)
+    c.lathe(x, y, [(r * 1.24, z + h * 0.66 + 0.7), (r * 0.98, z + h * 0.86)], cover, TILES, 28)
+    c.lathe(x, y, [(r, z), (r, z + h), (r * 1.07, z + h + 0.5), (r * 1.07, z + h + 1.1)], color, PLASTER, 28)
+    for k in range(bays):
+        a = (k + 0.5) * TAU / bays
+        door = k == 0
+        c.window(*polar(r * 0.995, a, x, y), z + (0 if door else h * 0.10), a, min(2.6, r * 0.24), h * 0.5, color=(0.30, 0.22, 0.12) if door else lit, pointed=True, frame=0.2, glow=lit is not None and not door)
+        slab(c, *polar(r * 1.05, k * TAU / bays, x, y), z + h + 0.9, k * TAU / bays, leaf(r * 0.10, r * 0.34), 0.35, color)
+    line = [(1.02, 0), (1.05, 0.14), (1.0, 0.34), (0.84, 0.56), (0.58, 0.76), (0.28, 0.92), (0.09, 1.04), (0.03, 1.2)]
+    c.lathe(x, y, [(r * u, z + h + 1.0 + r * rise * v) for u, v in line], c.tint(cover, 0.06), TILES, 28)
+    for k in range(bays):
+        a = k * TAU / bays
+        c.tube([(*polar(r * u + 0.05, a, x, y), z + h + 1.0 + r * rise * v) for u, v in line[:-1]], 0.05 + 0.012 * r, color, PLASTER, 4, flat=True)
+    finial(c, x, y, z + h + 1.0 + r * rise * 1.15, 0.8 + 0.18 * r)
+
+
+def white_tree(c, x, y, z, h, seed=1):
+    """The white tree in the courts of Tuna and its seedlings: pale bark, leaves dark above and silver beneath, white flowers."""
+    rng = np.random.default_rng(seed)
+    c.airy.append((x, y, z + h * 0.62, h * 0.55))
+    bark = (0.66, 0.665, 0.65)
+    a = np.linspace(0, TAU, 13)
+    rows = [np.column_stack([x + h * r * (1 + f * np.cos(5 * a)) * np.cos(a), y + h * r * (1 + f * np.cos(5 * a)) * np.sin(a), np.full(13, z + h * t)]) for t, r, f in ((-0.02, 0.10, 0.25), (0.04, 0.055, 0.2), (0.14, 0.036, 0.08), (0.4, 0.028, 0), (0.75, 0.012, 0))]
+    c.surface(np.stack(rows), bark, PLASTER, True)
+    for k in range(18):
+        b, low = k * 2.4, h * (0.24 + 0.027 * k)
+        reach = h * (0.44 - 0.015 * k) * rng.uniform(0.85, 1.1)
+        t = np.linspace(0, 1, 7)
+        bough = np.column_stack([x + reach * t * math.cos(b), y + reach * t * math.sin(b), z + low + h * (0.24 * t**0.8 - 0.07 * t**3)])
+        c.tube(bough, h * 0.014, bark, PLASTER, 5, h * 0.003)
+        dark, pale, bloom = [], [], []
+        for u in np.linspace(0.3, 1, 15):
+            p = np.array([np.interp(u, t, bough[:, i]) for i in range(3)])
+            for j in range(6):
+                q = p + rng.normal(0, h * 0.026, 3)
+                g, lean, size = rng.uniform(0, TAU), rng.uniform(-0.5, 0.5), h * rng.uniform(0.042, 0.066)
+                out = np.array([math.cos(g) * math.cos(lean), math.sin(g) * math.cos(lean), math.sin(lean)])
+                side = np.array([-math.sin(g), math.cos(g), 0]) * size * 0.28
+                blade = np.array([q, q + out * size * 0.5 - side, q + out * size, q + out * size * 0.5 + side])
+                if j >= 4:
+                    bloom += [blade, blade[::-1]]
+                else:
+                    dark.append(blade[::-1])
+                    pale.append(blade)
+        for some, tone in ((dark, (0.10, 0.19, 0.10)), (pale, (0.56, 0.60, 0.58)), (bloom, (0.80, 0.80, 0.76))):
+            c.quads(np.array(some), tone, PLASTER)
