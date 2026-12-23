@@ -2,6 +2,7 @@ import { NAMES } from '@shared/config';
 import {
   ANCIENT_LAND,
   OUTER_LANDS,
+  HELCAR,
   LAKES,
   FAR_SHORE,
   ISLANDS,
@@ -70,7 +71,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         '41 -139 55 -138 72 -147 88 -154 102 -153 115 -148 ' +
         EASTERN_SHORE +
         BELERIAND_SHORE +
-        LAKES,
+        LAKES +
+        HELCAR,
       exists: BELERIAND,
     },
     {
@@ -828,7 +830,10 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       x: 590,
       y: 362,
       kind: 'local',
-      exists: [{ from: { era: 'SA', year: 3320 }, to: { era: 'TA', year: 861 } }],
+      exists: [
+        { from: { era: 'SA', year: 3320 }, to: { era: 'TA', year: 861 } },
+        { from: { era: 'FO', year: 15 } },
+      ],
     },
     {
       id: 'angmar-label',

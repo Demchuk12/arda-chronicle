@@ -351,3 +351,9 @@
   region fills the view, as those labels did; `'near'` would hide them until a much closer zoom. The books name no
   towns in Harad, Khand or Rhûn, so there are none. The Poros is drawn from the text: it runs from the Ephel Dúath
   to the Anduin along the south of Ithilien, and the Harad Road crosses it.
+- **Years before the Sun.** _The Silmarillion_ gives the order of the Lamps, the Trees and the early Elves, not
+  years, so their dates only place events on the approximate scale. The spots of Utumno, Cuiviénen and the Sea of
+  Helcar are conjecture, and the pages say so. The sea is drawn until Beleriand sinks.
+- **Fourth Age.** Only facts from the Prologue and appendices A and B: Annúminas is restored, because appendix A
+  says so. No text says that Osgiliath was rebuilt, so the era page no longer claims it. Aglarond and Emyn Arnen
+  existed before, but the map shows them as the new realms of Gimli and Faramir.

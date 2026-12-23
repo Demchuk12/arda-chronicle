@@ -186,7 +186,9 @@ vec4 terrain(vec2 p){
     vec2 ray=q/max(r,1.);
     float folds=texture2D(noiseMap,ray*.64+q*.004).b;
     cone+=flank*(folds-.5)*17.*smoothstep(3.,10.,r);
-    h=mix(h,cone,(1.-smoothstep(20.,54.,r))*smoothstep(0.,6.,h));
+    // The mountain is younger than the Lamps.
+    float grown=eventId==1?morph:1.-lamps;
+    h=mix(h,cone,grown*(1.-smoothstep(20.,54.,r))*smoothstep(0.,6.,h));
   }
   return vec4(h,mix(a.b,b.b,morph),river,turmoil);
 }
@@ -367,7 +369,7 @@ void main(){
   float rohan=(1.-smoothstep(.45,1.25,dot(mark,mark)))*(1.-lamps);
   float pasture=falloff(hills,vec2(1020.,852.),239.)+falloff(hills,vec2(1030.,1100.),215.)*.64;
   vec2 basin=abs(hills-vec2(1595.,941.))/vec2(212.,178.);
-  float cinders=falloff(p,orodruin,56.);
+  float cinders=falloff(p,orodruin,56.)*(eventId==1?held:1.-lamps);
   float regrowth=renewal*(1.-cinders)*smoothstep(.16,.75,n.g*.58+grit.g*.42);
   float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)))*(1.-.83*regrowth);
   // Windblown ash reaches north through the pass beyond the basin.
@@ -669,7 +671,7 @@ void main(){
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
     land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.31);
   }
-  if(distance(p,orodruin)<70.){
+  if(distance(p,orodruin)<70. && (eventId==1?held:1.-lamps)>.5){
     vec2 q=caldera(p);
     float r=length(q);
     float rim=6.+renewal*2.3;

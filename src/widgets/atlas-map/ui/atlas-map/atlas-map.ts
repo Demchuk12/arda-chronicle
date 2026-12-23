@@ -99,7 +99,9 @@ export class AtlasMap {
     this.atlas().realms.map((r) => ({ ...r, shown: existsAt(r.exists, this.date()) })),
   );
   private readonly ranges = computed(() =>
-    (this.lamps() ? [] : this.atlas().ranges).map((range) => ({ ...range, d: rangePath(range) })),
+    this.atlas()
+      .ranges.filter((range) => !this.lamps() || !!range.exists)
+      .map((range) => ({ ...range, d: rangePath(range) })),
   );
   protected readonly roads = computed(() =>
     this.atlas().roads.filter((road) => existsAt(road.exists, this.date())),
@@ -185,7 +187,7 @@ export class AtlasMap {
         art: ithil ? 'minas-ithil' : remains && !fortress ? p.slug + '-ruins' : p.slug,
         remains,
         fortress,
-        shown: !this.lamps() && (intact || remains),
+        shown: (intact && (!this.lamps() || !!p.exists)) || remains,
         illustrated:
           SETTLEMENTS.has(p.slug) &&
           (p.slug !== 'lorien' || compareDates(this.date(), GALADHRIM) >= 0),

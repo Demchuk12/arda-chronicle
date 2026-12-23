@@ -512,7 +512,7 @@ export const FIRST_AGE_FIGURES: readonly Figure[] = [
     sources: [
       { book: 'silmarillion', section: 'Айнуліндале' },
       quenta('розд. 3 «Про прихід ельфів і полон Мелькора»'),
-      quenta('розд. 8 «Про затемнення Валінору»'),
+      quenta('розд. 8 «Про затьмарення Валінору»'),
       RUIN,
       VOYAGE,
     ],
