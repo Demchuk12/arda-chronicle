@@ -408,3 +408,8 @@
   the last years stands apart with a round of streets only. The measures of the Temple are those of the Akallabêth.
 - **Orodruin at half its height.** At 1,370 m it would dwarf Barad-dur and coarsen the 16-bit grid that all corners of a
   model share. The stop says so. The fire in the Crack of Doom lies near the lip, or no view from the floor would show it.
+- **Names in three steps of zoom.** About fifty lands, hills, marshes and rivers of the books are lettered on the map
+  (`lands.ts`). Broad ones show in a regional view (`detail`), smaller ones closer in (`local`), and those the size of the
+  Old Forest only close by (`near`), so that a phone is not crowded. Their positions are ours, after the text.
+- **A mark inside the Rammas.** The battle of the Pelennor is marked on the drawn fields, which lie nearer to the city
+  than in the book. At true distance the mark stood in the Anduin.

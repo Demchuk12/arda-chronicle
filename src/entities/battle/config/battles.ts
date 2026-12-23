@@ -569,7 +569,7 @@ const RAW_BATTLES: readonly RawBattle[] = [
     date: at('TA', 3019),
     dateLabel: '15 березня ТЕ 3019',
     placeSlug: 'minas-tirith',
-    coords: [1280, 976],
+    coords: [1262, 962],
     labelSide: 'start',
     sides: [
       {

@@ -66,12 +66,13 @@ Each milestone ends with a working deploy.
 - [x] Camera movement, water, clouds, scene lighting, skip and reduced motion.
 - [x] Beleriand pilot with Andram and Sirion detail, a local elevation window and
       sea-connected inundation timing. Initial collision avoidance and mobile framing.
-- [ ] Review other regions at close zoom, compare before/after at fixed landmarks,
-      and validate remaining labels on physical devices.
+- [x] Review other regions at close zoom and compare before/after at fixed landmarks.
+- [x] Names of the lands, hills and marshes of Middle-earth, in three steps of zoom.
+- [ ] Validate labels on physical devices.
 - [ ] Cartographic review against the books, especially the scale of the West, the
       conjectural coastlines and local detail at high zoom.
 - [ ] Profile 60 fps on desktop and 30 fps on mobile hardware. Check label collisions.
-- [ ] Complete the Second Age archive.
+- [x] Complete the Second Age archive.
 
 ## World atlas acceptance criteria
 

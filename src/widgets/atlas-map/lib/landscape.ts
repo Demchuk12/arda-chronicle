@@ -368,7 +368,7 @@ void main(){
   vec2 mark=(hills-vec2(1078.,850.))/vec2(176.,70.);
   float rohan=(1.-smoothstep(.45,1.25,dot(mark,mark)))*(1.-lamps);
   float pasture=falloff(hills,vec2(1020.,852.),239.)+falloff(hills,vec2(1030.,1100.),215.)*.64;
-  vec2 basin=abs(hills-vec2(1595.,941.))/vec2(212.,178.);
+  vec2 basin=abs(hills-vec2(1632.,941.))/vec2(250.,178.);
   float cinders=falloff(p,orodruin,56.)*(eventId==1?held:1.-lamps);
   float regrowth=renewal*(1.-cinders)*smoothstep(.16,.75,n.g*.58+grit.g*.42);
   float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)))*(1.-.83*regrowth);
@@ -377,6 +377,8 @@ void main(){
   vale.x-=.26*vale.y;
   vec2 wastes=vale/vec2(26.,53.);
   ash=max(ash,(1.-smoothstep(.23,1.35,dot(wastes,wastes)))*(1.-.78*renewal));
+  // The slave-worked fields of Nurn lie around the bitter inland sea.
+  ash*=1.-.5*falloff(p,vec2(1672.,1004.),74.)*smoothstep(.3,.7,n.g+.3*(grit.g-.5));
   // Mordor belongs to the world after the Lamps.
   ash*=eventId==1?held:1.-lamps;
   // The edge of a forest breaks into tongues, bays and outlying copses.
@@ -731,6 +733,10 @@ void main(){
   vec3 ocean=mix(vec3(.022,.072,.142),vec3(.052,.176,.298),.14+.57*moisture+.20*n.b);
   ocean=mix(ocean,vec3(.055,.25,.33),shelf*.72);
   ocean=mix(ocean,vec3(.20,.47,.44),shallows*(.34+.46*fine));
+  // Inland lakes are fresh and dark, and Núrnen is bitter; none has the turquoise shelf of the sea.
+  float lake=max(falloff(p,vec2(1548.,226.),42.),falloff(p,vec2(589.,324.),42.));
+  lake=max(lake,falloff(p,vec2(1672.,1004.),78.));
+  lake=smoothstep(.12,.4,lake)*(eventId==0?1.:0.);
   // Stretch two bands of moving water around slow, broad eddies.
   vec2 currents=vec2(p.x+.36*p.y,p.y-.36*p.x)+78.*(n.rg-.5)+8.*(grit.rg-.5);
   vec2 driftUV=currents+vec2(-time*3.6,time*.32);
@@ -759,7 +765,9 @@ void main(){
   }
   ocean+=vec3(.55,.65,.69)*surf*(1.-.6*floodplain);
   // Silt fans out over the shelf. Sand bars shelter the reed beds.
-  float plume=floodplain*exp(-depth*.15)*(.48+.38*streak);
+  ocean=mix(ocean,mix(vec3(.12,.235,.225),vec3(.045,.135,.17),smoothstep(.4,5.,depth))
+    *(.9+.2*streak),lake*.9);
+  float plume=floodplain*(1.-lake)*exp(-depth*.15)*(.48+.38*streak);
   ocean=mix(ocean,vec3(.32,.52,.39),plume);
   float bar=1.-smoothstep(.08,.54,abs(seabed-.75-1.35*grit.r));
   ocean=mix(ocean,vec3(.65,.69,.45),bar*sand*plume*fine);

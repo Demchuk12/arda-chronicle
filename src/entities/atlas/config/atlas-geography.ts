@@ -17,6 +17,7 @@ import {
   BELERIAND_RIVERS,
   BELERIAND_SHORE,
 } from './beleriand';
+import { LAND_LABELS } from './lands';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
 
@@ -736,7 +737,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       ],
     },
     {
+      // Its eaves stop short of Isengard and the Fords of Isen.
       id: 'fangorn',
+      reach: 9,
       points: [
         [926, 773],
         [949, 768],
@@ -765,21 +768,23 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       ],
     },
     {
+      // Between the Brandywine and the Barrow-downs, south of the East Road.
       id: 'old-forest',
+      reach: 6,
       points: [
-        [601, 548],
-        [626, 556],
-        [618, 579],
-        [643, 573],
-        [640, 601],
-        [665, 591],
-        [659, 617],
+        [619, 546],
+        [630, 551],
+        [617, 559],
+        [629, 565],
+        [620, 573],
+        [628, 581],
       ],
     },
   ],
   labels: [
     ...WORLD_LABELS,
     ...BELERIAND_LABELS,
+    ...LAND_LABELS,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
     {
