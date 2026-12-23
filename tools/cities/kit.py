@@ -774,25 +774,66 @@ class City:
         g = np.stack([x + rr * np.cos(a), y + rr * np.sin(a), z + r * tall * np.sin(t)[:, None] * (0.5 + 0.5 * bump)], 2)
         self.surface(g, color, kind, True, flat=kind == ROCK)
 
+    def crown(self, x, y, z, r, color, rng, tall=1.0, rings=5, sides=8):
+        """The leaves of a broad tree: boughs swell out of one mass, darker in the folds between them."""
+        t = np.linspace(-0.62 * math.pi / 2, math.pi / 2, rings + 1)
+        a = np.linspace(0, TAU, sides + 1) + rng.uniform(0, TAU)
+        out = np.stack(np.broadcast_arrays(np.cos(t)[:, None] * np.cos(a), np.cos(t)[:, None] * np.sin(a), np.sin(t)[:, None]), 2)
+        count = 5 + sides // 4
+        turn = rng.uniform(0, TAU) + np.arange(count) * 2.4 + rng.uniform(-0.4, 0.4, count)
+        rise = np.linspace(-0.25, 0.9, count)
+        flat = np.sqrt(1 - rise**2)
+        boughs = np.stack([flat * np.cos(turn), flat * np.sin(turn), rise], 1)
+        near = np.clip((out @ boughs.T - 0.45) / 0.5, 0, 1)
+        swell = (near**0.8 * rng.uniform(0.6, 1.0, count)).max(2)
+        size = r * (0.70 + 0.44 * swell) * (1 + 0.10 * np.sin(5 * out[..., 0] + 7 * out[..., 1] + turn[0]))
+        size[:, -1] = size[:, 0]
+        size[-1] = size[-1, 0]
+        wide = rng.uniform(0.86, 1.14)
+        # The underside is flatter than the top.
+        high = np.where(out[..., 2] < 0, 0.72, 1.0) * tall * rng.uniform(0.86, 1.12)
+        g = np.stack([x + size * wide * out[..., 0], y + size / wide * out[..., 1], z + size * high * out[..., 2]], 2)
+        self.surface(g, np.asarray(color) * (0.70 + 0.48 * swell)[..., None], LEAVES, True)
+
     def tree(self, x, y, r, z=None, color=LEAF, conifer=False, tall=1.0, trunk=OAK, detail=1):
         z = self.at(x, y) if z is None else z
         color = self.tint(color, 0.28)
+        # A tree draws its shape from its own numbers and takes a fixed count from the city's,
+        # so that a change here moves nothing else in the city.
+        rng = np.random.default_rng([int(abs(x) * 100), int(abs(y) * 100), int(x < 0) + 2 * int(y < 0)])
         if conifer:
+            self.rng.random(3 + detail)
             h = r * 4.6 * tall
             self.lathe(x, y, [(r * 0.09, z - 0.5), (r * 0.07, z + h * 0.3)], trunk, TIMBER, 5)
-            layers = 3 + detail
+            layers = 5 + detail
+            points = 10 + 2 * detail
             for k in range(layers):
-                low, wide = z + h * (0.12 + 0.72 * k / layers), r * (1 - 0.8 * k / layers)
-                self.lathe(x, y, [(wide, low), (wide * 0.45, low + h * 0.17), (0, low + h * 0.36)], np.asarray(color) * (0.85 + 0.3 * k / layers), LEAVES, 7, turn=self.rng.uniform(0, 6))
+                # Boughs hang from each whorl as points, longer and lower at the foot.
+                part = k / layers
+                low, wide = z + h * (0.12 + 0.76 * part), r * (1.08 - 0.92 * part) * rng.uniform(0.9, 1.1)
+                a = np.linspace(0, TAU, points + 1) + rng.uniform(0, TAU)
+                reach = np.where(np.arange(points + 1) % 2, 0.58, rng.uniform(0.82, 1.12, points + 1))
+                reach[-1] = reach[0]
+                foot = np.stack([x + wide * reach * np.cos(a), y + wide * reach * np.sin(a), low + h * 0.05 * (1 - 1.4 * reach)], 1)
+                tip = np.broadcast_to([x, y, low + h * (0.27 - 0.07 * part)], foot.shape)
+                shade = np.stack([np.where(np.arange(points + 1) % 2, 0.7, 1.12), np.full(points + 1, 0.72)])
+                self.surface(np.stack([foot, tip]), np.asarray(color) * (0.85 + 0.3 * part) * shade[..., None], LEAVES, True)
             return
+        self.rng.random(1 + (4 + (detail > 0)) * (7 + detail) + 34 * max(0, 1 + 2 * detail))
         h = r * 1.15 * tall
-        self.lathe(x, y, [(r * 0.13, z - 0.5), (r * 0.08, z + h)], trunk, TIMBER, 5)
-        self.blob(x, y, z + h + r * 0.35, r * 0.86, color, tall=0.85, rings=3 + (detail > 0), sides=6 + detail)
-        for k in range(max(0, 1 + 2 * detail)):
-            a = self.rng.uniform(0, TAU)
-            d = r * self.rng.uniform(0.35, 0.6)
-            size = r * self.rng.uniform(0.42, 0.62)
-            self.blob(x + d * math.cos(a), y + d * math.sin(a), z + h + r * self.rng.uniform(0, 0.8), size, np.asarray(color) * self.rng.uniform(0.85, 1.25), rings=3, sides=6)
+        lean = rng.uniform(-0.14, 0.14, 2) * r
+        head = (x + lean[0], y + lean[1])
+        a = np.linspace(0, TAU, 6)
+        rows = ((x, y, z - 0.5, 0.17), (x + lean[0] * 0.2, y + lean[1] * 0.2, z + r * 0.25, 0.115), (*head, z + h, 0.085))
+        rows = rows[::2] if detail < 0 else rows
+        self.surface(np.stack([np.stack([u + r * w * np.cos(a), v + r * w * np.sin(a), np.full(6, up)], 1) for u, v, up, w in rows]), trunk, TIMBER, True)
+        fine = max(0, detail)
+        rings, sides = (3, 7) if detail < 0 else (5 + fine, 8 + 3 * fine)
+        self.crown(head[0], head[1], z + h + r * 0.34, r * 1.02, color, rng, rings=rings, sides=sides)
+        for _ in range(fine):
+            # A lower bough breaks the round outline.
+            a = rng.uniform(0, TAU)
+            self.crown(head[0] + r * 0.62 * math.cos(a), head[1] + r * 0.62 * math.sin(a), z + h + r * rng.uniform(-0.05, 0.15), r * rng.uniform(0.42, 0.55), np.asarray(color) * 0.92, rng, rings=4, sides=7)
 
     def grove(self, x, y, count, spread, size=(2.5, 4.5), pines=0.0, clear=None, color=LEAF, detail=0, **more):
         for _ in range(count):

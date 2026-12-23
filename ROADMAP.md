@@ -40,9 +40,9 @@ Each milestone ends with a working deploy.
   - [x] Gondolin, Tirion, Umbar, Osgiliath.
   - [x] Minas Morgul, Dol Guldur, Barad-dûr.
   - [x] Bree, Edoras, Esgaroth.
-- [ ] **M10 — Realism of the city models**
+- [x] **M10 — Realism of the city models**
   - [x] Shared rock, turf, fields, stone, sky with clouds and stars.
-  - [ ] Trees with a natural shape.
+  - [x] Trees with a natural shape.
 
 ## M6 atlas progress
 

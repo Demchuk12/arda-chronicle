@@ -135,7 +135,7 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     float scrub=.65*grain(spot.xz*.21+31.)+.35*grain(spot.xz*.49);
     s.color*=.60+.36*broad+.34*mid+.5*(tuft-.5)*seen(.5,px)+.4*(blade-.5)*seen(.1,px);
     s.color=mix(s.color,s.color.ggg*vec3(1.25,1.04,.55),smoothstep(.46,.75,broad)*.45);
-    s.color*=mix(1.,mix(1.08,.70,smoothstep(.40,.70,scrub)),seen(5.,px)*smoothstep(.0,.12,color.g-color.r+.05));
+    s.color*=mix(1.,mix(1.06,.76,smoothstep(.36,.76,scrub)),seen(5.,px)*smoothstep(.0,.12,color.g-color.r+.05));
     s.height=.10*tuft*felt(1.2,px)+.03*blade*felt(.3,px)+.35*scrub*felt(5.,px);
     s.rough=1.;
   }else if(kind==7){
@@ -263,8 +263,10 @@ int kind=int(vKind.x+.5);
 vec3 tint=vTint.rgb;
 float relief=1.;
 float steep=(vec4(normalize(vNormal),0.)*viewMatrix).y;
-bool ledge=kind==5||(kind==6&&steep<.8);
-if(kind==6)relief=smoothstep(.0,.07,abs(steep-.8));
+// Steep turf that is not brown earth shows rock. No relief where that choice flips.
+float earthy=(tint.r-tint.b)/max(tint.r,.01);
+bool ledge=kind==5||(kind==6&&steep<.8&&earthy<.5);
+if(kind==6)relief=smoothstep(.0,.07,min(abs(steep-.8)+step(.57,earthy),abs(earthy-.5)+step(.87,steep)));
 float ragged=0.;
 if(ledge){
   // Turf creeps into the ledges in ragged edges, not in the straight ones of the mesh.
