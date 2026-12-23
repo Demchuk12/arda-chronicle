@@ -1,8 +1,9 @@
 """Dale: the rebuilt town of the Men of the North in the valley under the Lonely Mountain.
 
-The Hobbit, chapters 1 and 19, and The Fellowship of the Ring, book II, chapter 1. The town of
-bells and toys, thirty miles of paths from the Gate, with paved ways, fountains and pools in
-which the dwarves had a hand, and a bridge over the Running River. The plan is a reconstruction.
+The Hobbit, chapters 1, 11 and 19, and The Fellowship of the Ring, book II, chapter 1. The town of
+bells and toys, with paved ways, fountains and pools in which the dwarves had a hand. The Running
+River bends sharply round it, so the town lies on a tongue of land: water and quays on three sides,
+a wall only across the neck. The plan is a reconstruction.
 """
 
 import math
@@ -11,16 +12,49 @@ import numpy as np
 
 from kit import *
 
-S = 1.12
-WALL = svg("M-140-120Q-90-190 0-184T126-128Q176-60 170 14T112 140Q40 196-60 178T-168 84Q-190-20-140-120Z", S)[0]
-STREETS = [svg(d, S)[0] for d in ("M-6-184Q-16-100-8-20Q0 90-16 184", "M-176 10Q-90-10-8-20T168-10", "M-120-110Q-70-70-8-20Q60 50 104 118", "M-128 128Q-66 60-8-20Q50-90 100-128", "M-98-60Q-118 20-84 84Q-10 130 72 84Q112 20 96-60Q40-130-40-124Q-80-104-98-60")]
-CANAL = svg("M64-160Q34-90 44-20T22 176", S)[0]
-RIVER = spline([(96, 1010), (100, 900), (230, 560), (268, 300), (252, 60), (226, -120), (120, -262), (-60, -330), (-200, -520), (-160, -900), (-240, -1400)], 12)
-SQUARE = (-8 * S, 20 * S)
-KING = (-62 * S, 122 * S)
+RIVER = spline([(96, 1010), (120, 840), (232, 600), (262, 420), (336, 250), (372, 80), (330, -70), (214, -146), (104, -150), (10, -204), (-110, -282), (-250, -268), (-318, -160), (-272, -44), (-226, 40), (-290, 130), (-420, 120), (-520, -40), (-480, -330), (-330, -640), (-220, -960), (-260, -1500)], 9)
+HALF = 19.0
+WATER_ = -1.6
+# The neck of the tongue, from the western bank to the eastern one.
+NECK = dense([(-204, 44), (-150, 92), (-128, 176), (2, 206), (96, 232), (150, 316), (246, 384)], 5)
+SQUARE = (16.0, -78.0)
+UPPER = (-30.0, 58.0)
+KING = (-78.0, 118.0)
+CANAL = spline([(372, 104), (270, 78), (170, 34), (70, -6), (-40, -30), (-130, -60), (-296, -108)], 5)
+STREETS = [
+    spline([(16, -182), (14, -140), (16, -78), (6, 0), (-30, 58), (-6, 130), (2, 206)], 5),
+    spline([(346, 150), (260, 136), (150, 92), (50, 58), (-30, 58)], 5),
+    spline([(16, -78), (110, -76), (220, -70), (296, -40)], 5),
+    spline([(16, -78), (-60, -100), (-140, -130), (-262, -150)], 5),
+    spline([(-30, 58), (-60, 14), (-120, -4), (-208, -10)], 5),
+    spline([(150, 92), (150, 40), (120, -20), (110, -76)], 5),
+    spline([(-30, 58), (40, 122), (120, 160), (200, 220), (250, 320)], 5),
+    spline([(-120, -4), (-128, -60), (-140, -130), (-150, -230)], 5),
+    spline([(260, 136), (250, 60), (226, 0), (220, -70)], 5),
+    spline([(-150, -214), (-60, -196), (14, -140)], 5),
+    spline([(200, 220), (250, 190), (260, 136), (318, 60)], 5),
+    spline([(-6, 130), (60, 172), (112, 214)], 5),
+]
 ROOFS = ((0.27, 0.10, 0.045), (0.31, 0.14, 0.06), (0.21, 0.115, 0.06), (0.14, 0.16, 0.18), (0.25, 0.16, 0.075))
+WALLS = ((0.58, 0.51, 0.38), (0.62, 0.57, 0.46), (0.50, 0.36, 0.24), (0.46, 0.43, 0.36), (0.55, 0.42, 0.22), (0.40, 0.44, 0.40))
 PALE_ = (0.52, 0.47, 0.37)
 COPPER = (0.15, 0.27, 0.23)
+
+
+HEAD, TAIL = (270, 392), (-222, 40)
+
+
+def bank(lo, hi, off):
+    """The line of the town's bank between two points of the river, `off` metres inland."""
+    i, j = (int(np.argmin(np.linalg.norm(RIVER - p, axis=1))) for p in (lo, hi))
+    p = RIVER[i : j + 1]
+    d = np.gradient(p, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    return p + np.column_stack([d[:, 1], -d[:, 0]]) * (HALF + off)
+
+
+QUAY = bank(HEAD, TAIL, 3)
+TOWN = np.vstack([QUAY, NECK, QUAY[:1]])
 
 
 def build():
@@ -29,95 +63,224 @@ def build():
 
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
-        d, _ = gap(x, y, WALL)
-        s = np.where(inside(x, y, WALL), d, -d)
-        town = 9 * smooth(-10, 10, s) + 15 * smooth(20, 170, s)
-        # Two long spurs of Erebor hold the valley, and the Mountain closes it in the north.
-        side = np.maximum(0, np.abs(x - 40 - 0.05 * y) - 420 - 70 * noise(x, y, 210)) * smooth(-700, 100, y)
+        within = inside(x, y, TOWN)
+        d = gap(x, y, TOWN)[0]
+        river = gap(x, y, RIVER)[0]
+        # The tongue rises from the quays to a knoll in the north-west, where the King lives.
+        rise = 4.2 + 24 * smooth(330, 60, np.hypot(x + 60, (y - 125) * 1.1)) * smooth(18, 120, river)
+        town = np.where(within, 1.0, smooth(46, 0, d))
+        side = np.maximum(0, np.abs(x - 20 - 0.05 * y) - 470 - 70 * noise(x, y, 210)) * smooth(-700, 100, y)
         spur = side * (0.34 + 0.42 * noise.broken(x, y, 260, 5))
         r = np.hypot((x - 80) / 1.15, y - 2150)
         ribs = noise.broken(np.arctan2(y - 2150, x - 80) * 700, r * 0.4, 420, 4)
         mount = 1000 * smooth(1500, 0, r + 90 * noise(x, y, 260)) ** 1.15 * (0.74 + 0.4 * ribs)
-        z = town + np.maximum(np.minimum(spur, 260), mount) + 2.6 * noise.soft(x, y, 130) * smooth(0, -40, s)
-        return z + (carve(z, gap(x, y, RIVER)[0], -4, 13, 24) - z) * smooth(1040, 1010, y)
+        wild = 3.4 + np.maximum(np.minimum(spur, 260), mount) + 2.6 * noise.soft(x, y, 130)
+        z = wild + (rise - wild) * town
+        ditch = carve(z, gap(x, y, CANAL)[0], -4, 7, 3.5)
+        z = np.where(within, ditch, z)
+        town_side = within | (gap(x, y, QUAY)[0] < 6)
+        half, shore = np.where(town_side, HALF + 3.0, HALF), np.where(town_side, 2.6, 22.0)
+        return z + (carve(z, river, -6, half, shore) - z) * smooth(1040, 1010, y)
 
-    far = np.arange(-1500, -280, 46)
-    xs = np.concatenate([far, np.arange(-280, 281, 7), -far[::-1]])
-    ys = np.concatenate([far, np.arange(-280, 281, 7), np.arange(320, 3300, 52)])
-    soil = lambda x, y: smooth(290, 320, np.hypot(x, y)) * (np.hypot(x, y) < 760) * (gap(x, y, RIVER)[0] > 40)
-    c.ground(xs, ys, height, c.land((0.15, 0.185, 0.06), snow=640, soil=soil))
-    c.river(RIVER, 24, -1.6)
+    far = np.arange(-1500, -520, 46)
+    xs = np.concatenate([far, np.arange(-520, -340, 14), np.arange(-340, 401, 5.8), np.arange(414, 640, 20), np.arange(660, 1500, 46)])
+    ys = np.concatenate([far, np.arange(-520, -310, 14), np.arange(-310, 401, 5.8), np.arange(414, 520, 14), np.arange(530, 3300, 52)])
+    outer = lambda x, y: ~inside(x, y, TOWN) & (gap(x, y, TOWN)[0] > 55)
+    soil = lambda x, y: outer(x, y) * smooth(-0.3, 0.1, noise(x, y, 260)) * (np.hypot(x, y) < 860) * (gap(x, y, RIVER)[0] > 44)
+    paved = lambda x, y, z, slope: [(inside(x, y, TOWN) * smooth(34, 26, gap(x, y, RIVER)[0]) * (gap(x, y, RIVER)[0] > HALF + 1), (0.42, 0.39, 0.32), PAVING)]
+    c.ground(xs, ys, height, c.land((0.15, 0.185, 0.06), snow=640, soil=soil, extra=paved))
+    c.river(RIVER, 2 * HALF + 3, WATER_)
+    c.river(CANAL, 13, WATER_ + 0.05)
 
     paving = (0.44, 0.41, 0.34)
     for line in STREETS:
-        c.road(dense(line, 5), 6, paving, lift=0.3)
-    out = [spline([(-7, -204), (-10, -260), (40, -420), (-60, -900)], 9), spline([(-18, 206), (-30, 300), (30, 620), (70, 1000)], 9), spline([(-197, -11), (-300, -30), (-700, -10)], 9)]
+        run = []
+        for p in [*dense(line, 3), None]:
+            if p is not None and gap(*p, CANAL)[0] > 9:
+                run.append(p)
+                continue
+            if len(run) > 2:
+                c.road(np.array(run), 6, paving, lift=0.3)
+            run = []
+    out = [spline([(18, -240), (30, -330), (-60, -520), (40, -900)], 9), spline([(2, 210), (-20, 320), (40, 640), (70, 1000)], 9), spline([(400, 156), (470, 130), (660, 220), (900, 160)], 9)]
     for line in out:
         c.road(line, 6, (0.31, 0.26, 0.18), GRASS, lift=0.3)
-    # The dwarves' channel feeds pools beside the streets.
-    canal = dense(CANAL, 4)
-    c.road(canal, 6, (0.47, 0.44, 0.37), lift=0.34)
-    c.road(canal, 3.6, (0.05, 0.12, 0.13), WATER, lift=0.46)
+    waterside(c)
     walls(c)
     square(c)
+    upper(c)
     king(c)
+    placed = [(*SQUARE, 33), (*UPPER, 24), (*KING, 34)]
+    # Many towers of unlike height, for the bells that the town was known for.
+    for x, y, a, r, h, sort in ((-14, -50, 0.1, 6.0, 40, 0), (150, -30, 0.5, 4.2, 25, 1), (206, 158, 0.2, 5.0, 34, 0), (-196, -112, -0.4, 4.6, 32, 1), (84, 128, 0.4, 4.0, 22, 2), (-90, -172, 0.0, 4.0, 24, 2), (-70, 40, 0.3, 4.6, 27, 2), (290, 10, 0.6, 4.0, 26, 1)):
+        belfry(c, x, y, a, r, h, sort)
+        placed.append((x, y, r + 4))
+    front(c, placed)
 
-    placed = [(*SQUARE, 34), (*KING, 32)]
-    ok = lambda x, y, half: inside(x, y, WALL) and gap(x, y, WALL)[0] > half + 9 and gap(x, y, CANAL)[0] > half + 4.4
+    def ok(x, y, half):
+        return inside(x, y, TOWN) and gap(x, y, NECK)[0] > half + 8 and gap(x, y, RIVER)[0] > HALF + half + 24 and gap(x, y, CANAL)[0] > half + 12
 
     def home(x, y, a, l, w):
-        z = c.at(x, y)
-        tall = rng.choice([5.8, 6.2, 8.8])
-        plaster = rng.random() < 0.6
-        tone = ((0.58, 0.51, 0.38), (0.62, 0.57, 0.46), (0.50, 0.36, 0.24), (0.46, 0.43, 0.36))[rng.integers(4)]
-        c.house(x, y, a + (math.pi / 2 if rng.random() < 0.3 else 0), l, w, z, tall, w * rng.uniform(0.55, 0.8), ROOFS[rng.integers(5)], tone, PLASTER if plaster else ASHLAR, sunk=3, eaves=0.6, chimney=0.8, arched=rng.random() < 0.5, hip=0.7 if rng.random() < 0.2 else 0)
+        merchant(c, x, y, a + (math.pi / 2 if rng.random() < 0.35 else 0), l, w)
 
-    inner = [arc(r, 0, TAU, 8, 0, 4) for r in (62, 128)]
-    c.settle([*STREETS, *inner], ok, home, size=(9, 14), aspect=(0.62, 0.8), setback=3.6, spacing=(0.2, 2), skip=0.05, placed=placed)
+    c.settle(STREETS, ok, home, size=(9, 14), aspect=(0.62, 0.8), setback=3.6, spacing=(0.2, 2.4), skip=0.04, placed=placed)
     clear = lambda x, y: ok(x, y, 0) and min(gap(x, y, s)[0] for s in STREETS) > 5.5 and all(math.hypot(x - u, y - v) > m + 2.5 for u, v, m in placed)
-    c.spread(420, (-200, 200, -210, 210), clear, (2, 3.6), 0.1, detail=1)
-    c.spread(1700, (-900, 900, -800, 900), lambda x, y: math.hypot(x, y) > 250 and gap(x, y, RIVER)[0] > 18 and c.at(x, y) < 210 and noise(x, y, 100) > 0.0 and min(gap(x, y, s)[0] for s in out) > 7, (3.4, 6), 0.6)
+    c.spread(700, (-310, 360, -270, 380), clear, (2, 3.8), 0.1, detail=1)
+    c.spread(1900, (-1000, 1000, -900, 900), lambda x, y: outer(x, y) and gap(x, y, RIVER)[0] > 26 and c.at(x, y) < 210 and noise(x, y, 100) > 0.0 and min(gap(x, y, s)[0] for s in out) > 7, (3.4, 6), 0.6)
     # The river issues from the Front Gate of the Mountain.
     c.box(94, 1050, 0, 90, 60, -12, 70, (0.30, 0.29, 0.27), ROCK, taper=0.82)
     c.arch(94, 1018, -math.pi / 2, 20, 30, 10, 34, 44, -4, (0.38, 0.36, 0.32), door=(0.012, 0.014, 0.016))
-    # The bridge east of the walls.
-    c.bridge((214, -6, c.at(205, -6) + 0.5), (292, -14, c.at(300, -14) + 0.6), 7, 1.4, PALE_, 3, 3, 1.0, foot=-5, pier=3)
     c.reach = 12
     return c
 
 
-def walls(c):
-    gates = [np.array(p) for p in ((-7, -205), (-18, 205), (-198, -11), (189, 8))]
-    line = dense(WALL, 5)
-    if turns_right(line, (0, 0)):
-        line = line[::-1]
-    line = line[:-1]
-    start = int(np.argmin(np.linalg.norm(line - gates[0], axis=1)))
-    line = np.roll(line, -start, axis=0)
-    line = np.vstack([line, line[:1]])
-    run, z = [], lambda p: c.height(p[:, 0], p[:, 1])
-    for p in line:
-        if min(np.linalg.norm(p - g) for g in gates) > 8:
-            run.append(p)
+def merchant(c, x, y, a, l, w, tall=None):
+    """A narrow house with a steep roof, plastered or half-timbered over a stone floor."""
+    rng = c.rng
+    z = min(c.at(*polar(l * 0.4, a + k * math.pi / 2, x, y)) for k in range(4))
+    tall = rng.choice([6.2, 8.8, 9.4]) if tall is None else tall
+    tone = WALLS[rng.integers(6)]
+    rise = w * rng.uniform(0.75, 1.05)
+    c.house(x, y, a, l, w, z, tall, rise, ROOFS[rng.integers(5)], tone, PLASTER if rng.random() < 0.7 else ASHLAR, sunk=4, eaves=0.6, chimney=0.8, arched=rng.random() < 0.5, hip=0)
+    if rng.random() < 0.5:
+        # Dark beams mark the floors.
+        for level in (3.0, tall - 0.3):
+            c.box(x, y, a, l + 0.3, w + 0.3, z + level, z + level + 0.35, OAK, TIMBER, top=False)
+
+
+def front(c, placed):
+    """Merchants' houses stand shoulder to shoulder along the quay, gables to the water."""
+    line = bank(HEAD, TAIL, 21)
+    length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    s = 6.0
+    while s < length[-1] - 6:
+        w = c.rng.uniform(7.5, 10.5)
+        s += w / 2
+        x, y = (np.interp(s, length, line[:, i]) for i in (0, 1))
+        k = min(len(line) - 2, max(1, int(np.searchsorted(length, s))))
+        d = line[k + 1] - line[k - 1]
+        s += w / 2 + 0.3
+        l = c.rng.uniform(12, 16)
+        near = min(gap(x, y, STREETS[i])[0] for i in range(len(STREETS)))
+        if near < w / 2 + 2.6 or gap(x, y, CANAL)[0] < 14 or any(math.hypot(x - u, y - v) < m + 5 for u, v, m in placed):
+            continue
+        merchant(c, x, y, math.atan2(d[1], d[0]) + math.pi / 2, l, w, c.rng.choice([9.6, 11.2, 12.6]))
+        placed.append((x, y, 6.6))
+
+
+def belfry(c, x, y, a, r, h, sort):
+    """A bell tower with an open loft: under a swept roof, a steep pyramid or a copper cupola."""
+    z = c.at(x, y)
+    c.box(x, y, a, 2 * r, 2 * r, z - 5, z + h, PALE_, ASHLAR, taper=0.9)
+    for level in np.arange(0.25, 0.95, 0.22):
+        for k in range(4):
+            c.window(*polar(r * (1 - 0.09 * level), a + k * math.pi / 2, x, y), z + h * level, a + k * math.pi / 2, r * 0.26, r * 0.62, out=0.25)
+    c.box(x, y, a, 2.12 * r, 2.12 * r, z + h, z + h + 0.8, PALE_, ASHLAR)
+    p = c.corners(x, y, a, 1.76 * r, 1.76 * r)
+    c.arcade(np.vstack([p, p[:1]]), z + h + 0.8, r * 0.58, r, 0.07 * r, PALE_, beam=0.8, depth=1)
+    top = z + h + 1.6 + r
+    c.lathe(x, y, [(r * 0.5, z + h + 0.8 + r * 0.25), (r * 0.36, z + h + 0.8 + r * 0.62), (r * 0.1, z + h + 0.8 + r * 0.95)], (0.45, 0.30, 0.10), METAL, 12)
+    if sort == 0:
+        c.swept(x, y, a, 1.76 * r, 1.76 * r, top, r * 2.6, COPPER, 0.9, hip=1, curl=1.3)
+    elif sort == 1:
+        c.swept(x, y, a, 1.76 * r, 1.76 * r, top, r * 3.4, ROOFS[0], 0.6, hip=1, curl=1.0)
+    else:
+        c.lathe(x, y, [(r * 1.1, top), (r * 1.18, top + r * 0.5), (r * 0.9, top + r * 1.1), (r * 0.36, top + r * 1.5), (r * 0.4, top + r * 2.0), (r * 0.06, top + r * 2.5), (0, top + r * 3.2)], COPPER, METAL, 12)
+
+
+def waterside(c):
+    """Stone quays with stairs and moorings, three bridges and the boats of the river trade."""
+    n = len(QUAY)
+    run = []
+    for k in range(n + 1):
+        if k < n and gap(*QUAY[k], CANAL)[0] > 9:
+            run.append(QUAY[k])
             continue
         if len(run) > 2:
-            q = np.array(run)
-            c.wall(q, 0, np.full(len(q), 19.0), 4.4, PALE_, batter=0.07, merlons=2.8)
+            c.wall(np.array(run)[::-1], -6, 4.3, 5.2, PALE_, batter=0.05, merlons=0)
         run = []
-    if len(run) > 2:
-        q = np.array(run)
-        c.wall(q, 0, np.full(len(q), 19.0), 4.4, PALE_, batter=0.07, merlons=2.8)
-    for k in range(0, len(line) - 1, 11):
-        p = line[k]
-        if min(np.linalg.norm(p - g) for g in gates) > 16:
-            c.tower(*p, 0, 5.2, 26, PALE_, top="spire", roof=ROOFS[0], sides=14)
-    for g in gates:
-        a = math.atan2(g[1], g[0])
-        base = c.at(*g) - 0.4
-        c.arch(*g, a, 6, 8.5, 9, 15, 13, base, PALE_, door=OAK)
-        c.house(*g, a + math.pi / 2, 15, 9, base + 13, 4, 5, ROOFS[0], PALE_, ASHLAR, sunk=0.3, chimney=0, door=False)
-        for side in (-1, 1):
-            c.tower(*polar(side * 10.5, a + math.pi / 2, *g), base - 5, 5.4, 28, PALE_, top="spire", roof=ROOFS[3], sides=14)
+    edge = CANAL[3:-3]
+    d = np.gradient(edge, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    for side in (-1, 1):
+        p = edge + np.column_stack([-d[:, 1], d[:, 0]]) * side * 7.4
+        p = p[inside(p[:, 0], p[:, 1], TOWN)]
+        z = np.array([c.at(*(q + np.array([-e[1], e[0]]) * side * 5)) for q, e in zip(p, d[: len(p)])])
+        c.wall(p if side > 0 else p[::-1], -5, (z if side > 0 else z[::-1]) - 0.4, 1.4, PALE_, batter=0, merlons=0)
+    # Humped footbridges cross the canal wherever a street meets it.
+    for line in STREETS:
+        far = gap(line[:, 0], line[:, 1], CANAL)[0]
+        k = int(np.argmin(far))
+        if far[k] < 3 and 3 < k < len(line) - 4:
+            u = line[k + 1] - line[k - 1]
+            u = u / np.hypot(*u)
+            a, b = line[k] - u * 12, line[k] + u * 12
+            c.bridge((*a, c.at(*a) + 0.2), (*b, c.at(*b) + 0.2), 6, 1.0, PALE_, 1, 1.6, 0.9, foot=-4, pier=5)
+    # The great southern bridge carries a gate tower on its far end.
+    c.bridge((14, -176, 4.6), (18, -240, 4.6), 9, 1.8, PALE_, 4, 3.4, 1.2, foot=-6, pier=3.4)
+    c.arch(18, -246, -math.pi / 2, 6, 9, 9, 15, 15, 3.6, PALE_, door=OAK)
+    c.house(18, -246, 0, 15, 9, 18.6, 4, 7, ROOFS[0], PALE_, ASHLAR, sunk=0.3, chimney=0, door=False)
+    for side in (-1, 1):
+        c.tower(18 + side * 10.5, -245, -4, 4.8, 30, PALE_, top="spire", roof=ROOFS[3], sides=14, steep=2.6)
+    c.bridge((336, 150, 4.6), (398, 156, 4.6), 7, 1.6, PALE_, 3, 2.4, 1.0, foot=-6, pier=3)
+    rng = c.rng
+    for k, s in enumerate(np.linspace(0.05, 0.95, 17)):
+        p = QUAY[int(s * (n - 1))]
+        q = QUAY[min(n - 1, int(s * (n - 1)) + 1)] - p
+        a = math.atan2(q[1], q[0])
+        off = polar(8, a + math.pi / 2, *p)
+        if min(math.dist(off, (16, -205)), math.dist(off, (366, 152))) < 26:
+            continue
+        if k % 3 == 0:
+            c.ship(*off, WATER_, a, 19, OAK, (0.60, 0.50, 0.32), furled=True)
+        else:
+            c.boat(*off, WATER_, a, 8, OAK)
+        # Cranes and bales stand on the quay.
+        x, y = polar(-5.5, a + math.pi / 2, *p)
+        if k % 2:
+            z = c.at(x, y)
+            c.box(x, y, a, 1.0, 1.0, z - 1, z + 8, OAK, TIMBER)
+            c.tube(np.array([(x, y, z + 7.6), (*polar(9, a + math.pi / 2, x, y), z + 10.5)]), 0.28, OAK, TIMBER, 5)
+        for _ in range(4):
+            u, v = rng.uniform(-6, 6), rng.uniform(-1.5, 1.5)
+            bx, by = polar(v, a + math.pi / 2, *polar(u, a, x, y))
+            z = c.at(bx, by)
+            size = rng.uniform(0.9, 1.7)
+            c.box(bx, by, a + rng.uniform(-0.3, 0.3), size, size, z - 0.5, z + size * 0.8, c.tint((0.30, 0.22, 0.12), 0.3), TIMBER)
+
+
+def walls(c):
+    """The wall across the neck, with the northern gate that looks to the Mountain."""
+    gate = np.array([2.0, 206.0])
+    line = NECK[::-1]
+    line = np.vstack([line[:-1], QUAY[-1:]])
+    k = int(np.argmin(np.linalg.norm(line - gate, axis=1)))
+    for part in (line[: k - 1], line[k + 2 :]):
+        ground = np.array([c.at(*p) for p in part])
+        c.wall(part, ground - 5, ground + 12, 4.4, PALE_, batter=0.07, merlons=2.8)
+    for i in range(0, len(line), 9):
+        if abs(i - k) > 4:
+            z = c.at(*line[i])
+            c.tower(*line[i], z - 5, 5, 25 + 3 * (i % 2), PALE_, top="spire", roof=ROOFS[0], sides=14)
+    a = math.pi / 2 - 0.1
+    z = c.at(*gate) - 0.2
+    c.arch(*gate, a, 7, 10, 10, 17, 16, z, PALE_, door=OAK)
+    c.house(*gate, a + math.pi / 2, 17, 10, z + 16, 4, 8, ROOFS[0], PALE_, ASHLAR, sunk=0.3, chimney=0, door=False)
+    for side in (-1, 1):
+        c.tower(*polar(side * 12, a + math.pi / 2, *gate), z - 5, 6, 34, PALE_, top="spire", roof=ROOFS[3], sides=14, steep=2.6)
+
+
+def upper(c):
+    """The toy market on the hill, round a pool."""
+    x, y = UPPER
+    z = c.at(x, y) + 0.3
+    c.lathe(x, y, [(20, z - 5), (20, z), (0, z)], (0.48, 0.44, 0.36), PAVING, 32)
+    c.lathe(x, y, [(6, z), (6, z + 1), (5.3, z + 1), (5.3, z + 0.8), (0, z + 0.8)], PALE_, ASHLAR, 8, flat=True)
+    c.lathe(x, y, [(5.28, z + 0.9), (0, z + 0.9)], (0.05, 0.13, 0.14), WATER, 8)
+    for k in range(8):
+        a = 0.2 + k * TAU / 8
+        cloth = ((0.52, 0.42, 0.18), (0.42, 0.09, 0.05), (0.10, 0.22, 0.10), (0.08, 0.17, 0.27))[k % 4]
+        c.house(*polar(13, a, x, y), a + math.pi / 2, 4.2, 3.2, z, 2.4, 1.3, cloth, OAK, TIMBER, PLASTER, windows=False, door=False, chimney=0, sunk=0, eaves=0.4)
 
 
 def square(c):
@@ -139,19 +302,6 @@ def square(c):
         q = polar(19, a, x, y)
         cloth = ((0.42, 0.09, 0.05), (0.52, 0.42, 0.18), (0.08, 0.17, 0.27), (0.10, 0.22, 0.10))[k % 4]
         c.house(*q, a + math.pi / 2, 4.2, 3.2, z, 2.4, 1.3, cloth, OAK, TIMBER, PLASTER, windows=False, door=False, chimney=0, sunk=0, eaves=0.4)
-    # The bell tower that gave the town its voice.
-    b = (x - 24, y + 23)
-    h = c.at(*b)
-    c.box(*b, 0.4, 11, 11, h - 3, h + 30, PALE_, ASHLAR, taper=0.9)
-    for level in (8, 17, 25):
-        for k in range(4):
-            c.window(*polar(5.5 - level * 0.018, 0.4 + k * math.pi / 2, *b), h + level, 0.4 + k * math.pi / 2, 1.6, 3.4, out=0.2)
-    p = c.corners(*b, 0.4, 9.6, 9.6)
-    c.box(*b, 0.4, 11.4, 11.4, h + 30, h + 30.8, PALE_, ASHLAR)
-    c.arcade(np.vstack([p, p[:1]]), h + 30.8, 3.2, 5, 0.4, PALE_, beam=0.8, depth=1)
-    for u in (-2, 2):
-        c.lathe(*polar(u, 0.4, *b), [(1.5, h + 32.2), (1.0, h + 33.6), (0.3, h + 34.6)], (0.45, 0.30, 0.10), METAL, 12)
-    c.swept(*b, 0.4, 9.6, 9.6, h + 36.6, 13, COPPER, 0.9, hip=1, curl=1.3)
 
 
 def king(c):

@@ -39,15 +39,19 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'alqualonde',
   'armenelos',
   'bree',
+  'dale',
   'dol-guldur',
+  'fornost',
   'gondolin',
   'grey-havens',
   'lorien',
   'menegroth',
   'minas-tirith',
   'nargothrond',
+  'osgiliath',
   'rivendell',
   'tirion',
+  'umbar',
 ] as const);
 
 export const modelFile = (slug: ModelledPlace, phone: boolean): string =>

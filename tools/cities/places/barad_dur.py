@@ -5,6 +5,8 @@ chapter 10. Wall upon wall, battlement upon battlement, black, immeasurably stro
 of iron, gate of steel, tower of adamant; towers and cruel pinnacles, dungeons with windows
 staring east, and an immense iron bridge over a chasm. The size is a guess from the horror
 it struck at thirty miles. The Eye is seen from a window in the topmost tower.
+The books give no plan. Here the storeys climb a spur and drift eastward, away from the bridge,
+with lesser towers thrust up from every terrace, so that the whole reads as a mountain range.
 """
 
 import math
@@ -16,9 +18,27 @@ from kit import *
 IRON = (0.050, 0.050, 0.056)
 BASALT_ = (0.068, 0.066, 0.072)
 FIRE = (0.62, 0.085, 0.010)
-LEVELS = (  # radius, floor, height of the wall, sides
-    (330, 40, 62, 22), (268, 92, 70, 19), (210, 150, 82, 16), (158, 222, 92, 13), (112, 304, 104, 11),
+LEVELS = (  # middle, half-width along x and y, floor, height of the wall, sides
+    ((66, 6), (396, 292), 40, 58, 23), ((104, 22), (318, 226), 92, 66, 19), ((142, 34), (238, 168), 150, 80, 16),
+    ((170, 42), (166, 124), 222, 92, 13), ((186, 46), (112, 96), 304, 104, 11),
 )
+KEEP = np.array((190.0, 48.0))
+# Lesser towers: place, radius, foot, height above the plain.
+PEAKS = (
+    ((-196, -104), 34, 60, 372), ((-150, 118), 30, 60, 318), ((26, -196), 38, 60, 452), ((-22, 46), 32, 120, 506), ((250, -168), 34, 60, 404),
+    ((388, -60), 32, 40, 336), ((342, 126), 34, 60, 470), ((118, 190), 30, 60, 398), ((88, -92), 26, 190, 566), ((296, -26), 25, 190, 598),
+)
+
+
+def outline(n):
+    """The corners of a storey, uneven like a rock face."""
+    middle, half, _, _, sides = LEVELS[n]
+    corners = []
+    for k in range(sides):
+        a = k * TAU / sides + 0.17 * n
+        r = 1 + 0.05 * math.sin(k * 2.3 + n) + 0.04 * math.sin(k * 5.1 + 2 * n)
+        corners.append((middle[0] + half[0] * r * math.cos(a), middle[1] + half[1] * r * math.sin(a)))
+    return np.array(corners)
 
 
 def build():
@@ -27,7 +47,7 @@ def build():
 
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
-        r = np.hypot(x, y)
+        r = np.hypot((x - 66) / 1.3, y)
         wild = noise.broken(x, y, 150, 5)
         spur = smooth(560, 300, r + 60 * noise(x, y, 160)) * (22 + 60 * (wild - 0.3))
         chasm, _ = gap(x, y, CHASM)
@@ -41,7 +61,7 @@ def build():
 
     def extra(x, y, z, slope):
         yield smooth(0.1, 0.7, noise(x, y, 60)) * 0.6, (0.075, 0.065, 0.06), GRASS
-        yield smooth(0.72, 0.86, noise.broken(x, y, 120, 3)) * smooth(520, 620, np.hypot(x, y)) * smooth(0.6, 0.3, slope), (0.028, 0.024, 0.024), ROCK
+        yield smooth(0.72, 0.86, noise.broken(x, y, 120, 3)) * smooth(520, 620, np.hypot(x - 66, y)) * smooth(0.6, 0.3, slope), (0.028, 0.024, 0.024), ROCK
 
     grid = np.concatenate([np.arange(-2600, -760, 70), np.arange(-760, 761, 17), np.arange(820, 2600, 70)])
     c.ground(grid, grid, height, c.land((0.095, 0.080, 0.070), (0.080, 0.070, 0.068), extra=extra))
@@ -54,14 +74,17 @@ def build():
         c.blob(x, y, -58.4, rng.uniform(4, 13), (0.035, 0.022, 0.018), ROCK, 0.14, 0.3, 2, 6, base=0)
 
     for n, level in enumerate(LEVELS):
-        terrace(c, n, *level)
+        terrace(c, n, *level[2:])
+    for k, peak in enumerate(PEAKS):
+        summit(c, k, *peak)
+    spans(c)
     keep(c)
     bridge(c)
     # The road to the Mountain of Fire.
     c.road(spline([(-470, 0), (-620, -14), (-900, 40), (-1300, 20), (-2500, 90)], 18), 17, (0.07, 0.06, 0.055), lift=1.2)
     for _ in range(90):
         x, y = rng.uniform(-1200, 900), rng.uniform(-1100, 500)
-        if math.hypot(x, y) > 600 and gap(x, y, CHASM)[0] > 90 and abs(y) > 60:
+        if math.hypot(x - 66, y) > 620 and gap(x, y, CHASM)[0] > 90 and abs(y) > 60:
             c.boulder(x, y, rng.uniform(6, 22), color=(0.06, 0.052, 0.05))
     c.reach = 60
     return c
@@ -91,61 +114,56 @@ def bastion(c, x, y, a, z, r, h, slits=4, lit=0.5):
                 c.window(*polar(r * 0.93 * math.cos(math.pi / 8) + r * 0.05, b, x, y), z + h * (0.28 + 0.5 * level / slits), b, r * 0.10 + 0.5, r * 0.3 + 1.6, color=FIRE if glow else (0.01, 0.01, 0.011), frame=0.0, out=0.5, glow=glow)
 
 
-def terrace(c, n, r, z, h, sides):
+def terrace(c, n, z, h, sides):
     rng = c.rng
-    corner = [polar(r * (1 + 0.035 * math.sin(k * 2.3 + n)), k * TAU / sides + 0.17 * n) for k in range(sides)]
-    ring = np.array(corner + corner[:1])
+    middle = np.array(LEVELS[n][0], float)
+    corner = outline(n)
+    ring = np.vstack([corner, corner[:1]])
     top = z + h
     # The mass of the storey: a battered wall of black stone with ribs.
-    low, high = ring * 1.045, ring
+    low, high = middle + (ring - middle) * 1.045, ring
     c.surface(np.stack([np.column_stack([low, np.full(len(ring), z - 45)]), np.column_stack([high, np.full(len(ring), top)])]), BASALT_, BASALT, True, flat=True)
     c.face([(*p, top - 1) for p in corner], (0.11, 0.098, 0.092), PAVING)
     line = np.vstack([np.linspace(p, q, 9)[:-1] for p, q in zip(ring, ring[1:])] + [ring[:1]])
     c.wall(line, top - 6, top + 5, 7, IRON, BASALT, batter=0, merlons=6.5, tall=5, closed=True)
-    inner = LEVELS[n + 1][0] if n < 4 else 70
+    above = outline(n + 1) if n < 4 else np.array([polar(72, k * TAU / 9, *KEEP) for k in range(9)])
     for k in range(sides):
         p, q = np.asarray(corner[k]), np.asarray(corner[(k + 1) % sides])
-        a = math.atan2(p[1], p[0])
-        gate = n == 0 and away(a, math.pi) < 0.2
+        a = math.atan2(*(p - middle)[::-1])
+        gate = n == 0 and math.dist(p, (-334, 0)) < 48
         if not gate:
             bastion(c, *p, a, z - 25, 17 - 1.6 * n, h + 62 + 5 * (k % 3), 4)
         m = (p + q) / 2
-        b = math.atan2(m[1], m[0])
+        b = math.atan2(q[1] - p[1], q[0] - p[0]) - math.pi / 2
         run = math.hypot(*(q - p))
         # Ribs, iron spikes and rows of slits on every face.
         for t in np.linspace(0.2, 0.8, 4):
             e = p + (q - p) * t
-            c.prism(c.corners(*(e * 1.02), b, 7, 3.4), z - 40, top - 8, IRON, BASALT, taper=0.55)
+            c.prism(c.corners(*(middle + (e - middle) * 1.02), b, 7, 3.4), z - 40, top - 8, IRON, BASALT, taper=0.55)
         for level in range(3):
             for t in np.linspace(0.14, 0.86, 7):
                 if rng.random() < 0.75:
-                    e = (p + (q - p) * t) * (1 + 0.045 * (1 - (0.35 + 0.2 * level)) * h / (h + 45))
+                    e = middle + (p + (q - p) * t - middle) * (1 + 0.045 * (1 - (0.35 + 0.2 * level)) * h / (h + 45))
                     lit = rng.random() < 0.42
                     c.window(*e, z + h * (0.2 + 0.22 * level), b, 1.6, 5.2, color=FIRE if lit else (0.008, 0.008, 0.009), frame=0.0, out=0.55, glow=lit)
         for t in np.linspace(0.12, 0.88, 5):
             e = p + (q - p) * t
-            base = np.array([*(e * 1.012), top - 3])
+            base = np.array([*(middle + (e - middle) * 1.012), top - 3])
             out = np.array([math.cos(b), math.sin(b), 0.5])
             side = np.array([-math.sin(b), math.cos(b), 0]) * 1.1
             tip = base + out * 13
             up = np.array([0, 0, 1.3])
             for f in ((base - side - up, base + side - up, tip, tip), (base + side + up, base - side + up, tip, tip), (base + side - up, base + side + up, tip, tip), (base - side + up, base - side - up, tip, tip)):
                 c.quads(f, IRON, METAL)
-        # A flying rib leans from the terrace against the wall above.
-        if n < 4:
-            u = polar(inner * 1.0, b)
-            v = polar((r + inner) / 2 + 8, b)
-            t = np.array([-math.sin(b), math.cos(b)]) * 3.2
-            for s_ in (-1, 1):
-                f = [(*(np.array(v) + t * s_), top - 1), (*(np.array(v) * 0.9 + t * s_), top - 1), (*(np.array(u) + t * s_), top + 52), (*(np.array(u) * 1.04 + t * s_), top + 66)]
-                c.quads(f if s_ > 0 else f[::-1], IRON, BASALT)
-            c.quads([(*(np.array(v) - t), top - 1), (*(np.array(v) + t), top - 1), (*(np.array(u) * 1.04 + t), top + 66), (*(np.array(u) * 1.04 - t), top + 66)], IRON, BASALT)
     # Forges, barracks and armouries crowd the terrace.
-    for _ in range(int((r - inner) * r / 210)):
-        q, a = rng.uniform(inner + 16, r - 22), rng.uniform(0, TAU)
-        if n == 0 and away(a, math.pi) < 0.12:
+    span = np.ptp(ring, axis=0)
+    for _ in range(int(span[0] * span[1] / 900)):
+        x, y = ring.min(0) + span * rng.random(2)
+        if not inside(x, y, ring) or inside(x, y, above) or gap(x, y, ring)[0] < 22 or gap(x, y, np.vstack([above, above[:1]]))[0] < 17:
             continue
-        x, y = polar(q, a)
+        if any(math.dist((x, y), peak[0]) < peak[1] + 18 for peak in PEAKS) or (n == 0 and x < -200 and abs(y) < 30):
+            continue
+        a = math.atan2(*(np.array((x, y)) - middle)[::-1])
         l, w, tall = rng.uniform(13, 26), rng.uniform(9, 14), rng.uniform(8, 20)
         c.house(x, y, a + math.pi / 2, l, w, top - 1, tall, w * 0.7, (0.075, 0.066, 0.066), BASALT_, BASALT, TILES, windows=False, door=False, chimney=0, sunk=1, eaves=0.6)
         for side in (-1, 1):
@@ -159,14 +177,50 @@ def terrace(c, n, r, z, h, sides):
             c.lathe(*polar(l * 0.36, a + math.pi / 2, x, y), [(1.35, top + tall + 17.6), (0, top + tall + 17.6)], FIRE, GLOW, 8)
 
 
+def summit(c, k, place, r, foot, top):
+    """A lesser tower: a cluster of shafts of different heights round one stem."""
+    x, y = place
+    turn = 0.7 * k
+    h = top - foot
+    c.lathe(x, y, [(r * 1.3, foot), (r * 1.04, foot + h * 0.4), (r * 0.78, foot + h * 0.72), (r * 0.98, foot + h * 0.76), (r * 0.98, foot + h * 0.79), (r * 0.52, foot + h * 0.80),
+                   (r * 0.42, foot + h * 0.93), (r * 0.6, foot + h * 0.95), (r * 0.6, foot + h * 0.97), (0, foot + h * 0.97)], BASALT_, BASALT, 9, flat=True, turn=turn)
+    for j in range(5):
+        a = turn + j * TAU / 5
+        tall = h * (0.55 + 0.09 * ((j * 2 + k) % 4))
+        bastion(c, *polar(r * 0.98, a, x, y), a, foot, r * 0.34, tall, 6)
+        spike(c, *polar(r * 0.9, a + 0.6, x, y), foot + h * 0.77, r * 0.13, h * 0.13 + 8)
+        spike(c, *polar(r * 0.52, a, x, y), foot + h * 0.96, r * 0.10, h * 0.08 + 8)
+    spike(c, x, y, foot + h * 0.96, r * 0.3, h * 0.16 + 14, sides=7)
+    for j in range(9):
+        m = turn + (j + 0.5) * TAU / 9
+        for t in (0.46, 0.54, 0.62, 0.84, 0.88):
+            lit = c.rng.random() < 0.5
+            q = np.interp(t, [0.4, 0.72, 0.8, 0.93], [1.04, 0.78, 0.52, 0.42]) * r * math.cos(math.pi / 9)
+            if c.rng.random() < 0.7:
+                c.window(*polar(q, m, x, y), foot + h * t, m, 1.5, 5.4, color=FIRE if lit else (0.008, 0.008, 0.009), frame=0.0, out=0.9, glow=lit)
+
+
+def spans(c):
+    """High bridges join the lesser towers with the heart of the fortress."""
+    for (a, za), (b, zb) in (
+        (((-196, -104), 250), ((26, -196), 262)), (((-196, -104), 236), ((-22, 46), 270)), (((-150, 118), 224), ((-22, 46), 262)),
+        (((-22, 46), 384), ((88, -92), 396)), (((26, -196), 330), ((88, -92), 352)), (((88, -92), 452), ((190, 48), 476)),
+        (((296, -26), 470), ((190, 48), 490)), (((250, -168), 300), ((296, -26), 340)), (((342, 126), 356), ((190, 48), 400)), (((118, 190), 300), ((190, 48), 350)),
+    ):
+        a, b = np.array(a, float), np.array(b, float)
+        n = 2 if math.dist(a, b) > 150 else 1
+        c.bridge((*a, za), (*b, zb), 9, 4, IRON, n, 5, 2.2, foot=min(za, zb) - 34, pier=6, kind=BASALT)
+
+
 def keep(c):
     """The inmost towers climb to the topmost chamber with its one window."""
     z = 390
-    c.lathe(0, 0, [(78, z - 30), (70, z + 70), (60, z + 130), (66, z + 136), (66, z + 142), (56, z + 142)], BASALT_, BASALT, 9, flat=True)
-    c.face([(*polar(57, k * TAU / 9), z + 141) for k in range(9)], (0.11, 0.098, 0.092), PAVING)
+    x, y = KEEP
+    c.lathe(x, y, [(78, z - 30), (70, z + 70), (60, z + 130), (66, z + 136), (66, z + 142), (56, z + 142)], BASALT_, BASALT, 9, flat=True)
+    c.face([(*polar(57, k * TAU / 9, x, y), z + 141) for k in range(9)], (0.11, 0.098, 0.092), PAVING)
     for k in range(9):
         a = k * TAU / 9
-        bastion(c, *polar(66, a), a, z - 40, 10, 236 + 22 * (k % 3), 7)
+        bastion(c, *polar(66, a, x, y), a, z - 40, 10, 236 + 22 * (k % 3), 7)
     # Blades of stone sweep up and part round the summit.
     top = 640
     for k in range(6):
@@ -177,22 +231,22 @@ def keep(c):
             w = 11 * (1 - t) ** 0.6 + 0.3
             d = 14 * (1 - t) ** 0.7 + 0.3
             h = z + 110 + (top + 74 + 26 * (k % 2) - z - 110) * t
-            o = polar(r, a)
+            o = polar(r, a, x, y)
             rows.append([(*polar(u, a, *polar(v, a + math.pi / 2, *o)), h) for u, v in ((d, 0), (0, w), (-d * 0.6, 0), (0, -w), (d, 0))])
         c.surface(np.array(rows), IRON, BASALT, True, flat=True)
-    c.lathe(0, 0, [(36, z + 120), (29, z + 170), (24, top - 34), (30, top - 26), (30, top - 20), (21, top - 20), (19, top + 22), (25, top + 28), (25, top + 33), (0, top + 33)], BASALT_, BASALT, 10, flat=True)
+    c.lathe(x, y, [(36, z + 120), (29, z + 170), (24, top - 34), (30, top - 26), (30, top - 20), (21, top - 20), (19, top + 22), (25, top + 28), (25, top + 33), (0, top + 33)], BASALT_, BASALT, 10, flat=True)
     for k in range(10):
         a = k * TAU / 10
-        spike(c, *polar(28, a), top - 21, 2.6, 26)
-        spike(c, *polar(23, a), top + 32, 2.2, 22 + 12 * (k % 2))
+        spike(c, *polar(28, a, x, y), top - 21, 2.6, 26)
+        spike(c, *polar(23, a, x, y), top + 32, 2.2, 22 + 12 * (k % 2))
         for level in (150, 178, 206):
             if c.rng.random() < 0.7:
                 m, lit = a + math.pi / 10, c.rng.random() < 0.6
-                c.window(*polar(27.6 - 0.035 * (level - 150), m), z + level, m, 1.6, 7, color=FIRE if lit else (0.008, 0.008, 0.009), frame=0.0, out=1.3, glow=lit)
+                c.window(*polar(27.6 - 0.035 * (level - 150), m, x, y), z + level, m, 1.6, 7, color=FIRE if lit else (0.008, 0.008, 0.009), frame=0.0, out=1.3, glow=lit)
     # The Window of the Eye looks west to the Mountain.
     m = math.pi
-    c.window(*polar(19.2, m), top - 9, m, 7, 25, color=FIRE, frame=0.0, out=0.9, glow=True)
-    spike(c, 0, 0, top + 32, 9, 86, sides=8)
+    c.window(*polar(19.2, m, x, y), top - 9, m, 7, 25, color=FIRE, frame=0.0, out=0.9, glow=True)
+    spike(c, x, y, top + 32, 9, 86, sides=8)
 
 
 def bridge(c):

@@ -1,8 +1,9 @@
 """Umbar, the haven of the Corsairs on the great land-locked firth.
 
 The Return of the King, book V, chapters 6 and 9, and appendix A. The books tell of the havens,
-the Corsairs and their black-sailed ships; walls, moles, flat-roofed houses and the old
-Numenorean citadel are a reconstruction.
+the Corsairs and their black-sailed ships, and of a white pillar on the headland above the
+haven, set up where Ar-Pharazon landed and thrown down when Umbar fell to Sauron's servants.
+The terraces round the bay, the flat-roofed houses, the moles and the citadel are a reconstruction.
 """
 
 import math
@@ -11,21 +12,49 @@ import numpy as np
 
 from kit import *
 
-S = 1.35
-WALL = svg("M-196-66L-190 44-120 138 6 176 130 142 192 44 188-70", S)[0]
-RING = np.vstack([WALL, WALL[:1]])
-STREETS = [svg(d, S)[0] for d in ("M0 8Q-6 90 4 170", "M-176 10Q-90 62 0 70T176 12", "M-140 96Q-50 128 4 126T140 94", "M-104 6L-70 136", "M104 6L74 136")]
+# The shore from west to east, the sea lying north of it, with the headland on the right.
+SHORE = spline([(-1700, 330), (-900, 300), (-560, 240), (-410, 190), (-320, 110), (-245, 20), (-150, -48), (-20, -78),
+                (95, -52), (170, 10), (206, 84), (196, 150), (204, 232), (258, 306), (338, 296), (374, 214), (346, 128),
+                (326, 62), (400, 14), (560, 30), (900, 90), (1700, 60)], 9)
+LAND = np.vstack([SHORE, [(1700, -1700), (-1700, -1700)]])
+# The town wall on the landward side, from the western shore to the eastern one.
+WALL = np.array([(-438, 196), (-462, 60), (-396, -92), (-250, -204), (-52, -276), (150, -262), (302, -178), (404, -66), (418, 10)], float)
+TOWN = np.vstack([WALL, [(430, 400), (-430, 400)]])
+GATE = np.array((-52.0, -276.0))
 SAND = (0.62, 0.52, 0.36)
 WALLS = ((0.68, 0.58, 0.42), (0.60, 0.46, 0.30), (0.74, 0.67, 0.53), (0.52, 0.36, 0.22))
 PALE_ = (0.60, 0.50, 0.35)
-KEEP = (0, -40 * S)
+OLD = (0.47, 0.42, 0.35)
+BLACK = (0.075, 0.072, 0.078)
+HEAD = np.array((284.0, 214.0))
+STEP, FIRST = 37.0, 24.0
 
 
-def water(x, y):
-    """Distance to the edge of the harbour, below zero on the water. North is the sea."""
-    x, y = np.asarray(x, float), np.asarray(y, float)
-    basin = np.hypot(x / 1.45, y - 92 * S) - 74 * S
-    return np.minimum(basin, np.where(np.abs(x) < 226 * S, 118 * S - y, 60))
+def inland(x, y):
+    """Distance from the shore, below zero on the water."""
+    d, _ = gap(x, y, SHORE)
+    return np.where(inside(x, y, LAND), d, -d)
+
+
+def headland(x, y):
+    """1 on the rock that carries the citadel."""
+    return smooth(112, 70, np.hypot((x - HEAD[0]) * 1.12, (y - HEAD[1]) * 0.86))
+
+
+def contour(off):
+    """A street that keeps one distance from the shore."""
+    d = np.gradient(SHORE, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    line = SHORE + off * np.column_stack([d[:, 1], -d[:, 0]])
+    keep = (inland(line[:, 0], line[:, 1]) > off - 1.5) & inside(line[:, 0], line[:, 1], TOWN) & (gap(line[:, 0], line[:, 1], WALL)[0] > 12)
+    keep &= ~((line[:, 1] > 96) & (line[:, 0] > 150))
+    return line[keep]
+
+
+STREETS = [contour(FIRST + STEP * k) for k in range(5)]
+LANES = [dense(line, 7) for line in (
+    [(-20, -62), (-34, -150), (-52, -276)], [(-205, 0), (-300, -76), (-380, -90)], [(-300, 92), (-440, 90)],
+    [(-110, -58), (-176, -150), (-230, -190)], [(80, -44), (112, -150), (140, -248)], [(168, 24), (258, -70), (330, -130)], [(206, 80), (268, 96), (276, 150)])]
 
 
 def build():
@@ -34,50 +63,70 @@ def build():
 
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
-        w = water(x, y)
+        w = inland(x, y)
         r = np.hypot(x, y)
-        coast = 118 * S - y + 30 * noise(x, y, 130) * smooth(230, 340, r) + 0.42 * np.maximum(0, np.abs(x) - 260)
-        land = 6.6 + 30 * smooth(30, -220, y + 10 * noise(x, y, 80))
-        hills = smooth(330, 900, r) * (30 + 170 * noise.broken(x, y, 420, 4) * smooth(400, 1100, r))
-        z = land + hills + 1.6 * noise.soft(x, y, 60) * smooth(270, 330, r)
-        outside = np.where(r > 250, coast, w)
-        z = np.where(r > 250, z * smooth(-6, 40, outside) - 9 * smooth(8, -20, outside), np.where(w > 0, z, -9))
-        # The far shore closes the firth.
-        shore = y - 1050 + 90 * noise(x, y, 240)
-        return np.where(y > 700, -9 + (14 + 190 * noise.broken(x, y, 400, 4)) * smooth(-10, 260, shore), z)
+        town = smooth(-30, 6, np.where(inside(x, y, TOWN), 1, -1) * gap(x, y, WALL)[0])
+        k = np.maximum(0, w - FIRST - STEP / 2) / STEP
+        lane = np.min([gap(x, y, line)[0] for line in LANES], 0)
+        treads = np.floor(k) + smooth(0.0, 0.2, k - np.floor(k)) + (k > 0) - 1
+        ramp = smooth(13, 5, lane)
+        terraces = 6 + 7.4 * np.minimum(np.where(k > 0, treads * (1 - ramp) + (k - 0.1) * ramp, 0), 4.6)
+        open_ = 4 + 0.17 * np.clip(w, 0, 260) + 3 * noise.soft(x, y, 80) * smooth(0, 60, w)
+        hills = smooth(360, 1000, r) * (24 + 190 * noise.broken(x, y, 420, 4) * smooth(420, 1100, r)) * smooth(20, 240, w)
+        z = open_ * (1 - town) + terraces * town + hills
+        rock = 39 + 9 * smooth(236, 268, y) + 2.4 * noise.soft(x, y, 30)
+        h = headland(x, y)
+        z = z * (1 - h) + rock * h
+        quay = town * (y < 110)
+        edge = np.where(quay > 0.5, smooth(-0.5, 1.5, w), smooth(-7, 26 - 20 * h, w))
+        z = z * edge - 10 * (1 - edge)
+        shore = y - 1150 + 90 * noise(x, y, 240)
+        return np.where(y > 800, -10 + (15 + 190 * noise.broken(x, y, 400, 4)) * smooth(-10, 260, shore), z)
 
     def extra(x, y, z, slope):
-        yield smooth(-0.2, 0.6, noise(x, y, 60) + 0.4) * 0.6 * ~inside(x, y, RING), (0.22, 0.21, 0.095), GRASS
-        yield 0.75 * inside(x, y, RING), (0.52, 0.44, 0.31), PAVING
+        town = inside(x, y, TOWN) & (headland(x, y) < 0.4)
+        yield smooth(-0.2, 0.6, noise(x, y, 60) + 0.4) * 0.6 * ~town, (0.22, 0.21, 0.095), GRASS
+        yield 0.8 * town, (0.52, 0.44, 0.31), PAVING
+        yield 0.7 * town * smooth(0.5, 0.9, slope), (0.47, 0.38, 0.26), ASHLAR
 
-    far = np.concatenate([np.arange(-1500, -900, 60), np.arange(-900, -340, 34)])
-    grid = np.concatenate([far, np.arange(-340, 341, 6.2), -far[::-1]])
+    far = np.concatenate([np.arange(-1600, -900, 60), np.arange(-900, -480, 30)])
+    grid = np.concatenate([far, np.arange(-474, 475, 6.2), -far[::-1]])
     c.ground(grid, grid, height, c.land((0.42, 0.34, 0.21), (0.36, 0.28, 0.19), extra=extra))
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(np.arange(-1500, 1501, 100), np.arange(0, 1501, 100)), 0.0), 2).astype(float)
+    g = np.stack(np.broadcast_arrays(*np.meshgrid(np.arange(-1600, 1601, 100), np.arange(-200, 1601, 100)), 0.0), 2).astype(float)
     c.surface(g, (0.030, 0.105, 0.115), WATER, uv=g[..., :2])
-    for line in STREETS:
-        c.road(dense(line, 5), 6.4, (0.56, 0.48, 0.34), lift=0.4)
-    c.road(spline([(6, -238), (0, -300), (60, -520), (-40, -1200)], 9), 6.4, (0.50, 0.41, 0.27), GRASS, lift=0.3)
+    for line in [*STREETS, *LANES]:
+        c.road(line, 6.4, (0.56, 0.48, 0.34), lift=0.4)
+    c.road(spline([(-52, -284), (-60, -350), (40, -560), (-40, -1300)], 9), 6.4, (0.50, 0.41, 0.27), GRASS, lift=0.3)
     harbour(c)
     walls(c)
     citadel(c)
-    placed = [(*KEEP, 47)]
-    ok = lambda x, y, half: inside(x, y, RING) and gap(x, y, WALL)[0] > half + 8 and float(water(x, y)) > half + 12 and y < 100
+    pillar(c)
+    market = (-78, -118)
+    placed = [(*market, 24), (-318, 10, 17), (196, -100, 17)]
+    c.lathe(*market, [(15, c.at(*market) - 3), (15, c.at(*market) + 0.8), (0, c.at(*market) + 0.8)], PALE_, ASHLAR, 24)
+    for x, y, r in ((-318, 10, 11), (196, -100, 12)):
+        domed(c, x, y, r)
+    for _ in range(26):
+        x, y = polar(rng.uniform(3, 20), rng.uniform(0, TAU), *market)
+        cloth = ((0.45, 0.10, 0.06), (0.10, 0.12, 0.17), (0.58, 0.42, 0.14), (0.62, 0.56, 0.44))[rng.integers(4)]
+        z, a = c.at(x, y), rng.uniform(0, 3)
+        c.box(x, y, a, 3.6, 2.6, z + 2.6, z + 2.8, cloth, PLASTER)
+        c.box(x, y, a, 2.8, 1.2, z - 1, z + 1, OAK, TIMBER)
+    ok = lambda x, y, half: bool(inside(x, y, TOWN)) and gap(x, y, WALL)[0] > half + 7 and float(inland(x, y)) > half + 9 and float(headland(x, y)) < 0.02
 
     def home(x, y, a, l, w):
         flat_house(c, x, y, a, l, w * 1.12)
 
-    more = [np.array([(x, y) for x in np.arange(-180, 181, 6) * S]) for y in (-14, -112, 26, -74)]
-    more += [np.array([(x * S, -130 * S), (x * S, 60 * S)]) for x in (-150, -40, 40, 150, -172, 172)]
-    c.settle([*STREETS, *more], ok, home, size=(10, 17), aspect=(0.66, 0.85), setback=2.8, spacing=(0.1, 1.6), skip=0.05, placed=placed)
-    for _ in range(330):
-        x, y = rng.uniform(-260, 260), rng.uniform(-240, 90)
-        if ok(x, y, -5) and all(math.hypot(x - u, y - v) > m + 1.6 for u, v, m in placed) and min(gap(x, y, s)[0] for s in STREETS) > 4.4:
-            palm(c, x, y, rng.uniform(6, 11))
+    # The main streets first, then the lanes that climb between them.
+    c.settle([*STREETS, *LANES], ok, home, size=(10, 17), aspect=(0.66, 0.85), setback=2.8, spacing=(0.1, 1.6), skip=0.05, placed=placed)
     for _ in range(420):
-        x, y = rng.uniform(-900, 900), rng.uniform(-900, 100)
+        x, y = rng.uniform(-430, 400), rng.uniform(-260, 190)
+        if ok(x, y, -5) and all(math.hypot(x - u, y - v) > m + 1.6 for u, v, m in placed) and min(gap(x, y, s)[0] for s in (*STREETS, *LANES)) > 4.4:
+            palm(c, x, y, rng.uniform(6, 11))
+    for _ in range(460):
+        x, y = rng.uniform(-1000, 1000), rng.uniform(-1000, 200)
         z = c.at(x, y)
-        if 3 < z < 90 and not inside(x, y, RING) and gap(x, y, RING)[0] > 14 and noise(x, y, 90) > 0.05 and abs(x) + abs(y + 260) > 60:
+        if 3 < z < 90 and not inside(x, y, TOWN) and gap(x, y, WALL)[0] > 16 and noise(x, y, 90) > 0.05 and abs(x + 40) > 40:
             if rng.random() < 0.45:
                 palm(c, x, y, rng.uniform(6, 11))
             else:
@@ -85,6 +134,17 @@ def build():
     fleet(c)
     c.reach = 14
     return c
+
+
+def domed(c, x, y, r):
+    """A hall under a low dome, a landmark among the flat roofs."""
+    z = c.at(x, y)
+    c.box(x, y, 0.4, r * 2.1, r * 2.1, z - 6, z + 9, PALE_, ASHLAR)
+    c.lathe(x, y, [(r * 0.86, z + 9), (r * 0.86, z + 13)], PALE_, ASHLAR, 20)
+    c.dome(x, y, z + 13, r * 0.86, (0.10, 0.24, 0.25), PLASTER, 0.9, 20)
+    for k in range(4):
+        a = 0.4 + k * math.pi / 2
+        c.window(*polar(r * 1.05, a, x, y), z + 1, a, 3, 6, out=0.2)
 
 
 def palm(c, x, y, h):
@@ -149,109 +209,167 @@ def flat_house(c, x, y, a, l, w):
         c.box(*polar(l * 0.26, a, x, y), a, l * 0.36, w * 0.8, z + h, z + h + 2.8, tone, PLASTER)
 
 
+def pier(k):
+    """The foot of a pier on the quay and its bearing over the water."""
+    line = SHORE[(SHORE[:, 1] < 70) & (np.abs(SHORE[:, 0]) < 290)]
+    i = int(k * (len(line) - 1))
+    d = line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]
+    return line[i], math.atan2(d[0], -d[1])
+
+
+PIERS = (0.13, 0.25, 0.37, 0.49, 0.61, 0.73, 0.86)
+
+
 def harbour(c):
-    edge = [(1.45 * 74 * S * math.cos(t), 92 * S + 74 * S * math.sin(t)) for t in np.linspace(math.pi - 0.36, TAU + 0.36, 76)]
-    c.wall(np.array(edge)[::-1], -9, np.full(76, 7.4), 7, PALE_, merlons=0, batter=0.02)
-    for side in (-1, 1):
-        # Two moles close the basin between sea towers.
-        mole = spline([(side * 190 * S, 70 * S), (side * 170 * S, 118 * S), (side * 104 * S, 152 * S), (side * 34 * S, 160 * S)], 6)
-        c.wall(mole, -9, np.full(len(mole), 8.6), 12, PALE_, merlons=3, batter=0.03, both=True)
-        x, y = side * 32 * S, 160 * S
-        c.lathe(x, y, [(16, -9), (13.5, 9), (11.6, 32), (13.6, 35), (13.6, 36.6), (0, 36.6)], PALE_, ASHLAR, 18)
-        c.boxes(*np.array([polar(12.8, a, x, y) for a in np.linspace(0, TAU, 17)[:-1]]).T, np.linspace(0, TAU, 17)[:-1], 1.2, 2.4, 36.6, 38.6, PALE_)
-        c.lathe(x, y, [(6, 36.5), (5, 47), (6.4, 48), (0, 48)], PALE_, ASHLAR, 12)
-        c.blob(x, y, 49.6, 2.2, (0.75, 0.28, 0.05), GLOW, 1.7, 0.3, 4, 7, base=-0.6)
-        for a in np.arange(6) * TAU / 6:
-            c.window(*polar(12.2, a, x, y), 22, a, 1.2, 3.4, out=0.3)
-    for x, a in PIERS:
-        y = 92 * S - 74 * S * math.sqrt(1 - (x / 107) ** 2)
-        m = polar(30, a, x * S, y - 2)
-        c.box(*m, a, 60, 7.5, 4.6, 6.4, (0.34, 0.25, 0.15), TIMBER)
-        for d in np.arange(-26, 29, 9):
+    quay = SHORE[(SHORE[:, 0] > -400) & (SHORE[:, 0] < 215) & (SHORE[:, 1] < 186)]
+    quay = quay[: int(np.argmax(quay[:, 1] * (quay[:, 0] > 150) > 104)) or None]
+    c.wall(quay[::-1], -10, np.full(len(quay), 7.0), 5, PALE_, merlons=0, batter=0.02)
+    # One long mole from the western shore shields the bay.
+    mole = spline([(-404, 184), (-330, 236), (-210, 262), (-80, 256), (26, 224)], 6)
+    c.wall(mole, -10, np.full(len(mole), 8.6), 13, PALE_, merlons=3, batter=0.03, both=True)
+    x, y = 32, 221
+    c.prism(c.corners(x, y, 0.3, 32, 32), -10, 10, PALE_, ASHLAR, taper=0.94)
+    c.prism(c.corners(x, y, 0.3, 21, 21), 10, 40, PALE_, ASHLAR, taper=0.86)
+    c.prism(c.corners(x, y, 0.3, 21.5, 21.5), 40, 42.5, PALE_)
+    c.lathe(x, y, [(6.5, 42), (5.4, 54), (7, 55), (0, 55)], PALE_, ASHLAR, 12)
+    c.blob(x, y, 56.8, 2.4, (0.75, 0.28, 0.05), GLOW, 1.7, 0.3, 4, 7, base=-0.6)
+    for k in range(4):
+        a = 0.3 + k * math.pi / 2
+        for z in (14, 25):
+            c.window(*polar(10.4 - 0.06 * (z - 10), a, x, y), z, a, 1.4, 4, out=0.35)
+    for k in PIERS:
+        p, a = pier(k)
+        m = polar(32, a, *p)
+        c.box(*m, a, 66, 7.5, 4.6, 6.4, (0.34, 0.25, 0.15), TIMBER)
+        for d in np.arange(-26, 32, 9):
             for side in (-3.6, 3.6):
-                c.lathe(*polar(side, a + math.pi / 2, *polar(d, a, *m)), [(0.5, -7), (0.42, 8), (0, 8.4)], OAK, TIMBER, 6)
+                c.lathe(*polar(side, a + math.pi / 2, *polar(d, a, *m)), [(0.5, -8), (0.42, 8), (0, 8.4)], OAK, TIMBER, 6)
 
 
-PIERS = ((-78, 1.39), (-40, 1.52), (0, 1.57), (40, 1.62), (78, 1.74))
+def square_tower(c, x, y, a, size, z0, z1, color, taper=0.88, spikes=False):
+    """A battered four-sided tower with a heavy parapet."""
+    c.prism(c.corners(x, y, a, size, size), z0, z1, color, ASHLAR, taper=taper)
+    top = size * taper + 2.2
+    c.prism(c.corners(x, y, a, top - 1.6, top - 1.6), z1 - 2.4, z1, color, ASHLAR, taper=top / (top - 1.6))
+    c.prism(c.corners(x, y, a, top, top), z1, z1 + 1.2, color)
+    for k in range(4):
+        b = a + k * math.pi / 2
+        n = max(2, round(top / 4))
+        for t in (np.arange(n) + 0.5) / n - 0.5:
+            q = polar(t * top, b + math.pi / 2, *polar(top / 2 - 0.6, b, x, y))
+            c.box(*q, b, 1.2, top / n * 0.55, z1 + 1.2, z1 + 3, color)
+        if spikes:
+            c.lathe(*polar(top * 0.66, b + math.pi / 4, x, y), [(1.1, z1), (0, z1 + 10)], color, ASHLAR, 4, flat=True)
+        for z in np.arange(z1 - 9, max(z0 + 8, z1 - 40), -11):
+            half = size / 2 * (1 - (1 - taper) * (z - z0) / (z1 - z0))
+            c.window(*polar(half, b, x, y), z, b, 1.2, 3.8, out=0.35)
 
 
 def walls(c):
     line = dense(WALL, 6)
-    if turns_right(np.vstack([line, line[:1]]), (0, 0)):
-        line = line[::-1]
-    gate = np.array((4 * S, -176 * S))
     run = []
     for p in [*line, None]:
-        if p is not None and np.linalg.norm(p - gate) > 9:
+        if p is not None and np.linalg.norm(p - GATE) > 9:
             run.append(p)
             continue
         if len(run) > 2:
             q = np.array(run)
             z = c.height(q[:, 0], q[:, 1])
+            z = np.convolve(np.pad(np.maximum(z, 3), 3, mode="edge"), np.ones(7) / 7, "valid")
             c.wall(q, z - 14, z + 15, 6, PALE_, batter=0.09, merlons=3, tall=1.5)
         run = []
-    for p in WALL:
-        z = c.at(*p)
-        c.lathe(*p, [(13, z - 14), (11, z + 4), (9.4, z + 25), (11.4, z + 28), (11.4, z + 30), (0, z + 30)], PALE_, ASHLAR, 18)
-        c.boxes(*np.array([polar(10.7, a, *p) for a in np.linspace(0, TAU, 15)[:-1]]).T, np.linspace(0, TAU, 15)[:-1], 1.2, 2.4, z + 30, z + 32, PALE_)
-        for a in np.arange(6) * TAU / 6 + 0.3:
-            c.window(*polar(9.8, a, *p), z + 17, a, 1, 3, out=0.35)
-    z = c.at(*gate)
-    c.arch(*gate, -math.pi / 2, 8, 12, 13, 20, 20, z - 0.4, PALE_, door=OAK)
+    for i, p in enumerate(WALL):
+        a = math.atan2(*(WALL[min(i + 1, len(WALL) - 1)] - WALL[max(i - 1, 0)])[::-1])
+        if i != 4:
+            z = max(c.at(*p), 3)
+            square_tower(c, *p, a, 20, z - 15, z + 27, PALE_)
+    a = math.atan2(*(WALL[5] - WALL[3])[::-1])
+    z = c.at(*GATE)
+    c.arch(*GATE, a - math.pi / 2, 8, 12, 13, 20, 20, z - 0.4, PALE_, door=OAK)
     for side in (-1, 1):
-        x = gate[0] + side * 15
-        c.lathe(x, gate[1], [(9.4, z - 12), (8, z + 4), (7, z + 30), (8.6, z + 33), (8.6, z + 35), (0, z + 35)], PALE_, ASHLAR, 18)
-        c.dome(x, gate[1], z + 35, 6, (0.10, 0.10, 0.12), PLASTER, 1.1)
+        q = polar(side * 17, a, *GATE)
+        square_tower(c, *q, a, 15, z - 12, z + 31, PALE_)
 
 
 def citadel(c):
-    """The Numenorean keep, crowned with a black tower by later lords."""
-    x, y = KEEP
+    """The Numenorean fort on the headland, long and low, with the black towers of later lords."""
+    z = 39.0
+    ring = spline([(222, 152), (216, 232), (262, 288), (330, 280), (352, 214), (330, 146), (276, 128), (222, 152)], 6)[::-1]
+    if not turns_right(ring, HEAD):
+        ring = ring[::-1]
+    cut = np.array((276.0, 128.0))
+    order = np.argmin(np.linalg.norm(ring - cut, axis=1))
+    ring = np.vstack([ring[order:], ring[1:order + 1]])
+    ring = ring[np.linalg.norm(ring - cut, axis=1) > 9]
+    top = np.convolve(np.pad(c.height(ring[:, 0], ring[:, 1]), 3, mode="edge"), np.ones(7) / 7, "valid")
+    c.wall(ring, top - 26, np.maximum(top + 11, z + 9), 5, OLD, batter=0.07, merlons=3, tall=1.4)
+    g = c.at(*cut)
+    c.arch(*cut, -math.pi / 2, 7, 11, 11, 18, 17, g - 0.5, OLD, door=OAK)
+    for side in (-1, 1):
+        square_tower(c, cut[0] + side * 16, cut[1] + 2, 0, 15, g - 14, g + 28, OLD)
+    for x, y in ((222, 160), (222, 238), (346, 200)):
+        square_tower(c, x, y, 0.2, 14, c.at(x, y) - 24, z + 21, OLD)
+    # The old hall lies along the rock in two receding storeys.
+    x, y, a = 272, 206, 1.35
+    c.prism(c.corners(x, y, a, 82, 34), z - 8, z + 17, OLD, ASHLAR, taper=0.95)
+    c.prism(c.corners(x, y, a, 80, 32), z + 17, z + 18.4, OLD)
+    c.prism(c.corners(x, y, a, 58, 21), z + 18, z + 31, (0.58, 0.51, 0.40), ASHLAR, taper=0.95)
+    c.prism(c.corners(x, y, a, 58, 21), z + 31, z + 32.6, OLD)
+    for side in (-1, 1):
+        for t in np.linspace(-33, 33, 8):
+            c.window(*polar(t, a, *polar(side * 16.6, a + math.pi / 2, x, y)), z + 3, a + side * math.pi / 2, 3, 9, out=0.4)
+        for t in np.linspace(-23, 23, 6):
+            c.window(*polar(t, a, *polar(side * 10.2, a + math.pi / 2, x, y)), z + 20.5, a + side * math.pi / 2, 1.8, 6, out=0.4)
+    square_tower(c, 318, 176, 0.2, 21, z - 10, z + 62, BLACK, 0.74, True)
+    square_tower(c, 302, 152, 0.2, 13, z - 10, z + 38, BLACK, 0.8, True)
+    c.lathe(318, 176, [(7, z + 62), (3, z + 73), (0, z + 86)], BLACK, TILES, 4, flat=True, turn=0.2)
+    for u in (-6, 6):
+        c.banner(276 + u, 119, g + 17, 11, (0.03, 0.03, 0.035), 0, 4)
+
+
+def pillar(c):
+    """The stump and the fallen drums of the white pillar of the landing."""
+    x, y = 304, 262
     z = c.at(x, y)
-    old = (0.50, 0.44, 0.35)
-    black = (0.075, 0.072, 0.078)
-    c.lathe(x, y, [(46, z - 16), (42, z + 6), (40, z + 21), (42.5, z + 24), (42.5, z + 25.6), (0, z + 25.6)], old, ASHLAR, 8, flat=True)
-    for k in range(8):
-        a, b = k * TAU / 8, (k + 1) * TAU / 8
-        p, q = np.array(polar(41.6, a, x, y)), np.array(polar(41.6, b, x, y))
-        t = np.linspace(0.04, 0.96, 10)
-        c.boxes(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, (a + b) / 2, 1.3, 1.7, z + 25.6, z + 27.4, old)
-        m = (a + b) / 2
-        for u in (-9, -3, 3, 9):
-            c.window(*polar(u, m + math.pi / 2, *polar(41 * math.cos(math.pi / 8), m, x, y)), z + 11, m, 1.5, 4, out=0.6)
+    white = (0.74, 0.73, 0.69)
     for k in range(4):
-        q = polar(35, k * math.pi / 2 + math.pi / 4, x, y)
-        c.lathe(*q, [(11, z - 10), (9.6, z + 10), (8.6, z + 40), (10.4, z + 43), (10.4, z + 45), (0, z + 45)], old, ASHLAR, 16)
-        c.dome(*q, z + 45, 8, (0.62, 0.55, 0.42), PLASTER, 1.05)
-    c.lathe(x, y, [(20, z + 25), (18.4, z + 48), (21, z + 51), (21, z + 53), (0, z + 53)], (0.62, 0.54, 0.41), ASHLAR, 8, flat=True)
-    c.lathe(x, y, [(11, z + 52), (9.4, z + 74), (12, z + 78), (12, z + 80), (0, z + 80)], black, ASHLAR, 8, flat=True)
-    c.lathe(x, y, [(9, z + 79.6), (4, z + 90), (0, z + 104)], black, TILES, 8, flat=True)
-    for k in range(8):
-        a = (k + 0.5) * TAU / 8
-        c.window(*polar(18.4, a, x, y), z + 33, a, 3, 8, out=0.2)
-        c.window(*polar(9.8, a, x, y), z + 60, a, 1.6, 5, out=0.25)
-        c.lathe(*polar(11, a, x, y), [(0.8, z + 79), (0, z + 87)], black, ASHLAR, 4, flat=True)
-    for u in (-14, 14):
-        c.banner(x + u, y - 39, z + 25, 13, (0.03, 0.03, 0.035), 0.5, 6)
-    foot = polar(66, math.pi / 2, x, y)
-    c.stairs(*foot, -math.pi / 2, 9, c.at(*foot), z + 6, 27, old, 22)
-    c.window(x, y + 40 * math.cos(math.pi / 8) + 1.2, z + 6, math.pi / 2, 6, 9, color=OAK, frame=0.8, out=0.5)
+        c.box(x, y, 0.4, 22 - 4 * k, 22 - 4 * k, z - 6, z + 1.3 * (k + 1), white, ASHLAR)
+    z += 5.2
+    a = np.linspace(0, TAU, 21)
+    tops = z + 11 + 2.6 * np.sin(a + 1) + c.rng.uniform(-0.7, 0.7, 21)
+    tops[-1] = tops[0]
+    ring = lambda r, h: np.column_stack([x + r * np.cos(a), y + r * np.sin(a), np.broadcast_to(h, a.shape)])
+    c.surface(np.stack([ring(4.2, z), ring(3.9, tops)]), white, ASHLAR, True)
+    c.surface(np.stack([ring(3.9, tops), ring(0.1, z + 10)]), white, ASHLAR, True, flat=True)
+    way = 3.05
+    for k in range(4):
+        q = np.array(polar(15 + 8.4 * k, way, x, y)) + c.rng.normal(0, 0.8, 2)
+        b = way + c.rng.uniform(-0.25, 0.25)
+        r = 3.7 - 0.14 * k
+        h = c.at(*q) + r * 0.72
+        e = np.array([*polar(3.6, b), 0])
+        c.tube([np.array([*q, h]) - e, np.array([*q, h]) + e], r, white, ASHLAR, 16)
+        for side in (-1, 1):
+            n = np.array([*polar(1, b + math.pi / 2), 0])
+            t = np.linspace(0, TAU, 17)[:-1] * side
+            c.face([np.array([*q, h]) + side * e + r * (n * math.cos(u) + np.array([0, 0, 1]) * math.sin(u)) for u in t], white, ASHLAR)
 
 
 def fleet(c):
     dark, black = (0.10, 0.065, 0.045), (0.035, 0.033, 0.036)
-    for x, a in PIERS:
-        y = 92 * S - 74 * S * math.sqrt(1 - (x / 107) ** 2)
-        m = polar(34, a, x * S, y)
+    for k in PIERS:
+        p, a = pier(k)
+        m = polar(37, a, *p)
         for side in (-1, 1):
-            c.ship(*polar(side * 11, a + math.pi / 2, *m), 0.4, a, 44, dark, black, furled=True)
-            oars(c, *polar(side * 11, a + math.pi / 2, *m), a, 44)
-    for x, y, a, size in ((10, 250, 1.45, 52), (150, 420, 1.9, 52), (-190, 460, 1.2, 50), (20, 640, 1.6, 50)):
+            q = polar(side * 11.5, a + math.pi / 2, *m)
+            c.ship(*q, 0.4, a, 44, dark, black, furled=True)
+            oars(c, *q, a, 44)
+    for x, y, a, size in ((-40, 150, 1.2, 52), (96, 196, 1.5, 52), (60, 330, 1.9, 54), (-170, 420, 1.2, 50), (20, 560, 1.6, 50), (210, 470, 1.8, 50)):
         c.ship(x, y, 0.4, a, size, dark, black)
         oars(c, x, y, a, size)
-    for _ in range(30):
-        x, y = c.rng.uniform(-130, 130), c.rng.uniform(60, 190)
-        if float(water(x, y)) < -14:
+    for _ in range(60):
+        x, y = c.rng.uniform(-260, 190), c.rng.uniform(-40, 230)
+        if float(inland(x, y)) < -14 and min(math.hypot(x - polar(37, a, *p)[0], y - polar(37, a, *p)[1]) for p, a in map(pier, PIERS)) > 40:
             c.boat(x, y, 0.3, c.rng.uniform(0, 3), c.rng.uniform(5, 9), np.asarray(OAK) * c.rng.uniform(1.3, 2.4), prow=0.12)
 
 
