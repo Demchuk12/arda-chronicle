@@ -58,6 +58,14 @@ Each milestone ends with a working deploy.
         pits) and Armenelos (the Temple). Read again and left as they are: Dale, Osgiliath, Umbar, Menegroth,
         Nargothrond, Angband, Tirion, Alqualonde.
 
+- [x] **M11 — Global round of improvements.** Plan: https://claude.ai/artifact/313AKwd8os5ixCXoXcZJKW
+  - [x] Names of the elder West on the map
+  - [x] Even spacing of the sections on every page
+  - [x] Painted ground under the 16 tactical maps
+  - [x] Twenty more artifacts in 3D, so all 23 have a model
+  - [x] Cities of the Second Age in 3D: Ost-in-Edhil, Annúminas, Rómenna, Andúnië
+  - [x] Weight and speed at phone size, documentation
+
 ## M6 atlas progress
 
 - [x] Original world and regional path layers including a dedicated Beleriand view.

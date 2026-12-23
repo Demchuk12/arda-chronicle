@@ -423,3 +423,10 @@
   so all of them add 32 kB before compression and no files. The view notes separate what a book
   describes from what we made up. Letters and runes on them spell nothing, because the books give
   the inscription of the One Ring as a drawing by Tolkien and we do not copy his art.
+- **Cities of the Second Age in 3D.** Each one follows the little that the books say and takes a shape of its own.
+  Canonical for Andúnië: a bay open to the west, the town by the shore and dwellings on the steep slopes behind it,
+  ships of the Eldar, the palantíri of its lords. For Rómenna: the head of a long firth, Tol Uinen with the light-tower
+  Calmindon, the guild ship Eämbar, the nine ships of Elendil as four, three and two. For Annúminas: the lake shore,
+  the palantír, the rebuilding by King Elessar. For Ost-in-Edhil: the House of the Mírdain with its steps, holly and
+  the road to Moria. Ours are the terraced ring, the fan of streets and moles, the straight royal axis with a tower
+  on an isle, and the holly leaf outline. The notes of the 3D views say so.

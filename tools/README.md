@@ -96,3 +96,15 @@ node tools/cities/posters.mjs edoras
 colour, a surface kind and a position in metres. The stone, tiles, planks, windows and waves are drawn by
 `city-material.ts`, so keep the kinds there in step with `kit.py`. Posters use the browser of Playwright, or
 the one named by `CHROMIUM`. The halls of Moria and Erebor stand apart from the open ground and have no roof.
+
+## Ground of the tactical maps
+
+`tools/battles/ground.mjs` paints the land under every battle map from the outlines in `src/entities/battle/config`
+and the additions in `lands.ts`. Run it again after a change of terrain. It takes about a minute for all 16.
+
+```sh
+node tools/battles/ground.mjs
+node tools/battles/ground.mjs hornburg
+```
+
+It draws in the browser of Playwright, or the one named by `CHROMIUM`, and writes WebP files to `public/battles`.

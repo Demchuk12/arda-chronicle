@@ -830,17 +830,6 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     { id: 'dorwinion', text: 'Дорвініон', x: 1742, y: 604, kind: 'local' },
     { id: 'evendim-label', text: 'Озеро Евендім', x: 588, y: 292, kind: 'local' },
     {
-      id: 'annuminas-label',
-      text: 'Аннумінас',
-      x: 590,
-      y: 362,
-      kind: 'local',
-      exists: [
-        { from: { era: 'SA', year: 3320 }, to: { era: 'TA', year: 861 } },
-        { from: { era: 'FO', year: 15 } },
-      ],
-    },
-    {
       id: 'angmar-label',
       text: 'Анґмар',
       x: 874,

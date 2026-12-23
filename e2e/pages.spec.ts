@@ -80,8 +80,15 @@ test('the model of Andúril turns, comes closer and stops at its parts', async (
   await changed();
 });
 
-test('an artifact without a model has no viewer', async ({ page }) => {
-  await page.goto('/artefakty/one-ring');
+test('a gem stands upright in its viewer, and a place without a model has none', async ({
+  page,
+}) => {
+  await page.goto('/artefakty/orthanc-palantir');
+  await expect(page.getByRole('img', { name: /модель палантира/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Вогонь у серці' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.goto('/mistsia/meneltarma');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('ac-model-viewer')).toHaveCount(0);
 });
