@@ -137,16 +137,7 @@ def halls(c):
         if rng.random() < 0.28:
             elven.hall(c, x, y, a, l, w, z - 0.6, 6, tiles, WHITE_, porch=1.6, plinth=0.6, bay=3.2)
             return
-        c.box(x, y, a, l, w, z, z + h, c.tint(WHITE_, 0.08), PLASTER, top=False)
-        for n, (off, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
-            face = a - math.pi / 2 + n * math.pi / 2
-            count = max(1, round(run / 3.4))
-            for k in range(count):
-                spot = polar(off, face, *polar((k + 0.5) * run / count - run / 2, face + math.pi / 2, x, y))
-                door = k == count // 2 and n % 2 == 0
-                c.window(*spot, z + (0 if door else h * 0.2), face, 1.4 if door else 1.2, h * 0.55, color=(0.12, 0.10, 0.08) if door else None, frame=0.17, pointed=True)
-        elven.gable(c, *polar(w / 2 + 0.2, a - math.pi / 2, x, y), z + h * 0.8, a - math.pi / 2, w * 0.4, w * 0.75, WHITE_)
-        elven.roof(c, x, y, a, l, w, z + h, w * 0.85, tiles, 0.9, trim=WHITE_, steps=3, across=4)
+        elven.house(c, x, y, a, l, w, z, h, tiles, WHITE_)
 
     c.settle([*STREETS, dense(QUAY, 8) + (22, 0)], ok, home, size=(11, 17), aspect=(0.58, 0.72), setback=4, spacing=(1.5, 7), skip=0.12, placed=c.placed)
     # Shipwrights' slips under open roofs, with keels laid.
