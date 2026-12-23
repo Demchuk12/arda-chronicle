@@ -28,6 +28,21 @@ test('figure page links back to the map with place query param', async ({ page }
   await expect(page.getByRole('complementary', { name: 'Рівендел' })).toBeVisible();
 });
 
+test('the model of a city opens on a tap and stops at its parts', async ({ page }) => {
+  await page.goto('/mistsia/edoras');
+  await page.getByRole('button', { name: 'Роздивитися у 3D' }).click();
+  await expect(page.getByRole('button', { name: 'Повернути праворуч' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByRole('img', { name: /модель Едораса/ })).toBeVisible();
+  const hall = page.getByRole('button', { name: 'Медусельд', exact: true });
+  await hall.click();
+  await expect(hall).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Золотий палац стоїть/)).toBeVisible();
+  await page.goto('/mistsia/weathertop');
+  await expect(page.locator('ac-model-viewer')).toHaveCount(0);
+});
+
 test('artifacts list filters by kind', async ({ page }) => {
   await page.goto('/artefakty');
   await page.getByRole('button', { name: 'Перстень' }).click();
@@ -68,7 +83,7 @@ test('the model of Andúril turns, comes closer and stops at its parts', async (
 test('an artifact without a model has no viewer', async ({ page }) => {
   await page.goto('/artefakty/one-ring');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('ac-artifact-viewer')).toHaveCount(0);
+  await expect(page.locator('ac-model-viewer')).toHaveCount(0);
 });
 
 test('tactical battle map switches phases by button, keyboard, and autoplay toggle', async ({

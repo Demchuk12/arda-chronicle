@@ -31,6 +31,7 @@ export class PlacePanel {
   readonly place = input.required<PlaceEntry>();
   readonly planAvailable = input(false);
   readonly planOpen = input(false);
+  readonly modelAvailable = input(false);
   readonly planToggle = output<void>();
   readonly closed = output<void>();
 

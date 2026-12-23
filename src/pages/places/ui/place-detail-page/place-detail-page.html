@@ -19,6 +19,13 @@
       </p>
     </header>
 
+    @if (city(); as model) {
+      <!-- Each city gets its own stage, so a way from place to place starts anew. -->
+      @for (one of [model]; track one.slug) {
+        <ac-model-viewer [model]="one" />
+      }
+    }
+
     <div class="ac-split">
       <div>
         <dl class="ac-facts">

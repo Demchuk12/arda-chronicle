@@ -263,3 +263,18 @@
   and wet banks follow the channel. Dry distance is packed by its square root, finest at the bank. It is too
   coarse for heights, so the worker cuts the valley walls. The coast and height distortion fades near rivers to
   keep valleys under them.
+- **City models are scripts, not hand-made scenes.** Twenty places are modelled in Python and baked in
+  Blender, so every wall can be changed and rebuilt in text. The site gets one mesh and one material per city.
+  Detail comes from the shader instead of textures, which keeps most cities near one megabyte and sharp up
+  close. Files are gzipped by us because the host does not compress GLB, and the browser unpacks them.
+- **A city waits for a tap.** The page shows a poster first. The model is one to two megabytes and needs the
+  graphics chip, so a reader on a phone chooses it. Frames are drawn only while something moves.
+- **What the city models take from the books.** Canonical: the cliff faces, circles and gates of Minas Tirith,
+  the ring and four piers of Isengard, the wall and culvert of Helm's Deep, the mounds of Edoras, Lake-town on
+  piles, the hedge, dike and three-storeyed inn of Bree, the round doors of Bag End, the black windows and
+  bridge of Minas Morgul, the Doors of Durin, the tomb, the pillars like trees and the kerbless bridge of
+  Moria, the six spurs, Front Gate and hoard of Erebor. Dale, Fornost, Pelargir, Umbar, Dol Guldur and the
+  Grey Havens are hardly described, so their towns are ours, and the captions say so. No layout or design was
+  taken from illustrations or films. There is no flaming eye on Barad-dûr.
+- **The flat plans stay on the atlas.** Views of the models from straight above were tried in their place. Real
+  shadows of the cliffs hid half of Isengard and Minas Tirith, and the drawn plans read better at that size.

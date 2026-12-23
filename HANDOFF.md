@@ -49,9 +49,11 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
   - `route-map/` — compact SVG inset route map with "Показати на карті →" link.
   - `place-panel/` — side panel (desktop) / bottom sheet (mobile) when a place is selected on the
     atlas.
-  - `artifact-viewer/` — 3D model on an artifact page (`lib/stage.ts` light and gestures,
-    `lib/anduril.ts` the first model, `config/exhibits.ts` stops and captions). Three.js loads only
-    with a model. To add one: a builder in `MODELS`, an entry in `EXHIBITS`.
+  - `model-viewer/` — 3D models on artifact and place pages. `lib/open-stage.ts` picks the stage:
+    `relic-stage.ts` for an exhibit built in code (`lib/anduril.ts`, `config/exhibits.ts`), `city-stage.ts`
+    with `city-material.ts` for a city from `public/models` (`config/cities.ts` holds light, stops and
+    captions). Three.js loads only with a model, a city only after a tap on its poster. To add a city: a
+    module in `tools/cities/places`, its slug in `config/modelled-places.ts`, an entry in `CITIES`, a poster.
   - `battle-map/` — interactive SVG tactical battle map (CSS `transform`/`opacity` transitions by
     stable unit ID, keyboard arrows/Home/End/Space, touch swipe, autoplay, `prefers-reduced-motion`).
 - `src/pages/`:

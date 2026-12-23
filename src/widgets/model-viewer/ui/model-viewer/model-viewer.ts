@@ -10,69 +10,77 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { Exhibit, ExhibitView } from '../../config/exhibits';
-import type { Stage } from '../../lib/stage';
+import { openStage, type Model, type ModelView, type Stage } from '../../lib/open-stage';
 
 interface Finger {
   x: number;
   y: number;
 }
 
-/** A model that turns under a finger. The 3D library loads only with this widget. */
+/** A model that turns under a finger. The 3D library loads only with the model. */
 @Component({
-  selector: 'ac-artifact-viewer',
-  templateUrl: './artifact-viewer.html',
-  styleUrl: './artifact-viewer.scss',
+  selector: 'ac-model-viewer',
+  templateUrl: './model-viewer.html',
+  styleUrl: './model-viewer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:fullscreenchange)': 'onFullscreen()' },
 })
-export class ArtifactViewer {
-  readonly exhibit = input.required<Exhibit>();
+export class ModelViewer {
+  readonly model = input.required<Model>();
 
-  protected readonly view = linkedSignal<ExhibitView>(() => this.exhibit().views[0]);
-  protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
+  protected readonly view = linkedSignal<ModelView>(() => this.model().views[0]);
+  protected readonly state = signal<'closed' | 'loading' | 'ready' | 'failed'>('loading');
   protected readonly wide = signal(false);
   protected readonly canWiden = !!document.fullscreenEnabled;
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
+  private readonly destroy = inject(DestroyRef);
   private stage?: Stage;
   private readonly fingers = new Map<number, Finger>();
 
   constructor() {
-    const destroy = inject(DestroyRef);
-    afterNextRender(async () => {
-      const canvas = this.canvas().nativeElement;
-      try {
-        if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) {
-          this.state.set('failed');
-          return;
-        }
-        const { createStage } = await import('../../lib/stage');
-        if (destroy.destroyed) return;
-        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const stage = createStage(canvas, this.exhibit().slug, calm);
-        this.stage = stage;
-        const watch = new ResizeObserver(() => stage.resize());
-        const lost = () => this.state.set('failed');
-        canvas.addEventListener('webglcontextlost', lost);
-        destroy.onDestroy(() => {
-          watch.disconnect();
-          canvas.removeEventListener('webglcontextlost', lost);
-          stage.dispose();
-        });
-        stage.resize();
-        stage.show(this.view());
-        watch.observe(canvas);
-        this.state.set('ready');
-      } catch (error) {
-        console.error(error);
-        this.state.set('failed');
-      }
+    afterNextRender(() => {
+      // A city weighs a megabyte or more, so it waits for a tap.
+      if (this.model().kind === 'city') this.state.set('closed');
+      else void this.open();
     });
   }
 
-  protected choose(view: ExhibitView) {
+  protected async open() {
+    this.state.set('loading');
+    const canvas = this.canvas().nativeElement;
+    try {
+      if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) {
+        this.state.set('failed');
+        return;
+      }
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const stage = await openStage(canvas, this.model(), calm);
+      if (this.destroy.destroyed) {
+        stage.dispose();
+        return;
+      }
+      this.stage = stage;
+      const watch = new ResizeObserver(() => stage.resize());
+      const lost = () => this.state.set('failed');
+      canvas.addEventListener('webglcontextlost', lost);
+      this.destroy.onDestroy(() => {
+        watch.disconnect();
+        canvas.removeEventListener('webglcontextlost', lost);
+        stage.dispose();
+      });
+      stage.resize();
+      stage.show(this.view());
+      watch.observe(canvas);
+      this.state.set('ready');
+    } catch (error) {
+      console.error(error);
+      this.state.set('failed');
+    }
+  }
+
+  protected choose(view: ModelView) {
     this.view.set(view);
     this.stage?.show(view);
   }

@@ -3,13 +3,13 @@ import { RouterLink } from '@angular/router';
 import { ARTIFACT_KIND_LABELS, artifactBySlug, type OwnerRecord } from '@entities/artifact';
 import { formatShort } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
-import { ArtifactViewer, exhibitBySlug } from '@widgets/artifact-viewer';
 import { ChronicleText } from '@widgets/chronicle-text';
+import { exhibitBySlug, ModelViewer } from '@widgets/model-viewer';
 import { RouteMap } from '@widgets/route-map';
 
 @Component({
   selector: 'ac-artifact-detail-page',
-  imports: [RouterLink, ArtifactViewer, ChronicleText, RouteMap],
+  imports: [RouterLink, ChronicleText, ModelViewer, RouteMap],
   templateUrl: './artifact-detail-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -43,6 +43,42 @@ canvas {
   text-align: center;
 }
 
+.city .hall {
+  background: #59636b;
+}
+
+.poster {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.open {
+  position: absolute;
+  inset-block-end: var(--vd-space-4);
+  inset-inline: 0;
+  inline-size: fit-content;
+  min-block-size: 2.75rem;
+  margin-inline: auto;
+  padding-inline: var(--vd-space-5);
+  border: 1px solid #e8dfca;
+  background: rgb(16 18 24 / 0.82);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: #39404d;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #e8dfca;
+    outline-offset: 2px;
+  }
+}
+
 .tools {
   display: flex;
   justify-content: center;

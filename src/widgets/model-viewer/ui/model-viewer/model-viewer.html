@@ -1,9 +1,9 @@
-<figure class="viewer" #frame [class.wide]="wide()">
+<figure class="viewer" #frame [class.wide]="wide()" [class.city]="model().kind === 'city'">
   <div class="hall">
     <canvas
       #canvas
       role="img"
-      [attr.aria-label]="exhibit().description"
+      [attr.aria-label]="model().description"
       [class.hidden]="state() !== 'ready'"
       (pointerdown)="press($event)"
       (pointermove)="drag($event)"
@@ -13,6 +13,10 @@
       (contextmenu)="$event.preventDefault()"
     ></canvas>
     @switch (state()) {
+      @case ('closed') {
+        <img class="poster" [src]="'models/' + model().slug + '.webp'" alt="" />
+        <button type="button" class="open" (click)="open()">Роздивитися у 3D</button>
+      }
       @case ('loading') {
         <p class="status">Модель завантажується…</p>
       }
@@ -39,9 +43,9 @@
     }
   </div>
   <figcaption>
-    @if (state() !== 'failed') {
+    @if (state() === 'ready' || state() === 'loading') {
       <div class="ac-chips">
-        @for (item of exhibit().views; track item.id) {
+        @for (item of model().views; track item.id) {
           <button
             type="button"
             class="ac-chip"
@@ -53,6 +57,10 @@
         }
       </div>
     }
-    <p class="note" aria-live="polite">{{ view().note }}</p>
+    @if (state() !== 'closed') {
+      <p class="note" aria-live="polite">{{ view().note }}</p>
+    } @else {
+      <p class="note">{{ model().description }}.</p>
+    }
   </figcaption>
 </figure>

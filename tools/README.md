@@ -74,3 +74,24 @@ The plans are schematic reconstructions and do not describe distances in the Geo
 
 For an additional town, add its function to `PLACES` and register its slug in `SETTLEMENTS` in the map
 component. A place with `showOnMap: 'near'` gets its marker only in a close view. Existing place dates control whether the artwork and plan button appear.
+
+## City models
+
+`tools/cities` builds the 3D models of the place pages. Each module in `places` is a script that lays out
+ground, walls and houses in metres with the parts of `kit.py`. `build.py` bakes the light of the open sky
+into every corner with Blender, `pack.mjs` compresses the mesh, and the result goes to `public/models`.
+
+Python needs NumPy and `bpy` (Blender as a module, GPL, about 1 GB, used offline only). The packing needs
+`@gltf-transform/core`, `@gltf-transform/extensions`, `@gltf-transform/functions` and `meshoptimizer` in a
+folder outside the repository, named by `TOOLS`.
+
+```sh
+TOOLS=~/gltf-tools python3 tools/cities/build.py edoras --quick
+TOOLS=~/gltf-tools python3 tools/cities/build.py edoras
+node tools/cities/posters.mjs edoras
+```
+
+`--quick` skips the baked light, which takes up to a minute per city. Seeds are fixed. Faces carry only a
+colour, a surface kind and a position in metres. The stone, tiles, planks, windows and waves are drawn by
+`city-material.ts`, so keep the kinds there in step with `kit.py`. Posters use the browser of Playwright, or
+the one named by `CHROMIUM`. The halls of Moria and Erebor stand apart from the open ground and have no roof.

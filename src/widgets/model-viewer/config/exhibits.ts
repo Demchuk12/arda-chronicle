@@ -13,6 +13,7 @@ export interface ExhibitView {
 }
 
 export interface Exhibit {
+  kind: 'exhibit';
   slug: string;
   /** Read out in place of the picture. */
   description: string;
@@ -21,6 +22,7 @@ export interface Exhibit {
 
 const EXHIBITS: readonly Exhibit[] = [
   {
+    kind: 'exhibit',
     slug: 'narsil-anduril',
     description:
       'Тривимірна модель Андуріла: довгий прямий меч із сонцем, сімома зірками, півмісяцем і рунами на клинку',

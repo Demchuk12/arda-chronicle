@@ -7,6 +7,7 @@ import { placeBySlug, type PlaceKind } from '@entities/place';
 import { formatShort } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
+import { cityBySlug, ModelViewer } from '@widgets/model-viewer';
 import { RouteMap } from '@widgets/route-map';
 
 const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
@@ -22,7 +23,7 @@ const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
 
 @Component({
   selector: 'ac-place-detail-page',
-  imports: [RouterLink, ChronicleText, RouteMap],
+  imports: [RouterLink, ChronicleText, ModelViewer, RouteMap],
   templateUrl: './place-detail-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -34,6 +35,8 @@ export class PlaceDetailPage {
   protected readonly formatShort = formatShort;
 
   protected readonly place = computed(() => placeBySlug(this.slug()));
+
+  protected readonly city = computed(() => cityBySlug(this.slug()));
 
   protected readonly spanLabel = computed(() => {
     const exists = this.place()?.exists;
