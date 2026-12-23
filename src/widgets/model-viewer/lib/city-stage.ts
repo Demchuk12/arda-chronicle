@@ -29,6 +29,8 @@ const FIELD = 34;
 const REACH = Math.tan(MathUtils.degToRad(FIELD / 2));
 const LOWEST = 0.05;
 const HIGHEST = 1.45;
+const HOP = 1400;
+const DESCENT = 3200;
 
 interface Weatherly {
   sun: string;
@@ -156,7 +158,12 @@ async function fetchModel(path: string): Promise<ArrayBuffer> {
 }
 
 /** Shows a city from the air. Nothing is drawn while nothing moves. */
-export async function createCityStage(canvas: HTMLCanvasElement, city: City, calm: boolean) {
+export async function createCityStage(
+  canvas: HTMLCanvasElement,
+  city: City,
+  calm: boolean,
+  arrival = false,
+) {
   const phone = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 900;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const file = await loader.parseAsync(await fetchModel(modelFile(city.slug, phone)), '');
@@ -236,7 +243,7 @@ export async function createCityStage(canvas: HTMLCanvasElement, city: City, cal
   const camera = new PerspectiveCamera(FIELD, 1, 1, 9000);
   let view: CityView | undefined;
   let pose: Pose = { at: new Vector3(), turn: 0, lift: 0.4, distance: 900 };
-  let flight: { from: Pose; to: Pose; start: number } | undefined;
+  let flight: { from: Pose; to: Pose; start: number; time: number } | undefined;
   const drift = { x: 0, y: 0 };
   let holding = false;
   let frame = 0;
@@ -297,7 +304,7 @@ export async function createCityStage(canvas: HTMLCanvasElement, city: City, cal
     last = now;
     let moving = false;
     if (flight) {
-      const t = Math.min(1, (now - flight.start) / 1400);
+      const t = Math.min(1, (now - flight.start) / flight.time);
       const k = smooth(t);
       const { from, to } = flight;
       const mix = (a: number, b: number) => a + (b - a) * k;
@@ -334,6 +341,27 @@ export async function createCityStage(canvas: HTMLCanvasElement, city: City, cal
     drift.x = drift.y = 0;
   }
 
+  function show(next: CityView) {
+    // Halls stand far from the gate, so the way between them is a cut.
+    const opening = !view || !!view.inside !== !!next.inside;
+    const descent = arrival && !view;
+    view = next;
+    breathe(!!next.inside);
+    const to = poseFor(next);
+    still();
+    if (calm) pose = to;
+    else {
+      // The map has north at the top, so the eye drops in from there and only then turns.
+      const from = descent
+        ? { ...to, turn: -Math.PI / 2, lift: HIGHEST, distance: to.distance * 1.15 }
+        : opening
+          ? { ...to, turn: to.turn + 0.7, lift: to.lift + 0.12, distance: to.distance * 1.3 }
+          : { ...pose };
+      flight = { from, to, start: performance.now(), time: descent ? DESCENT : HOP };
+    }
+    request();
+  }
+
   return {
     resize() {
       const { clientWidth: width, clientHeight: height } = canvas;
@@ -343,27 +371,14 @@ export async function createCityStage(canvas: HTMLCanvasElement, city: City, cal
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       if (view && first) {
-        still();
-        pose = poseFor(view);
+        // The frame got its size before the first picture, so the opening starts again.
+        const opening = view;
+        view = undefined;
+        show(opening);
       }
       request();
     },
-    show(next: CityView) {
-      // Halls stand far from the gate, so the way between them is a cut.
-      const opening = !view || !!view.inside !== !!next.inside;
-      view = next;
-      breathe(!!next.inside);
-      const to = poseFor(next);
-      still();
-      if (calm) pose = to;
-      else {
-        const from = opening
-          ? { ...to, turn: to.turn + 0.7, lift: to.lift + 0.12, distance: to.distance * 1.3 }
-          : { ...pose };
-        flight = { from, to, start: performance.now() };
-      }
-      request();
-    },
+    show,
     /** Turns by a part of the frame, one whole width being half a turn. */
     rotate(x: number, y: number) {
       still();
@@ -377,7 +392,7 @@ export async function createCityStage(canvas: HTMLCanvasElement, city: City, cal
       still();
       const to = { ...pose, turn: pose.turn - angle };
       if (calm) pose = to;
-      else flight = { from: { ...pose }, to, start: performance.now() };
+      else flight = { from: { ...pose }, to, start: performance.now(), time: HOP };
       request();
     },
     /** Slides over the ground. */

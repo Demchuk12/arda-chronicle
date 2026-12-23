@@ -1,4 +1,10 @@
-<figure class="viewer" #frame [class.wide]="wide()" [class.city]="model().kind === 'city'">
+<figure
+  class="viewer"
+  #frame
+  [class.wide]="wide() || arrival()"
+  [class.arrival]="arrival()"
+  [class.city]="model().kind === 'city'"
+>
   <div class="hall">
     <canvas
       #canvas
@@ -29,7 +35,7 @@
           <button type="button" aria-label="Повернути праворуч" (click)="turn(0.6)">⟳</button>
           <button type="button" aria-label="Наблизити" (click)="zoom(1.4)">+</button>
           <button type="button" aria-label="Віддалити" (click)="zoom(1 / 1.4)">−</button>
-          @if (canWiden) {
+          @if (canWiden && !arrival()) {
             <button
               type="button"
               [attr.aria-label]="wide() ? 'Згорнути' : 'На весь екран'"

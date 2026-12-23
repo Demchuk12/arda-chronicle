@@ -16,15 +16,16 @@ export interface Stage {
   dispose(): void;
 }
 
-/** Loads the 3D library and draws the model. */
+/** Loads the 3D library and draws the model. An arrival drops into a city from straight above. */
 export async function openStage(
   canvas: HTMLCanvasElement,
   model: Model,
   calm: boolean,
+  arrival: boolean,
 ): Promise<Stage> {
   if (model.kind === 'city') {
     const { createCityStage } = await import('./city-stage');
-    return createCityStage(canvas, model, calm);
+    return createCityStage(canvas, model, calm, arrival);
   }
   const { createStage } = await import('./relic-stage');
   return createStage(canvas, model.slug, calm);

@@ -289,3 +289,8 @@
   leaves, rock and, if needed, walls lose corners. Windows, paving, water, grass and lamps stay whole, because a
   first try that simplified everything erased the windows of Minas Tirith and cut the paths of Lórien. Minas
   Tirith keeps 221,000 triangles, fewer would cost it the battlements. A narrow or low window picks the copy.
+- **From the map into a city.** The map dives straight down until the drawn plan fills the sheet, mist covers the
+  change, and the eye in the 3D scene starts above the same place with north at the top before it sinks to the
+  first view. Both pictures are seen from above, so they join without a tilted map, which the SVG layer cannot
+  follow. The city is a dialog over the atlas with its own address (`&view=3d`), so the back button of a phone
+  returns to the map. With reduced motion both flights are cuts.

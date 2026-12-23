@@ -10,6 +10,9 @@
     </button>
   </header>
 
+  @if (modelAvailable() && !planOpen()) {
+    <button class="plan-toggle" type="button" (click)="descend.emit()">Спуститися сюди в 3D</button>
+  }
   @if (planAvailable()) {
     <button
       class="plan-toggle"
@@ -55,9 +58,7 @@
     }
 
     <footer class="foot">
-      <a class="more" [routerLink]="['/mistsia', place().slug]">
-        {{ modelAvailable() ? 'Сторінка місця й 3D-модель' : 'Сторінка місця' }} →
-      </a>
+      <a class="more" [routerLink]="['/mistsia', place().slug]">Сторінка місця →</a>
     </footer>
   }
 </aside>

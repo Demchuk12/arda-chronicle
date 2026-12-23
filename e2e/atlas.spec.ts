@@ -597,3 +597,22 @@ test('the island and era controls fit a phone, with no labels under the frame', 
     )
     .toEqual([]);
 });
+
+test('the map leads down into a 3D city and back', async ({ page }) => {
+  await page.goto('/?t=TA-3019&place=edoras');
+  await page.getByRole('button', { name: 'Спуститися сюди в 3D' }).click();
+  const city = page.getByRole('dialog', { name: 'Едорас' });
+  await expect(city.getByRole('img', { name: /модель Едораса/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/place=edoras&view=3d/);
+  await page.goBack();
+  await expect(city).toHaveCount(0);
+  await expect(page.locator('.panel')).toContainText('Едорас');
+
+  // A shared link opens the city at once, and Escape leaves it for the map.
+  await page.goto('/?t=TA-3019&place=edoras&view=3d');
+  await expect(city).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(city).toHaveCount(0);
+  await expect(page).not.toHaveURL(/view=/);
+  await expect(page.locator('.panel')).toContainText('Едорас');
+});

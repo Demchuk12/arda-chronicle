@@ -1,0 +1,12 @@
+<dialog #dialog aria-labelledby="city-flight-name" (cancel)="cancel($event)">
+  <header>
+    <div>
+      <h2 id="city-flight-name" [title]="place().name.original">{{ place().name.uk }}</h2>
+      <a [routerLink]="['/mistsia', place().slug]">Сторінка місця →</a>
+    </div>
+    <button type="button" (click)="left.emit()">Назад на карту</button>
+  </header>
+  @if (city(); as model) {
+    <ac-model-viewer [model]="model" [arrival]="true" />
+  }
+</dialog>

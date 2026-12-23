@@ -227,6 +227,10 @@ export class AtlasMap {
 
   private focusSelected?: () => void;
   private layoutFrame = 0;
+  private glideFrame = 0;
+  private above?: ZoomTransform;
+  /** The mark of the chosen place would cover its plan during a dive. */
+  protected readonly diving = signal(false);
   private readonly scheduleLabels = () => {
     cancelAnimationFrame(this.layoutFrame);
     this.layoutFrame = requestAnimationFrame(() =>
@@ -416,6 +420,7 @@ export class AtlasMap {
       selection.on('wheel.fit pointerdown.fit', () => (initial = false));
       let lastWidth = svg.clientWidth;
       const resize = new ResizeObserver(() => {
+        if (untracked(this.diving)) return;
         if (this.planOpen()) {
           fitPlan();
           return;
@@ -474,6 +479,73 @@ export class AtlasMap {
       this.planOpen.set(true);
       this.fitPlan();
     }
+  }
+
+  /** Dives towards a place until its plan fills the sheet, before its 3D model takes over. */
+  async approach(slug: string): Promise<void> {
+    const place = this.places().find((p) => p.slug === slug);
+    if (!this.zoomer || !place) return;
+    this.skip();
+    if (this.planOpen()) this.togglePlan();
+    const svg = this.svg().nativeElement;
+    this.above = zoomTransform(svg);
+    this.diving.set(true);
+    const [[left, top], [right, bottom]] = this.zoomer.extent().call(svg, undefined);
+    const k = (0.8 * (right - left)) / place.size;
+    this.zoomer.scaleExtent([0.36, Math.max(k, this.west() ? 24 : 12)]);
+    await this.glide(
+      zoomIdentity
+        .translate((left + right) / 2, (top + bottom) / 2)
+        .scale(k)
+        .translate(-place.x, -place.y),
+      1500,
+    );
+  }
+
+  /** Rises back to where the dive began. */
+  async retreat(): Promise<void> {
+    const above = this.above;
+    this.above = undefined;
+    if (!this.zoomer || !above) return;
+    await this.glide(above, 1100);
+    this.diving.set(false);
+    this.zoomer.scaleExtent([0.36, this.west() ? 24 : 12]);
+  }
+
+  private glide(to: ZoomTransform, time: number): Promise<void> {
+    const svg = this.svg().nativeElement;
+    const from = zoomTransform(svg);
+    const zoomer = this.zoomer!;
+    cancelAnimationFrame(this.glideFrame);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      select(svg).call(zoomer.transform, to);
+      return Promise.resolve();
+    }
+    // The point that keeps its place on the sheet while everything around it grows.
+    const [[left, top], [right, bottom]] = zoomer.extent().call(svg, undefined);
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+    const [near, far] = to.k > from.k ? [to, from] : [from, to];
+    const target = near.invert([x, y]);
+    const offset = far.apply(target);
+    const start = performance.now();
+    return new Promise((done) => {
+      const step = (now: number) => {
+        const t = Math.max(0, Math.min(1, (now - start) / time));
+        const e = t * t * (3 - 2 * t);
+        const k = from.k * Math.pow(to.k / from.k, e);
+        const away = to.k > from.k ? 1 - e : e;
+        select(svg).call(
+          zoomer.transform,
+          zoomIdentity
+            .translate(x + (offset[0] - x) * away, y + (offset[1] - y) * away)
+            .scale(k)
+            .translate(-target[0], -target[1]),
+        );
+        if (t < 1 && svg.isConnected) this.glideFrame = requestAnimationFrame(step);
+        else done();
+      };
+      this.glideFrame = requestAnimationFrame(step);
+    });
   }
 
   protected zoomBy(factor: number): void {

@@ -266,7 +266,9 @@
               [attr.cy]="place.y"
               r="18"
               class="ring"
-              [style.display]="planOpen() && place.slug === selected() ? 'none' : null"
+              [style.display]="
+                (planOpen() || diving()) && place.slug === selected() ? 'none' : null
+              "
               [style.transform]="closeView() && place.illustrated ? 'scale(0.39)' : null"
             />
             <circle
@@ -282,7 +284,9 @@
             />
             <text
               class="place-label"
-              [style.display]="planOpen() && place.slug === selected() ? 'none' : null"
+              [style.display]="
+                (planOpen() || diving()) && place.slug === selected() ? 'none' : null
+              "
               [attr.x]="place.labelX"
               [attr.y]="place.y + 9"
               [attr.text-anchor]="place.side"

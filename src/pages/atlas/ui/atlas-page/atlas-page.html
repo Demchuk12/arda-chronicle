@@ -1,4 +1,4 @@
-<div class="area">
+<div class="area" [inert]="diving()">
   <ac-atlas-map
     #map
     [atlas]="atlas"
@@ -20,13 +20,14 @@
   @if (notice()) {
     <div role="status" class="notice">{{ notice() }}</div>
   }
-  @if (selectedPlace(); as p) {
+  @if (!diving() && !city() && selectedPlace(); as p) {
     <ac-place-panel
       [place]="p"
       [planAvailable]="map.planAvailable()"
       [modelAvailable]="hasModel(p.slug)"
       [planOpen]="map.planOpen()"
       (planToggle)="map.togglePlan()"
+      (descend)="descend(p.slug)"
       (closed)="clearPlace()"
     />
   }
@@ -37,3 +38,8 @@
   (preview)="preview.set($event)"
   (dateChange)="setDate($event)"
 />
+@defer (when city()) {
+  @if (city(); as p) {
+    <ac-city-flight [place]="p" (left)="leaveCity()" />
+  }
+}
