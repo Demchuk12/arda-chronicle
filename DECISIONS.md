@@ -327,5 +327,9 @@
   Nimloth in the king's courts, and the Meneltarma with five ridges, a spiral road and a flat hollow summit. The
   model shows the city before Sauron's temple stood there. Plans, gates, statues, domes and golden roofs are
   ours, the last after the name "Armenelos the Golden". The mountain stands closer than it should.
+- **Rooms on a tall screen.** The camera steps back in a tall frame so that a city still fits. Inside a hall that
+  put it behind the wall, so indoor views keep their distance and lose the sides instead.
+- **Loose leaves in the phone copies.** The simplifier drops separate small faces first and left the white trees
+  bare, so `kit.py` marks them and `lighten.mjs` keeps them.
 - **Years of Tirion and Alqualondë.** _The Silmarillion_ gives none. 1140 and 1165 of the Trees only keep the
   order of the story, and the pages say that they are estimates.

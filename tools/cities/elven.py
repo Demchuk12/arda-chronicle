@@ -387,4 +387,4 @@ def white_tree(c, x, y, z, h, seed=1):
                     dark.append(blade[::-1])
                     pale.append(blade)
         for some, tone in ((dark, (0.10, 0.19, 0.10)), (pale, (0.56, 0.60, 0.58)), (bloom, (0.80, 0.80, 0.76))):
-            c.quads(np.array(some), tone, PLASTER)
+            c.quads(np.array(some), tone, PLASTER, mark=(0, 0, WHOLE))

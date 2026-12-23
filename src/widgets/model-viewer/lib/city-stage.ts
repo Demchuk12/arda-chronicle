@@ -251,8 +251,8 @@ export async function createCityStage(
 
   function poseFor(target: CityView): Pose {
     const [x, y, z] = target.at;
-    // A tall frame steps back so that the width still fits.
-    const fit = Math.max(1, 1.35 / camera.aspect) ** 0.8;
+    // A tall frame steps back so that the width still fits. In a room that would end behind the wall.
+    const fit = target.inside ? 1 : Math.max(1, 1.35 / camera.aspect) ** 0.8;
     return {
       at: new Vector3(x, z, -y),
       turn: MathUtils.degToRad(target.from),

@@ -26,6 +26,8 @@ const TOLERANCE = 0.004;
 // Kinds follow kit.py. Windows are single quads that the shader draws from their corners. Paving and
 // water lie a hand above grass and fields, so neither may move. Lamps are tiny but seen from afar.
 const KEPT = new Set([6, 7, 9, 10, 12, 14]);
+/** The last byte of _KIND on loose small faces that stay, see kit.py. */
+const WHOLE = 64;
 /** Rock and leaves lose their corners before any building does. */
 const LAND = new Set([5, 8]);
 /** Least share of the land and of the buildings that stays. */
@@ -63,8 +65,13 @@ for (const slug of asked.length ? asked : all) {
   const kinds = read('_KIND');
   const parts = { kept: [], land: [], built: [] };
   for (let i = 0; i < indices.length; i += 3) {
-    const [kind] = kinds.getElement(indices[i], []);
-    const part = KEPT.has(kind) ? 'kept' : LAND.has(kind) ? 'land' : 'built';
+    const [kind, , , mark] = kinds.getElement(indices[i], []);
+    const part =
+      KEPT.has(kind) || (kind !== 10 && mark === WHOLE)
+        ? 'kept'
+        : LAND.has(kind)
+          ? 'land'
+          : 'built';
     parts[part].push(indices[i], indices[i + 1], indices[i + 2]);
   }
   const lighten = (part, room, least) =>

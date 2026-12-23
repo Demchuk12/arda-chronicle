@@ -37,7 +37,7 @@ def build():
         wild = noise.broken(x, y, 430, 5)
         d = np.abs(y - 60 * np.sin(x / 520)) + 150 * noise(x, y, 380)
         wall = np.maximum(0, d - 440) * (0.75 + 0.75 * (wild - 0.3))
-        wall = np.minimum(wall, 560 + 300 * noise(x, y, 500)) * smooth(1350, 760, x + 0.25 * np.abs(y)) * smooth(-1900, -1000, x)
+        wall = np.minimum(wall, 560 + 300 * noise(x, y, 500)) * smooth(1350, 760, x + 0.25 * np.abs(y)) * smooth(-1250, -620, x)
         z = z + np.maximum(wall, 0) + 150 * smooth(470, 900, d) * (wild - 0.42) * smooth(1200, 700, x)
         sea = smooth(560, 660, x + 70 * noise(x, y, 210) - 0.10 * np.abs(y))
         z = z * (1 - sea) - 14 * sea
