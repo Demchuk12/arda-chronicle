@@ -9,6 +9,7 @@ const ROUTES = [
   ['/postati/aragorn', 'Араґорн II'],
   ['/artefakty', 'Артефакти'],
   ['/artefakty/one-ring', 'Єдиний Перстень'],
+  ['/artefakty/narsil-anduril', 'Нарсіл / Андуріл'],
   ['/mistsia/minas-tirith', 'Мінас-Тіріт'],
   ['/epokhy/third-age', 'Третя епоха'],
 ] as const;

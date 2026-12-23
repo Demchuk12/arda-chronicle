@@ -1,0 +1,66 @@
+<figure class="viewer" #frame [class.wide]="wide()" [class.city]="model().kind === 'city'">
+  <div class="hall">
+    <canvas
+      #canvas
+      role="img"
+      [attr.aria-label]="model().description"
+      [class.hidden]="state() !== 'ready'"
+      (pointerdown)="press($event)"
+      (pointermove)="drag($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="release($event)"
+      (wheel)="wheel($event)"
+      (contextmenu)="$event.preventDefault()"
+    ></canvas>
+    @switch (state()) {
+      @case ('closed') {
+        <img class="poster" [src]="'models/' + model().slug + '.webp'" alt="" />
+        <button type="button" class="open" (click)="open()">Роздивитися у 3D</button>
+      }
+      @case ('loading') {
+        <p class="status">Модель завантажується…</p>
+      }
+      @case ('failed') {
+        <p class="status">Цей браузер не може показати 3D-модель.</p>
+      }
+      @case ('ready') {
+        <div class="tools" role="group" aria-label="Керування моделлю">
+          <button type="button" aria-label="Повернути ліворуч" (click)="turn(-0.6)">⟲</button>
+          <button type="button" aria-label="Повернути праворуч" (click)="turn(0.6)">⟳</button>
+          <button type="button" aria-label="Наблизити" (click)="zoom(1.4)">+</button>
+          <button type="button" aria-label="Віддалити" (click)="zoom(1 / 1.4)">−</button>
+          @if (canWiden) {
+            <button
+              type="button"
+              [attr.aria-label]="wide() ? 'Згорнути' : 'На весь екран'"
+              (click)="toggleWide()"
+            >
+              {{ wide() ? '×' : '⛶' }}
+            </button>
+          }
+        </div>
+      }
+    }
+  </div>
+  <figcaption>
+    @if (state() === 'ready' || state() === 'loading') {
+      <div class="ac-chips">
+        @for (item of model().views; track item.id) {
+          <button
+            type="button"
+            class="ac-chip"
+            [attr.aria-pressed]="item === view()"
+            (click)="choose(item)"
+          >
+            {{ item.label }}
+          </button>
+        }
+      </div>
+    }
+    @if (state() !== 'closed') {
+      <p class="note" aria-live="polite">{{ view().note }}</p>
+    } @else {
+      <p class="note">{{ model().description }}.</p>
+    }
+  </figcaption>
+</figure>

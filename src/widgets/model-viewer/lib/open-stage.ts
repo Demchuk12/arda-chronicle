@@ -1,0 +1,31 @@
+import type { City, CityView } from '../config/cities';
+import type { Exhibit, ExhibitView } from '../config/exhibits';
+
+export type Model = Exhibit | City;
+export type ModelView = ExhibitView | CityView;
+
+/** What the viewer asks of a drawn model. */
+export interface Stage {
+  resize(): void;
+  show(view: ModelView): void;
+  rotate(x: number, y: number): void;
+  step(angle: number): void;
+  move(x: number, y: number): void;
+  zoom(factor: number): void;
+  hold(active: boolean): void;
+  dispose(): void;
+}
+
+/** Loads the 3D library and draws the model. */
+export async function openStage(
+  canvas: HTMLCanvasElement,
+  model: Model,
+  calm: boolean,
+): Promise<Stage> {
+  if (model.kind === 'city') {
+    const { createCityStage } = await import('./city-stage');
+    return createCityStage(canvas, model, calm);
+  }
+  const { createStage } = await import('./relic-stage');
+  return createStage(canvas, model.slug, calm);
+}

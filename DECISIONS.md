@@ -144,6 +144,39 @@
   Marshes. The books name these landscapes, while their exact outlines and all field patterns are
   artistic reconstructions. Fields appear only while their settlement stands (`tilled`), so the
   Shire is wild before TA 1601. Costly parts run only inside their own zone.
+- **Ground beside a town plan.** Below about 130 map units across, the shader adds tufts, clods,
+  herbs and loose stones, all procedural, so nothing extra is downloaded and nothing is borrowed.
+  Turf also gets duller there to meet the palette of the plans. The farms of the Westfold fade out
+  beside an open plan (`--country`), because their one wide image is too coarse for that scale and
+  a sharper one would be too large for a phone.
+- **Sandy and rocky shores.** One noise field decides which stretches of coast are sand and which
+  are rock, on land and under water. The books rarely say, so this is an artistic reconstruction.
+  Surf stays faint from afar and grows as the view comes down.
+- **Low hills and rolling ground.** The downs, the Weather Hills, the mountains of Mirkwood and the
+  Morgai are listed in `terrain.worker.ts` rather than baked into tiles, since they are small. The
+  books name them, their outlines are an artistic reconstruction. Open country also rolls by a few
+  units of height, so the light has something to fall on.
+- **Mordor in two parts.** Gorgoroth is ash, slag and dry cracks. Nurn, round its lake, is dry
+  steppe with fields, after the slave-worked fields of _The Return of the King_, VI 2.
+- **Ruins stay on the map.** Weathertop and Fornost keep a marker and a ruined plan after their
+  fall, because Frodo is wounded on one and Bree remembers the other as Deadmen's Dike. Pelargir and
+  Umbar moved a few units to the water their harbours need.
+- **Fornost east of the lake.** It stood west of Lake Evendim by mistake. The books put it at the end
+  of the North-South Road, on the south end of the North Downs and about a hundred miles north of
+  Bree, with a plain between the Downs and Nenuial, where the battle of TA 1975 was fought.
+- **Lamps and Trees lean on a resting map.** A resting view looks straight down, where a pillar is a
+  dot and a tree is a round crown. There these four models are turned back by about 50 degrees
+  (`poised` in `cataclysm.ts`). In a scene they stand upright.
+- **Models are written in code.** The Trees, the Lamps and Andúril are built from curves and
+  profiles instead of files. They cost a few kilobytes, stay our own work and need no loader.
+- **Andúril.** The book gives only the signs on the blade: seven stars between the crescent Moon and
+  the rayed Sun, and many runes. Hilt and proportions are our own and do not follow the films. The
+  runes spell nothing, because the book does not quote them. The viewer says so.
+- **The viewer turns the model, not the camera.** Light stays in place, so reflections run along the
+  steel. It draws only while something moves, to spare a phone. In the page a vertical swipe still
+  scrolls; full screen gives every gesture to the model.
+- **One colour grade.** The last step of the shader applies the same grade in every era. All map
+  labels are light with a dark halo, since dark region names disappeared over mountains and woods.
 - **Woods in flight.** Tree models show only in the tilted view of a scene. Each scene plants the
   forests around its own stage, because every vertex of a tree looks up the terrain.
 - **Smoke meets the ground.** Smoke cards fade by their height above the terrain, because a card
@@ -230,3 +263,18 @@
   and wet banks follow the channel. Dry distance is packed by its square root, finest at the bank. It is too
   coarse for heights, so the worker cuts the valley walls. The coast and height distortion fades near rivers to
   keep valleys under them.
+- **City models are scripts, not hand-made scenes.** Twenty places are modelled in Python and baked in
+  Blender, so every wall can be changed and rebuilt in text. The site gets one mesh and one material per city.
+  Detail comes from the shader instead of textures, which keeps most cities near one megabyte and sharp up
+  close. Files are gzipped by us because the host does not compress GLB, and the browser unpacks them.
+- **A city waits for a tap.** The page shows a poster first. The model is one to two megabytes and needs the
+  graphics chip, so a reader on a phone chooses it. Frames are drawn only while something moves.
+- **What the city models take from the books.** Canonical: the cliff faces, circles and gates of Minas Tirith,
+  the ring and four piers of Isengard, the wall and culvert of Helm's Deep, the mounds of Edoras, Lake-town on
+  piles, the hedge, dike and three-storeyed inn of Bree, the round doors of Bag End, the black windows and
+  bridge of Minas Morgul, the Doors of Durin, the tomb, the pillars like trees and the kerbless bridge of
+  Moria, the six spurs, Front Gate and hoard of Erebor. Dale, Fornost, Pelargir, Umbar, Dol Guldur and the
+  Grey Havens are hardly described, so their towns are ours, and the captions say so. No layout or design was
+  taken from illustrations or films. There is no flaming eye on Barad-dûr.
+- **The flat plans stay on the atlas.** Views of the models from straight above were tried in their place. Real
+  shadows of the cliffs hid half of Isengard and Minas Tirith, and the drawn plans read better at that size.

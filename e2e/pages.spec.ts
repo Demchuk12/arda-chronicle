@@ -28,10 +28,62 @@ test('figure page links back to the map with place query param', async ({ page }
   await expect(page.getByRole('complementary', { name: 'Рівендел' })).toBeVisible();
 });
 
+test('the model of a city opens on a tap and stops at its parts', async ({ page }) => {
+  await page.goto('/mistsia/edoras');
+  await page.getByRole('button', { name: 'Роздивитися у 3D' }).click();
+  await expect(page.getByRole('button', { name: 'Повернути праворуч' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByRole('img', { name: /модель Едораса/ })).toBeVisible();
+  const hall = page.getByRole('button', { name: 'Медусельд', exact: true });
+  await hall.click();
+  await expect(hall).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Золотий палац стоїть/)).toBeVisible();
+  await page.goto('/mistsia/weathertop');
+  await expect(page.locator('ac-model-viewer')).toHaveCount(0);
+});
+
 test('artifacts list filters by kind', async ({ page }) => {
   await page.goto('/artefakty');
   await page.getByRole('button', { name: 'Перстень' }).click();
   await expect(page.locator('tbody tr')).toHaveCount(6);
+});
+
+test('the model of Andúril turns, comes closer and stops at its parts', async ({ page }) => {
+  await page.goto('/artefakty/narsil-anduril');
+  const model = page.getByRole('img', { name: /модель Андуріла/ });
+  await expect(page.getByRole('button', { name: 'Повернути праворуч' })).toBeVisible({
+    timeout: 20_000,
+  });
+  let before = await model.screenshot();
+  const changed = async () => {
+    await page.waitForTimeout(150);
+    const after = await model.screenshot();
+    expect(after.equals(before)).toBe(false);
+    before = after;
+  };
+  await page.getByRole('button', { name: 'Повернути праворуч' }).click();
+  await changed();
+  await page.getByRole('button', { name: 'Наблизити' }).click();
+  await changed();
+  await page.getByRole('button', { name: 'Руків’я' }).click();
+  await expect(page.getByRole('button', { name: 'Руків’я' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await changed();
+  const box = (await model.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await changed();
+});
+
+test('an artifact without a model has no viewer', async ({ page }) => {
+  await page.goto('/artefakty/one-ring');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('ac-model-viewer')).toHaveCount(0);
 });
 
 test('tactical battle map switches phases by button, keyboard, and autoplay toggle', async ({

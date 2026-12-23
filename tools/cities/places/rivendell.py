@@ -1,0 +1,178 @@
+"""Rivendell: the Last Homely House above the ford-river in its hidden valley.
+
+The Fellowship of the Ring, book II, chapter 1, and The Hobbit, chapter 3. A steep valley,
+pines above and beech and oak below, a stone bridge without a parapet, falls and running
+water on all sides, a big house with many rooms, porches, terraced gardens and a bell.
+The plan of the house is a reconstruction.
+"""
+
+import math
+
+import numpy as np
+
+from kit import *
+
+RIVER = spline([(520, 330), (330, 270), (232, 190), (196, 60), (110, -40), (10, -78), (-69, -104), (-130, -140), (-190, -222), (-260, -380), (-300, -640)], 7)
+SHELF = [(-190, 8), (-150, 150), (-40, 196), (80, 190), (170, 150), (182, 60), (134, -8), (70, -34), (0, -50), (-80, -62), (-150, -48)]
+HOUSE = (5, 66)
+ROOF = (0.12, 0.17, 0.165)
+AUTUMN = ((0.26, 0.16, 0.035), (0.20, 0.17, 0.04), (0.30, 0.13, 0.03), (0.12, 0.15, 0.04), (0.09, 0.13, 0.035))
+
+
+def build():
+    c = City(1697)
+    noise = c.noise
+    fall_line = np.linspace(9, -17, len(RIVER))
+
+    def height(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        river, along = gap(x, y, RIVER)
+        water = 9 - 26 * along
+        edge, _ = gap(x, y, [*SHELF, SHELF[0]])
+        signed = np.where(inside(x, y, SHELF), edge, -edge) + 7 * noise(x, y, 34)
+        shelf = 20 * smooth(-10, 8, signed) + 5 * smooth(20, 90, signed)
+        r = np.hypot(x / 1.12, y - 28)
+        wild = noise.broken(x, y, 130, 5)
+        out = np.maximum(0, r - 196 - 34 * noise(x, y, 85) - 190 * smooth(-20, -150, y))
+        # Cliffs close the valley, lowest where the river leaves it.
+        gate = 1 - 0.85 * smooth(130, 40, gap(x, y, RIVER[-60:])[0])
+        cliff = smooth(0, 46, out) * (74 + 46 * (wild - 0.5)) + np.maximum(0, out - 30) * (0.62 + 0.62 * wild)
+        near = 6 * smooth(0, 60, river - 16) + 2.6 * noise.soft(x, y, 46)
+        z = np.maximum(near + cliff * gate * (1 - 0.45 * smooth(-60, -260, y)), shelf)
+        gorge = smooth(10, 30, river)
+        return water - 2.6 + (z - water + 2.6) * gorge
+
+    path = spline([(-330, -300), (-230, -230), (-152, -176), (-118, -152)], 5)
+    drive = spline([(-84, -84), (-66, -44), (-46, 4), (-20, 26), (6, 34)], 4)
+    walks = [spline(p, 4) for p in ([(-20, 26), (-90, 40), (-140, 60), (-120, 110)], [(6, 34), (70, 20), (126, 40), (140, 90), (96, 134)], [(70, 20), (30, -20), (-30, -34)])]
+
+    def extra(x, y, z, slope):
+        river, _ = gap(x, y, RIVER)
+        yield 0.75 * smooth(19, 11, river), (0.30, 0.29, 0.26), ROCK
+        for line in (path, drive, *walks):
+            yield 0.0 * river, (0, 0, 0), GRASS
+        yield 0.5 * smooth(0.0, 0.7, noise(x, y, 19)) * smooth(26, 60, river) * smooth(70, 30, z), (0.17, 0.13, 0.05), GRASS
+
+    grid = np.concatenate([np.arange(-1000, -290, 26), np.arange(-290, 291, 5.6), np.arange(310, 1000, 26)])
+    c.ground(grid, grid, height, c.land((0.125, 0.165, 0.048), (0.29, 0.28, 0.255), snow=330, extra=extra, steep=(0.62, 1.05)))
+    c.river(np.column_stack([RIVER, fall_line]), 17, color=(0.045, 0.095, 0.09))
+    # Rapids break white between boulders.
+    side = np.gradient(RIVER, axis=0)
+    side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
+    for k in range(6, len(RIVER) - 14, 3):
+        n = int(c.rng.integers(5, 11))
+        p = RIVER[k : k + n] + side[k : k + n] * c.rng.uniform(-6, 6)
+        width = 0.1 + c.rng.uniform(1.5, 4.5) * np.sin(np.linspace(0, math.pi, n)) ** 0.7
+        c.river(np.column_stack([p, fall_line[k : k + n] + 0.14 + 0.02 * (k % 5)]), width, color=(0.42, 0.48, 0.48), kind=FALLS)
+    for _ in range(230):
+        k = c.rng.integers(4, len(RIVER) - 4)
+        x, y = RIVER[k] + c.rng.normal(0, 7, 2)
+        c.boulder(x, y, c.rng.uniform(0.8, 2.8), fall_line[k] - 0.3, (0.30, 0.29, 0.265))
+    c.road(path, 4, (0.32, 0.29, 0.23), lift=0.25)
+    for line in (drive, *walks):
+        c.road(line, 3.4, (0.42, 0.38, 0.30), lift=0.25)
+
+    # One narrow arch of stone, without parapet, wide enough for a pony.
+    a, b = path[-1], drive[0]
+    c.bridge((*a, c.at(*a) + 0.3), (*b, c.at(*b) + 0.3), 3.4, 1.3, (0.44, 0.42, 0.37), 1, 3.0, 0, foot=-12, pier=5)
+
+    # Falls leap from the cliffs and thread the gardens on their way down.
+    for line, width in (
+        ([(262, 214), (238, 200), (222, 186)], 9), ([(-6, 268), (-14, 238), (-22, 214), (-26, 200)], 6),
+        ([(-212, 116), (-196, 104), (-180, 96)], 5), ([(150, 226), (142, 206), (136, 190)], 6),
+        ([(172, 20), (184, 14), (196, 6)], 7), ([(-60, -56), (-66, -72), (-72, -94)], 5), ([(74, -30), (80, -42), (84, -54)], 5),
+        ([(300, 60), (268, 58), (240, 60), (206, 62)], 8),
+    ):
+        c.fall(line, width)
+    brook = [spline(p, 4) for p in ([(-26, 200), (-40, 170), (-52, 130), (-62, 80), (-70, 20), (-60, -20), (-60, -56)], [(136, 190), (128, 160), (112, 120), (104, 70), (88, 20), (74, -30)])]
+    for line in brook:
+        c.road(line, 3.4, (0.30, 0.29, 0.26), PAVING, lift=0.16)
+        c.road(line, 2.2, (0.05, 0.10, 0.095), WATER, lift=0.3)
+
+    house(c)
+    busy = [path, drive, *walks, *brook]
+
+    def clear(x, y):
+        if gap(x, y, RIVER)[0] < 15 or min(gap(x, y, line)[0] for line in busy) < 4.5:
+            return False
+        if math.hypot((x - HOUSE[0]) / 1.35, y - HOUSE[1] + 2) < 56:
+            return False
+        return all(math.hypot(x - u, y - v) > w for u, v, w in LODGES)
+
+    count = 0
+    while count < 900:
+        x, y = c.rng.uniform(-330, 330, 2)
+        if not clear(x, y) or c.rng.random() > 0.55 + 0.7 * noise(x, y, 46):
+            continue
+        z = c.at(x, y)
+        if abs(c.at(x + 3, y) - z) + abs(c.at(x, y + 3) - z) > 5.5:
+            continue
+        count += 1
+        pine = c.rng.random() < 0.18 + 0.8 * float(smooth(28, 80, z))
+        tone = PINE if pine else AUTUMN[c.rng.integers(len(AUTUMN))]
+        c.tree(x, y, c.rng.uniform(3.2, 6) * (0.75 if pine else 1), z - 0.3, tone, pine, detail=0 if math.hypot(x, y - 40) > 150 else 1)
+    c.spread(900, (-800, 800, -800, 800), lambda x, y: math.hypot(x, y) > 330 and c.at(x, y) < 330, (4.5, 8), 1.0, steep=1.7)
+    c.reach = 16
+    return c
+
+
+LODGES = [(-128, 34, 21), (128, 118, 22), (130, 34, 19), (-104, 112, 21), (66, -2, 14), (-34, 156, 20), (-104, -28, 16)]
+
+
+def house(c):
+    x, y = HOUSE
+    z = 28.4
+    pale, warm = (0.66, 0.62, 0.53), (0.60, 0.53, 0.42)
+    # A terrace in three steps carries the house and its courts.
+    for k, (l, w, h) in enumerate(((150, 84, 0), (132, 66, 2.2))):
+        c.box(x, y - 4 + 3 * k, 0.04, l, w, z - 16, z - 2 + h, (0.46, 0.44, 0.39), ASHLAR, top_color=(0.40, 0.37, 0.31), top_kind=PAVING)
+        p = c.corners(x, y - 4 + 3 * k, 0.04, l - 1, w - 1)
+        for i, j in ((0, 1), (1, 2), (3, 0)):
+            line = [p[i] + (p[j] - p[i]) * t for t in np.linspace(0, 1, 14)]
+            if i == 0:
+                c.balustrade(line[:6], z - 2 + h, pale)
+                c.balustrade(line[8:], z - 2 + h, pale)
+            else:
+                c.balustrade(line, z - 2 + h, pale)
+    c.stairs(x, y - 57, math.pi / 2, 14, c.at(x, y - 57), z - 2, 12, (0.46, 0.44, 0.39))
+    c.stairs(x, y - 36, math.pi / 2, 14, z - 2, z + 0.2, 5, (0.46, 0.44, 0.39))
+    z += 0.2
+    # The great hall and its wings. The Hall of Fire closes the northern court.
+    c.hall(x, y + 4, 0.04, 44, 14, z, 11, ROOF, pale, rise=12)
+    c.hall(x - 42, y + 2, math.pi / 2 + 0.10, 38, 12, z, 8, ROOF, warm, rise=9.5)
+    c.hall(x + 42, y + 2, math.pi / 2 - 0.02, 38, 12, z, 8, ROOF, warm, rise=9.5)
+    c.hall(x, y + 27, 0.04, 30, 13, z, 7.5, ROOF, warm, rise=9, porch=0)
+    for side in (-1, 1):
+        # Covered walks join the wings, with round pavilions at the corners.
+        c.arcade([(x + side * 24, y - 8), (x + side * 36, y - 8.5)], z, 3, 5, 0.24, pale)
+        c.arcade([(x + side * 24, y - 4), (x + side * 36, y - 4.5)], z, 3, 5, 0.24, pale)
+        c.swept(x + side * 30, y - 6, 0, 13, 4.4, z + 5.7, 2.2, ROOF, 0.6, finials=False)
+        c.pavilion(x + side * 58, y - 27, z - 2.2, 5.2, pale, ROOF)
+        c.pavilion(x + side * 24, y - 24, z, 3.6, pale, ROOF)
+    # The bell tower and a slender stair turret.
+    t = (x + 17, y + 17)
+    c.lathe(*t, [(4.6, z - 1), (4.2, z + 2), (3.7, z + 24)], pale, PLASTER, 8, flat=True)
+    c.lathe(*t, [(3.7, z + 23), (4.9, z + 24.6), (4.9, z + 25.2), (0, z + 25.2)], pale, ASHLAR, 16)
+    c.arcade([polar(4, a, *t) for a in np.linspace(0, TAU, 9)], z + 25.2, 3, 4.4, 0.26, pale)
+    c.lathe(*t, [(1.5, z + 26.2), (1.1, z + 27.6), (0.4, z + 28.4)], (0.45, 0.30, 0.10), METAL, 12)
+    c.lathe(*t, [(5.3, z + 29.9), (3.9, z + 33), (2.1, z + 37.5), (0, z + 44)], ROOF, TILES, 16)
+    for k in range(8):
+        a = (k + 0.5) * TAU / 8
+        for h in (5, 13, 19):
+            c.window(*polar(3.75 + (24 - h) * 0.02, a, *t), z + h, a, 0.9, 2.8, frame=0.2)
+    # Garden in the southern court: a pool, clipped beds and seats.
+    c.lathe(x, y - 20, [(5, z - 0.1), (5, z + 0.6), (4.5, z + 0.6), (4.5, z + 0.3), (0, z + 0.3)], pale, ASHLAR, 24)
+    c.lathe(x, y - 20, [(4.48, z + 0.38), (0, z + 0.38)], (0.05, 0.12, 0.11), WATER, 24)
+    for side in (-1, 1):
+        for u in (13, 34, 46):
+            c.box(x + side * u, y - 20 + 0.04 * side * u, 0.04, 9, 7, z - 0.2, z + 0.25, (0.11, 0.17, 0.05), GRASS)
+            c.tree(x + side * u, y - 20, 2.4, z, AUTUMN[int(u) % 5], detail=1)
+    # Guest houses stand among the trees.
+    for k, (u, v, w) in enumerate(LODGES):
+        h = max(c.at(*p) for p in c.corners(u, v, 0, 12, 12))
+        a = math.atan2(v - 60, u) + 0.5
+        if w < 17:
+            c.pavilion(u, v, h, 4.4, pale, ROOF)
+        else:
+            c.hall(u, v, a, 17 + 2 * (k % 3), 9, h, 5.4, ROOF, warm if k % 2 else pale, rise=7, porch=2)
+

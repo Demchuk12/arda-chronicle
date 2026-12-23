@@ -50,7 +50,15 @@ const SETTLEMENTS = new Set([
   'lorien',
   'esgaroth',
   'dale',
+  'shire',
+  'weathertop',
+  'dol-guldur',
+  'fornost',
+  'pelargir',
+  'umbar',
 ]);
+// Their ruins stay on the map after the fall, as the books describe them.
+const RUINS = new Set(['barad-dur', 'black-gate', 'weathertop', 'fornost']);
 // These rivers are drawn through a lake, where the water of the lake covers their course.
 const LAKE_RIVERS = new Set(['forest-river', 'running-river', 'baranduin']);
 // Caras Galadhon is drawn from the year Galadriel and Celeborn took up the rule of Lórien.
@@ -167,12 +175,13 @@ export class AtlasMap {
     this.atlas().places.map((p) => {
       const fortress = p.slug === 'barad-dur' || p.slug === 'black-gate';
       const intact = existsAt(p.exists, this.date());
-      const remains = fortress && !intact && compareDates(this.date(), { era: 'TA', year: 1 }) >= 0;
+      const remains =
+        RUINS.has(p.slug) && !intact && compareDates(this.date(), { era: 'TA', year: 1 }) >= 0;
       const ithil = p.slug === 'minas-morgul' && compareDates(this.date(), ITHIL_TAKEN) < 0;
       return {
         ...p,
         name: ithil ? NAMES['minas-morgul'].aliases[0].uk : p.name,
-        art: ithil ? 'minas-ithil' : p.slug,
+        art: ithil ? 'minas-ithil' : remains && !fortress ? p.slug + '-ruins' : p.slug,
         remains,
         fortress,
         shown: !this.lamps() && (intact || remains),
@@ -323,6 +332,9 @@ export class AtlasMap {
           layer.style.setProperty('--track-scale', String(Math.min(1, scale * 7)));
           layer.style.setProperty('--water-ink', String(+(0.88 * (1 - water)).toFixed(3)));
           layer.style.setProperty('--settlement', String(detail));
+          // The fields of the Westfold are too coarse to stand beside an open town plan.
+          const country = Math.max(0, Math.min(1, (scale - 0.05) / 0.04));
+          layer.style.setProperty('--country', String(+(detail * country).toFixed(3)));
           this.closeView.set(detail > 0);
           this.detailed.set(scale < 0.14 || transform.k >= zoomer.scaleExtent()[1]);
           this.scheduleLabels();

@@ -4,8 +4,8 @@ import type { Field, TerrainWindow } from './terrain-field';
 import {
   BoxGeometry,
   BufferGeometry,
+  CanvasTexture,
   CylinderGeometry,
-  SphereGeometry,
   ConeGeometry,
   DataTexture,
   Group,
@@ -38,8 +38,9 @@ import {
 } from '@entities/atlas';
 import { atmosphere } from './atmosphere';
 import { groundVertex, groundFragment, objectFragment, objectVertex } from './landscape';
-import { createPlumes, type Leaf } from './plumes';
-import { growTree } from './two-trees';
+import { createPlumes, TREE_FEET, type Leaf } from './plumes';
+import { raiseLamp } from './lamps';
+import { growTree, LAURELIN, paintFoliage, TELPERION } from './two-trees';
 import { broadleaf, conifer, plantTrees } from './woodland';
 
 function noiseTexture() {
@@ -97,6 +98,7 @@ function instances(
   geometry.index = shape.index;
   geometry.setAttribute('position', shape.attributes['position']);
   geometry.setAttribute('normal', shape.attributes['normal']);
+  if (shape.attributes['uv']) geometry.setAttribute('uv', shape.attributes['uv']);
   geometry.setAttribute('anchor', new InstancedBufferAttribute(new Float32Array(positions), 3));
   geometry.setAttribute(
     'kind',
@@ -385,28 +387,36 @@ export function createRelief(
     groves.set(state, grove);
     objects.add(grove);
   }
-  const pillars = [400, 140, 260, 400, 1490, 260];
-  objects.add(
-    instances(new CylinderGeometry(0.022, 0.05, 1, 12).translate(0, 0.5, 0), pillars, 3, detail),
-  );
-  objects.add(instances(new SphereGeometry(0.05, 16, 12).translate(0, 1, 0), pillars, 4, detail));
-  const leaves: Leaf[] = [];
-  // Telperion and Laurelin.
-  for (const [i, [x, y, height]] of [
-    [-1174, 741, 66],
-    [-1110, 750, 60],
-  ].entries()) {
-    const tree = growTree(4211 + i * 977, software ? 150 : compact ? 300 : 420);
-    objects.add(instances(tree.wood, [x, y, height], 5, detail));
-    for (let j = 0; j < tree.leaves.length; j += 3)
-      leaves.push({
-        x: x + tree.leaves[j] * height,
-        y: y + tree.leaves[j + 2] * height,
-        height: tree.leaves[j + 1] * height,
-        tree: i,
-      });
+  for (const [which, y] of [
+    ['illuin', 140],
+    ['ormal', 1490],
+  ] as const) {
+    const lamp = raiseLamp(which);
+    objects.add(
+      instances(lamp.pillar, [400, y, 260], 3, detail),
+      instances(lamp.vessel, [400, y, 260], 4, detail),
+    );
   }
-  const plumes = createPlumes(uniforms, leaves, software ? 230 : compact ? 320 : 460);
+  const leaves: Leaf[] = [];
+  for (const [i, [habit, height]] of (
+    [
+      [TELPERION, 66],
+      [LAURELIN, 60],
+    ] as const
+  ).entries()) {
+    const tree = growTree(habit, software ? 420 : compact ? 760 : 1100);
+    objects.add(instances(tree.wood, [...TREE_FEET[i], height], 5, detail));
+    for (const { at, shade } of tree.leaves)
+      leaves.push({ at: [at[0] * height, -at[2] * height, at[1] * height], shade, tree: i });
+  }
+  const foliage = new CanvasTexture(paintFoliage());
+  foliage.premultiplyAlpha = true;
+  foliage.anisotropy = 4;
+  const plumes = createPlumes(
+    { ...uniforms, foliage: { value: foliage } },
+    leaves,
+    software ? 230 : compact ? 320 : 460,
+  );
   scene.add(plumes);
   const tower = new Group();
   const citadel = [1700, 864, 66];
@@ -527,8 +537,9 @@ export function createRelief(
     const span = Math.max(view.span, height);
     const resolution = compact ? 896 : 1344;
     // Include offscreen ridges and shores in the distance transform.
-    const level = span < 230 ? 450 : span < 400 ? 640 : span < 850 ? 1120 : 1900;
+    const level = span < 100 ? 260 : span < 230 ? 450 : span < 400 ? 640 : span < 850 ? 1120 : 1900;
     if (span > 1450) return;
+    const margin = Math.min(96, level * 0.14);
     const active = localState === state;
     if (local && active && localTexture) {
       uniforms.localMap.value = localTexture;
@@ -543,8 +554,8 @@ export function createRelief(
       (local &&
         active &&
         local.width === level &&
-        Math.abs(local.x + level / 2 - view.x) < (level - view.span) / 2 - 96 &&
-        Math.abs(local.y + level / 2 - view.y) < (level - height) / 2 - 96)
+        Math.abs(local.x + level / 2 - view.x) < (level - view.span) / 2 - margin &&
+        Math.abs(local.y + level / 2 - view.y) < (level - height) / 2 - margin)
     )
       return;
     const region: TerrainWindow = {
@@ -699,6 +710,7 @@ export function createRelief(
       for (const texture of fields.values()) texture.dispose();
       misty.dispose();
       canopyTexture.dispose();
+      foliage.dispose();
       noiseMap.dispose();
       restingPlain.dispose();
       flyingPlain.dispose();

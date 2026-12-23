@@ -4,11 +4,12 @@ import { ARTIFACT_KIND_LABELS, artifactBySlug, type OwnerRecord } from '@entitie
 import { formatShort } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
+import { exhibitBySlug, ModelViewer } from '@widgets/model-viewer';
 import { RouteMap } from '@widgets/route-map';
 
 @Component({
   selector: 'ac-artifact-detail-page',
-  imports: [RouterLink, ChronicleText, RouteMap],
+  imports: [RouterLink, ChronicleText, ModelViewer, RouteMap],
   templateUrl: './artifact-detail-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -20,6 +21,7 @@ export class ArtifactDetailPage {
   protected readonly formatShort = formatShort;
 
   protected readonly artifact = computed(() => artifactBySlug(this.slug()));
+  protected readonly exhibit = computed(() => exhibitBySlug(this.slug()));
 
   protected ownerSpan(owner: OwnerRecord): string {
     if (owner.from && owner.to) {

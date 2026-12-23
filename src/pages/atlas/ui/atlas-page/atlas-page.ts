@@ -4,6 +4,7 @@ import { AMAN, crossing, existsAt } from '@entities/atlas';
 import { placeBySlug } from '@entities/place';
 import { DEFAULT_DATE, ERAS, formatLong, formatParam, parseDate, type ArdaDate } from '@shared/lib';
 import { AtlasMap } from '@widgets/atlas-map';
+import { hasModel } from '@widgets/model-viewer';
 import { PlacePanel } from '@widgets/place-panel';
 import { TimeScale } from '@widgets/time-scale';
 import { buildAtlas } from '../../lib/build-atlas';
@@ -23,6 +24,7 @@ export class AtlasPage {
   readonly t = input<string>();
   readonly place = input<string>();
 
+  protected readonly hasModel = hasModel;
   protected readonly atlas = buildAtlas();
   private readonly committed = computed(() => parseDate(this.t()) ?? DEFAULT_DATE);
   protected readonly preview = signal<ArdaDate | undefined>(undefined);

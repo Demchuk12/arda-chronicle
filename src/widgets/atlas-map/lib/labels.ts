@@ -14,6 +14,12 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
   const occupied = [cartouche, ...svg.parentElement!.querySelectorAll('.zoom, .legend')].map(
     (element) => element.getBoundingClientRect(),
   );
+  // Names keep off the marks of other places and battles.
+  const marks = Array.from(layer.querySelectorAll<SVGGraphicsElement>('.dot, path.battle'))
+    .filter((mark) => !mark.closest('.gone'))
+    .map((mark) => ({ owner: mark.parentElement, rect: mark.getBoundingClientRect() }));
+  const overlaps = (a: DOMRect, b: DOMRect) =>
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const labels = Array.from(layer.querySelectorAll<SVGTextElement>('text'))
     .filter((label) => !label.closest('.gone'))
     .sort((a, b) => priority(a) - priority(b));
@@ -52,14 +58,11 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
         rect.bottom > frame.bottom
       )
         continue;
+      if (occupied.some((r) => overlaps(rect, r))) continue;
+      // Wide region names are lettered across the land and may cross a mark.
       if (
-        occupied.some(
-          (r) =>
-            rect.left < r.right &&
-            rect.right > r.left &&
-            rect.top < r.bottom &&
-            rect.bottom > r.top,
-        )
+        !label.matches('.label-region') &&
+        marks.some((mark) => mark.owner !== label.parentElement && overlaps(rect, mark.rect))
       )
         continue;
       occupied.push(rect);

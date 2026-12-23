@@ -18,6 +18,17 @@ float lampTip(vec2 foot,float south){
   float fall=clamp((phase-mix(.17,.27,south))/.16,0.,1.);
   return 260.*sin(1.53*fall*fall*fall)*(south>0.?1.:-1.);
 }
+float ezellohar(vec2 p){
+  return 1.-smoothstep(.72,1.,length((p-vec2(-1142.,746.))/vec2(84.,44.)));
+}
+// A resting map is seen from straight above, where a tree or a pillar is only a dot. There the
+// Lamps and the Trees lean back as if the eye stood lower. In a scene they stand upright.
+float lying(){ return .92*(1.-smoothstep(0.,.45,tilt)); }
+vec3 poised(vec3 at){
+  float back=lying(), c=cos(back), s=sin(back);
+  // The lift cannot be seen from above. It keeps the near side out of the ground.
+  return vec3(at.x,at.y*c+at.z*s,at.z*c-at.y*s+170.*s);
+}
 float lampBreak(float south){
   float since=phase-mix(.33,.43,south);
   return eventId==1?smoothstep(-.012,.0,since)*(1.-smoothstep(.0,.05,since)):0.;

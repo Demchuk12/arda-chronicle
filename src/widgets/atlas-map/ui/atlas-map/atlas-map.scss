@@ -237,12 +237,6 @@ canvas {
     }
     opacity: var(--water-ink, 0.88);
   }
-  .label-region:not(.volcanic) {
-    fill: #171811;
-    stroke: #ecdfb4;
-    stroke-opacity: 0.62;
-    stroke-width: calc(3px * var(--type-scale));
-  }
   .label-region {
     font-size: calc(45px * var(--type-scale));
     font-weight: 700;
@@ -252,13 +246,18 @@ canvas {
   .battle-label,
   .label {
     stroke: #172327;
-    stroke-opacity: 0.77;
-    stroke-width: calc(5px * var(--type-scale));
+    stroke-opacity: 0.82;
+    stroke-width: calc(6px * var(--type-scale));
     fill: #fff6da;
+  }
+  .label-region {
+    fill: #ffeec2;
+    stroke-opacity: 0.6;
+    stroke-width: calc(8px * var(--type-scale));
   }
   .battle-label,
   .battle {
-    fill: #ffb396;
+    fill: #ffc6ae;
   }
   .battle {
     stroke: #ffc2a7;

@@ -1,0 +1,133 @@
+.viewer {
+  margin: 0 0 var(--vd-space-6);
+  border: 1px solid var(--ac-rule);
+  background: var(--ac-paper);
+  padding: var(--vd-space-3);
+}
+
+// Metal reads best against a dark hall, in the light theme too.
+.hall {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  block-size: clamp(20rem, 62vh, 34rem);
+  background: radial-gradient(ellipse at 50% 42%, #39404d, #1a1d25 62%, #101218);
+  color: #e8dfca;
+}
+
+canvas {
+  display: block;
+  flex: 1;
+  inline-size: 100%;
+  min-block-size: 0;
+  cursor: grab;
+  // A vertical swipe still scrolls the page past the model.
+  touch-action: pan-y;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &.hidden {
+    visibility: hidden;
+  }
+}
+
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--vd-space-4);
+  text-align: center;
+}
+
+.city .hall {
+  background: #59636b;
+}
+
+.poster {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.open {
+  position: absolute;
+  inset-block-end: var(--vd-space-4);
+  inset-inline: 0;
+  inline-size: fit-content;
+  min-block-size: 2.75rem;
+  margin-inline: auto;
+  padding-inline: var(--vd-space-5);
+  border: 1px solid #e8dfca;
+  background: rgb(16 18 24 / 0.82);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: #39404d;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #e8dfca;
+    outline-offset: 2px;
+  }
+}
+
+.tools {
+  display: flex;
+  justify-content: center;
+  gap: 1px;
+  padding-block-end: var(--vd-space-3);
+
+  button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 1px solid #6b6a66;
+    background: rgb(16 18 24 / 0.72);
+    color: inherit;
+    font: inherit;
+    font-size: var(--vd-text-lg);
+    cursor: pointer;
+
+    &:hover {
+      background: #39404d;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #e8dfca;
+      outline-offset: 2px;
+    }
+  }
+}
+
+figcaption {
+  padding-block-start: var(--vd-space-3);
+}
+
+.note {
+  margin: var(--vd-space-2) 0 0;
+  color: var(--ac-muted);
+  font-size: var(--vd-text-sm);
+}
+
+.wide {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: auto;
+
+  .hall {
+    flex: 1;
+    min-block-size: 12rem;
+  }
+
+  canvas {
+    touch-action: none;
+  }
+}

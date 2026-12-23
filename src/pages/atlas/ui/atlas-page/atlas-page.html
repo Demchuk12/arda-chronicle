@@ -24,6 +24,7 @@
     <ac-place-panel
       [place]="p"
       [planAvailable]="map.planAvailable()"
+      [modelAvailable]="hasModel(p.slug)"
       [planOpen]="map.planOpen()"
       (planToggle)="map.togglePlan()"
       (closed)="clearPlace()"

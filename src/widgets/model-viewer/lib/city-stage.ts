@@ -1,0 +1,422 @@
+import {
+  ACESFilmicToneMapping,
+  BackSide,
+  Color,
+  DirectionalLight,
+  Group,
+  MathUtils,
+  Mesh,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PMREMGenerator,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type BufferGeometry,
+  type Material,
+  type WebGLRenderTarget,
+} from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { City, CityView, Weather } from '../config/cities';
+import { AIR, cityMaterial, type Air } from './city-material';
+
+const FIELD = 34;
+const REACH = Math.tan(MathUtils.degToRad(FIELD / 2));
+const LOWEST = 0.05;
+const HIGHEST = 1.45;
+
+interface Weatherly {
+  sun: string;
+  sunPower: number;
+  zenith: string;
+  haze: string;
+  shine: string;
+  soil: string;
+  sky: number;
+  exposure: number;
+}
+
+const WEATHER: Readonly<Record<Weather, Weatherly>> = {
+  morning: {
+    sun: '#fff0dc',
+    sunPower: 4.3,
+    zenith: '#4d7fb8',
+    haze: '#9fb6c9',
+    shine: '#ffe7c4',
+    soil: '#5f5f55',
+    sky: 0.62,
+    exposure: 0.92,
+  },
+  dusk: {
+    sun: '#ffc489',
+    sunPower: 3.2,
+    zenith: '#4a5d86',
+    haze: '#a99fa0',
+    shine: '#ffcf96',
+    soil: '#4a4a40',
+    sky: 1.15,
+    exposure: 1.05,
+  },
+  overcast: {
+    sun: '#e9e4d8',
+    sunPower: 2.2,
+    zenith: '#7f8d99',
+    haze: '#a9b2b6',
+    shine: '#d6d3c8',
+    soil: '#55564c',
+    sky: 1.15,
+    exposure: 1.1,
+  },
+  shadow: {
+    sun: '#e6b48e',
+    sunPower: 5,
+    zenith: '#3a3034',
+    haze: '#5a4540',
+    shine: '#b0603a',
+    soil: '#2a211f',
+    sky: 2.2,
+    exposure: 1.15,
+  },
+  moonlight: {
+    sun: '#a9c4d8',
+    sunPower: 1.9,
+    zenith: '#141c28',
+    haze: '#34454f',
+    shine: '#7f9aa4',
+    soil: '#20282a',
+    sky: 1.2,
+    exposure: 1.3,
+  },
+};
+
+/** Air of the halls under a mountain, shown without their roofs. */
+const UNDERGROUND: Weatherly = {
+  sun: '#ffd2a0',
+  sunPower: 1.7,
+  zenith: '#7d7b84',
+  haze: '#6a5644',
+  shine: '#5a4636',
+  soil: '#5b4128',
+  sky: 1.9,
+  exposure: 1.5,
+};
+const DARK = '#0b0b0e';
+const UNDERGROUND_SUN = [-62, 66] as const;
+const UNDERGROUND_HAZE = 0.0032;
+
+function direction([turn, lift]: readonly [number, number]) {
+  const a = MathUtils.degToRad(turn);
+  const b = MathUtils.degToRad(lift);
+  return new Vector3(Math.cos(a) * Math.cos(b), Math.sin(b), -Math.sin(a) * Math.cos(b));
+}
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** Where the eye is: around a point, in metres and radians. */
+interface Pose {
+  at: Vector3;
+  turn: number;
+  lift: number;
+  distance: number;
+}
+
+function skyMaterial(air: Air, zenith: Color, soil: Color) {
+  return new ShaderMaterial({
+    side: BackSide,
+    depthWrite: false,
+    uniforms: { ...air, zenith: { value: zenith }, soil: { value: soil } },
+    vertexShader: `varying vec3 vDir;
+void main(){vDir=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position.z=gl_Position.w*.99999;}`,
+    fragmentShader: `varying vec3 vDir;
+uniform vec3 zenith;
+uniform vec3 soil;
+${AIR}
+void main(){
+  vec3 d=normalize(vDir);
+  vec3 c=mix(airColor(d),zenith,pow(clamp(d.y,0.,1.),.55));
+  c=mix(c,soil,smoothstep(0.,-.35,d.y));
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+}
+
+async function fetchModel(slug: string): Promise<ArrayBuffer> {
+  const response = await fetch(`models/${slug}.glb.gz`);
+  if (!response.ok || !response.body) throw new Error(`No model for ${slug}: ${response.status}`);
+  // A host that sets Content-Encoding has already unpacked the body.
+  if (response.headers.get('content-encoding')) return response.arrayBuffer();
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+/** Shows a city from the air. Nothing is drawn while nothing moves. */
+export async function createCityStage(canvas: HTMLCanvasElement, city: City, calm: boolean) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const file = await loader.parseAsync(await fetchModel(city.slug), '');
+
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+
+  const towards = direction(city.sun);
+  const air: Air = {
+    sun: { value: towards },
+    haze: { value: new Color() },
+    shine: { value: new Color() },
+    density: { value: city.haze },
+  };
+  const scene = new Scene();
+  const zenith = new Color();
+  const soil = new Color();
+  const sky = new Mesh(new SphereGeometry(10, 32, 16), skyMaterial(air, zenith, soil));
+  sky.frustumCulled = false;
+  const dome = new Scene();
+  scene.add(sky);
+  const lamp = new DirectionalLight();
+  let surroundings: WebGLRenderTarget | undefined;
+  let inside: boolean | undefined;
+  /** Place and size of the last shadow map. */
+  let lit = '';
+
+  /** Sky, haze and sun of the open air or of the halls under a mountain. */
+  function breathe(next: boolean) {
+    if (inside === next) return;
+    inside = next;
+    lit = '';
+    const mood = next ? UNDERGROUND : WEATHER[city.weather];
+    towards.copy(direction(next ? UNDERGROUND_SUN : city.sun));
+    air.haze.value.set(mood.haze);
+    air.shine.value.set(mood.shine);
+    air.density.value = next ? UNDERGROUND_HAZE : city.haze;
+    zenith.set(mood.zenith);
+    soil.set(mood.soil);
+    renderer.toneMappingExposure = mood.exposure;
+    lamp.color.set(mood.sun);
+    lamp.intensity = mood.sunPower;
+    surroundings?.dispose();
+    const generator = new PMREMGenerator(renderer);
+    surroundings = generator.fromScene(dome.add(sky), 0.04);
+    generator.dispose();
+    if (next) {
+      // The light of many lamps comes from all sides, yet the far end stays dark.
+      for (const color of [air.haze.value, air.shine.value, zenith, soil]) color.set(DARK);
+    }
+    scene.add(sky);
+    scene.environment = surroundings.texture;
+    scene.environmentIntensity = mood.sky;
+  }
+
+  lamp.castShadow = true;
+  const side = Math.min(renderer.capabilities.maxTextureSize, 4096, innerWidth < 900 ? 2048 : 4096);
+  lamp.shadow.mapSize = new Vector2(side, side);
+  lamp.shadow.radius = 1.6;
+  scene.add(lamp, lamp.target);
+
+  const material = cityMaterial(air);
+  const model = new Group().add(file.scene);
+  const meshes: Mesh<BufferGeometry>[] = [];
+  file.scene.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    (object.material as Material).dispose();
+    object.material = material;
+    object.castShadow = object.receiveShadow = true;
+    meshes.push(object);
+  });
+  scene.add(model);
+
+  const camera = new PerspectiveCamera(FIELD, 1, 1, 9000);
+  let view: CityView | undefined;
+  let pose: Pose = { at: new Vector3(), turn: 0, lift: 0.4, distance: 900 };
+  let flight: { from: Pose; to: Pose; start: number } | undefined;
+  const drift = { x: 0, y: 0 };
+  let holding = false;
+  let frame = 0;
+  let last = 0;
+
+  function poseFor(target: CityView): Pose {
+    const [x, y, z] = target.at;
+    // A tall frame steps back so that the width still fits.
+    const fit = Math.max(1, 1.35 / camera.aspect) ** 0.8;
+    return {
+      at: new Vector3(x, z, -y),
+      turn: MathUtils.degToRad(target.from),
+      lift: MathUtils.degToRad(target.lift),
+      distance: target.distance * fit,
+    };
+  }
+
+  /** The shadow map follows the eye in steps, so that near walls get finer shadows. */
+  function light() {
+    const half = Math.min(city.radius, 2 ** Math.ceil(Math.log2(pose.distance * 0.75)));
+    const grid = half / 4;
+    const far = half >= city.radius && !inside;
+    const x = far ? 0 : Math.round(pose.at.x / grid) * grid;
+    const z = far ? 0 : Math.round(pose.at.z / grid) * grid;
+    const key = `${half} ${x} ${z}`;
+    if (key === lit) return;
+    lit = key;
+    const high = pose.at.y;
+    lamp.target.position.set(x, high, z);
+    lamp.position.set(x, high, z).addScaledVector(towards, city.radius * 2);
+    const box = lamp.shadow.camera;
+    box.left = box.bottom = -half;
+    box.right = box.top = half;
+    box.near = 1;
+    box.far = city.radius * 4;
+    box.updateProjectionMatrix();
+    lamp.shadow.normalBias = (half / side) * 3.2;
+    lamp.shadow.bias = -0.0004;
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function place() {
+    const flat = Math.cos(pose.lift) * pose.distance;
+    camera.position.set(
+      pose.at.x + flat * Math.cos(pose.turn),
+      pose.at.y + Math.sin(pose.lift) * pose.distance,
+      pose.at.z - flat * Math.sin(pose.turn),
+    );
+    camera.near = Math.max(0.4, pose.distance * 0.03);
+    camera.far = pose.distance + city.radius * 6;
+    camera.updateProjectionMatrix();
+    camera.lookAt(pose.at);
+  }
+
+  function draw(now: number) {
+    frame = 0;
+    const gap = Math.min(50, now - last || 16);
+    last = now;
+    let moving = false;
+    if (flight) {
+      const t = Math.min(1, (now - flight.start) / 1400);
+      const k = smooth(t);
+      const { from, to } = flight;
+      const mix = (a: number, b: number) => a + (b - a) * k;
+      const round = Math.atan2(Math.sin(to.turn - from.turn), Math.cos(to.turn - from.turn));
+      pose = {
+        at: from.at.clone().lerp(to.at, k),
+        turn: from.turn + round * k,
+        lift: mix(from.lift, to.lift),
+        distance: Math.exp(mix(Math.log(from.distance), Math.log(to.distance))),
+      };
+      if (t < 1) moving = true;
+      else flight = undefined;
+    } else if (!holding && Math.hypot(drift.x, drift.y) > 0.0004) {
+      spin(drift.x * (gap / 16), drift.y * (gap / 16));
+      const fade = Math.pow(0.93, gap / 16);
+      drift.x *= fade;
+      drift.y *= fade;
+      moving = true;
+    }
+    place();
+    if (!moving || !lit) light();
+    renderer.render(scene, camera);
+    if (moving) request();
+  }
+  function request() {
+    frame ||= requestAnimationFrame(draw);
+  }
+  function spin(x: number, y: number) {
+    pose.turn -= x;
+    pose.lift = MathUtils.clamp(pose.lift + y, LOWEST, HIGHEST);
+  }
+  function still() {
+    flight = undefined;
+    drift.x = drift.y = 0;
+  }
+
+  return {
+    resize() {
+      const { clientWidth: width, clientHeight: height } = canvas;
+      if (!width || !height) return;
+      const first = !lit;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2));
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      if (view && first) {
+        still();
+        pose = poseFor(view);
+      }
+      request();
+    },
+    show(next: CityView) {
+      // Halls stand far from the gate, so the way between them is a cut.
+      const opening = !view || !!view.inside !== !!next.inside;
+      view = next;
+      breathe(!!next.inside);
+      const to = poseFor(next);
+      still();
+      if (calm) pose = to;
+      else {
+        const from = opening
+          ? { ...to, turn: to.turn + 0.7, lift: to.lift + 0.12, distance: to.distance * 1.3 }
+          : { ...pose };
+        flight = { from, to, start: performance.now() };
+      }
+      request();
+    },
+    /** Turns by a part of the frame, one whole width being half a turn. */
+    rotate(x: number, y: number) {
+      still();
+      const slow = 0.8;
+      spin(x * Math.PI * slow, y * Math.PI * slow * 0.6);
+      drift.x = calm ? 0 : x * Math.PI * slow;
+      drift.y = calm ? 0 : y * Math.PI * slow * 0.6;
+      request();
+    },
+    step(angle: number) {
+      still();
+      const to = { ...pose, turn: pose.turn - angle };
+      if (calm) pose = to;
+      else flight = { from: { ...pose }, to, start: performance.now() };
+      request();
+    },
+    /** Slides over the ground. */
+    move(x: number, y: number) {
+      still();
+      const height = 2 * REACH * pose.distance;
+      const right = x * height * camera.aspect;
+      const ahead = (y * height) / Math.max(0.35, Math.sin(pose.lift));
+      const { turn: t } = pose;
+      pose.at.x += right * Math.sin(t) - ahead * Math.cos(t);
+      pose.at.z += right * Math.cos(t) + ahead * Math.sin(t);
+      const [cx, cz] = view?.inside ? [view.at[0], -view.at[1]] : [0, 0];
+      const flat = Math.hypot(pose.at.x - cx, pose.at.z - cz);
+      const limit = view?.inside ? 90 : city.radius * 0.7;
+      if (flat > limit) {
+        pose.at.x = cx + ((pose.at.x - cx) * limit) / flat;
+        pose.at.z = cz + ((pose.at.z - cz) * limit) / flat;
+      }
+      request();
+    },
+    zoom(factor: number) {
+      still();
+      const wide = view?.inside ? view : city.views[0];
+      const least = view?.inside ? 6 : city.radius * 0.06;
+      pose.distance = MathUtils.clamp(pose.distance / factor, least, poseFor(wide).distance * 1.5);
+      request();
+    },
+    hold(active: boolean) {
+      holding = active;
+      if (active) still();
+      else request();
+    },
+    dispose() {
+      cancelAnimationFrame(frame);
+      for (const mesh of meshes) mesh.geometry.dispose();
+      material.dispose();
+      sky.geometry.dispose();
+      sky.material.dispose();
+      surroundings?.dispose();
+      lamp.dispose();
+      renderer.dispose();
+    },
+  };
+}

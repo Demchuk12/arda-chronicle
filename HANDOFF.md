@@ -49,6 +49,11 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
   - `route-map/` — compact SVG inset route map with "Показати на карті →" link.
   - `place-panel/` — side panel (desktop) / bottom sheet (mobile) when a place is selected on the
     atlas.
+  - `model-viewer/` — 3D models on artifact and place pages. `lib/open-stage.ts` picks the stage:
+    `relic-stage.ts` for an exhibit built in code (`lib/anduril.ts`, `config/exhibits.ts`), `city-stage.ts`
+    with `city-material.ts` for a city from `public/models` (`config/cities.ts` holds light, stops and
+    captions). Three.js loads only with a model, a city only after a tap on its poster. To add a city: a
+    module in `tools/cities/places`, its slug in `config/modelled-places.ts`, an entry in `CITIES`, a poster.
   - `battle-map/` — interactive SVG tactical battle map (CSS `transform`/`opacity` transitions by
     stable unit ID, keyboard arrows/Home/End/Space, touch swipe, autoplay, `prefers-reduced-motion`).
 - `src/pages/`:
@@ -81,9 +86,10 @@ Realism pass (2026-12-22): shadows and valley shade are baked in `lib/sunlight.t
 the farms of Rohan and the cutaways of Moria and Erebor are rendered by `tools/render-settlements.py`.
 All mountain ranges are cut by simulated rivers (`tools/bake-terrain.py`). Rivers up close are
 water of the relief with banks and gravel. The scenes between eras were rebuilt: `atmosphere.ts` (weather and light by phase), `flight.ts` (camera),
-`cataclysm.ts` (land and sea), `plumes.ts` (smoke, spray, leaves, lights) and `two-trees.ts`.
-Next for the map: close detail, sea and coast, light.
-Places still without artwork include the Shire, Dol Guldur, Weathertop, Fornost, Pelargir and Umbar. The new shading has only been
+`cataclysm.ts` (land and sea), `plumes.ts` (smoke, spray, leaves, lights), `two-trees.ts` and `lamps.ts`.
+The six stages of the realism plan are done, including close ground detail, sea and coast, colour and labels.
+A second pass added hills, forest edges, Mordor, six more plans (Hobbiton, Weathertop, Dol Guldur, Fornost,
+Pelargir, Umbar) and labels that avoid markers. The new shading has only been
 checked with software rendering, so measure it on a real phone.
 
 Read the world atlas acceptance criteria in ROADMAP.md. The M5 sheet is a starting point.

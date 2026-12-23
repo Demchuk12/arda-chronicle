@@ -7,17 +7,24 @@ import {
   type IUniform,
 } from 'three';
 import { geography } from './landscape';
-import { chance } from './two-trees';
+import { chance } from '@shared/lib';
 
 /** Kinds of billboard. */
 const PUFF = 0;
 const LEAF = 1;
 const LIGHT = 2;
 
+/** Where Telperion and Laurelin stand. */
+export const TREE_FEET = [
+  [-1174, 741],
+  [-1110, 750],
+] as const;
+
 export interface Leaf {
-  x: number;
-  y: number;
-  height: number;
+  /** East, north and up from the foot of the trunk. */
+  at: readonly [number, number, number];
+  /** Light that reaches the place, 0 to 1. */
+  shade: number;
   /** 0 for Telperion, 1 for Laurelin. */
   tree: number;
 }
@@ -28,10 +35,12 @@ const vertex =
 attribute vec3 anchor;
 attribute vec4 seed;
 attribute float kind;
+attribute vec4 leaf;
 varying vec2 uvs;
 varying vec4 tone;
 varying vec3 make;
 varying float clearance;
+varying vec3 spray;
 const vec2 tower=vec2(1700.,864.);
 
 float pulse(float a,float b,float c,float d){
@@ -51,23 +60,27 @@ void main(){
   float turn=seed.y*6.283;
   vec2 around=vec2(cos(turn),sin(turn));
 
+  vec2 sway=vec2(0.);
+  spray=vec3(0.);
   if(kind==1.){
-    float silver=1.-anchor.z;
-    float lit=eventId==2?1.-smoothstep(mix(.18,.25,anchor.z),mix(.34,.43,anchor.z),phase+.05*(seed.y-.5)):1.;
+    float gold=anchor.z;
+    float lit=eventId==2?1.-smoothstep(mix(.18,.25,gold),mix(.34,.43,gold),phase+.05*(seed.y-.5)):1.;
     float wither=eventId==2?smoothstep(.34,.62,phase+.22*(seed.z-.5)):0.;
     float grown=eventId==2?1.:smoothstep(.0,.9,trees);
-    at=vec3(anchor.x,-anchor.y,seed.x*grown);
+    at=leaf.xyz*grown;
     at.xy+=2.*wither*vec2(sin(seed.y*30.+phase*20.),cos(seed.z*30.));
     at.z=mix(at.z,2.,wither*wither);
-    at.z+=.35*sin(time*.7+seed.y*20.);
-    size=(2.9+3.4*seed.z)*grown*(1.-.75*wither);
-    vec3 glow=mix(vec3(.80,.90,.95),vec3(1.,.77,.30),anchor.z);
-    vec3 under=mix(vec3(.10,.20,.16),vec3(.17,.23,.06),anchor.z);
-    // Leaves deep in the crown stay green, the outer ones carry the light.
-    vec3 leaf=mix(under,glow,.24+.76*smoothstep(.15,.95,seed.w));
-    vec3 withered=vec3(.045,.040,.045)*(.6+.8*seed.z);
-    tone=vec4(mix(withered,leaf*(.9+.25*seed.z),lit),(1.-smoothstep(.75,1.,wither))*min(1.,trees*3.+float(eventId==2)));
-    at.z+=max(0.,terrain(anchor.xy).x);
+    at.x+=.30*sin(time*.6+seed.y*20.);
+    at=vec3(anchor.x,-anchor.y,max(0.,terrain(anchor.xy).x))+poised(at);
+    // Blossom sits on the outside of the crown, where the light is.
+    float bloom=step(.72-.34*leaf.w,seed.x);
+    size=(6.4+3.6*seed.z)*grown*(1.-.75*wither);
+    spray=vec3(bloom,1.-gold,wither);
+    vec3 shine=mix(mix(vec3(.52,.58,.64),vec3(1.14,1.15,1.17),leaf.w),mix(vec3(.78,.64,.40),vec3(1.27,1.10,.86),leaf.w),gold);
+    shine*=1.+.12*bloom;
+    tone=vec4(mix(vec3(.16,.14,.15),shine,lit),(1.-smoothstep(.75,1.,wither))*min(1.,trees*3.+float(eventId==2)));
+    // Golden clusters hang, everything else grows every way.
+    if(bloom>.5 && gold>.5) sway=vec2(1.,.45*(seed.y-.5));
   }else if(kind==2.){
     if(anchor.z<2. && eventId!=0 && eventId!=1 && eventId!=2){ size=0.; }
     else if(anchor.z<2.){
@@ -75,15 +88,16 @@ void main(){
       float south=anchor.z;
       float tip=lampTip(anchor.xy,south);
       float power=(south<.5?beacons.x:beacons.y)*(1.+2.2*lampBreak(south));
-      at=vec3(anchor.x+tip,-anchor.y,sqrt(max(0.,260.*260.-tip*tip)));
+      at=vec3(anchor.x,-anchor.y,0.)+poised(vec3(tip,0.,sqrt(max(0.,260.*260.-tip*tip))));
+      make.z=.16+.8*lampBreak(south);
       size=330.*sqrt(power);
       tone=vec4(south<.5?vec3(.56,.76,1.):vec3(1.,.66,.28),power);
     }else if(anchor.z<4.){
       float warm=anchor.z-2.;
       float lit=eventId==2?1.-smoothstep(mix(.18,.25,warm),mix(.34,.43,warm),phase):trees;
-      at=vec3(anchor.x,-anchor.y,44.);
+      at=vec3(anchor.x,-anchor.y,0.)+poised(vec3(0.,0.,44.));
       size=175.;
-      tone=vec4(mix(vec3(.46,.62,.78),vec3(.90,.58,.20),warm)*.62,lit);
+      tone=vec4(mix(vec3(.46,.62,.78),vec3(.90,.58,.20),warm)*.42,lit);
     }else if(eventId==2){
       // The Moon goes first, the Sun follows. Both climb out of the West.
       float sun=anchor.z-4.;
@@ -93,6 +107,7 @@ void main(){
       tone=vec4(mix(vec3(.60,.70,.86),vec3(1.,.70,.32),sun),
         smoothstep(.0,.08,path)*(1.-smoothstep(.86,.97,phase)));
       make.y=mix(1.,2.,sun);
+      make.z=1.;
     }
   }else if(eventId==1){
     // Fire and smoke burst from the places where the lamps strike.
@@ -113,12 +128,12 @@ void main(){
   }else if(eventId==2){
     // The Unlight of Ungoliant creeps up from the south and drinks the crowns.
     float creep=smoothstep(.06,.34,phase+.10*seed.x);
-    vec2 goal=vec2(-1142.,744.)+around*vec2(82.,30.)*sqrt(seed.z);
+    vec2 goal=vec2(-1142.,744.)+around*vec2(82.,30.)*sqrt(seed.z)*(.55+.75*seed.x);
     vec2 lair=vec2(-1100.+90.*(seed.y-.5),930.+70.*seed.z);
     vec2 path=mix(lair,goal,creep)+vec2(26.*sin(creep*5.+seed.y*6.),0.);
     at=vec3(path.x,-path.y,8.+creep*62.*seed.x);
     size=11.+30.*seed.z*creep;
-    tone=vec4(vec3(.012,.010,.020),smoothstep(.05,.14,phase)*(1.-smoothstep(.46,.60,phase))*(.10+.15*creep));
+    tone=vec4(vec3(.012,.010,.020),smoothstep(.05,.14,phase)*(1.-smoothstep(.46,.60,phase))*(.07+.10*creep));
   }else if(eventId==3){
     // Thangorodrim breaks in dust and fire.
     float since=clamp((phase-.13-.09*seed.x)/.36,0.,1.);
@@ -207,11 +222,13 @@ void main(){
         smoothstep(.42,.54,phase)*(1.-smoothstep(.35,1.,blown))*.74);
     }
   }
+  // Over a resting map the glow lies behind its lamp or tree and leaves the model clear.
+  if(kind==2. && anchor.z<4.) at.z=mix(at.z,90.,lying()/.92);
   if(size<=0. || tone.a<=.003){
     gl_Position=vec4(2.,2.,2.,1.);
     return;
   }
-  float spin=kind==2.?0.:seed.y*6.283+(kind==0.?(seed.z-.5)*phase*5.:0.);
+  float spin=kind==2.?0.:sway.x>.5?sway.y:seed.y*6.283+(kind==0.?(seed.z-.5)*phase*5.:0.);
   vec2 corner=mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*position.xy*size;
   // Turn the card towards the tilted camera.
   // Smoke thins out where a card would cut into the ground.
@@ -223,17 +240,26 @@ void main(){
 
 const fragment = `
 uniform sampler2D noiseMap;
+uniform sampler2D foliage;
 uniform float time;
 varying vec2 uvs;
 varying vec4 tone;
 varying vec3 make;
 varying float clearance;
+varying vec3 spray;
 void main(){
+  if(make.x>.5 && make.x<1.5){
+    vec4 leaf=texture2D(foliage,(clamp(uvs*.5+.5,.01,.99)+spray.xy)*.5);
+    if(leaf.a<.02) discard;
+    float grey=dot(leaf.rgb,vec3(.3,.6,.1));
+    gl_FragColor=vec4(mix(leaf.rgb,vec3(grey),spray.z)*tone.rgb*tone.a,leaf.a*tone.a);
+    return;
+  }
   float r=length(uvs);
   if(r>1.) discard;
   if(make.x>1.5){
     // Additive bloom. Sun and Moon keep a disc.
-    float bloom=exp(-r*r*7.5)*.52+exp(-r*r*70.)*.9;
+    float bloom=exp(-r*r*7.5)*.52+exp(-r*r*70.)*.9*make.z;
     float edge=1.-smoothstep(.72,1.,r);
     float disc=make.y>1.5?1.-smoothstep(.040,.085,r):make.y>.5?1.-smoothstep(.052,.066,r):0.;
     float face=make.y>.5 && make.y<1.5?.72+.45*texture2D(noiseMap,uvs*2.2).r:1.;
@@ -241,14 +267,6 @@ void main(){
     return;
   }
   vec2 cell=texture2D(noiseMap,uvs*.12+make.yz).rg;
-  if(make.x>.5){
-    // A spray of small leaves.
-    float gaps=texture2D(noiseMap,uvs*.62+make.yz*1.7).r;
-    float a=smoothstep(.0,.12,(1.-r)*.9+(gaps-.47)*1.9-.30)*tone.a;
-    float light=.72+.5*dot(uvs,vec2(-.45,.55))+.5*(gaps-.4);
-    gl_FragColor=vec4(tone.rgb*light*a,a);
-    return;
-  }
   float billow=cell.r*.65+.35*texture2D(noiseMap,uvs*.31-make.zy+time*.002).g;
   float body=(1.-r)*1.25+(billow-.47)*1.7-.12;
   float a=smoothstep(0.,.62,body)*tone.a*smoothstep(0.,1.,clearance);
@@ -267,14 +285,13 @@ export function createPlumes(
   const seed: number[] = [];
   const kind: number[] = [];
   const random = chance(7919);
+  const leaf: number[] = [];
   // Far leaves first, so that near ones cover them.
-  const heights = leaves.map((leaf) => leaf.height);
-  const top = Math.max(...heights);
-  const bottom = Math.min(...heights);
-  for (const leaf of [...leaves].sort((a, b) => a.y - b.y || a.height - b.height)) {
-    anchor.push(leaf.x, leaf.y, leaf.tree);
-    const lift = (leaf.height - bottom) / (top - bottom);
-    seed.push(leaf.height, random(), random(), 0.25 + 0.5 * lift + 0.35 * random());
+  const depth = ({ at }: Leaf) => 0.75 * at[2] - 0.65 * at[1];
+  for (const { at, shade, tree } of [...leaves].sort((a, b) => depth(a) - depth(b))) {
+    anchor.push(...TREE_FEET[tree], tree);
+    leaf.push(...at, shade);
+    seed.push(random(), random(), random(), 0);
     kind.push(LEAF);
   }
   for (let i = 0; i < puffs; i++) {
@@ -285,8 +302,8 @@ export function createPlumes(
   const lights = [
     [400, 140, 0],
     [400, 1490, 1],
-    [-1174, 741, 2],
-    [-1110, 750, 3],
+    [...TREE_FEET[0], 2],
+    [...TREE_FEET[1], 3],
     [0, 0, 4],
     [0, 0, 5],
   ];
@@ -295,12 +312,14 @@ export function createPlumes(
     seed.push(0, 0, 0, 0);
     kind.push(LIGHT);
   }
+  while (leaf.length < kind.length * 4) leaf.push(0);
   const card = new PlaneGeometry(1, 1);
   const geometry = new InstancedBufferGeometry();
   geometry.index = card.index;
   geometry.setAttribute('position', card.attributes['position']);
   geometry.setAttribute('anchor', new InstancedBufferAttribute(new Float32Array(anchor), 3));
   geometry.setAttribute('seed', new InstancedBufferAttribute(new Float32Array(seed), 4));
+  geometry.setAttribute('leaf', new InstancedBufferAttribute(new Float32Array(leaf), 4));
   geometry.setAttribute('kind', new InstancedBufferAttribute(new Float32Array(kind), 1));
   geometry.instanceCount = kind.length;
   const material = new ShaderMaterial({

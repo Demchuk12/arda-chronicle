@@ -530,6 +530,19 @@ test('Minas Ithil becomes Minas Morgul when the Nazgûl take it', async ({ page 
   }
 });
 
+test('Weathertop and Fornost turn into ruins and stay on the map', async ({ page }) => {
+  for (const [date, slug, art] of [
+    ['TA-1300', 'weathertop', 'weathertop'],
+    ['TA-3018', 'weathertop', 'weathertop-ruins'],
+    ['TA-1500', 'fornost', 'fornost'],
+    ['TA-3018', 'fornost', 'fornost-ruins'],
+  ]) {
+    await page.goto(`/?t=${date}&place=${slug}`);
+    await page.getByRole('button', { name: 'Роздивитися план' }).click();
+    await expect(page.locator(`svg.map image[href="settlements/${art}-plan.webp"]`)).toBeVisible();
+  }
+});
+
 test('the island and era controls fit a phone, with no labels under the frame', async ({
   page,
 }) => {

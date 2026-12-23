@@ -44,3 +44,6 @@ __screenshots__/
 Thumbs.db
 test-results/
 playwright-report/
+
+# Python
+__pycache__/

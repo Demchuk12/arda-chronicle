@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { TerrainWindow } from './terrain-field';
-import { chance } from './two-trees';
+import { chance } from '@shared/lib';
 
 type Ring = [height: number, radius: number];
 
