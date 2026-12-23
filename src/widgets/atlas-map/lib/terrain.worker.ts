@@ -41,10 +41,11 @@ const rhunHills = [
 
 // Low hills that the books name in Eriador. Their outlines are an artistic reconstruction.
 const eriadorHills = [
-  // North Downs on both sides of Fornost.
-  { x: 566, y: 372, length: 46, width: 15, rise: 12, angle: 0.62 },
-  { x: 618, y: 398, length: 40, width: 14, rise: 11, angle: 0.18 },
-  { x: 668, y: 392, length: 36, width: 13, rise: 10, angle: -0.42 },
+  // Hills of Evendim west of the lake.
+  { x: 544, y: 350, length: 38, width: 14, rise: 12, angle: 1.35 },
+  // North Downs run north-east from Fornost.
+  { x: 676, y: 378, length: 42, width: 15, rise: 12, angle: -0.5 },
+  { x: 706, y: 350, length: 40, width: 14, rise: 11, angle: -0.85 },
   // Weather Hills run north from Amon Sûl.
   { x: 752, y: 402, length: 30, width: 12, rise: 14, angle: 1.7 },
   { x: 764, y: 352, length: 32, width: 12, rise: 12, angle: 1.3 },

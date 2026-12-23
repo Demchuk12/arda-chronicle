@@ -309,7 +309,7 @@ const RAW_BATTLES: readonly RawBattle[] = [
     name: NAMES['battle-of-fornost'],
     date: at('TA', 1975),
     placeSlug: 'fornost',
-    coords: [556, 312],
+    coords: [622, 380],
     labelSide: 'start',
     sides: [
       {

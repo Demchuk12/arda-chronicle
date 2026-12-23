@@ -76,7 +76,7 @@ export const PLACES: readonly PlaceEntry[] = [
     slug: 'fornost',
     name: NAMES.fornost,
     kind: 'fortress',
-    coords: [532, 336],
+    coords: [648, 398],
     labelSide: 'end',
     showOnMap: true,
     exists: span(at('SA', 3320), at('TA', 1974)),

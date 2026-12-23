@@ -7,7 +7,7 @@ import {
   type IUniform,
 } from 'three';
 import { geography } from './landscape';
-import { chance } from './two-trees';
+import { chance } from '@shared/lib';
 
 /** Kinds of billboard. */
 const PUFF = 0;

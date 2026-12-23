@@ -161,6 +161,20 @@
 - **Ruins stay on the map.** Weathertop and Fornost keep a marker and a ruined plan after their
   fall, because Frodo is wounded on one and Bree remembers the other as Deadmen's Dike. Pelargir and
   Umbar moved a few units to the water their harbours need.
+- **Fornost east of the lake.** It stood west of Lake Evendim by mistake. The books put it at the end
+  of the North-South Road, on the south end of the North Downs and about a hundred miles north of
+  Bree, with a plain between the Downs and Nenuial, where the battle of TA 1975 was fought.
+- **Lamps and Trees lean on a resting map.** A resting view looks straight down, where a pillar is a
+  dot and a tree is a round crown. There these four models are turned back by about 50 degrees
+  (`poised` in `cataclysm.ts`). In a scene they stand upright.
+- **Models are written in code.** The Trees, the Lamps and Andúril are built from curves and
+  profiles instead of files. They cost a few kilobytes, stay our own work and need no loader.
+- **Andúril.** The book gives only the signs on the blade: seven stars between the crescent Moon and
+  the rayed Sun, and many runes. Hilt and proportions are our own and do not follow the films. The
+  runes spell nothing, because the book does not quote them. The viewer says so.
+- **The viewer turns the model, not the camera.** Light stays in place, so reflections run along the
+  steel. It draws only while something moves, to spare a phone. In the page a vertical swipe still
+  scrolls; full screen gives every gesture to the model.
 - **One colour grade.** The last step of the shader applies the same grade in every era. All map
   labels are light with a dark halo, since dark region names disappeared over mountains and woods.
 - **Woods in flight.** Tree models show only in the tilted view of a scene. Each scene plants the

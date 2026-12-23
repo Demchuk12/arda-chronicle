@@ -49,6 +49,9 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
   - `route-map/` — compact SVG inset route map with "Показати на карті →" link.
   - `place-panel/` — side panel (desktop) / bottom sheet (mobile) when a place is selected on the
     atlas.
+  - `artifact-viewer/` — 3D model on an artifact page (`lib/stage.ts` light and gestures,
+    `lib/anduril.ts` the first model, `config/exhibits.ts` stops and captions). Three.js loads only
+    with a model. To add one: a builder in `MODELS`, an entry in `EXHIBITS`.
   - `battle-map/` — interactive SVG tactical battle map (CSS `transform`/`opacity` transitions by
     stable unit ID, keyboard arrows/Home/End/Space, touch swipe, autoplay, `prefers-reduced-motion`).
 - `src/pages/`:
@@ -81,7 +84,7 @@ Realism pass (2026-12-22): shadows and valley shade are baked in `lib/sunlight.t
 the farms of Rohan and the cutaways of Moria and Erebor are rendered by `tools/render-settlements.py`.
 All mountain ranges are cut by simulated rivers (`tools/bake-terrain.py`). Rivers up close are
 water of the relief with banks and gravel. The scenes between eras were rebuilt: `atmosphere.ts` (weather and light by phase), `flight.ts` (camera),
-`cataclysm.ts` (land and sea), `plumes.ts` (smoke, spray, leaves, lights) and `two-trees.ts`.
+`cataclysm.ts` (land and sea), `plumes.ts` (smoke, spray, leaves, lights), `two-trees.ts` and `lamps.ts`.
 The six stages of the realism plan are done, including close ground detail, sea and coast, colour and labels.
 A second pass added hills, forest edges, Mordor, six more plans (Hobbiton, Weathertop, Dol Guldur, Fornost,
 Pelargir, Umbar) and labels that avoid markers. The new shading has only been

@@ -1,16 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-
-/** Repeatable randomness from a seed. */
-export function chance(seed: number) {
-  let state = seed;
-  return () => {
-    // Plain congruential steps would line neighbouring seeds up in arcs.
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { chance } from '@shared/lib';
 
 /** East, up, south. */
 type Point = [number, number, number];
@@ -195,8 +184,10 @@ export function growTree(habit: TreeHabit, leafCount: number): TreeShape {
   wood.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
   wood.setIndex(index);
 
+  // The foot of the trunk stays in sight.
+  const crown = tips.filter((tip) => tip[1] > 0.32);
   const leaves = Array.from({ length: leafCount }, (_, i): CrownLeaf => {
-    const tip = tips[i % tips.length];
+    const tip = crown[i % crown.length];
     const radius = 0.05 * Math.cbrt(random());
     const angle = random() * 6.283;
     const rise = random() * 2 - 1;
