@@ -281,3 +281,15 @@
     transition: none;
   }
 }
+
+// The whole field shrinks to the width of a phone, so its names grow to stay readable.
+@media (max-width: 600px) {
+  .terrain-label {
+    font-size: 18px;
+  }
+
+  .unit-label {
+    font-size: 19px;
+    transform: translateY(5px);
+  }
+}

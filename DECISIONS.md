@@ -340,3 +340,14 @@
   computed in one shader without a second render pass, so it stays cheap for phones.
 - **Years of Tirion and Alqualondë.** _The Silmarillion_ gives none. 1140 and 1165 of the Trees only keep the
   order of the story, and the pages say that they are estimates.
+- **Great battles of Beleriand.** Four battles use the same step-by-step maps as the later ages. The published
+  _Silmarillion_ gives the order of events and the side each host came from, not a battle plan, so the positions
+  are our reconstruction and every page says so. The early long version of the fall of Gondolin stays out, as it
+  is not in the canon list. Events of the same name link to the battle page through `battleSlug`.
+- **Bigger names on battle maps for phones.** The drawing shrinks to the screen, which left its names near 6px.
+  Below 600px they are drawn larger for all battles instead of making the map scroll, since a swipe changes the step.
+- **Places of Aman, Númenor, Harad and Rhûn.** Names that were bare map labels (Andúnië, Rómenna, Avallónë,
+  Taniquetil and others) are places with pages now. A third marker level, `showOnMap: 'local'`, shows them once a
+  region fills the view, as those labels did; `'near'` would hide them until a much closer zoom. The books name no
+  towns in Harad, Khand or Rhûn, so there are none. The Poros is drawn from the text: it runs from the Ephel Dúath
+  to the Anduin along the south of Ithilien, and the Harad Road crosses it.

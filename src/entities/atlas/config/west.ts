@@ -327,17 +327,6 @@ export const WEST_RIVERS: River[] = [
 
 export const WEST_LABELS: MapLabel[] = [
   {
-    id: 'meneltarma',
-    text: NAMES.meneltarma.uk,
-    x: -474,
-    y: 742,
-    kind: 'detail',
-    exists: NUMENOR.exists,
-  },
-  { id: 'andunie', text: 'Андуніє', x: -617, y: 712, kind: 'local', exists: NUMENOR.exists },
-  { id: 'eldalonde', text: 'Ельдалонде', x: -521, y: 770, kind: 'local', exists: NUMENOR.exists },
-  { id: 'romenna', text: 'Роменна', x: -410, y: 796, kind: 'local', exists: NUMENOR.exists },
-  {
     id: 'eldanna',
     text: 'Затока Елданна',
     x: -603,
@@ -346,14 +335,6 @@ export const WEST_LABELS: MapLabel[] = [
     exists: NUMENOR.exists,
   },
   { id: 'siril', text: 'Сіріл', x: -453, y: 835, kind: 'local', exists: NUMENOR.exists },
-  {
-    id: 'taniquetil',
-    text: NAMES.taniquetil.uk,
-    x: -1048,
-    y: 891,
-    kind: 'detail',
-    exists: AMAN.exists,
-  },
   {
     id: 'aman',
     text: NAMES.aman.uk.toUpperCase(),
@@ -381,7 +362,6 @@ export const WEST_LABELS: MapLabel[] = [
     kind: 'feature',
     exists: ERESSEA.exists,
   },
-  { id: 'avallone', text: 'Аваллоне', x: -804, y: 726, kind: 'local', exists: ERESSEA.exists },
   {
     id: 'numenor',
     text: NAMES.numenor.uk.toUpperCase(),

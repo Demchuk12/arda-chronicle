@@ -1,13 +1,10 @@
 import { NAMES } from '@shared/config';
 import type { ArdaDate, EraId } from '@shared/lib';
-import type { Battle, BattleMarker, BattlePhase } from '../model/battle.types';
+import type { Battle, BattleMarker, RawBattle } from '../model/battle.types';
+import { FIRST_AGE_BATTLES } from './first-age';
 import { TACTICAL_SPECS } from './tactical-maps';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
-
-type RawBattle = Omit<Battle, 'tactical' | 'phases'> & {
-  phases: readonly Pick<BattlePhase, 'title' | 'summary'>[];
-};
 
 function attachTactical(raw: RawBattle): Battle {
   const spec = TACTICAL_SPECS[raw.slug];
@@ -23,6 +20,7 @@ function attachTactical(raw: RawBattle): Battle {
 }
 
 const RAW_BATTLES: readonly RawBattle[] = [
+  ...FIRST_AGE_BATTLES,
   {
     slug: 'sack-of-eregion',
     name: NAMES['sack-of-eregion'],
