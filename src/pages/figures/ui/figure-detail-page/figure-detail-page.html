@@ -10,10 +10,7 @@
         @if (f.name.aliases?.length) {
           —
           @for (alias of f.name.aliases; track alias.uk; let last = $last) {
-            <span [title]="alias.original">{{ alias.uk }}</span>
-            @if (!last) {
-              ,
-            }
+            <span [title]="alias.original">{{ alias.uk }}{{ last ? '' : ',' }}</span>
           }
         }
       </p>
