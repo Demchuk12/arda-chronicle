@@ -285,7 +285,7 @@
   order, and a note or the word "близько" says so. Belegost, Nogrod and the Hill of the Slain stand where we
   reconstruct them. Events name people without links until the figures of the First Age are written.
 - **Ard-galen before Anfauglith.** The plain changes its name on the map in 455, when it burns.
-- **Lighter cities for phones.** Seven models above 175,000 triangles have a `.phone` copy with 21 to 37 % fewer triangles. Only
+- **Lighter cities for phones.** Nine models above 175,000 triangles have a `.phone` copy with 21 to 37 % fewer triangles. Only
   leaves, rock and, if needed, walls lose corners. Windows, paving, water, grass and lamps stay whole, because a
   first try that simplified everything erased the windows of Minas Tirith and cut the paths of Lórien. Minas
   Tirith keeps 221,000 triangles, fewer would cost it the battlements. A narrow or low window picks the copy.
@@ -304,3 +304,39 @@
   the black precipice of Caragdûr in the north. The gate, the great stair, the streets and the palace are ours.
   _The Book of Lost Tales_ describes more, but it is outside our canon, so nothing was taken from it. The ring
   of mountains stands far closer than a real valley would allow, so that one view holds both.
+- **Menegroth and Nargothrond in 3D.** Canonical for Menegroth: the rocky hill with Esgalduin at its feet, the
+  stone bridge as the only way to the gates, pillars like beeches, lanterns of gold, fountains of silver, floors
+  of many-coloured stones, carven beasts and birds, woven hangings, and Hírilorn with the wooden house. The gates
+  face north, because the bridge crosses from the side of Neldoreth. Canonical for Nargothrond: the steep western
+  shore of Narog under the High Faroth, the falling Ringwil, halls and armouries after the fashion of Menegroth,
+  Finrod's silver crown, the Nauglamír and the bridge. The model shows the last years, when the bridge stood.
+  The carved fronts, terraces, balconies and all plans of the halls are ours, and so are the devices on the
+  hangings and shields. The halls stand apart without a roof, as in Moria.
+- **Angband in 3D.** Canonical: the gate south of the Iron Mountains, the three smoking peaks of ash and slag
+  above it, pits and broken rocks before the doors, stairs within, Húrin's chair of stone, the nethermost hall
+  lit by fire and filled with weapons, the Iron Crown with the Silmarils and Grond. The model shows the plain
+  after the fires of 455. Walls, bastions, the lit openings in the cliff and the plan of the hall are ours. The
+  crown lies on the throne, because the models hold no figures. Real distances would hide the peaks behind the
+  gate, so they are drawn together. The serpent columns of _The Lay of Leithian_ are outside our canon.
+- **Tirion, Alqualondë and Armenelos in 3D.** Canonical for Tirion: the pass of the Calacirya in the Pelóri, a deep
+  valley open to the sea, the high green hill of Túna, white walls and terraces, long white stairs, the Mindon
+  Eldaliéva with its silver lamp and Galathilion in the courts beneath it. The sun stands in the west, where the
+  Two Trees gave their light. Canonical for Alqualondë: the arch of living rock at the gate of the harbour, swan
+  ships with beaks of gold and eyes of gold and jet, the mansions of Olwë made of pearl, many lamps, jewels
+  strewn on the shore, clear starlight. Canonical for Armenelos: the hill, the tower and citadel of Elros,
+  Nimloth in the king's courts, and the Meneltarma with five ridges, a spiral road and a flat hollow summit. The
+  model shows the city before Sauron's temple stood there. Plans, gates, statues, domes and golden roofs are
+  ours, the last after the name "Armenelos the Golden". The mountain stands closer than it should.
+- **Rooms on a tall screen.** The camera steps back in a tall frame so that a city still fits. Inside a hall that
+  put it behind the wall, so indoor views keep their distance and lose the sides instead.
+- **Loose leaves in the phone copies.** The simplifier drops separate small faces first and left the white trees
+  bare, so `kit.py` marks them and `lighten.mjs` keeps them.
+- **Figures and artifacts of the First Age.** A new race, Vala, holds Morgoth. The published books date little, so
+  years of life follow from ages in the story or carry a note that they are estimates. Eärendil counts as an Elf,
+  because that is the kindred he was given. The Dragon-helm before Hador comes from _Unfinished Tales_ only.
+- **Silmarils and Gurthang in 3D.** Canonical: crystal like diamond with the living light of the Two Trees, black
+  iron from a fallen star, edges that shine with pale fire. The cut and size of the stones, the outline of the
+  sword and its hilt are ours. The bands on the blade follow real meteoric iron. The light inside the stones is
+  computed in one shader without a second render pass, so it stays cheap for phones.
+- **Years of Tirion and Alqualondë.** _The Silmarillion_ gives none. 1140 and 1165 of the Trees only keep the
+  order of the story, and the pages say that they are estimates.

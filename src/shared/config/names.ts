@@ -557,6 +557,90 @@ export const NAMES = {
   },
   anarion: { uk: 'Анаріон', original: 'Anárion' },
 
+  // Figures of the First Age
+  feanor: {
+    uk: 'Феанор',
+    original: 'Fëanor',
+    aliases: [{ uk: 'Куруфінве', original: 'Curufinwë' }],
+  },
+  maedhros: { uk: 'Маедрос', original: 'Maedhros' },
+  fingolfin: { uk: 'Фінґолфін', original: 'Fingolfin' },
+  turgon: { uk: 'Турґон', original: 'Turgon' },
+  finrod: {
+    uk: 'Фінрод Фелаґунд',
+    original: 'Finrod Felagund',
+    aliases: [{ uk: 'Ном', original: 'Nóm' }],
+  },
+  thingol: {
+    uk: 'Тінґол',
+    original: 'Thingol',
+    aliases: [
+      { uk: 'Ельве Синґолло', original: 'Elwë Singollo' },
+      { uk: 'Елу Тінґол', original: 'Elu Thingol' },
+    ],
+  },
+  melian: { uk: 'Меліан', original: 'Melian' },
+  beren: {
+    uk: 'Берен',
+    original: 'Beren',
+    aliases: [
+      { uk: 'Ерхаміон, Однорукий', original: 'Erchamion, the One-handed' },
+      { uk: 'Камлост, Порожньорукий', original: 'Camlost, the Empty-handed' },
+    ],
+  },
+  luthien: { uk: 'Лутієн Тінувіель', original: 'Lúthien Tinúviel' },
+  hurin: {
+    uk: 'Гурін Таліон',
+    original: 'Húrin Thalion',
+    aliases: [{ uk: 'Гурін Стійкий', original: 'Húrin the Steadfast' }],
+  },
+  turin: {
+    uk: 'Турін Турамбар',
+    original: 'Túrin Turambar',
+    aliases: [
+      { uk: 'Нейтан', original: 'Neithan' },
+      { uk: 'Мормеґіль, Чорний Меч', original: 'Mormegil, the Black Sword' },
+    ],
+  },
+  tuor: { uk: 'Туор', original: 'Tuor' },
+  earendil: {
+    uk: 'Еаренділ',
+    original: 'Eärendil',
+    aliases: [{ uk: 'Еаренділ Мореплавець', original: 'Eärendil the Mariner' }],
+  },
+  morgoth: {
+    uk: 'Морґот',
+    original: 'Morgoth',
+    aliases: [
+      { uk: 'Мелькор', original: 'Melkor' },
+      { uk: 'Бауґлір', original: 'Bauglir' },
+    ],
+  },
+
+  // Artifacts of the First Age
+  silmarils: { uk: 'Сильмарили', original: 'The Silmarils' },
+  nauglamir: {
+    uk: 'Наугламір',
+    original: 'Nauglamír',
+    aliases: [{ uk: 'Намисто ґномів', original: 'The Necklace of the Dwarves' }],
+  },
+  gurthang: {
+    uk: 'Ґуртанґ',
+    original: 'Gurthang',
+    aliases: [
+      { uk: 'Анґлахель', original: 'Anglachel' },
+      { uk: 'Залізо Смерті', original: 'Iron of Death' },
+    ],
+  },
+  'dragon-helm': {
+    uk: 'Драконячий Шолом',
+    original: 'The Dragon-helm of Dor-lómin',
+    aliases: [{ uk: 'Шолом Гадора', original: 'The Helm of Hador' }],
+  },
+  'ring-of-barahir': { uk: 'Перстень Барагіра', original: 'The Ring of Barahir' },
+  angrist: { uk: 'Анґріст', original: 'Angrist' },
+  ringil: { uk: 'Рінґіль', original: 'Ringil' },
+
   // Artifacts (10 Third Age MVP artifacts)
   'one-ring': {
     uk: 'Єдиний Перстень',
@@ -651,7 +735,19 @@ export const NAMES = {
   gothmog: { uk: 'Ґотмоґ', original: 'Gothmog' },
   'mouth-of-sauron': { uk: 'Вуста Саурона', original: 'Mouth of Sauron' },
   telchar: { uk: 'Тельхар із Ноґрода', original: 'Telchar of Nogrod' },
-  feanor: { uk: 'Феанор', original: 'Fëanor' },
+  // Makers and owners of the First Age treasures
+  barahir: { uk: 'Барагір', original: 'Barahir' },
+  beleg: { uk: 'Белеґ Тугий Лук', original: 'Beleg Strongbow' },
+  eol: { uk: 'Еол', original: 'Eöl' },
+  dior: { uk: 'Діор', original: 'Dior' },
+  elwing: { uk: 'Ельвінґ', original: 'Elwing' },
+  curufin: { uk: 'Куруфін', original: 'Curufin' },
+  maglor: { uk: 'Маґлор', original: 'Maglor' },
+  azaghal: { uk: 'Азаґгал', original: 'Azaghâl' },
+  fingon: { uk: 'Фінґон', original: 'Fingon' },
+  hador: { uk: 'Гадор Золотоволосий', original: 'Hador the Golden-haired' },
+  'valinor-noldor': { uk: 'Нолдори Валінору', original: 'Noldor of Valinor' },
+  'blue-mountain-dwarves': { uk: 'Ґноми Синіх гір', original: 'Dwarves of the Blue Mountains' },
   enerdhil: { uk: 'Енерділь', original: 'Enerdhil' },
   vorondil: { uk: 'Воронділь Мисливець', original: 'Vorondil the Hunter' },
   deagol: { uk: 'Деаґол', original: 'Déagol' },

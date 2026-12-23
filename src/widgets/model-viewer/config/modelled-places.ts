@@ -21,6 +21,12 @@ const MODELLED_PLACES = [
   'pelargir',
   'umbar',
   'gondolin',
+  'menegroth',
+  'nargothrond',
+  'angband',
+  'tirion',
+  'alqualonde',
+  'armenelos',
 ] as const;
 
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];
@@ -30,13 +36,18 @@ export const hasModel = (slug: string): boolean =>
 
 /** Heavy models with a lighter copy for phones, made by tools/cities/lighten.mjs. */
 const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
+  'alqualonde',
+  'armenelos',
   'bree',
   'dol-guldur',
   'gondolin',
   'grey-havens',
   'lorien',
+  'menegroth',
   'minas-tirith',
+  'nargothrond',
   'rivendell',
+  'tirion',
 ] as const);
 
 export const modelFile = (slug: ModelledPlace, phone: boolean): string =>

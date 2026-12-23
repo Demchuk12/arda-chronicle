@@ -1,7 +1,7 @@
 import type { ArdaDate } from '@shared/lib';
 import type { Heraldry, NameEntry, SourceRef } from '@shared/model';
 
-export type Race = 'hobbit' | 'man' | 'elf' | 'dwarf' | 'maia';
+export type Race = 'hobbit' | 'man' | 'elf' | 'dwarf' | 'maia' | 'vala';
 
 export const RACE_LABELS: Readonly<Record<Race, string>> = {
   hobbit: 'Гобіт',
@@ -9,6 +9,7 @@ export const RACE_LABELS: Readonly<Record<Race, string>> = {
   elf: 'Ельф',
   dwarf: 'Ґном',
   maia: 'Мая',
+  vala: 'Вала',
 };
 
 export interface TimelineItem {

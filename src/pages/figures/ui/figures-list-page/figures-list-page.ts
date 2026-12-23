@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { FIGURES, RACE_LABELS, type Figure, type Race } from '@entities/figure';
 import { formatShort } from '@shared/lib';
 
-const RACES: readonly Race[] = ['hobbit', 'man', 'elf', 'dwarf', 'maia'];
+const RACES: readonly Race[] = ['hobbit', 'man', 'elf', 'dwarf', 'maia', 'vala'];
 
 @Component({
   selector: 'ac-figures-list-page',

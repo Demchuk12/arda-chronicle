@@ -14,6 +14,8 @@ TAU = 2 * math.pi
 # Surface kinds. Keep in step with src/widgets/model-viewer/lib/city-material.ts.
 PLASTER, ASHLAR, TILES, THATCH, TIMBER, ROCK, GRASS, PAVING = range(8)
 LEAVES, WATER, WINDOW, METAL, GLOW, BASALT, SOIL, FALLS = range(8, 16)
+# The last mark of small loose faces, such as leaves, that lighten.mjs would throw away.
+WHOLE = 64
 
 WHITE = (0.70, 0.67, 0.60)
 PALE = (0.78, 0.76, 0.70)
@@ -173,6 +175,7 @@ class Noise:
 
 class City:
     def __init__(self, seed):
+        self.airy = []  # spheres (x, y, z, r) that the baked shade darkens only a little
         self.rng = np.random.default_rng(seed)
         self.noise = Noise(seed)
         # Triangle soups: positions, normals, uv, colour, kind.

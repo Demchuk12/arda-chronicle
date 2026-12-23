@@ -476,7 +476,7 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'city',
     coords: [-430, 795],
     labelSide: 'start',
-    showOnMap: false,
+    showOnMap: 'near',
     exists: span(at('SA', 32), at('SA', 3319)),
     summary: 'Столиця Нуменору на схід від священної гори Менельтарми.',
     retelling:

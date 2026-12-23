@@ -1,6 +1,7 @@
 import { NAMES } from '@shared/config';
 import type { ArdaDate, EraId } from '@shared/lib';
 import type { Artifact } from '../model/artifact.types';
+import { FIRST_AGE_ARTIFACTS } from './first-age';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 
@@ -124,6 +125,7 @@ export const ARTIFACTS: readonly Artifact[] = [
     name: NAMES['orthanc-palantir'],
     kind: 'palantir',
     createdNote: 'Створений у Валінорі за Років Дерев, ймовірно Феанором.',
+    makerSlug: 'feanor',
     makerName: NAMES.feanor,
     summary: 'Один із семи Віщих каменів, встановлений у вежі Ортанк в Ізенґарді.',
     retelling:
@@ -696,6 +698,7 @@ export const ARTIFACTS: readonly Artifact[] = [
       { book: 'lotr-rotk', section: 'кн. V, розд. 6 «Битва на Пеленнорських полях»' },
     ],
   },
+  ...FIRST_AGE_ARTIFACTS,
 ];
 
 const bySlug = new Map(ARTIFACTS.map((a) => [a.slug, a]));

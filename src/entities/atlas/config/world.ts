@@ -380,22 +380,6 @@ export const WORLD_LABELS: MapLabel[] = [
   { id: 'harlindon', text: 'Гарліндон', x: 340, y: 597, kind: 'local', exists: drowned },
   { id: 'lindon', text: NAMES.lindon.uk, x: 324, y: 407, kind: 'detail', exists: drowned },
   {
-    id: 'alqualonde',
-    text: NAMES.alqualonde.uk,
-    x: -928,
-    y: 701,
-    kind: 'detail',
-    exists: [{ from: { era: 'YT', year: 1 }, to: { era: 'SA', year: 3319 } }],
-  },
-  {
-    id: 'tirion',
-    text: NAMES.tirion.uk,
-    x: -1035,
-    y: 776,
-    kind: 'detail',
-    exists: [{ from: { era: 'YT', year: 1 }, to: { era: 'SA', year: 3319 } }],
-  },
-  {
     id: 'helcaraxe',
     text: NAMES.helcaraxe.uk,
     x: -372,

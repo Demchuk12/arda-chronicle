@@ -75,12 +75,12 @@ describe('Chronicle data integrity', () => {
     }
   }
 
-  it('meets Third and Second Age MVP counts from ROADMAP.md', () => {
+  it('meets the counts from ROADMAP.md', () => {
     expect(ERA_ENTRIES).toHaveLength(6);
     expect(BATTLES).toHaveLength(12);
     expect(BATTLE_MARKERS).toHaveLength(2);
-    expect(FIGURES).toHaveLength(37);
-    expect(ARTIFACTS).toHaveLength(16);
+    expect(FIGURES).toHaveLength(51);
+    expect(ARTIFACTS).toHaveLength(23);
   });
 
   it('has globally unique slugs across all entity slices', () => {
