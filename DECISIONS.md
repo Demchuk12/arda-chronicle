@@ -366,3 +366,6 @@
   as five terraces, the three shelves of Gondolin, the horseshoe of Tirion, the island under the Dome of Stars,
   the crescent of Minas Morgul (after its old name, the Tower of the Moon), the cloven hill of Dol Guldur.
   Stops of the 3D view say which is which.
+- **Bree, Edoras and Esgaroth.** These three looked round too. Bree now follows the text more closely: dike and hedge
+  run in more than half a circle from the hill and back to it, so no hedge crosses the hill. The spur that carries
+  Edoras from the gate up to the hall and the five unequal quarters of Esgaroth round its pool are ours.

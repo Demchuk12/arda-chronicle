@@ -39,6 +39,7 @@ Each milestone ends with a working deploy.
   - [x] Fornost, Armenelos, Dale.
   - [x] Gondolin, Tirion, Umbar, Osgiliath.
   - [x] Minas Morgul, Dol Guldur, Barad-dûr.
+  - [x] Bree, Edoras, Esgaroth.
 
 ## M6 atlas progress
 

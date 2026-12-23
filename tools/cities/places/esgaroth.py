@@ -3,7 +3,8 @@
 The Hobbit, chapters 10 and 14. A great bridge of wood ran out to huge piles made of forest
 trees on which a busy wooden town was built, with many quays and steps and ladders, and in
 the middle a wide circular pool like a market-place, ringed by the greater houses. Stumps of
-an older and greater town show along the shore when the waters are low.
+an older and greater town show along the shore when the waters are low. The five quarters of
+uneven length round the pool are a reconstruction.
 """
 
 import math
@@ -19,8 +20,17 @@ MASTER = (64, 68)
 ROOFS = ((0.17, 0.115, 0.07), (0.13, 0.10, 0.075), (0.20, 0.13, 0.07), (0.115, 0.105, 0.09), (0.22, 0.165, 0.09))
 
 
+# Each quarter ends in a straight quay; the town grew longest along the lake.
+REACH = [(-0.55, 1.083, 134), (1.083, 2.233, 206), (2.233, 3.533, 131), (3.533, 4.533, 112), (4.533, 5.733, 214)]
+
+
 def edge(a):
-    return 142 - 9 * np.sin(3 * np.asarray(a) - 0.6) - 6 * np.sin(5 * np.asarray(a) - 2)
+    """How far the deck runs out on a bearing."""
+    a = (np.asarray(a, float) + 0.55) % TAU - 0.55
+    out = np.zeros_like(a)
+    for low, high, far in REACH:
+        out = np.where((a >= low) & (a < high + 1e-9), far / np.cos(a - (low + high) / 2), out)
+    return out
 
 
 def build():
@@ -58,13 +68,13 @@ def build():
     market(c)
 
     placed = [(*MASTER, 30), (-134, -6, 19)]
-    for q, size in ((50.5, 11), (68, 11.5), (86, 12), (104, 12), (123, 11.5)):
+    for q, size in ((50.5, 11), (68, 11.5), (86, 12), (104, 12), (123, 11.5), (142, 12), (160, 11.5), (179, 12), (197, 11.5), (214, 12)):
         t = 0.0
         while t < TAU - 0.12:
             w = size * rng.uniform(0.95, 1.4)
             t += (w + rng.uniform(0.2, 2.6)) / q
             x, y = polar(q + rng.uniform(-1.2, 1.2), t - w / 2 / q)
-            if lane(x, y) < 5.5 + w * 0.42 or (abs(y + 6) < 8.5 and x < -44) or q + 6 > edge(t):
+            if lane(x, y) < 5.5 + w * 0.42 or (abs(y + 6) < 8.5 and x < -44) or q + 8 > edge(t):
                 continue
             if any(math.hypot(x - u, y - v) < d + w * 0.32 for u, v, d in placed):
                 continue
@@ -108,7 +118,7 @@ def quarters(c):
             x, y = (np.interp(s, length, rimline[:, i]) for i in (0, 1))
             tall = DECK + (1.5 if c.rng.random() < 0.6 else 0.1)
             c.lathe(x, y, [(0.48, -4), (0.42, tall), (0, tall + 0.15)], np.asarray(OAK) * c.rng.uniform(0.7, 1.4), TIMBER, 6)
-        for q in np.arange(52, 132, 13):
+        for q in np.arange(52, 225, 13):
             for a in np.arange(low + 9 / q, high - 9 / q, 13 / q):
                 if q < edge(a) - 4 and c.rng.random() < 0.3:
                     c.lathe(*polar(q, a), [(0.5, -4), (0.5, DECK - 0.8)], OAK, TIMBER, 5)
@@ -213,7 +223,7 @@ def market(c):
         c.box(x, y, a, 1.0, 2.8, DECK, DECK + 0.9, np.asarray(OAK) * 1.8, TIMBER)
     for x, y, a, l, sail in ((-12, 14, -0.5, 9, None), (15, -12, -2.2, 11, None), (3, 26, 0.1, 8, None), (-20, -16, 1.2, 9, None), (20, 14, 0.8, 7, None), (-2, -4, 2.6, 13, (0.52, 0.46, 0.34)), (-8, -29, 0.2, 8, None)):
         c.boat(x, y, 0.35, a, l, np.asarray(OAK) * c.rng.uniform(1.2, 2.2), sail, 0.12)
-    for a, d, l in ((-0.9, 208, 16), (-2.2, 226, 13), (1.1, 236, 15), (0.2, 262, 18), (2.2, 205, 12), (-1.4, 262, 15), (2.0, 300, 16)):
+    for a, d, l in ((-0.4, 236, 16), (-2.2, 226, 13), (0.95, 282, 15), (0.2, 262, 18), (2.4, 225, 12), (-1.4, 312, 15), (2.0, 330, 16)):
         c.boat(*polar(d, a), 0.4, a + 1.2, l, np.asarray(OAK) * 1.5, (0.55, 0.49, 0.37) if l != 13 else (0.40, 0.14, 0.09), 0.12)
 
 
@@ -250,7 +260,7 @@ def clutter(c, lane):
     rng = c.rng
     for _ in range(260):
         a = rng.uniform(0, TAU)
-        q = rng.choice([rng.uniform(42, 45), rng.uniform(58, 62), rng.uniform(76, 79), rng.uniform(94, 97), float(edge(a)) - rng.uniform(1.5, 5)])
+        q = rng.choice([rng.uniform(42, 45), rng.uniform(58, 62), rng.uniform(76, 79), rng.uniform(94, 97), min(rng.uniform(130, 210), float(edge(a)) - 6), float(edge(a)) - rng.uniform(1.5, 5)])
         x, y = polar(q, a)
         if lane(x, y) < 6.5 or (abs(y + 6) < 6 and x < -44) or math.hypot(x - MASTER[0], y - MASTER[1]) < 26:
             continue
