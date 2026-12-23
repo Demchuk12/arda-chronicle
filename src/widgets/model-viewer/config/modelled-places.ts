@@ -50,6 +50,7 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'nargothrond',
   'osgiliath',
   'rivendell',
+  'shire',
   'tirion',
   'umbar',
 ] as const);
