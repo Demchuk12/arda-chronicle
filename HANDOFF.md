@@ -92,6 +92,9 @@ A second pass added hills, forest edges, Mordor, six more plans (Hobbiton, Weath
 Pelargir, Umbar) and labels that avoid markers. The new shading has only been
 checked with software rendering, so measure it on a real phone.
 
+First Age (2026-12-23): `entities/place/config/beleriand.ts` and `entities/event/config/first-age.ts` hold its
+places and events. The next stages are listed under M7 in ROADMAP.md.
+
 Read the world atlas acceptance criteria in ROADMAP.md. The M5 sheet is a starting point.
 The owner requires a detailed map with credible continental silhouettes including Aman and
 Valinor. The reference applies only to the map. Continue the regional detail, eastern and

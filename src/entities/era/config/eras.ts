@@ -37,8 +37,21 @@ export const ERA_ENTRIES: readonly EraEntry[] = [
     summary:
       'Війни Белеріанду проти Морґота, пробудження людей і Війна Гніву, що затопила Белеріанд.',
     retelling:
-      'Із першим сходом Сонця почався лік Першої епохи. Ельфи та перші доми едайн майже шість століть боролися проти Морґота в Белеріанді, аж доки військо Валінору не здолало Темного Володаря у Війні Гніву. Від того струсу західні землі Белеріанду пішли під хвилі Белегаеру.',
-    keyEvents: [],
+      'Із першим сходом Сонця почався лік Першої епохи. Нолдори поставили свої твердині від [[vinyamar|Віньямара]] на заході до [[himring|Гімрінґу]] на сході й майже чотири століття тримали [[angband|Анґбанд]] в облозі. Коли облогу прорвали, королівства падали одне за одним: [[nargothrond|Нарґотронд]], [[doriath|Доріат]] і потаємний [[gondolin|Ґондолін]]. Боротьба тривала, доки військо Валінору не здолало Темного Володаря у Війні Гніву. Від того струсу західні землі Белеріанду пішли під хвилі Белегаеру.',
+    keyEvents: [
+      'event-first-sunrise',
+      'event-siege-of-angband',
+      'event-gondolin-hidden',
+      'event-coming-of-men',
+      'event-dagor-bragollach',
+      'event-silmaril-taken',
+      'event-nirnaeth',
+      'event-fall-of-nargothrond',
+      'event-ruin-of-doriath',
+      'event-fall-of-gondolin',
+      'event-voyage-of-earendil',
+      'event-war-of-wrath',
+    ],
     sources: [
       {
         book: 'silmarillion',

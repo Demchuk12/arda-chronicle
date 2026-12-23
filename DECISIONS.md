@@ -278,3 +278,10 @@
   taken from illustrations or films. There is no flaming eye on Barad-dûr.
 - **The flat plans stay on the atlas.** Views of the models from straight above were tried in their place. Real
   shadows of the cliffs hid half of Isengard and Minas Tirith, and the drawn plans read better at that size.
+- **First Age places.** Twenty-one places and twelve events open the archive of Beleriand. Canonical, from _The
+  Silmarillion_ and _Unfinished Tales_: positions relative to rivers, ranges and each other, the reasons for
+  each fall, the year 455 of the Dagor Bragollach, the birth of Eärendil in 503 and the fall of Gondolin seven
+  years later. The books give no year for most foundings and falls. Those are estimates that keep the told
+  order, and a note or the word "близько" says so. Belegost, Nogrod and the Hill of the Slain stand where we
+  reconstruct them. Events name people without links until the figures of the First Age are written.
+- **Ard-galen before Anfauglith.** The plain changes its name on the map in 455, when it burns.

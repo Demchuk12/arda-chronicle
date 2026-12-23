@@ -139,7 +139,7 @@ export class AtlasMap {
     gondor: 'M861 1064 Q1105 1051 1281 1230',
     mordor: 'M1380 1028 Q1590 1170 1780 966',
     rhun: 'M1700 368 Q1940 373 2150 521',
-    beleriand: 'M-222 549 Q76 398 359 555',
+    beleriand: 'M-170 674 Q128 523 411 680',
   };
 
   protected readonly labels = computed(() =>

@@ -21,7 +21,14 @@ Each milestone ends with a working deploy.
       and placeholder page removal.
 - [ ] **M6 — Detailed world atlas and Second Age.** Build out the western world first, then
       complete the continental geography and the Second Age archive.
-- [ ] **M7+ — Other eras**, one at a time: First Age, Lamps and Trees, Fourth Age.
+- [ ] **M7 — First Age.** Plan: https://claude.ai/artifact/U27tT1CtLrS7q67iRn6KrW
+  - [x] Places of Beleriand on the map with pages, key events of the era.
+  - [ ] Lighter city models for phones.
+  - [ ] Flight from the map into a 3D city.
+  - [ ] 3D models of Gondolin, Menegroth, Nargothrond, Angband, Tirion, Alqualondë, Armenelos.
+  - [ ] Figures and artifacts of the First Age.
+  - [ ] Tactical maps of the great battles of Beleriand.
+- [ ] **M8+ — Other eras**: Lamps and Trees with places of Aman, Fourth Age.
 
 ## M6 atlas progress
 

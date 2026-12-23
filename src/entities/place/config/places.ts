@@ -1,6 +1,7 @@
 import { NAMES } from '@shared/config';
 import type { ArdaDate, EraId, Interval } from '@shared/lib';
 import type { PlaceEntry } from '../model/place.types';
+import { BELERIAND_PLACES } from './beleriand';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): readonly Interval[] => [{ from, to }];
@@ -628,6 +629,7 @@ export const PLACES: readonly PlaceEntry[] = [
       { book: 'lotr-appendices', section: 'Додаток Б «Події пізніших років»' },
     ],
   },
+  ...BELERIAND_PLACES,
 ];
 
 const bySlug = new Map(PLACES.map((p) => [p.slug, p]));

@@ -283,6 +283,18 @@ test('the western lands and river systems follow their historical coastlines', a
   await expect.poll(() => opacity(page, 'НУМЕНОР')).toBe('0');
 });
 
+test('the First Age has places that rise, fall and lead to their pages', async ({ page }) => {
+  await page.goto('/?t=FA-505');
+  await expect(page.getByRole('button', { name: 'Ґондолін' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Нарґотронд' })).toHaveCount(0);
+  await page.goto('/?t=FA-300&place=nargothrond');
+  await expect(page.locator('.panel')).toContainText('ПЕ 102 — ПЕ 495');
+  await page.getByRole('link', { name: /Сторінка місця/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Нарґотронд' })).toBeVisible();
+  await page.goto('/epokhy/first-age');
+  await expect(page.getByRole('row', { name: /ПЕ 510.*Падіння Ґондоліна/ })).toBeVisible();
+});
+
 test('river banks widen downstream and preserve tributaries and underground gaps', async ({
   page,
 }) => {
