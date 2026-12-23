@@ -1,5 +1,6 @@
 import {
   BufferGeometry,
+  MathUtils,
   MeshStandardMaterial,
   type Color,
   type IUniform,
@@ -16,7 +17,7 @@ export interface Air {
   density: IUniform<number>;
   /** Share of the sky under clouds. */
   clouds: IUniform<number>;
-  /** Brightness of the stars. */
+  /** Brightness of the stars; 2 is the sky before the Moon, with the signs that Varda set in it. */
   stars: IUniform<number>;
 }
 
@@ -33,6 +34,57 @@ vec3 airColor(vec3 dir){
   return mix(haze,shine,glare*.7);
 }`;
 
+/** Unit vectors of the stars of a sign, from degrees right of and above its middle. */
+function sign(turn: number, lift: number, tilt: number, spots: readonly (readonly number[])[]) {
+  const lean = MathUtils.degToRad(tilt);
+  return spots.map(([x, y]) => {
+    const right = x * Math.cos(lean) - y * Math.sin(lean);
+    const up = lift + x * Math.sin(lean) + y * Math.cos(lean);
+    const a = MathUtils.degToRad(turn - right / Math.cos(MathUtils.degToRad(up)));
+    const b = MathUtils.degToRad(up);
+    return [Math.cos(a) * Math.cos(b), Math.sin(b), -Math.sin(a) * Math.cos(b)];
+  });
+}
+
+/** Menelmacar with his belt in the east, and Valacirca, the Sickle, in the north. */
+const SIGNS = [
+  ...sign(6, 21, 24, [
+    [-1.3, -0.4],
+    [0, 0],
+    [1.3, 0.5],
+    [-3.4, 6.6],
+    [2.6, 5.8],
+    [3.2, -6.8],
+    [-2.5, -7.2],
+  ]),
+  ...sign(92, 27, 8, [
+    [-11, -1.6],
+    [-6.6, 1.2],
+    [-3, 0.8],
+    [1.2, 0],
+    [2.4, -3.8],
+    [8.6, -4.6],
+    [9.2, 0.8],
+  ]),
+];
+
+/** The stars of a direction. Needs `speck`. */
+export const STARS = /* glsl */ `
+uniform float stars;
+const vec3 SIGNS[${SIGNS.length}]=vec3[${SIGNS.length}](${SIGNS.map((s) => `vec3(${s.map((v) => v.toFixed(5)).join()})`).join()});
+vec3 starlight(vec3 d){
+  vec3 grid=d*150.;
+  float pick=speck(floor(grid).xz+17.*floor(grid.y));
+  float many=step(1.5,stars),power=fract(pick*913.7);
+  float lit=step(mix(.988,.935,many),pick)*smoothstep(.34,.0,length(fract(grid)-.5))*mix(1.,.10+1.5*power*power*power,many);
+  vec3 c=lit*mix(vec3(.75,.85,1.),mix(vec3(1.,.86,.7),vec3(.7,.84,1.),fract(power*7.)),many);
+  if(many>.5)for(int i=0;i<${SIGNS.length};i++){
+    float off=length(d-SIGNS[i]);
+    c+=vec3(.85,.93,1.)*(2.*smoothstep(.0034,.0010,off)+.10*smoothstep(.013,.0,off));
+  }
+  return c*min(stars,1.)*smoothstep(.02,.3,d.y);
+}`;
+
 // Kinds follow tools/cities/kit.py.
 const SURFACES = /* glsl */ `
 varying vec4 vTint;
@@ -47,6 +99,7 @@ float speck(vec2 p){
   q+=dot(q,q.yzx+33.33);
   return fract((q.x+q.y)*q.z);
 }
+${STARS}
 float grain(vec2 p){
   vec2 i=floor(p),f=fract(p);
   f=f*f*(3.-2.*f);
@@ -390,6 +443,12 @@ if(kind==8){
         '#include <opaque_fragment>',
         `#include <opaque_fragment>
 vec3 sight=vSpot-cameraPosition;
+if(kind==9&&stars>.5){
+  // Still water holds the stars.
+  vec3 fro=normalize(sight);
+  vec3 stir=vec3(grain(vSpot.xz*.35)-.5,0.,grain(vSpot.zx*.35+9.)-.5);
+  gl_FragColor.rgb+=1.1*starlight(reflect(fro,normalize(vec3(0.,1.,0.)+.012*stir)))*mix(.08,1.,pow(1.-abs(fro.y),4.));
+}
 float lost=1.-exp(-density*length(sight)*mix(1.,.35,smoothstep(0.,420.,vSpot.y)));
 gl_FragColor.rgb=mix(gl_FragColor.rgb,airColor(sight),lost);`,
       );

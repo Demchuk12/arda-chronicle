@@ -10,6 +10,7 @@ import math
 
 import numpy as np
 
+from harbour import ship
 from kit import *
 
 # The shore from west to east, the sea lying north of it, with the headland on the right.
@@ -84,6 +85,8 @@ def build():
         return np.where(y > 800, -10 + (15 + 190 * noise.broken(x, y, 400, 4)) * smooth(-10, 260, shore), z)
 
     def extra(x, y, z, slope):
+        # The headland is bare rock all round.
+        yield smooth(0.25, 0.5, slope) * (headland(x, y) > 0.01), (0.34, 0.265, 0.18), ROCK
         town = inside(x, y, TOWN) & (headland(x, y) < 0.4)
         yield smooth(-0.2, 0.6, noise(x, y, 60) + 0.4) * 0.6 * ~town, (0.22, 0.21, 0.095), GRASS
         yield 0.8 * town, (0.52, 0.44, 0.31), PAVING
@@ -103,6 +106,14 @@ def build():
     market = (-78, -118)
     placed = [(*market, 24), (-318, 10, 17), (196, -100, 17)]
     c.lathe(*market, [(15, c.at(*market) - 3), (15, c.at(*market) + 0.8), (0, c.at(*market) + 0.8)], PALE_, ASHLAR, 24)
+    # A fountain from the days of the King's Men.
+    level = c.at(*market) + 0.8
+    c.lathe(*market, [(6.6, level), (6.6, level + 1.1), (5.9, level + 1.1), (5.9, level + 0.4), (0, level + 0.4)], WHITE, ASHLAR, 20)
+    c.lathe(*market, [(5.9, level + 0.8), (0, level + 0.8)], (0.05, 0.13, 0.14), WATER, 20)
+    c.lathe(*market, [(1.0, level), (0.7, level + 2.6), (2.6, level + 3.5), (2.6, level + 3.8), (0.5, level + 3.7), (0.35, level + 5.6), (1.2, level + 6.0), (0, level + 6.2)], WHITE, PLASTER, 14)
+    for k in range(6):
+        q = polar(2.5, k * TAU / 6, *market)
+        c.fall([(*q, level + 3.8), (*polar(3.2, k * TAU / 6, *market), level + 2.9), (*polar(3.7, k * TAU / 6, *market), level + 0.9)], 0.35, lift=0.0, spray=False)
     for x, y, r in ((-318, 10, 11), (196, -100, 12)):
         domed(c, x, y, r)
     for _ in range(26):
@@ -319,6 +330,26 @@ def citadel(c):
             c.window(*polar(t, a, *polar(side * 16.6, a + math.pi / 2, x, y)), z + 3, a + side * math.pi / 2, 3, 9, out=0.4)
         for t in np.linspace(-23, 23, 6):
             c.window(*polar(t, a, *polar(side * 10.2, a + math.pi / 2, x, y)), z + 20.5, a + side * math.pi / 2, 1.8, 6, out=0.4)
+    # Buttresses, battlements and the vaulted stone roof keep the Numenorean bones of the hall.
+    for l, w, low, high, n in ((82, 34, z - 8, z + 18.4, 9), (58, 21, z + 18, z + 32.6, 7)):
+        for side in (-1, 1):
+            for t in np.linspace(-l / 2 + 1.4, l / 2 - 1.4, n):
+                q = polar(t, a, *polar(side * (w / 2 + 0.2), a + math.pi / 2, x, y))
+                c.box(*q, a, 1.7, 2.6, low, high + 1.2, OLD)
+                c.lathe(*q, [(1.1, high + 1.2), (0, high + 4.2)], OLD, ASHLAR, 4, flat=True, turn=a + math.pi / 4)
+        c.wall(c.corners(x, y, a, l - 1, w - 1), high - 0.4, high + 0.6, 1.0, OLD, batter=0, merlons=2.2, tall=1.0, closed=True)
+    v = np.linspace(0, math.pi, 13)
+    rows = [np.column_stack([*[np.asarray(k) for k in zip(*(polar(t, a, *polar(8.6 * math.cos(b), a + math.pi / 2, x, y)) for b in v))], z + 32.4 + 6.4 * np.sin(v)]) for t in (-27, 27)]
+    c.surface(np.stack(rows), (0.20, 0.235, 0.235), TILES)
+    for row, turn in zip(rows, (1, -1)):
+        c.face(row[::turn], OLD, ASHLAR)
+    for end in (-1, 1):
+        q = polar(end * 41, a, x, y)
+        c.window(*q, z + 0.4, a if end > 0 else a + math.pi, 7, 12, color=OAK, frame=0.25, out=0.4)
+        for side in (-1, 1):
+            m = polar(side * 9, a + math.pi / 2, *polar(end * 42.4, a, x, y))
+            c.box(*m, a, 0.3, 4, z + 4, z + 15.5, (0.032, 0.030, 0.034), PLASTER)
+            c.box(*polar(end * 0.06, a, *m), a, 0.3, 1.0, z + 8, z + 12.5, (0.30, 0.045, 0.030), PLASTER)
     square_tower(c, 318, 176, 0.2, 21, z - 10, z + 62, BLACK, 0.74, True)
     square_tower(c, 302, 152, 0.2, 13, z - 10, z + 38, BLACK, 0.8, True)
     c.lathe(318, 176, [(7, z + 62), (3, z + 73), (0, z + 86)], BLACK, TILES, 4, flat=True, turn=0.2)
@@ -354,17 +385,20 @@ def pillar(c):
             c.face([np.array([*q, h]) + side * e + r * (n * math.cos(u) + np.array([0, 0, 1]) * math.sin(u)) for u in t], white, ASHLAR)
 
 
+RED_STRIPE = (0.17, 0.035, 0.025)
+
+
 def fleet(c):
-    dark, black = (0.10, 0.065, 0.045), (0.035, 0.033, 0.036)
+    dark, black = (0.125, 0.080, 0.052), (0.040, 0.037, 0.040)
     for k in PIERS:
         p, a = pier(k)
         m = polar(37, a, *p)
         for side in (-1, 1):
             q = polar(side * 11.5, a + math.pi / 2, *m)
-            c.ship(*q, 0.4, a, 44, dark, black, furled=True)
+            ship(c, *q, a, 44, dark, black, RED_STRIPE, masts=(0.06, -0.22), cabin=2.6)
             oars(c, *q, a, 44)
     for x, y, a, size in ((-40, 150, 1.2, 52), (96, 196, 1.5, 52), (60, 330, 1.9, 54), (-170, 420, 1.2, 50), (20, 560, 1.6, 50), (210, 470, 1.8, 50)):
-        c.ship(x, y, 0.4, a, size, dark, black)
+        ship(c, x, y, a, size, dark, black, RED_STRIPE, masts=(0.06, -0.22), furled=False, cabin=3.0)
         oars(c, x, y, a, size)
     for _ in range(60):
         x, y = c.rng.uniform(-260, 190), c.rng.uniform(-40, 230)

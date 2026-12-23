@@ -9,7 +9,7 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
   M2 (typed data model, names dictionary, Third Age content, integrity test), M3 (figure, artifact,
   place, era, battle pages, filters, place side panel, "show on map"), M4 (interactive tactical SVG
   battle maps for all 8 Third Age battles).
-- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 31 places and
+- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 37 places and
   23 artifacts in 3D, painted ground under the 16 tactical maps. ROADMAP.md lists what each milestone holds.
 - **Open:** the speed on a real phone was never measured, only with software rendering. The owner reported
   a slow map once, so compare a resting frame at phone size before adding load.
@@ -50,7 +50,7 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
     captions). Three.js loads only with a model, a city only after a tap on its poster. To add a city: a
     module in `tools/cities/places`, its slug in `config/modelled-places.ts`, an entry in `CITIES`, a poster.
     `tools/cities/elven.py` and `arnor.py` hold the building parts of those two peoples, `harbour.py` the quays,
-    ships and terrace fronts. To add an artifact: a builder in `lib` from `shapes.ts` and `metals.ts`, its line in
+    ships and terrace fronts, `ruins.py` broken walls and shells of houses. To add an artifact: a builder in `lib` from `shapes.ts` and `metals.ts`, its line in
     `MODELS` of `relic-stage.ts`, an entry in one of the `config/exhibits-*.ts` files.
   - `battle-map/` — interactive SVG tactical battle map (CSS `transform`/`opacity` transitions by
     stable unit ID, keyboard arrows/Home/End/Space, touch swipe, autoplay, `prefers-reduced-motion`). `tools/battles/ground.mjs` paints

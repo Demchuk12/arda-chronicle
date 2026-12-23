@@ -406,8 +406,9 @@
   later. Both use one height function, so the spur is the same and only the works of men change.
 - **The Temple beside the city.** The kings' palace and the Temple held the same hill at different times, so Armenelos of
   the last years stands apart with a round of streets only. The measures of the Temple are those of the Akallabêth.
-- **Orodruin at half its height.** At 1,370 m it would dwarf Barad-dur and coarsen the 16-bit grid that all corners of a
-  model share. The stop says so. The fire in the Crack of Doom lies near the lip, or no view from the floor would show it.
+- **Orodruin apart from Barad-dur.** At its book height the mountain dwarfs the tower and coarsens the 16-bit grid that
+  all corners of a model share, so it has a model of its own at about 1,370 m. The road, the pits and the lava streams
+  are ours. Molten rock and smoke are marks on the existing surface kinds, not new ones.
 - **Names in three steps of zoom.** About fifty lands, hills, marshes and rivers of the books are lettered on the map
   (`lands.ts`). Broad ones show in a regional view (`detail`), smaller ones closer in (`local`), and those the size of the
   Old Forest only close by (`near`), so that a phone is not crowded. Their positions are ours, after the text.
@@ -430,3 +431,13 @@
   the palantír, the rebuilding by King Elessar. For Ost-in-Edhil: the House of the Mírdain with its steps, holly and
   the road to Moria. Ours are the terraced ring, the fan of streets and moles, the straight royal axis with a tower
   on an isle, and the holly leaf outline. The notes of the 3D views say so.
+- **Where Elves and Men awoke.** Cuiviénen follows chapter 3 of the Quenta and takes the cliff, the three dells, the
+  birches and the fir-wood from the legend in _The War of the Jewels_, drawn close together though the legend spreads
+  them. Its sky is from before the Moon: no disc, more stars, and Menelmacar and Valacirca in their places, since the
+  book names both. Hildórien stands on the eastern shore within the Mountains of the Wind after the _Ambarkanta_ map,
+  with the first Sun rising in the west. Its valley of sleep comes from _The Book of Lost Tales_. Every view says which
+  part is a draft and which is ours. On the map both are shown until the end of the First Age.
+- **Stars in still water.** The environment map blurs the sky too much to keep a star, so the water shader asks the same
+  star function for the mirrored direction. It runs only at night.
+- **Tab titles.** Detail pages name the browser tab after their entry through `nameTab`, because a static route title
+  made all of them look the same in the history of a phone.

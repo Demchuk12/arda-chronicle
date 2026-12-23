@@ -64,6 +64,9 @@ Each milestone ends with a working deploy.
   - [x] Painted ground under the 16 tactical maps
   - [x] Twenty more artifacts in 3D, so all 23 have a model
   - [x] Cities of the Second Age in 3D: Ost-in-Edhil, Annúminas, Rómenna, Andúnië
+  - [x] Audit of all pages (2026-12-23) and its fixes, Osgiliath and the ships of Umbar rebuilt
+  - [x] Orodruin, the Black Gate, Weathertop and the halls of the Elvenking in 3D
+  - [x] Cuiviénen and Hildórien, where Elves and Men awoke: map, event, pages and 3D
   - [x] Weight and speed at phone size, documentation
 
 ## M6 atlas progress

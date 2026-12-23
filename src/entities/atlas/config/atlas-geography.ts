@@ -602,6 +602,16 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     ...WEST_FORESTS,
     {
+      id: 'hildorien-woods',
+      points: [
+        [2332, 868],
+        [2341, 848],
+        [2350, 862],
+        [2344, 906],
+        [2356, 912],
+      ],
+    },
+    {
       id: 'ithilien',
       points: [
         [1326, 893],

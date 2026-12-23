@@ -42,6 +42,7 @@ export const NAMES = {
   illuin: { uk: 'Іллуїн', original: 'Illuin' },
   utumno: { uk: 'Утумно', original: 'Utumno', aliases: [{ uk: 'Удун', original: 'Udûn' }] },
   cuivienen: { uk: 'Куівіенен', original: 'Cuiviénen' },
+  hildorien: { uk: 'Гільдоріен', original: 'Hildórien' },
   helcar: { uk: 'Море Гелкар', original: 'Sea of Helcar' },
   'tower-hills': {
     uk: 'Вежові пагорби',
@@ -442,6 +443,7 @@ export const NAMES = {
   'event-last-ship': { uk: 'Сірий корабель Леґоласа', original: 'Grey ship of Legolas' },
   'event-red-book-copied': { uk: 'Копія Книги Тана', original: 'Copy of the Thain’s Book' },
   'event-first-sunrise': { uk: 'Перший схід Сонця', original: 'First Rising of the Sun' },
+  'event-awakening-of-men': { uk: 'Пробудження людей', original: 'Awakening of Men' },
   'event-siege-of-angband': { uk: 'Облога Анґбанда', original: 'Siege of Angband' },
   'event-gondolin-hidden': { uk: 'Заселення Ґондоліна', original: 'Settling of Gondolin' },
   'event-coming-of-men': { uk: 'Прихід людей на Захід', original: 'Coming of Men into the West' },

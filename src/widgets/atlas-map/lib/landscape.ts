@@ -371,7 +371,8 @@ void main(){
   vec2 basin=abs(hills-vec2(1632.,941.))/vec2(250.,178.);
   float cinders=falloff(p,orodruin,56.)*(eventId==1?held:1.-lamps);
   float regrowth=renewal*(1.-cinders)*smoothstep(.16,.75,n.g*.58+grit.g*.42);
-  float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)))*(1.-.83*regrowth);
+  // The dead ground thins out in tongues towards the plains of the East.
+  float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)+.62*(n.g-.47)+.30*(grit.r-.47)))*(1.-.83*regrowth);
   // Windblown ash reaches north through the pass beyond the basin.
   vec2 vale=p-vec2(1432.,744.)+5.*(grit.rg-.5);
   vale.x-=.26*vale.y;
@@ -425,6 +426,16 @@ void main(){
   grass=mix(grass,vec3(.25,.35,.14),.55*smoothstep(.44,.62,realm.r));
   grass=mix(grass,vec3(.50,.46,.27),.50*smoothstep(.44,.60,realm.g));
   grass=mix(grass,mix(vec3(.47,.45,.26),vec3(.70,.63,.41),meadow),steppe*.86);
+  if(steppe>.01){
+    // Sagebrush, red earth and dry watercourses break up the plains of Rhûn.
+    grass=mix(grass,vec3(.37,.39,.23),steppe*.58*smoothstep(.46,.60,.55*tussock.r+.45*n.g));
+    grass=mix(grass,vec3(.56,.40,.25),steppe*.46*smoothstep(.47,.60,.7*realm.g+.3*n.r));
+    float gully=1.-smoothstep(.006,.030,abs(.68*n.r+.32*grit.b-.46));
+    grass*=1.-steppe*.09*gully;
+  }
+  // The vale where Men awoke lies green between its mountains and the sea.
+  float hildorien=falloff(p,vec2(2356.,884.),44.)*(1.-smoothstep(12.,26.,h));
+  grass=mix(grass,mix(vec3(.21,.36,.15),vec3(.50,.58,.24),meadow),hildorien*.8);
   vec3 sands=mix(vec3(.57,.43,.28),vec3(.80,.65,.44),smoothstep(.25,.75,.55*n.r+.45*moisture));
   // Dark gravel plains lie between the seas of sand.
   float hamada=smoothstep(.50,.66,.6*n.g+.4*tussock.r);
@@ -504,12 +515,12 @@ void main(){
   grass=mix(grass,foliage,wood*(.97-.29*fine));
   grass=mix(grass,vec3(.17,.33,.10)*(.8+.5*grit.b),mound*.8);
   grass=mix(grass,vec3(.68,.61,.5),north);
-  vec3 cinder=vec3(.105,.077,.106)+.1*n.r;
+  vec3 cinder=vec3(.118,.092,.114)+.11*n.r;
   if(ash>.01){
     // Gorgoroth: pale ash in drifts, dark slag and dry cracks across the plain.
     float drifts=texture2D(noiseMap,(mat2(.9,.43,-.43,.9)*p+22.*(n.rg-.5))/vec2(196.,71.)).g;
-    cinder=mix(cinder,vec3(.29,.245,.24),.72*smoothstep(.45,.63,drifts));
-    cinder=mix(cinder,vec3(.17,.105,.085),.6*smoothstep(.50,.66,grit.r));
+    cinder=mix(cinder,vec3(.29,.245,.24),.78*smoothstep(.41,.60,.75*drifts+.25*grit.g));
+    cinder=mix(cinder,vec3(.17,.105,.085),.34*smoothstep(.50,.66,grit.r));
     vec2 parched=texture2D(noiseMap,(p+7.*(grit.rg-.5))/137.).rg;
     float thin=1.-smoothstep(.0,.010+.010*(1.-fine),abs(parched.r-.47));
     thin=max(thin,1.-smoothstep(.0,.008+.010*(1.-fine),abs(parched.g-.5)));
