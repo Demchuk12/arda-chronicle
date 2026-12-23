@@ -369,3 +369,8 @@
 - **Bree, Edoras and Esgaroth.** These three looked round too. Bree now follows the text more closely: dike and hedge
   run in more than half a circle from the hill and back to it, so no hedge crosses the hill. The spur that carries
   Edoras from the gate up to the hall and the five unequal quarters of Esgaroth round its pool are ours.
+- **One realism pass for all city models.** The shared shader and sky carry it, so no model was built again.
+  Rock and turf meet in a ragged edge: the height of the rock runs on under the turf, since a step between two
+  height patterns showed as dark specks. Relief fades before colour does with distance, because slopes under a few
+  pixels turn into squares. Clouds and stars are drawn in the sky shader, and the shadows of clouds lie on the
+  land. In software rendering at phone size a moving frame costs 8 to 15% more; a resting view draws nothing.

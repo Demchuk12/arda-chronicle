@@ -41,6 +41,8 @@ interface Weatherly {
   soil: string;
   sky: number;
   exposure: number;
+  clouds: number;
+  stars: number;
 }
 
 const WEATHER: Readonly<Record<Weather, Weatherly>> = {
@@ -52,7 +54,9 @@ const WEATHER: Readonly<Record<Weather, Weatherly>> = {
     shine: '#ffe7c4',
     soil: '#5f5f55',
     sky: 0.62,
-    exposure: 0.92,
+    exposure: 1,
+    clouds: 0.42,
+    stars: 0,
   },
   dusk: {
     sun: '#ffc489',
@@ -62,7 +66,9 @@ const WEATHER: Readonly<Record<Weather, Weatherly>> = {
     shine: '#ffcf96',
     soil: '#4a4a40',
     sky: 1.15,
-    exposure: 1.05,
+    exposure: 1.12,
+    clouds: 0.5,
+    stars: 0,
   },
   overcast: {
     sun: '#e9e4d8',
@@ -72,7 +78,9 @@ const WEATHER: Readonly<Record<Weather, Weatherly>> = {
     shine: '#d6d3c8',
     soil: '#55564c',
     sky: 1.15,
-    exposure: 1.1,
+    exposure: 1.18,
+    clouds: 0.85,
+    stars: 0,
   },
   shadow: {
     sun: '#e6b48e',
@@ -83,6 +91,8 @@ const WEATHER: Readonly<Record<Weather, Weatherly>> = {
     soil: '#2a211f',
     sky: 2.2,
     exposure: 1.15,
+    clouds: 0.9,
+    stars: 0,
   },
   moonlight: {
     sun: '#a9c4d8',
@@ -93,6 +103,8 @@ const WEATHER: Readonly<Record<Weather, Weatherly>> = {
     soil: '#20282a',
     sky: 1.2,
     exposure: 1.3,
+    clouds: 0.3,
+    stars: 1,
   },
 };
 
@@ -106,6 +118,8 @@ const UNDERGROUND: Weatherly = {
   soil: '#5b4128',
   sky: 1.9,
   exposure: 1.5,
+  clouds: 0,
+  stars: 0,
 };
 const DARK = '#0b0b0e';
 const UNDERGROUND_SUN = [-62, 66] as const;
@@ -137,10 +151,43 @@ void main(){vDir=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix
     fragmentShader: `varying vec3 vDir;
 uniform vec3 zenith;
 uniform vec3 soil;
+uniform float clouds;
+uniform float stars;
 ${AIR}
+float speck(vec2 p){
+  vec3 q=fract(vec3(p.xyx)*.1031);
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float grain(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(speck(i),speck(i+vec2(1.,0.)),f.x),mix(speck(i+vec2(0.,1.)),speck(i+1.),f.x),f.y);
+}
+float billow(vec2 p){
+  float sum=0.,size=.5;
+  for(int i=0;i<4;i++){sum+=size*grain(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;size*=.5;}
+  return sum;
+}
 void main(){
   vec3 d=normalize(vDir);
-  vec3 c=mix(airColor(d),zenith,pow(clamp(d.y,0.,1.),.55));
+  vec3 air=airColor(d);
+  vec3 c=mix(air,zenith,pow(clamp(d.y,0.,1.),.55));
+  if(d.y>.004){
+    if(stars>0.){
+      vec3 grid=d*150.;
+      vec2 cell=floor(grid.xz+17.*floor(grid.y));
+      float near=length(fract(grid)-.5);
+      c+=stars*step(.988,speck(cell))*smoothstep(.34,.0,near)*vec3(.75,.85,1.)*smoothstep(.02,.3,d.y);
+    }
+    // A flat sheet of clouds runs to the horizon.
+    vec2 p=d.xz/(d.y+.09)*1.25+vec2(4.7,1.3);
+    float body=billow(p);
+    float thick=smoothstep(1.02-clouds,1.36-clouds*.95,body+.22);
+    float lit=clamp(.5+2.6*(body-billow(p+normalize(sun.xz+1e-4)*.16)),0.,1.);
+    vec3 cloud=mix(mix(air,zenith,.35)*.78,mix(air,shine,.6)*1.22,lit);
+    c=mix(c,cloud,thick*smoothstep(.0,.07,d.y)*.9);
+  }
   c=mix(c,soil,smoothstep(0.,-.35,d.y));
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
@@ -180,6 +227,8 @@ export async function createCityStage(
     haze: { value: new Color() },
     shine: { value: new Color() },
     density: { value: city.haze },
+    clouds: { value: 0 },
+    stars: { value: 0 },
   };
   const scene = new Scene();
   const zenith = new Color();
@@ -204,6 +253,8 @@ export async function createCityStage(
     air.haze.value.set(mood.haze);
     air.shine.value.set(mood.shine);
     air.density.value = next ? UNDERGROUND_HAZE : city.haze;
+    air.clouds.value = mood.clouds;
+    air.stars.value = mood.stars;
     zenith.set(mood.zenith);
     soil.set(mood.soil);
     renderer.toneMappingExposure = mood.exposure;

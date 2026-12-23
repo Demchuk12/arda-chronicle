@@ -8,6 +8,10 @@ export interface Air {
   shine: IUniform<Color>;
   /** Share of the view lost per metre. */
   density: IUniform<number>;
+  /** Share of the sky under clouds. */
+  clouds: IUniform<number>;
+  /** Brightness of the stars. */
+  stars: IUniform<number>;
 }
 
 /** Colour of the air in a direction, shared with the sky. */
@@ -27,6 +31,7 @@ varying vec2 vMetres;
 varying vec4 vKind;
 varying vec3 vSpot;
 uniform float density;
+uniform float clouds;
 ${AIR}
 float speck(vec2 p){
   vec3 q=fract(vec3(p.xyx)*.1031);
@@ -48,6 +53,8 @@ float cloudy(vec3 p){
 }
 // Detail finer than two pixels fades to its mean.
 float seen(float size,float px){return smoothstep(.9,.28,px/size);}
+// Relief needs more pixels than colour, or its slopes turn into square specks.
+float felt(float size,float px){return smoothstep(.42,.12,px/size);}
 struct Surface{vec3 color;float rough;float metal;float height;float glow;};
 // Blocks in shifted courses: x is the joint, y the shade of one block.
 vec2 courses(vec2 p,vec2 size,float joint,float soft){
@@ -73,6 +80,9 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     s.color*=(1.+on*(.20*(b.y-.5)))*mix(1.,mix(.62,1.,b.x),on);
     s.color*=.80+.24*mid+.26*(broad-.5)+.22*(drip-.4);
     s.color=mix(s.color,s.color*vec3(.86,.90,.76),smoothstep(.55,.8,broad)*.5);
+    // Repairs and old weather show as wide patches of another tone.
+    float worn=grain3(spot*.26+53.);
+    s.color*=mix(vec3(1.),mix(vec3(.88,.86,.83),vec3(1.07,1.06,1.03),smoothstep(.36,.62,worn)),seen(6.,px));
     s.height=on*(.035*b.x+.02*mid);
     s.rough=.86;
   }else if(kind==2){
@@ -110,20 +120,23 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     // Joints split the face into slabs at two scales.
     vec3 q=spot*vec3(1.,.55,1.);
     float slab=abs(grain3(q*.085+broad*1.5)-.5)*2.;
-    float crack=abs(grain3(q*.38+broad*3.)-.5)*2.;
+    float crack=abs(grain3(q*vec3(.46,.30,.46)+broad*4.+mid)-.5)*2.;
     float fine=cloudy(spot*2.6);
     float strata=grain(vec2(spot.y*.45+broad*5.,broad*3.));
     float wide=seen(4.,px),near=seen(1.3,px),close=seen(.4,px);
     s.color*=.56+.26*mix(.75,smoothstep(0.,.3,slab),wide)+.20*mix(.8,smoothstep(0.,.28,crack),near)
       +.40*(mid-.5)*near+.16*(strata-.5)*wide+.40*(broad-.5)+.4*(fine-.42)*close;
-    s.height=2.2*smoothstep(0.,.7,slab)*wide+(.45*smoothstep(0.,.7,crack)+.4*mid)*seen(.7,px)+.10*fine*close;
+    s.height=2.2*smoothstep(0.,.7,slab)*felt(9.,px)+(.26*smoothstep(0.,.4,crack)+.45*mid)*felt(2.4,px)+.10*fine*felt(.6,px);
     s.rough=.96;
   }else if(kind==6){
     float tuft=cloudy(spot*2.4);
     float blade=grain(spot.xz*11.);
-    s.color*=.62+.40*broad+.36*mid+.5*(tuft-.5)*seen(.5,px)+.4*(blade-.5)*seen(.1,px);
-    s.color=mix(s.color,s.color.ggg*vec3(1.35,1.08,.52),smoothstep(.46,.75,broad)*.5);
-    s.height=.10*tuft*seen(.5,px)+.03*blade*seen(.1,px);
+    // Tussocks and scrub break up a meadow seen from afar.
+    float scrub=.65*grain(spot.xz*.21+31.)+.35*grain(spot.xz*.49);
+    s.color*=.60+.36*broad+.34*mid+.5*(tuft-.5)*seen(.5,px)+.4*(blade-.5)*seen(.1,px);
+    s.color=mix(s.color,s.color.ggg*vec3(1.25,1.04,.55),smoothstep(.46,.75,broad)*.45);
+    s.color*=mix(1.,mix(1.08,.70,smoothstep(.40,.70,scrub)),seen(5.,px)*smoothstep(.0,.12,color.g-color.r+.05));
+    s.height=.10*tuft*felt(1.2,px)+.03*blade*felt(.3,px)+.35*scrub*felt(5.,px);
     s.rough=1.;
   }else if(kind==7){
     float on=seen(.6,px);
@@ -134,13 +147,14 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
   }else if(kind==8){
     float leaf=cloudy(spot*1.5);
     float fine=grain3(spot*5.5);
-    s.color*=.34+1.05*leaf*mix(1.,.55+.9*fine,seen(.25,px));
+    s.color*=.42+1.05*leaf*mix(1.,.55+.9*fine,seen(.25,px));
     s.rough=.8;
   }else if(kind==9){
     float wave=grain(spot.xz*.5+3.)*.6+grain(spot.xz*1.7)*.4;
     s.color*=.8+.3*broad;
     s.height=.10*wave*seen(1.4,px);
-    s.rough=.09;
+    // Waves too small to see still blur what the water mirrors.
+    s.rough=mix(.30,.09,seen(1.4,px));
   }else if(kind==10){
     // One quad holds the frame and the opening; an arch rounds its head.
     float half_=vKind.y*.04,high=vKind.z*.1;
@@ -190,12 +204,13 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     float pick=speck(cell),way=speck(cell+7.);
     vec2 r=way>.5?p:p.yx;
     float furrow=sin(dot(r,vec2(.94,.34))*2.4);
-    vec3 crop=pick<.3?vec3(1.5,1.2,.75):pick<.55?vec3(.75,.95,.6):pick<.75?vec3(.95,.72,.62):vec3(1.,1.12,.8);
-    float hedge=smoothstep(2.6,1.2,min(e.x,e.y)+2.*(mid-.5));
+    vec3 crop=pick<.3?vec3(1.3,1.12,.74):pick<.55?vec3(.80,.95,.66):pick<.75?vec3(.96,.80,.70):vec3(.98,1.06,.80);
+    // Hedgerows swell into bushes and leave gaps.
+    float hedge=smoothstep(2.4,1.,min(e.x,e.y)+4.5*(mid-.5))*smoothstep(.22,.42,grain(spot.xz*.11));
     s.color*=crop*(.82+.30*mid+.12*furrow*seen(1.5,px));
-    s.color=mix(s.color,vec3(.055,.085,.025)*(.6+.8*mid),hedge*.85);
+    s.color=mix(s.color,vec3(.055,.085,.025)*(.6+.8*mid),hedge*.8);
     s.color*=1.+.4*(grain(spot.xz*5.)-.5)*seen(.2,px);
-    s.height=.05*furrow*seen(1.5,px)*(1.-hedge)+.8*hedge*mid*seen(1.6,px);
+    s.height=.05*furrow*seen(1.5,px)*(1.-hedge)+.8*hedge*mid*felt(2.4,px);
     s.rough=1.;
   }else{
     float fall=grain(vec2(p.x*2.2,p.y*.22))*.6+grain(vec2(p.x*6.,p.y*.5))*.4;
@@ -211,7 +226,7 @@ vec3 bump(vec3 n,vec3 view,float height){
   float det=dot(dx,a);
   vec3 grad=sign(det)*(dFdx(height)*a+dFdy(height)*b);
   // Steep pixels at the edge of a joint would sparkle.
-  return normalize(max(abs(det),1e-9)*n-clamp(grad,-abs(det)*1.4,abs(det)*1.4));
+  return normalize(max(abs(det),1e-9)*n-clamp(grad,-abs(det)*1.1,abs(det)*1.1));
 }`;
 
 /** One material for a whole city: the kind of each face picks its pattern. */
@@ -245,7 +260,27 @@ vSpot=(modelMatrix*vec4(position,1.)).xyz;`,
         '#include <map_fragment>',
         `float px=max(length(dFdx(vSpot)),length(dFdy(vSpot)));
 int kind=int(vKind.x+.5);
-Surface surface=surfaceAt(kind,vTint.rgb,vMetres,vSpot,px);
+vec3 tint=vTint.rgb;
+float relief=1.;
+float steep=(vec4(normalize(vNormal),0.)*viewMatrix).y;
+bool ledge=kind==5||(kind==6&&steep<.8);
+if(kind==6)relief=smoothstep(.0,.07,abs(steep-.8));
+float ragged=0.;
+if(ledge){
+  // Turf creeps into the ledges in ragged edges, not in the straight ones of the mesh.
+  float green=smoothstep(-.06,.16,(tint.g-tint.r)/max(tint.g,.01));
+  ragged=smoothstep(.40,.60,green+1.3*(.6*grain3(vSpot*.33+11.)+.4*grain(vSpot.xz+vSpot.y)-.5)*seen(2.,px));
+  float between=4.*green*(1.-green);
+  float grey=dot(tint,vec3(.3,.5,.2));
+  tint=mix(tint,mix(vec3(1.22,1.14,1.02)*grey,vec3(.86,1.,.42)*grey,ragged),between*.8);
+  kind=5;
+}
+Surface surface=surfaceAt(kind,tint,vMetres,vSpot,px);
+if(ragged>.02){
+  // The turf lies over the relief of the rock, so the height has no step.
+  surface.color=mix(surface.color,surfaceAt(6,tint,vMetres,vSpot,px).color,ragged);
+  relief*=1.-.75*ragged;
+}
 diffuseColor.rgb=max(surface.color,0.);`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=surface.rough;')
@@ -255,13 +290,15 @@ diffuseColor.rgb=max(surface.color,0.);`,
         `if(kind==8){
   // Leaves thin out towards the outline of a crown.
   float rim=abs(dot(normal,normalize(vViewPosition)));
-  if(rim<.62*grain3(vSpot*2.2)*seen(1.,px))discard;
+  if(rim<(.62*grain3(vSpot*.9+5.)+.42*grain3(vSpot*2.6))*seen(1.,px))discard;
+  // The underside of a crown lies in its own shade.
+  diffuseColor.rgb*=mix(.62,1.2,smoothstep(-.5,.8,(vec4(normal,0.)*viewMatrix).y));
   // Clumps of leaves face every way.
   vec3 q=vSpot*1.7;
   vec3 stir=vec3(grain3(q),grain3(q+13.),grain3(q+29.))-.5;
   vec3 fine=vec3(grain3(q*3.1),grain3(q*3.1+13.),grain3(q*3.1+29.))-.5;
   normal=normalize(normal+1.1*stir*seen(1.2,px)+.9*fine*seen(.4,px));
-}else normal=bump(normal,-vViewPosition,surface.height);`,
+}else normal=normalize(mix(normal,bump(normal,-vViewPosition,surface.height),relief));`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -275,6 +312,11 @@ vec3 shade=mix(vec3(open),vec3(1.),vec3(.16,.12,.08)*(1.-open));
 reflectedLight.indirectDiffuse*=shade;
 reflectedLight.indirectSpecular*=open*open;
 reflectedLight.directDiffuse*=mix(.72,1.,open);
+// Shadows of clouds lie over the land.
+float cover=smoothstep(.40,.62,.65*grain(vSpot.xz*.0036+5.)+.35*grain(vSpot.xz*.0105));
+// Relief must not catch the sun on a side turned away from it.
+if(kind!=8)reflectedLight.directDiffuse*=smoothstep(.02,.20,dot(normalize(vNormal)*(gl_FrontFacing?1.:-1.),(viewMatrix*vec4(sun,0.)).xyz));
+reflectedLight.directDiffuse*=1.-.45*cover*smoothstep(0.,.5,clouds);
 if(kind==8){
   vec3 dir=normalize(vSpot-cameraPosition);
   reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.9,1.,.35)*.5*pow(max(dot(dir,sun),0.),3.)*open;
