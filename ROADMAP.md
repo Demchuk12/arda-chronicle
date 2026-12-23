@@ -35,10 +35,10 @@ Each milestone ends with a working deploy.
   - [x] Lamps and Trees: Almaren, the two Lamps, Utumno, Cuiviénen, 12 events.
   - [x] Fourth Age: Aglarond, Emyn Arnen, the Tower Hills, 10 events.
   - [x] Places of Aman and Númenor, Near Harad, Khand, the Poros and the Sea of Rhûn.
-- [ ] **M9 — An outline of its own for every city**: no two models share a ring wall round one tower.
-  - [ ] Fornost, Armenelos, Dale.
-  - [ ] Gondolin, Tirion, Umbar, Osgiliath.
-  - [ ] Minas Morgul, Dol Guldur, Barad-dûr.
+- [x] **M9 — An outline of its own for every city**: no two models share a ring wall round one tower.
+  - [x] Fornost, Armenelos, Dale.
+  - [x] Gondolin, Tirion, Umbar, Osgiliath.
+  - [x] Minas Morgul, Dol Guldur, Barad-dûr.
 
 ## M6 atlas progress
 
