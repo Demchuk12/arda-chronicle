@@ -21,6 +21,8 @@ const MODELLED_PLACES = [
   'pelargir',
   'umbar',
   'gondolin',
+  'menegroth',
+  'nargothrond',
 ] as const;
 
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];
@@ -35,7 +37,9 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'gondolin',
   'grey-havens',
   'lorien',
+  'menegroth',
   'minas-tirith',
+  'nargothrond',
   'rivendell',
 ] as const);
 

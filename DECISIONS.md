@@ -285,7 +285,7 @@
   order, and a note or the word "близько" says so. Belegost, Nogrod and the Hill of the Slain stand where we
   reconstruct them. Events name people without links until the figures of the First Age are written.
 - **Ard-galen before Anfauglith.** The plain changes its name on the map in 455, when it burns.
-- **Lighter cities for phones.** Seven models above 175,000 triangles have a `.phone` copy with 21 to 37 % fewer triangles. Only
+- **Lighter cities for phones.** Nine models above 175,000 triangles have a `.phone` copy with 21 to 37 % fewer triangles. Only
   leaves, rock and, if needed, walls lose corners. Windows, paving, water, grass and lamps stay whole, because a
   first try that simplified everything erased the windows of Minas Tirith and cut the paths of Lórien. Minas
   Tirith keeps 221,000 triangles, fewer would cost it the battlements. A narrow or low window picks the copy.
@@ -304,3 +304,11 @@
   the black precipice of Caragdûr in the north. The gate, the great stair, the streets and the palace are ours.
   _The Book of Lost Tales_ describes more, but it is outside our canon, so nothing was taken from it. The ring
   of mountains stands far closer than a real valley would allow, so that one view holds both.
+- **Menegroth and Nargothrond in 3D.** Canonical for Menegroth: the rocky hill with Esgalduin at its feet, the
+  stone bridge as the only way to the gates, pillars like beeches, lanterns of gold, fountains of silver, floors
+  of many-coloured stones, carven beasts and birds, woven hangings, and Hírilorn with the wooden house. The gates
+  face north, because the bridge crosses from the side of Neldoreth. Canonical for Nargothrond: the steep western
+  shore of Narog under the High Faroth, the falling Ringwil, halls and armouries after the fashion of Menegroth,
+  Finrod's silver crown, the Nauglamír and the bridge. The model shows the last years, when the bridge stood.
+  The carved fronts, terraces, balconies and all plans of the halls are ours, and so are the devices on the
+  hangings and shields. The halls stand apart without a roof, as in Moria.

@@ -271,3 +271,63 @@ def gate(c, x, y, z, a, w, h, depth=1.6, color=IVORY):
         c.surface(turn(np.stack([q(edge, -depth / 2), q(edge, depth / 2)], 1)), color, PLASTER, flat=True)
         slab(c, *at(side * w * 0.86, 0, 0)[:2], z, a, leaf(w * 0.16, h * 0.95), depth * 0.7, color)
     finial(c, x, y, z + h * 1.3, h * 0.09)
+
+
+def front(c, x, y, z, a, w, h, door, color=IVORY, leafs=(0.30, 0.22, 0.10), deep=14.0, bays=3, lit=(0.55, 0.32, 0.10), foot=6.0):
+    """A palace front hewn from a cliff: a deep doorway, an open gallery over it and a crest of leaves.
+
+    `door` is the (width, height) of the opening. The rock behind hides the back of the block.
+    """
+    put = lambda u, v: polar(v, a, *polar(u, a + math.pi / 2, x, y))
+    side_ = a + math.pi / 2
+    dw, dh = door
+    floor = max(h * 0.56, dh * 1.36)
+    pale, dim = np.asarray(color), np.asarray(color) * 0.62
+    c.box(*put(0, -deep / 2), side_, w, deep, z - foot, z + h, color, ASHLAR)
+    # The doorway stands forward in three rings, each smaller than the last.
+    for k in range(3):
+        grow = 1 + 0.17 * k
+        gate(c, *put(0, 2.8 - 1.3 * k), z, a, dw * (1.34 - 0.17 * k), dh * (1.17 - 0.085 * k), 1.5, pale * (1.04 - 0.05 * k))
+    c.window(*put(0, 0.25), z, a, dw * 0.98, dh * 0.98, color=(0.02, 0.02, 0.022), frame=0.0, pointed=True)
+    for side in (-1, 1):
+        # Tall leaves of the doors stand open.
+        c.box(*put(side * dw * 0.50, dw * 0.21), a + side * 0.12, dw * 0.42, 0.5, z, z + dh * 0.62, leafs, METAL)
+        run = (w / 2 - dw * 0.95) / bays
+        for k in range(bays):
+            u = side * (dw * 0.95 + (k + 0.5) * run)
+            c.window(*put(u, 0), z + 1.2, a, run * 0.62, floor * 0.74, color=dim, frame=0.24, out=0.2, pointed=True)
+            c.window(*put(u, 0.22), z + floor * 0.30, a, run * 0.26, floor * 0.30, color=lit, frame=0.2, pointed=True, glow=True)
+            q = side * (dw * 0.95 + k * run)
+            c.tube([(*put(q, 1.7), z - 1), (*put(q, 1.0), z + floor * 0.3), (*put(q, 0.6), z + floor * 0.75), (*put(q, 1.9), z + floor)], 0.62, pale, PLASTER, 6, 0.42)
+    # The gallery: a floor on the brackets, slender arches and lit windows behind them.
+    c.box(*put(0, 1.2), side_, w + 1.4, 3.4, z + floor - 0.7, z + floor, pale, ASHLAR, top_kind=PAVING)
+    rail(c, [put(w / 2 + 0.4, 2.6), put(0, 2.6), put(-w / 2 - 0.4, 2.6)], z + floor, pale)
+    tall = (h - floor) * 0.80
+    arcade(c, [put(w / 2 - 0.2, 1.5), put(-w / 2 + 0.2, 1.5)], z + floor, w / round(w / 5.2), tall, 0.24, pale, beam=(h - floor) * 0.2, depth=0.9)
+    c.box(*put(0, 0.95), side_, w, 1.9, z + h - 0.4, z + h + 0.5, pale, ASHLAR)
+    n = round(w / 5.2)
+    for k in range(n):
+        u = (k + 0.5) * w / n - w / 2
+        c.window(*put(u, 0), z + floor, a, 2.2, tall * 0.72, color=lit if k % 2 == 0 else (0.05, 0.045, 0.04), frame=0.22, pointed=True, glow=k % 2 == 0)
+    # Leaves of stone rise along the brow, tallest over the door.
+    m = max(3, round(w / 6.5) | 1)
+    for k in range(m):
+        u = (k - (m - 1) / 2) * w / m
+        t = 1 - abs(u) / (w / 2)
+        if k == m // 2:
+            gable(c, *put(u, 1.2), z + h, a, w * 0.17, h * 0.30, pale, glow=True)
+        else:
+            slab(c, *put(u, 1.2), z + h + 0.3, a, leaf(w / m * 0.40, h * (0.09 + 0.12 * t)), 0.9, pale)
+
+
+def loggia(c, x, y, z, a, w=7.0, h=6.0, color=IVORY, deep=9.0, lit=(0.55, 0.32, 0.10)):
+    """A small balcony with three arches in the face of a cliff."""
+    put = lambda u, v: polar(v, a, *polar(u, a + math.pi / 2, x, y))
+    c.box(*put(0, -deep / 2), a + math.pi / 2, w, deep, z - 0.6, z + h, color, ASHLAR)
+    c.lathe(*put(0, 0), [(0.3, z - w * 0.55), (w * 0.22, z - w * 0.38), (w * 0.5, z - 0.6), (w * 0.52, z), (0, z)], color, ASHLAR, 14)
+    c.box(*put(0, 0.8), a + math.pi / 2, w + 0.6, 2.4, z - 0.6, z, color, ASHLAR)
+    rail(c, [put(w / 2, 1.8), put(-w / 2, 1.8)], z, color, 0.8)
+    arcade(c, [put(w / 2, 0.9), put(-w / 2, 0.9)], z, w / 3, h * 0.82, 0.16, color, beam=h * 0.18, depth=0.6)
+    for k in (-1, 0, 1):
+        c.window(*put(k * w / 3, 0), z, a, w * 0.17, h * 0.58, color=lit, frame=0.16, pointed=True, glow=True)
+    gable(c, *put(0, 0.9), z + h, a, w * 0.55, h * 0.62, color)
