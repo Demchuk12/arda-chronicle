@@ -217,6 +217,18 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
   }else if(kind==12){
     s.glow=1.;
     s.color*=.7+.6*mid;
+    if(vKind.y>.5){
+      // Molten rock: plates of dark crust with fire in the cracks, cooler towards the banks.
+      float heart=(vKind.y-1.)/254.;
+      float drift=grain(p*.045)*3.;
+      float crack=abs(grain(p*vec2(.15,.085)+drift)-.5)*2.;
+      float vein=abs(grain(p*vec2(.47,.31)+drift*2.+5.)-.5)*2.;
+      float heat=max(smoothstep(.46,.02,crack),.75*smoothstep(.34,.0,vein));
+      heat=mix(.52,heat,seen(5.,px));
+      heat=clamp(heat+.5*smoothstep(.55,1.,heart)-.25,0.,1.)*smoothstep(.02,.42,heart+.34*(mid-.5));
+      s.color=mix(vec3(.026,.012,.009),mix(vec3(.50,.045,.006),vec3(1.05,.36,.055),heat*heat),smoothstep(.04,.5,heat));
+      s.height=.5*(1.-heat)*felt(5.,px);
+    }
   }else if(kind==13){
     // Hard black stone without a joint.
     s.color*=.7+.6*mid;

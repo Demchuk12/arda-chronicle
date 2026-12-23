@@ -59,7 +59,7 @@
           <h2 class="small-caps">Історія</h2>
           <p class="ac-prose"><ac-chronicle-text [text]="a.retelling" /></p>
           @if (a.note) {
-            <p class="ac-note">{{ a.note }}</p>
+            <p class="ac-note"><ac-chronicle-text [text]="a.note" /></p>
           }
         </section>
 

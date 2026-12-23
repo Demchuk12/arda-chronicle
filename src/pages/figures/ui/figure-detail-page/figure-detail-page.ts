@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { artifactBySlug } from '@entities/artifact';
 import { battleBySlug } from '@entities/battle';
 import { figureBySlug, RACE_LABELS } from '@entities/figure';
-import { formatShort } from '@shared/lib';
+import { formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
 import { RouteMap } from '@widgets/route-map';
@@ -49,4 +49,8 @@ export class FigureDetailPage {
     const f = this.figure();
     return f?.timeline[f.timeline.length - 1]?.date ?? f?.died ?? f?.departed ?? f?.born;
   });
+
+  constructor() {
+    nameTab(() => this.figure()?.name.uk);
+  }
 }

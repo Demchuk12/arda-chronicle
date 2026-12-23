@@ -31,6 +31,9 @@ const MODELLED_PLACES = [
   'andunie',
   'annuminas',
   'ost-in-edhil',
+  'orodruin',
+  'black-gate',
+  'weathertop',
 ] as const;
 
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];
@@ -45,6 +48,7 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'annuminas',
   'armenelos',
   'barad-dur',
+  'black-gate',
   'bree',
   'dale',
   'dol-guldur',
@@ -61,6 +65,7 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'minas-tirith',
   'moria',
   'nargothrond',
+  'orodruin',
   'osgiliath',
   'ost-in-edhil',
   'pelargir',
@@ -69,6 +74,7 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'shire',
   'tirion',
   'umbar',
+  'weathertop',
 ] as const);
 
 export const modelFile = (slug: ModelledPlace, phone: boolean): string =>

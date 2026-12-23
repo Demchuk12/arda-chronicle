@@ -109,17 +109,20 @@ def build():
     return c
 
 
-def smoke(c, x, y, z, r):
-    """A leaning pillar of reek, thicker as it climbs."""
+def smoke(c, x, y, z, r, reach=1.0):
+    """A leaning pillar of reek, thicker as it climbs: a dense heart within a torn veil."""
     rng = np.random.default_rng(int(abs(x)) + 3)
-    for k in range(17):
-        t = k / 16
-        wide = r * (0.45 + 1.75 * t)
-        middle = np.array([x + 560 * t**1.5, y + 120 * t**1.3, z + 700 * t**0.9])
-        for _ in range(6 + k // 4):
-            q = middle + rng.normal(0, 0.36, 3) * wide
-            tone = 0.030 + 0.045 * t + rng.uniform(0, 0.02)
-            c.blob(*q, wide * rng.uniform(0.36, 0.72), (tone * 1.08, tone, tone * 0.96), PLASTER, 0.85, 0.13, 5, 10, base=-1)
+    for k in range(20):
+        t = k / 19
+        wide = r * (0.42 + 1.9 * t)
+        middle = np.array([x, y, z]) + reach * np.array([560 * t**1.5, 120 * t**1.3, 700 * t**0.9])
+        for n in range(9 + k // 3):
+            q = middle + rng.normal(0, 0.34 + 0.14 * (n % 2), 3) * wide
+            size = wide * rng.uniform(0.45, 0.95)
+            tone = 0.018 + 0.030 * t + rng.uniform(0, 0.012)
+            a, h = np.linspace(0, TAU, 11), np.linspace(-math.pi / 2, math.pi / 2, 7)[:, None]
+            ball = np.stack([q[0] + size * np.cos(h) * np.cos(a), q[1] + size * np.cos(h) * np.sin(a), np.broadcast_to(q[2] + 0.85 * size * np.sin(h), (7, 11))], 2)
+            c.surface(ball, (tone * 1.10, tone, tone * 0.95), FALLS, True, mark=foam_mark(np.full((7, 11), 1.0), 1))
 
 
 def chimney(c, x, y, z, r, h):

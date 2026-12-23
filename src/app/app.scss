@@ -28,6 +28,12 @@
   padding: 0;
   list-style: none;
 
+  // All five sections stay on one line of a phone.
+  @media (width < 30rem) {
+    column-gap: var(--vd-space-3);
+    font-size: var(--vd-text-sm);
+  }
+
   a {
     color: var(--vd-color-text);
     text-decoration: none;

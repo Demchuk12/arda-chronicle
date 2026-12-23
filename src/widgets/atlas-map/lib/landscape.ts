@@ -777,7 +777,8 @@ void main(){
   land=mix(land,rock*(.34+.5*chips.y),fine*rocky*.7*(1.-smoothstep(.05,1.1+.8*grit.b,h))*(1.-north)*(1.-field.z));
   ocean+=vec3(.44,.58,.75)*pow(wave,7.)*(mix(.07,.34,fine)+storm);
   float edge=clamp(fwidth(h)*.55,.085,1.15);
-  ocean=mix(ocean,vec3(.17,.41,.43),marsh);
+  // The Twilight Meres lie dark between their reeds.
+  ocean=mix(ocean,mix(vec3(.13,.25,.20),vec3(.045,.125,.15),smoothstep(.3,3.,depth))*(.88+.24*streak),marsh);
   vec3 color=mix(ocean,land,smoothstep(-edge,edge,h));
   if(eventId!=0) color=spectacle(color,p,h,field,n,grit,wave);
   float cloud=noiseAt(p*.37+vec2(time*4.,time*.7))*.7+.3*noiseAt(p*1.25+time*3.);

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ARTIFACT_KIND_LABELS, artifactBySlug, type OwnerRecord } from '@entities/artifact';
-import { formatShort } from '@shared/lib';
+import { formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
 import { exhibitBySlug, ModelViewer } from '@widgets/model-viewer';
@@ -32,5 +32,9 @@ export class ArtifactDetailPage {
     if (owner.from) return `від ${formatShort(owner.from)}`;
     if (owner.to) return `до ${formatShort(owner.to)}`;
     return '—';
+  }
+
+  constructor() {
+    nameTab(() => this.artifact()?.name.uk);
   }
 }
