@@ -77,7 +77,7 @@ describe('Chronicle data integrity', () => {
 
   it('meets the counts from ROADMAP.md', () => {
     expect(ERA_ENTRIES).toHaveLength(6);
-    expect(BATTLES).toHaveLength(12);
+    expect(BATTLES).toHaveLength(16);
     expect(BATTLE_MARKERS).toHaveLength(2);
     expect(FIGURES).toHaveLength(51);
     expect(ARTIFACTS).toHaveLength(23);

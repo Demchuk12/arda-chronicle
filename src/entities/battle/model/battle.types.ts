@@ -77,6 +77,11 @@ export interface Battle {
   sources: readonly SourceRef[];
 }
 
+/** A battle as written in the config, before its tactical map is attached. */
+export type RawBattle = Omit<Battle, 'tactical' | 'phases'> & {
+  phases: readonly Pick<BattlePhase, 'title' | 'summary'>[];
+};
+
 /** Battles shown as map markers only, without a dedicated tactical battle page. */
 export interface BattleMarker {
   slug: string;

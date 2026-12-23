@@ -57,6 +57,7 @@ export const FIRST_AGE_EVENTS: readonly ChronicleEvent[] = [
     name: NAMES['event-dagor-bragollach'],
     date: at(455),
     placeSlug: 'angband',
+    battleSlug: 'dagor-bragollach',
     summary:
       'Узимку з [[angband|Анґбанда]] хлинули ріки вогню, а за ними вийшли Ґлаурунґ, балроги й орки. Зелена рівнина перетворилася на Анфауґліт, і облогу було прорвано. [[fingolfin|Фінґолфін]] сам викликав [[morgoth|Морґота]] на двобій, сім разів поранив його й загинув.',
     figures: ['fingolfin', 'morgoth', 'finrod'],
@@ -79,6 +80,7 @@ export const FIRST_AGE_EVENTS: readonly ChronicleEvent[] = [
     name: NAMES['event-nirnaeth'],
     date: at(472),
     placeSlug: 'haudh-en-nirnaeth',
+    battleSlug: 'nirnaeth-arnoediad',
     summary:
       'Союз [[maedhros|Маедроса]] вийшов на [[morgoth|Морґота]] з двох боків, але зрада людей зі сходу розколола військо. Король Фінґон загинув. [[hurin|Гурін]] лишився прикривати відступ [[turgon|Турґона]], стояв останнім і потрапив у полон. Північ Белеріанду було втрачено.',
     figures: ['maedhros', 'hurin', 'turgon', 'morgoth'],
@@ -110,6 +112,7 @@ export const FIRST_AGE_EVENTS: readonly ChronicleEvent[] = [
     name: NAMES['event-fall-of-gondolin'],
     date: at(510),
     placeSlug: 'gondolin',
+    battleSlug: 'fall-of-gondolin',
     summary:
       'Маеґлін видав місце потаємного міста, і військо [[morgoth|Морґота]] перейшло гори з півночі, коли містяни вітали схід сонця на святі літа. [[turgon|Турґон]] загинув у своїй вежі. [[tuor|Туор]] та Ідріль вивели частину люду підземним ходом.',
     figures: ['turgon', 'tuor', 'earendil'],
@@ -131,6 +134,7 @@ export const FIRST_AGE_EVENTS: readonly ChronicleEvent[] = [
     name: NAMES['event-war-of-wrath'],
     date: at(587),
     placeSlug: 'angband',
+    battleSlug: 'war-of-wrath',
     summary:
       'Військо валар розбило [[morgoth|Морґота]]. [[earendil|Еаренділ]] на своєму кораблі вразив Анкалаґона Чорного, і дракон, падаючи, розтрощив вежі Танґородріму. [[angband|Анґбанд]] знищено, Морґота викинуто за межі світу, а Белеріанд пішов під воду. За книжковим відліком війна скінчилася близько 587 року.',
     figures: ['earendil', 'morgoth', 'maedhros'],

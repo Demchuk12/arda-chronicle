@@ -1,4 +1,5 @@
 import type { TacticalArrow, TacticalMap, UnitPosition } from '../model/battle.types';
+import { FIRST_AGE_SPECS } from './first-age-maps';
 
 export interface TacticalPhaseData {
   positions: readonly UnitPosition[];
@@ -14,6 +15,7 @@ const W = 800;
 const H = 480;
 
 export const TACTICAL_SPECS: Readonly<Record<string, BattleTacticalSpec>> = {
+  ...FIRST_AGE_SPECS,
   'sack-of-eregion': {
     map: {
       width: W,
