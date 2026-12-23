@@ -1,7 +1,9 @@
 import { NAMES } from '@shared/config';
 import type { ArdaDate, EraId } from '@shared/lib';
 import type { ChronicleEvent } from '../model/event.types';
+import { BEFORE_THE_SUN_EVENTS } from './before-the-sun';
 import { FIRST_AGE_EVENTS } from './first-age';
+import { FOURTH_AGE_EVENTS } from './fourth-age';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 
@@ -11,6 +13,7 @@ const secondAgeSource = {
 } as const;
 
 export const EVENTS: readonly ChronicleEvent[] = [
+  ...BEFORE_THE_SUN_EVENTS,
   ...FIRST_AGE_EVENTS,
   {
     slug: 'event-lindon-founded',
@@ -330,6 +333,7 @@ export const EVENTS: readonly ChronicleEvent[] = [
     artifacts: ['narya'],
     sources: [{ book: 'lotr-rotk', section: 'кн. VI, розд. 9 «Сірі Гавані»' }],
   },
+  ...FOURTH_AGE_EVENTS,
 ];
 
 const bySlug = new Map(EVENTS.map((e) => [e.slug, e]));

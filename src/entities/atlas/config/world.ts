@@ -245,7 +245,28 @@ export const LAKES =
   'M1580 993 Q1607 1005 1634 988 L1664 995 1689 974 1728 989 1763 978 ' +
   'Q1750 1006 1719 1009 L1704 1024 1677 1017 1651 1027 1631 1012 1598 1014Z';
 
+/** The inland Sea of Helcar with the bay of Cuiviénen, under the mountains of the far east. */
+export const HELCAR =
+  'M1984 196 Q1996 166 2030 160 T2076 170 Q2094 180 2090 202 Q2094 214 2112 220 ' +
+  'Q2118 232 2104 236 Q2088 238 2086 256 Q2084 284 2058 300 T2006 298 Q1986 288 1990 262 ' +
+  'Q1974 250 1976 230 Q1974 210 1984 196Z ';
+
 export const WORLD_RANGES: MountainRange[] = [
+  {
+    // The dark mountains over Utumno, beyond the clear light of Illuin.
+    id: 'utumno',
+    exists: LAMPS,
+    size: 20,
+    points: [
+      [560, -164],
+      [635, -150],
+      [702, -170],
+      [768, -150],
+      [840, -172],
+      [918, -152],
+      [990, -176],
+    ],
+  },
   {
     id: 'walls-of-sun',
     exists: early,
@@ -368,9 +389,14 @@ export const WORLD_LABELS: MapLabel[] = [
   { id: 'tol-fuin', text: NAMES['tol-fuin'].uk, x: 158, y: 224, kind: 'detail', exists: drowned },
   { id: 'tol-morwen', text: NAMES['tol-morwen'].uk, x: 5, y: 548, kind: 'detail', exists: drowned },
   { id: 'forochel', text: NAMES.forochel.uk, x: 422, y: 60, kind: 'detail', exists: drowned },
-  { id: 'illuin', text: NAMES.illuin.uk, x: 400, y: 178, kind: 'feature', exists: LAMPS },
-  { id: 'ormal', text: NAMES.ormal.uk, x: 400, y: 1530, kind: 'feature', exists: LAMPS },
-  { id: 'almaren', text: NAMES.almaren.uk, x: 399, y: 788, kind: 'feature', exists: LAMPS },
+  {
+    id: 'helcar',
+    text: NAMES.helcar.uk,
+    x: 2034,
+    y: 236,
+    kind: 'detail',
+    exists: [{ from: { era: 'YT', year: 1 }, to: { era: 'FA', year: 587 } }],
+  },
   { id: 'rhun', text: NAMES.rhun.uk.toUpperCase(), x: 1935, y: 441, kind: 'region' },
   { id: 'harad', text: NAMES.harad.uk.toUpperCase(), x: 1610, y: 1448, kind: 'region' },
   { id: 'umbar-label', text: NAMES.umbar.uk, x: 1373, y: 1558, kind: 'detail' },

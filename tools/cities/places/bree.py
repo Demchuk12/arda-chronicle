@@ -13,7 +13,11 @@ import numpy as np
 from kit import *
 
 S = 1.15
-HEDGE = svg("M-201 1Q-183-152-85-171Q29-222 148-130Q207-92 195-20Q194 144 84 170Q-67 215-155 137Q-198 88-201 1Z", S)[0]
+# The hill closes the ring that dike and hedge leave open.
+HILL = (184.0, 214.0)
+HEDGE = np.array([(-236, -4), (-222, 82), (-176, 128), (-150, 214), (-92, 246), (10, 262), (60, 330), (300, 330), (330, 120), (262, 78),
+                  (258, 12), (206, -40), (212, -112), (150, -176), (96, -196), (12, -164), (-60, -196), (-128, -150), (-196, -118), (-236, -4)], float)
+HEDGE = spline(HEDGE[:-1], 9, closed=True)
 MAIN = [svg(d, S)[0] for d in ("M-238 11Q-111 3 0 0L229-48", "M-115-208L-40-73 0 0 98 209")]
 OUT = [svg(d, S)[0] for d in ("M-900 60Q-500 20-238 11", "M229-48Q500-110 900-90", "M-115-208L-420-800", "M98 209L330 800")]
 LANES = [svg(d, S)[0] for d in ("M-162 5Q-123-42-74-65T-14-143", "M-80-61L-93-11", "M-55 4Q-82 72-26 115L61 131", "M-62 71L13 44", "M50-10Q42-73 11-125", "M40-56Q80-92 140-86", "M25 52Q128 79 156-28")]
@@ -29,15 +33,17 @@ def build():
 
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
-        top = np.hypot((x - 150) / 1.2, (y - 160) / 1.0) + 16 * noise(x, y, 80)
-        hill = 62 * smooth(190, 12, top)
+        top = np.hypot((x - HILL[0]) / 1.25, y - HILL[1]) + 22 * noise(x, y, 80)
+        hill = 88 * smooth(236, 6, top)
+        hill += 17 * smooth(0.45, 0.75, noise.broken(x, y, 54, 3)) * smooth(110, 60, top)
         d, _ = gap(x, y, HEDGE)
         within = inside(x, y, HEDGE)
         cut = smooth(6, 11, np.min([gap(x, y, r)[0] for r in roads], axis=0))
+        cut = cut * smooth(128, 150, np.hypot(x - HILL[0], y - HILL[1]))
         dike = np.where(within, 2.0 * smooth(12, 3, d), -4.0 * np.exp(-(((d - 7) / 4) ** 2))) * cut
         return hill + dike + 2.2 * noise.soft(x, y, 120) + 26 * smooth(420, 900, np.hypot(x, y)) * noise.soft(x, y, 330)
 
-    fields = lambda x, y: np.where(inside(x, y, HEDGE), 0, 1) * smooth(24, 40, gap(x, y, HEDGE)[0]) * (np.hypot(x, y) < 640) * (np.hypot(x - 150, y - 160) > 200)
+    fields = lambda x, y: np.where(inside(x, y, HEDGE), 0, 1) * smooth(24, 40, gap(x, y, HEDGE)[0]) * (np.hypot(x, y) < 640) * (np.hypot(x - HILL[0], y - HILL[1]) > 250)
 
     def extra(x, y, z, slope):
         for line, w, share in [(r, 5.6, 0.95) for r in roads] + [(r, 2.8, 0.85) for r in LANES]:
@@ -45,7 +51,7 @@ def build():
 
     far = np.arange(-1300, -300, 38)
     grid = np.concatenate([far, np.arange(-300, 301, 5.5), -far[::-1]])
-    c.ground(grid, grid, height, c.land((0.15, 0.185, 0.06), extra=extra, soil=fields))
+    c.ground(grid, grid, height, c.land((0.15, 0.185, 0.06), extra=extra, soil=fields, steep=(0.72, 1.1)))
     for r in roads:
         c.road(dense(r, 5), 7, (0.27, 0.215, 0.135), GRASS, lift=0.22)
     for r in LANES:
@@ -77,7 +83,7 @@ def build():
     line = dense(HEDGE, 3.1)
     middle = np.array([20, 0])
     for p in line:
-        if min(gap(*p, r)[0] for r in roads) < 6.5:
+        if min(gap(*p, r)[0] for r in roads) < 6.5 or math.dist(p, HILL) < 136:
             continue
         q = p + (middle - p) / np.linalg.norm(middle - p) * 2.5
         c.blob(*q, c.at(*q) + 1.6, rng.uniform(2.0, 2.7), c.tint((0.065, 0.10, 0.03), 0.25), rings=3, sides=6, tall=1.1)
@@ -89,7 +95,7 @@ def build():
                     gatehouse(c, m, math.atan2(*(q - p)[::-1]))
                     break
     clear = lambda x, y: min(gap(x, y, s)[0] for s in (*streets, *OUT)) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed) and gap(x, y, HEDGE)[0] > 12
-    c.spread(260, (90, 300, 60, 300), lambda x, y: clear(x, y) and noise(x, y, 40) > -0.2, (3, 5.4), 0.1, detail=1)
+    c.spread(620, (20, 400, 90, 420), lambda x, y: clear(x, y) and c.at(x, y) > 30 and noise(x, y, 40) > -0.25, (3, 5.4), 0.1, detail=1)
     c.spread(120, (-220, 220, -230, 200), lambda x, y: clear(x, y) and inside(x, y, HEDGE), (2.2, 4), 0.05, detail=1)
     c.spread(1100, (-900, 900, -900, 900), lambda x, y: clear(x, y) and not inside(x, y, HEDGE) and (noise(x, y, 130) > 0.12 or math.hypot(x, y) > 640), (3.5, 6), 0.25)
     c.reach = 11
@@ -146,9 +152,9 @@ def pony(c):
 
 def holes(c, streets, placed):
     """Hobbit-holes on the lower slopes of the hill."""
-    for k in range(26):
-        a = c.rng.uniform(3.5, 5.0)
-        x, y = polar(c.rng.uniform(96, 176), a, 150, 160)
+    for k in range(60):
+        a = c.rng.uniform(3.2, 5.0)
+        x, y = polar(c.rng.uniform(104, 190), a, *HILL)
         if min(gap(x, y, s)[0] for s in streets) < 9 or any(math.hypot(x - u, y - v) < m + 8 for u, v, m in placed) or gap(x, y, HEDGE)[0] < 14 or not inside(x, y, HEDGE):
             continue
         placed.append((x, y, 7))

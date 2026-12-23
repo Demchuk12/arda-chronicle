@@ -31,8 +31,15 @@ Each milestone ends with a working deploy.
   - [x] 3D models of Tirion, Alqualondë and Armenelos, map pages of the first two.
   - [x] Figures (14) and artifacts (7) of the First Age, 3D models of the Silmarils and Gurthang.
   - [x] Tactical maps of the great battles of Beleriand.
-- [ ] **M8+ — Other eras**: Lamps, Fourth Age.
+- [x] **M8+ — Other eras**
+  - [x] Lamps and Trees: Almaren, the two Lamps, Utumno, Cuiviénen, 12 events.
+  - [x] Fourth Age: Aglarond, Emyn Arnen, the Tower Hills, 10 events.
   - [x] Places of Aman and Númenor, Near Harad, Khand, the Poros and the Sea of Rhûn.
+- [x] **M9 — An outline of its own for every city**: no two models share a ring wall round one tower.
+  - [x] Fornost, Armenelos, Dale.
+  - [x] Gondolin, Tirion, Umbar, Osgiliath.
+  - [x] Minas Morgul, Dol Guldur, Barad-dûr.
+  - [x] Bree, Edoras, Esgaroth.
 
 ## M6 atlas progress
 

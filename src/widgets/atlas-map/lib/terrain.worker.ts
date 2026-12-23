@@ -224,21 +224,20 @@ async function bake(
   const land = read();
   const seaDistance = distances(land, width, height, false);
   const landDistance = distances(land, width, height, true);
-  if (state !== 'lamps') {
-    for (const range of atlas.ranges) {
-      if (!existsAt(range.exists, date)) continue;
-      ctx.strokeStyle = 'rgb(' + Math.min(255, range.size * 12) + ' 0 0)';
-      ctx.beginPath();
-      for (const [x, y] of range.points) ctx.lineTo(x, y);
-      const [x, y] = range.points[0];
-      if (range.points.length === 1) ctx.lineTo(x + 0.1, y);
-      ctx.lineWidth = range.size * 0.45;
-      ctx.stroke();
-    }
+  for (const range of atlas.ranges) {
+    // A range without dates belongs to the world after the Lamps.
+    if (!existsAt(range.exists, date) || (state === 'lamps' && !range.exists)) continue;
+    ctx.strokeStyle = 'rgb(' + Math.min(255, range.size * 12) + ' 0 0)';
+    ctx.beginPath();
+    for (const [x, y] of range.points) ctx.lineTo(x, y);
+    const [x, y] = range.points[0];
+    if (range.points.length === 1) ctx.lineTo(x + 0.1, y);
+    ctx.lineWidth = range.size * 0.45;
+    ctx.stroke();
   }
   const ridgeMask = read();
   const ridge = distances(ridgeMask, width, height, true, true);
-  if (state !== 'lamps') blendProfiles(ridgeMask, width, height, Math.round(scale * 8));
+  blendProfiles(ridgeMask, width, height, Math.round(scale * 8));
   if (state !== 'lamps') {
     for (const forest of atlas.forests) {
       if (!existsAt(forest.exists, date)) continue;

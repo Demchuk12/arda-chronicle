@@ -17,6 +17,23 @@ WAY = [(900, -0.35), (600, -0.62), (400, -0.92), (300, -1.05), (246, -1.2), (216
 FRONT = -1.30
 
 
+def stretch(x, y):
+    """The town runs down a long spur towards the gate; behind the hall the hill breaks off."""
+    u, v = x * math.cos(GATE) + y * math.sin(GATE), -x * math.sin(GATE) + y * math.cos(GATE)
+    u, v = u * (1.52 if u > 0 else 0.74), v * 0.84
+    return u * math.cos(GATE) - v * math.sin(GATE), u * math.sin(GATE) + v * math.cos(GATE)
+
+
+def spread(x, y):
+    """The distance from the hall as it was before `stretch`."""
+    u, v = x * math.cos(GATE) + y * math.sin(GATE), -x * math.sin(GATE) + y * math.cos(GATE)
+    return np.hypot(u / np.where(u > 0, 1.52, 0.74), v / 0.84)
+
+
+def place(r, a):
+    return stretch(*polar(r, a))
+
+
 def build():
     c = City(750)
     noise = c.noise
@@ -25,12 +42,13 @@ def build():
 
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
-        r = np.hypot(x, y)
+        r = spread(x, y)
         u, v = x * f[0] + y * f[1], -x * f[1] + y * f[0]
         crown = np.hypot(np.maximum(np.abs(u + 9) - 16, 0), v)
         warp = r + 13 * noise(x, y, 95)
-        hill = 44 * smooth(224, 58, warp) ** 0.9
-        crags = 7 * smooth(0.5, 0.8, noise.broken(x, y, 60, 3)) * smooth(60, 95, r) * smooth(200, 150, r)
+        back = smooth(20, -40, x * math.cos(GATE) + y * math.sin(GATE))
+        hill = 48 * (smooth(226, 50, warp) ** 1.05 * (1 - back) + smooth(208, 96, warp) * back)
+        crags = (7 - 3 * back) * smooth(0.5, 0.8, noise.broken(x, y, 60, 3)) * smooth(60, 95, r) * smooth(200, 150, r) * smooth(9, 24, gap(x, y, way)[0])
         terrace = 9.5 * smooth(41, 34.5, crown + 0.7 * noise(x, y, 9))
         ditch = -4.5 * np.exp(-(((r - 229) / 6) ** 2)) * smooth(9, 14, np.abs(-x * math.sin(GATE) + y * math.cos(GATE)) + 60 * (x * f[0] + y * f[1] < 0))
         far = np.maximum(0, -(x * 0.85 + y * 0.53) - 420 - 80 * noise(x, y, 260))
@@ -39,11 +57,11 @@ def build():
         river, _ = gap(x, y, SNOWBOURN)
         return carve(plain * smooth(180, 300, r) + hill + crags + terrace + ditch + mountains, river, -4.0, 11, 16)
 
-    way = spline([polar(r, a) for r, a in WAY], 5)
-    mounds = [polar(268 + 17 * (k % 2) + 9 * k, -1.24 + 0.075 + 0.012 * k) for k in range(9)] + [polar(268 + 17 * (k % 2) + 9 * k, -1.0 + 0.11 + 0.02 * k) for k in range(7)]
+    way = spline([place(r, a) for r, a in WAY], 5)
+    mounds = [place(252 + 17 * (k % 2) + 9 * k, -1.24 + 0.075 + 0.012 * k) for k in range(9)] + [place(252 + 17 * (k % 2) + 9 * k, -1.0 + 0.11 + 0.02 * k) for k in range(7)]
 
     def extra(x, y, z, slope):
-        r = np.hypot(x, y)
+        r = spread(x, y)
         d, _ = gap(x, y, way)
         yard = smooth(9, 4, d) * 0.8
         u, v = x * f[0] + y * f[1], -x * f[1] + y * f[0]
@@ -62,11 +80,12 @@ def build():
     c.road(way, 6.5, (0.30, 0.27, 0.22), lift=0.35)
     side = np.gradient(way, axis=0)
     side = np.stack([-side[:, 1], side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
-    c.road(way + side * 5.0, 2.8, (0.36, 0.34, 0.29), lift=0.5)
-    c.road(way + side * 5.0, 1.5, (0.06, 0.12, 0.12), WATER, lift=0.62)
+    stream = way + side * 5.0
+    c.road(stream, 2.8, (0.36, 0.34, 0.29), lift=0.5)
+    c.road(stream, 1.5, (0.06, 0.12, 0.12), WATER, lift=0.62)
 
     stockade(c)
-    lanes = [spline([polar(r, a) for r, a in lane], 5) for lane in (
+    lanes = [spline([place(r, a) for r, a in lane], 5) for lane in (
         [(186, -1.34), (183, -1.9), (178, -2.6), (184, 2.9), (180, 2.2), (176, 1.4), (182, 0.7), (172, 0.1), (160, -1.0)],
         [(140, -0.45), (143, 0.3), (136, 1.1), (142, 1.9), (138, 2.7), (140, -2.8), (132, -2.1), (126, -1.5), (88, -0.9)],
         [(100, -0.35), (98, 0.6), (104, 1.5), (98, 2.4), (102, -2.9), (96, -2.1), (76, -1.35)],
@@ -80,24 +99,26 @@ def build():
 
     placed = []
     for lane in streets:
-        lane = np.asarray(lane)
         for k in range(1, len(lane) - 1):
             d = lane[k + 1] - lane[k - 1]
             a = math.atan2(d[1], d[0])
             for sign in (-1, 1):
                 l = c.rng.uniform(11, 19)
                 w = l * c.rng.uniform(0.48, 0.6)
-                off = w / 2 + 3.4 + c.rng.uniform(0, 2)
+                off = w / 2 + 3.4 + c.rng.uniform(0, 2) + 4 * (lane is streets[0] and sign > 0)
                 x, y = lane[k][0] - sign * off * math.sin(a), lane[k][1] + sign * off * math.cos(a)
-                r = math.hypot(x, y)
-                if not 70 < r < 194 or free(x, y) < w / 2 + 2.2:
+                r = float(spread(x, y))
+                if math.hypot(x, y) < 52 or not 62 < r < 194 or free(x, y) < w / 2 + 2.2 or gap(x, y, stream)[0] < w / 2 + 1.8:
                     continue
                 if any(math.hypot(x - u, y - v) < (l + m) * 0.52 for u, v, m in placed) or c.rng.random() < 0.12:
+                    continue
+                ends = [c.at(*p) for p in c.corners(x, y, a, l, w)]
+                if max(ends) - min(ends) > 6.5:
                     continue
                 placed.append((x, y, l))
                 homestead(c, x, y, a + c.rng.uniform(-0.12, 0.12), l, w)
     for k in range(26):
-        x, y = polar(c.rng.uniform(75, 190), c.rng.uniform(0, TAU))
+        x, y = place(c.rng.uniform(75, 190), c.rng.uniform(0, TAU))
         if free(x, y) > 5 and all(math.hypot(x - u, y - v) > m * 0.75 for u, v, m in placed):
             c.tree(x, y, c.rng.uniform(2.2, 3.6), detail=1)
 
@@ -120,13 +141,13 @@ def build():
         x, y = c.rng.uniform(-420, 520), c.rng.uniform(-620, 420)
         r = math.hypot(x, y)
         d = float(gap(x, y, SNOWBOURN)[0])
-        if r < 262 or min(math.hypot(x - u, y - v) for u, v in mounds) < 14 or free(x, y) < 12 or c.at(x, y) > 30:
+        if float(spread(x, y)) < 262 or min(math.hypot(x - u, y - v) for u, v in mounds) < 14 or free(x, y) < 12 or c.at(x, y) > 30:
             continue
         if 14 < d < 34:
             c.tree(x, y, c.rng.uniform(3, 5), color=(0.10, 0.14, 0.05), detail=1)
         elif d > 34 and c.rng.random() < 0.5:
             horse(c, x, y, c.rng.uniform(0, TAU))
-    c.spread(500, (-900, 200, -900, 200), lambda x, y: math.hypot(x, y) > 330 and 12 < c.at(x, y) < 210 and noise(x, y, 100) > -0.05, (3, 5.5), 0.85)
+    c.spread(500, (-900, 200, -900, 200), lambda x, y: math.hypot(x, y) > 330 and float(spread(x, y)) > 330 and 12 < c.at(x, y) < 210 and noise(x, y, 100) > -0.05, (3, 5.5), 0.85)
     c.reach = 16
     return c
 
@@ -137,7 +158,7 @@ SNOWBOURN = SNOWBOURN_CURVE[::2]
 
 
 def stockade(c):
-    line = spline([polar(r, a) for a, r in WALL], 4, closed=True)
+    line = spline([place(r, a) for a, r in WALL], 4, closed=True)
     length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
     keep = lambda x, y: away(math.atan2(y, x), GATE) * math.hypot(x, y) > 9
     # A low wall of earth and stone carries split logs with sharpened tops.
@@ -155,7 +176,7 @@ def stockade(c):
         top = h + 4.6 + c.rng.uniform(-0.2, 0.25)
         c.lathe(x, y, [(0.42, h - 2), (0.40, top - 0.8), (0, top)], np.asarray(OAK) * c.rng.uniform(1.0, 1.7), TIMBER, 5)
     # Gate towers of timber on stone feet, with a roofed walk over the doors.
-    g = polar(213, GATE)
+    g = place(213, GATE)
     z = c.at(*g)
     t = GATE + math.pi / 2
     for side in (-1, 1):

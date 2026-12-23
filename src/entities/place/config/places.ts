@@ -2,6 +2,7 @@ import { NAMES } from '@shared/config';
 import type { ArdaDate, EraId, Interval } from '@shared/lib';
 import type { PlaceEntry } from '../model/place.types';
 import { BELERIAND_PLACES } from './beleriand';
+import { ELDER_AND_LATER_PLACES } from './elder-and-later';
 import { FAR_PLACES } from './far-lands';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
@@ -619,7 +620,7 @@ export const PLACES: readonly PlaceEntry[] = [
     exists: span(at('SA', 3320)),
     summary: 'Перша столиця Арнору на березі озера Евендім, біля витоку Барандуїну.',
     retelling:
-      'Після [[event-downfall|загибелі Нуменору]] [[elendil]] оселився на півночі й заснував Аннумінас. Тут зберігали один із семи палантірів, привезених з острова. З часом королі перебралися до [[fornost|Форноста]], а давнє місто спорожніло. У Четверту епоху король [[aragorn|Елессар]] деякий час жив біля озера Евендім.',
+      'Після [[event-downfall|загибелі Нуменору]] [[elendil]] оселився на півночі й заснував Аннумінас. Тут зберігали один із семи палантірів, привезених з острова. З часом королі перебралися до [[fornost|Форноста]], а давнє місто спорожніло. У Четверту епоху король [[aragorn|Елессар]] відбудував його й жив тут, коли приїздив на північ.',
     note: 'За початок історії міста взято рік заснування Арнору. Точний рік побудови Аннумінаса невідомий.',
     sources: [
       { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' },
@@ -632,6 +633,7 @@ export const PLACES: readonly PlaceEntry[] = [
   },
   ...BELERIAND_PLACES,
   ...FAR_PLACES,
+  ...ELDER_AND_LATER_PLACES,
 ];
 
 const bySlug = new Map(PLACES.map((p) => [p.slug, p]));

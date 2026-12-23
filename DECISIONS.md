@@ -320,8 +320,8 @@
   gate, so they are drawn together. The serpent columns of _The Lay of Leithian_ are outside our canon.
 - **Tirion, Alqualondë and Armenelos in 3D.** Canonical for Tirion: the pass of the Calacirya in the Pelóri, a deep
   valley open to the sea, the high green hill of Túna, white walls and terraces, long white stairs, the Mindon
-  Eldaliéva with its silver lamp and Galathilion in the courts beneath it. The sun stands in the west, where the
-  Two Trees gave their light. Canonical for Alqualondë: the arch of living rock at the gate of the harbour, swan
+  Eldaliéva with its silver lamp and Galathilion in the courts beneath it. The light comes from
+  the south, because from the west, where the Two Trees stood, it left the seaward side of the city black. Canonical for Alqualondë: the arch of living rock at the gate of the harbour, swan
   ships with beaks of gold and eyes of gold and jet, the mansions of Olwë made of pearl, many lamps, jewels
   strewn on the shore, clear starlight. Canonical for Armenelos: the hill, the tower and citadel of Elros,
   Nimloth in the king's courts, and the Meneltarma with five ridges, a spiral road and a flat hollow summit. The
@@ -351,3 +351,21 @@
   region fills the view, as those labels did; `'near'` would hide them until a much closer zoom. The books name no
   towns in Harad, Khand or Rhûn, so there are none. The Poros is drawn from the text: it runs from the Ephel Dúath
   to the Anduin along the south of Ithilien, and the Harad Road crosses it.
+- **Years before the Sun.** _The Silmarillion_ gives the order of the Lamps, the Trees and the early Elves, not
+  years, so their dates only place events on the approximate scale. The spots of Utumno, Cuiviénen and the Sea of
+  Helcar are conjecture, and the pages say so. The sea is drawn until Beleriand sinks.
+- **Fourth Age.** Only facts from the Prologue and appendices A and B: Annúminas is restored, because appendix A
+  says so. No text says that Osgiliath was rebuilt, so the era page no longer claims it. Aglarond and Emyn Arnen
+  existed before, but the map shows them as the new realms of Gimli and Faramir.
+- **An outline of its own for every city.** Ten models shared a ring of walls round one tower and are laid out
+  anew. The ring stays only where the books describe one: Minas Tirith, Isengard, Caras Galadhon. What the texts
+  give: the river in Dale's streets, the northern precipice of Caragdur, the green hill and white stairs of
+  Tirion, the haven of Umbar with the white pillar on its headland that Sauron's servants threw down, Osgiliath
+  on both banks with houses on its bridge, the northward gate and the bridge of Minas Morgul, the bald hill of Dol
+  Guldur, the many walls and towers of Barad-dûr. All else is ours: Fornost as three wards on a ridge, Armenelos
+  as five terraces, the three shelves of Gondolin, the horseshoe of Tirion, the island under the Dome of Stars,
+  the crescent of Minas Morgul (after its old name, the Tower of the Moon), the cloven hill of Dol Guldur.
+  Stops of the 3D view say which is which.
+- **Bree, Edoras and Esgaroth.** These three looked round too. Bree now follows the text more closely: dike and hedge
+  run in more than half a circle from the hill and back to it, so no hedge crosses the hill. The spur that carries
+  Edoras from the gate up to the hall and the five unequal quarters of Esgaroth round its pool are ours.
