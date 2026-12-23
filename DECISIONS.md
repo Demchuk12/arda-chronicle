@@ -413,3 +413,8 @@
   Old Forest only close by (`near`), so that a phone is not crowded. Their positions are ours, after the text.
 - **A mark inside the Rammas.** The battle of the Pelennor is marked on the drawn fields, which lie nearer to the city
   than in the book. At true distance the mark stood in the Anduin.
+- **Painted ground under the battles.** `tools/battles/ground.mjs` draws the land of every tactical map once, from the
+  same outlines that the page holds, and saves a picture of 45 to 200 KB in `public/battles`. `lands.ts` adds what the
+  outlines leave out: roads, fields, snow, fire. So the phone draws one image, and a change of an outline asks for a new
+  run. The plain outlines stay under the picture for the time before it loads. The lie of the land follows the plan,
+  its details are ours.
