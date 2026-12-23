@@ -88,6 +88,7 @@ folder outside the repository, named by `TOOLS`.
 ```sh
 TOOLS=~/gltf-tools python3 tools/cities/build.py edoras --quick
 TOOLS=~/gltf-tools python3 tools/cities/build.py edoras
+TOOLS=~/gltf-tools node tools/cities/lighten.mjs edoras
 node tools/cities/posters.mjs edoras
 ```
 

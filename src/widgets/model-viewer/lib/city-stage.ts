@@ -22,6 +22,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { City, CityView, Weather } from '../config/cities';
+import { modelFile } from '../config/modelled-places';
 import { AIR, cityMaterial, type Air } from './city-material';
 
 const FIELD = 34;
@@ -146,9 +147,9 @@ void main(){
   });
 }
 
-async function fetchModel(slug: string): Promise<ArrayBuffer> {
-  const response = await fetch(`models/${slug}.glb.gz`);
-  if (!response.ok || !response.body) throw new Error(`No model for ${slug}: ${response.status}`);
+async function fetchModel(path: string): Promise<ArrayBuffer> {
+  const response = await fetch(path);
+  if (!response.ok || !response.body) throw new Error(`No model at ${path}: ${response.status}`);
   // A host that sets Content-Encoding has already unpacked the body.
   if (response.headers.get('content-encoding')) return response.arrayBuffer();
   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -156,8 +157,9 @@ async function fetchModel(slug: string): Promise<ArrayBuffer> {
 
 /** Shows a city from the air. Nothing is drawn while nothing moves. */
 export async function createCityStage(canvas: HTMLCanvasElement, city: City, calm: boolean) {
+  const phone = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 900;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const file = await loader.parseAsync(await fetchModel(city.slug), '');
+  const file = await loader.parseAsync(await fetchModel(modelFile(city.slug, phone)), '');
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -214,7 +216,7 @@ export async function createCityStage(canvas: HTMLCanvasElement, city: City, cal
   }
 
   lamp.castShadow = true;
-  const side = Math.min(renderer.capabilities.maxTextureSize, 4096, innerWidth < 900 ? 2048 : 4096);
+  const side = Math.min(renderer.capabilities.maxTextureSize, phone ? 2048 : 4096);
   lamp.shadow.mapSize = new Vector2(side, side);
   lamp.shadow.radius = 1.6;
   scene.add(lamp, lamp.target);
@@ -337,7 +339,7 @@ export async function createCityStage(canvas: HTMLCanvasElement, city: City, cal
       const { clientWidth: width, clientHeight: height } = canvas;
       if (!width || !height) return;
       const first = !lit;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 900 ? 1.75 : 2));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.75 : 2));
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       if (view && first) {

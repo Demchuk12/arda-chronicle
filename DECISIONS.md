@@ -285,3 +285,7 @@
   order, and a note or the word "близько" says so. Belegost, Nogrod and the Hill of the Slain stand where we
   reconstruct them. Events name people without links until the figures of the First Age are written.
 - **Ard-galen before Anfauglith.** The plain changes its name on the map in 455, when it burns.
+- **Lighter cities for phones.** Six models above 175,000 triangles have a `.phone` copy, 21 to 37 % lighter. Only
+  leaves, rock and, if needed, walls lose corners. Windows, paving, water, grass and lamps stay whole, because a
+  first try that simplified everything erased the windows of Minas Tirith and cut the paths of Lórien. Minas
+  Tirith keeps 221,000 triangles, fewer would cost it the battlements. A narrow or low window picks the copy.

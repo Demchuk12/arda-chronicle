@@ -23,7 +23,7 @@ Each milestone ends with a working deploy.
       complete the continental geography and the Second Age archive.
 - [ ] **M7 — First Age.** Plan: https://claude.ai/artifact/U27tT1CtLrS7q67iRn6KrW
   - [x] Places of Beleriand on the map with pages, key events of the era.
-  - [ ] Lighter city models for phones.
+  - [x] Lighter city models for phones.
   - [ ] Flight from the map into a 3D city.
   - [ ] 3D models of Gondolin, Menegroth, Nargothrond, Angband, Tirion, Alqualondë, Armenelos.
   - [ ] Figures and artifacts of the First Age.
