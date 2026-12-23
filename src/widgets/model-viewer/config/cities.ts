@@ -35,6 +35,46 @@ export interface City {
   views: readonly [CityView, ...CityView[]];
 }
 
+/** The white towers between the Shire and the Grey Havens. */
+const TOWER_HILLS: CityView['apart'] = {
+  weather: 'dusk',
+  sun: [195, 22],
+  radius: 480,
+  haze: 0.0002,
+};
+
+/** The Cross-roads west of the Morgul vale, in the last ray of the sun. */
+const CROSSROADS: CityView['apart'] = {
+  weather: 'dusk',
+  sun: [186, 13],
+  radius: 130,
+  haze: 0.0006,
+};
+
+/** The pass above the Morgul vale, seen from Mordor. */
+const CIRITH_UNGOL: CityView['apart'] = {
+  weather: 'shadow',
+  sun: [-62, 30],
+  radius: 300,
+  haze: 0.0003,
+};
+
+/** The Mountain of Fire in the middle of the plain. */
+const GORGOROTH: CityView['apart'] = {
+  weather: 'shadow',
+  sun: [-40, 26],
+  radius: 1200,
+  haze: 0.00012,
+};
+
+/** Fornost a thousand years after its fall. */
+const DEADMENS_DIKE: CityView['apart'] = {
+  weather: 'overcast',
+  sun: [-160, 22],
+  radius: 430,
+  haze: 0.00024,
+};
+
 /** Townlands of Minas Tirith, far wider than the city itself. */
 const PELENNOR: CityView['apart'] = {
   weather: 'morning',
@@ -241,6 +281,15 @@ export const CITIES: readonly City[] = [
         from: -30,
         lift: 26,
         distance: 190,
+      },
+      {
+        id: 'hand',
+        label: 'Біла Рука',
+        note: 'При дорозі до брами стоїть чорний стовп із довгою білою рукою, палець її вказує на північ. Довкола занедбана долина: бур’яни, терня й пеньки давніх гаїв.',
+        at: [14, -950, 10],
+        from: -122,
+        lift: 5,
+        distance: 44,
       },
     ],
   },
@@ -453,13 +502,22 @@ export const CITIES: readonly City[] = [
         lift: 16,
         distance: 90,
       },
+      {
+        id: 'river',
+        label: 'Гирло Лісової річки',
+        note: 'Скелястий мис захищає місто від течії. За ним ельфи-плотарі зв’язують порожні бочки докупи: так Більбо привіз сюди ґномів («Гобіт», розд. 9 і 10). Хатини на березі умовні.',
+        at: [-238, 498, 4],
+        from: 38,
+        lift: 17,
+        distance: 118,
+      },
     ],
   },
   {
     kind: 'city',
     slug: 'barad-dur',
     description:
-      'Тривимірна модель Барад-дура: чорна гора веж, з’єднаних мостами, на відрозі гір, унизу потік лави',
+      'Тривимірна модель Барад-дура: чорна гора веж, з’єднаних мостами, на відрозі гір, унизу потік лави, а окремо Ородруїн і печера Саммат-Наур',
     radius: 960,
     weather: 'shadow',
     sun: [262, 24],
@@ -500,6 +558,36 @@ export const CITIES: readonly City[] = [
         from: 200,
         lift: 6,
         distance: 460,
+      },
+      {
+        id: 'orodruin',
+        label: 'Ородруїн',
+        note: 'Розбиті плечі гори, над ними конус із рваним кратером. Дорога Саурона йде насипом між двома димними розколинами й огинає гору з півдня на північ («Повернення короля», кн. VI, розд. 3). Гора тут удвічі нижча, ніж у книзі, і стоїть окремо.',
+        at: [-4260, 0, 300],
+        from: -26,
+        lift: 9,
+        distance: 1500,
+        apart: GORGOROTH,
+      },
+      {
+        id: 'sammath-naur',
+        label: 'Саммат-Наур',
+        note: 'Дорога закінчується високо на конусі темним входом, що дивиться просто на схід, на Вікно Ока.',
+        at: [-4140, 0, 604],
+        from: -24,
+        lift: 16,
+        distance: 210,
+        apart: GORGOROTH,
+      },
+      {
+        id: 'crack',
+        label: 'Судна розколина',
+        note: 'За входом — довга печера. Трохи далі її підлогу й стіни перетинає прірва, у якій то спалахує, то згасає вогонь.',
+        at: [-4226, 2100, -4],
+        from: 180,
+        lift: 24,
+        distance: 50,
+        inside: true,
       },
     ],
   },
@@ -735,7 +823,7 @@ export const CITIES: readonly City[] = [
     kind: 'city',
     slug: 'minas-morgul',
     description:
-      'Тривимірна модель Мінас-Морґула вночі: бліді мури півмісяцем під чорною скелею, над ними вежа зі світними вікнами',
+      'Тривимірна модель Мінас-Морґула вночі: бліді мури півмісяцем під чорною скелею, над ними вежа зі світними вікнами, а окремо Роздоріжжя й вежа Кіріт-Унґол',
     radius: 460,
     weather: 'moonlight',
     sun: [160, 38],
@@ -786,13 +874,33 @@ export const CITIES: readonly City[] = [
         lift: 10,
         distance: 95,
       },
+      {
+        id: 'crossroads',
+        label: 'Роздоріжжя',
+        note: 'У колі старих дерев сидить кам’яний король, замість голови йому поставили грубий камінь із намальованим оком. Справжня голова лежить при дорозі у вінку з дрібних квітів, і її торкається останній промінь («Дві вежі», кн. IV, розд. 7).',
+        at: [4, 2156, 5],
+        from: 196,
+        lift: 9,
+        distance: 44,
+        apart: CROSSROADS,
+      },
+      {
+        id: 'cirith-ungol',
+        label: 'Кіріт-Унґол',
+        note: 'Вежа під перевалом стоїть трьома уступами проти гори, а її стіни сходяться на схід гострим рогом. Браму мовчки стережуть двоє Вартових («Повернення короля», кн. VI, розд. 1). Насправді вона далі, на краю Мордору.',
+        at: [2300, 0, 112],
+        from: -28,
+        lift: 11,
+        distance: 390,
+        apart: CIRITH_UNGOL,
+      },
     ],
   },
   {
     kind: 'city',
     slug: 'grey-havens',
     description:
-      'Тривимірна модель Сірих Гаваней: ельфійська пристань у вузькій затоці, білі кораблі біля причалів',
+      'Тривимірна модель Сірих Гаваней: ельфійська пристань на обох берегах вузької затоки, білі кораблі біля причалів і три білі вежі на Вежових пагорбах',
     radius: 420,
     weather: 'dusk',
     sun: [195, 22],
@@ -833,6 +941,25 @@ export const CITIES: readonly City[] = [
         from: -150,
         lift: 8,
         distance: 170,
+      },
+      {
+        id: 'south',
+        label: 'Південний берег',
+        note: 'На мапі книги назва Мітлонд стоїть на обох берегах затоки, тому навпроти є друга пристань. Її причал, тераси й палати додумані нами.',
+        at: [-900, -320, 22],
+        from: 62,
+        lift: 15,
+        distance: 340,
+      },
+      {
+        id: 'towers',
+        label: 'Білі вежі',
+        note: 'Три ельфійські вежі на пагорбах на схід від Гаваней, найвища стоїть осторонь на зеленому горбі («Братство Персня», пролог). Це Елостіріон, де зберігався палантір Еленділа. Насправді до них далеко, тут це окрема місцина.',
+        at: [-400, 3270, 90],
+        from: -58,
+        lift: 9,
+        distance: 640,
+        apart: TOWER_HILLS,
       },
     ],
   },
@@ -1049,6 +1176,26 @@ export const CITIES: readonly City[] = [
         lift: 6,
         distance: 330,
       },
+      {
+        id: 'dike',
+        label: 'Рів Мерців',
+        note: 'Те саме місце наприкінці Третьої епохи: порослі травою вали, зруйновані мури й лиха слава. У Брі це місце звуть Ровом Мерців і бояться туди ходити («Повернення короля», кн. VI, розд. 7).',
+        at: [4600, 0, 54],
+        from: -140,
+        lift: 13,
+        distance: 640,
+        apart: DEADMENS_DIKE,
+      },
+      {
+        id: 'dike-keep',
+        label: 'Руїни замку',
+        note: 'Від королівського замку над урвищем лишилися голі стіни. Ґандальф обіцяв, що король ще повернеться сюди.',
+        at: [4830, 0, 106],
+        from: -128,
+        lift: 14,
+        distance: 210,
+        apart: DEADMENS_DIKE,
+      },
     ],
   },
   {
@@ -1144,6 +1291,15 @@ export const CITIES: readonly City[] = [
         from: 160,
         lift: 18,
         distance: 190,
+      },
+      {
+        id: 'corsairs',
+        label: 'Чорний флот',
+        note: 'Великі кораблі Умбару під чорними вітрилами, з лавами веслярів-невільників. Мертві нагнали на команди жах, і дехто підпалив свої судна («Повернення короля», кн. V, розд. 9).',
+        at: [-500, -600, 8],
+        from: 236,
+        lift: 13,
+        distance: 330,
       },
     ],
   },

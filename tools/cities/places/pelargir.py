@@ -3,6 +3,8 @@
 The Return of the King, book V, chapter 9, and appendix A. The books name the haven, its quays
 and the great fleet; three docks joined by a round inner harbour, walls and houses are a
 reconstruction of a port of Gondor.
+The Sirith joins Anduin beside the town, as on the maps. Down the river lies the fleet of Umbar
+as Aragorn found it: great ships with black sails, and some set on fire.
 """
 
 import math
@@ -17,6 +19,8 @@ RING = np.vstack([WALL, WALL[:1]])
 STREETS = [svg(d, S)[0] for d in ("M66 0Q120-4 196 12", "M60-170Q92-90 66 0T54 176", "M-60-186Q-44-140 20-122T150-112", "M-70 178Q-30 134 30 128T160 116", "M130-140Q152 0 122 148")]
 CANALS = [svg(d, S)[0] for d in ("M-250-84L-30-84", "M-250 0L10 0", "M-250 88L-34 88", "M-30-84Q22-60 10 0T-34 88")]
 POOL = (12 * S, 0)
+SIRITH = spline([(-330, 400), (-200, 372), (-60, 390), (130, 372), (330, 440), (560, 420), (820, 560), (1150, 560), (1600, 760)], 14)
+CORSAIRS = (-520.0, -620.0)
 QUAY = 7.0
 PALE_ = (0.60, 0.57, 0.49)
 ROOFS = ((0.29, 0.115, 0.05), (0.25, 0.10, 0.05), (0.13, 0.16, 0.18), (0.24, 0.19, 0.13), (0.14, 0.19, 0.22))
@@ -45,6 +49,7 @@ def build():
         bank = x + (176 + 12 * noise(x, y, 90) * smooth(170, 260, np.abs(y))) * S
         z = np.where(np.abs(y) > 160 * S, land * smooth(-14, 12, bank) - 9 * smooth(6, -22, bank), np.where(w > 0, land, -9))
         # The river is a mile wide, and low fields lie beyond it.
+        z = np.minimum(z, carve(z, gap(x, y, SIRITH)[0], -7, 24, 40)) if np.ndim(z) else z
         return np.where(x < -900 + 60 * noise(x, y, 220), -9 + 14 * smooth(-880, -960, x + 60 * noise(x, y, 220)), z)
 
     def soil(x, y):
@@ -58,6 +63,7 @@ def build():
     grid = np.concatenate([far, np.arange(-340, 341, 5.6), -far[::-1]])
     c.ground(grid, grid, height, c.land((0.16, 0.185, 0.065), extra=extra, soil=soil))
     c.sea(np.arange(-1600, 121, 86), np.arange(-1600, 1601, 100), 0.0, (0.045, 0.085, 0.085))
+    c.river(SIRITH[8:], 74, 0.05, (0.050, 0.095, 0.09))
     quays(c)
     for line in STREETS:
         c.road(dense(line, 5), 7, (0.50, 0.47, 0.39), lift=0.4)
@@ -87,8 +93,9 @@ def build():
     c.settle([*STREETS, *more], ok, home, size=(10, 15.5), aspect=(0.62, 0.8), setback=3.4, spacing=(0.2, 1.6), skip=0.04, placed=placed)
     clear = lambda x, y: all(math.hypot(x - u, y - v) > m + 2.4 for u, v, m in placed) and min(gap(x, y, s)[0] for s in STREETS) > 6
     c.spread(330, (-220, 270, -260, 260), lambda x, y: ok(x, y, -2) and clear(x, y), (2, 3.8), 0.12, detail=1)
-    c.spread(1200, (-220, 1200, -1200, 1200), lambda x, y: c.at(x, y) > 4 and not inside(x, y, RING) and gap(x, y, RING)[0] > 16 and noise(x, y, 110) > 0.02 and abs(y) > 0 and gap(x, y, [(266, -16), (340, -30), (620, 40), (1400, 0)])[0] > 12, (3, 5.6), 0.12)
+    c.spread(1200, (-220, 1200, -1200, 1200), lambda x, y: c.at(x, y) > 4 and not inside(x, y, RING) and gap(x, y, RING)[0] > 16 and noise(x, y, 110) > 0.02 and gap(x, y, SIRITH)[0] > 46 and gap(x, y, [(266, -16), (340, -30), (620, 40), (1400, 0)])[0] > 12, (3, 5.6), 0.12)
     fleet(c)
+    corsairs(c)
     c.reach = 14
     return c
 
@@ -208,3 +215,31 @@ def fleet(c):
         x, y = c.rng.uniform(-300, -20), c.rng.uniform(-150, 150)
         if float(water(x, y)) < -9 and math.hypot(x - POOL[0], y) > 18:
             c.boat(x, y, 0.3, c.rng.uniform(0, 3), c.rng.uniform(5, 9), np.asarray(OAK) * c.rng.uniform(1.4, 2.6), prow=0.12)
+
+
+def corsairs(c):
+    """The black fleet at anchor off the shore, dromunds and lesser ships."""
+    rng = c.rng
+    ox, oy = CORSAIRS
+    hull, sail = (0.065, 0.05, 0.045), (0.030, 0.028, 0.030)
+    placed = []
+    for k in range(400):
+        x, y = ox + rng.uniform(-230, 190), oy + rng.uniform(-330, 330)
+        size = 58 if len(placed) < 9 else 36
+        if len(placed) >= 24:
+            break
+        if any(math.hypot(x - u, (y - v) * 0.8) < size * 1.15 for u, v in placed):
+            continue
+        placed.append((x, y))
+        a = math.pi / 2 + rng.normal(0, 0.16)
+        c.ship(x, y, 0.4, a, size, hull, sail, furled=rng.random() < 0.35)
+        if size > 50:
+            # Many oars, that slaves pulled until that day.
+            for side in (-1, 1):
+                for u in np.linspace(-size * 0.27, size * 0.27, 13):
+                    p, q = (polar(side * d, a + math.pi / 2, *polar(u, a, x, y)) for d in (size * 0.10, size * 0.24))
+                    c.tube([(*p, 2.8), (*q, 0.2)], 0.16, np.asarray(OAK) * 1.3, TIMBER, 4)
+        if len(placed) in (3, 8, 15, 21):
+            for _ in range(16):
+                u, v = polar(rng.uniform(-size * 0.3, size * 0.3), a, x, y)
+                c.blob(u + rng.normal(0, 1.2), v + rng.normal(0, 1.2), rng.uniform(2.5, 6), rng.uniform(0.8, 2.4), (0.85, 0.24, 0.03), GLOW, 1.7, 0.4, 3, 6)

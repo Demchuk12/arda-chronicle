@@ -5,6 +5,8 @@ trees on which a busy wooden town was built, with many quays and steps and ladde
 the middle a wide circular pool like a market-place, ringed by the greater houses. Stumps of
 an older and greater town show along the shore when the waters are low. The five quarters of
 uneven length round the pool are a reconstruction.
+A promontory of rock shelters the bay from the Forest River, which comes in to the north of it
+through a gate of stone; there the raft-elves moor and make up their rafts of barrels.
 """
 
 import math
@@ -17,6 +19,8 @@ DECK = 4.2
 CUTS = [-0.55, -1.75, -2.75, -4.05, -5.2]
 PLANK = (0.25, 0.19, 0.125)
 MASTER = (64, 68)
+FOREST = spline([(-1300, 640), (-900, 560), (-640, 590), (-430, 520), (-300, 500), (-190, 520)], 10)
+CAPE = [(-330, 350), (-230, 334), (-130, 340), (-40, 318)]
 ROOFS = ((0.17, 0.115, 0.07), (0.13, 0.10, 0.075), (0.20, 0.13, 0.07), (0.115, 0.105, 0.09), (0.22, 0.165, 0.09))
 
 
@@ -48,20 +52,28 @@ def build():
         peak = np.hypot((x - 260) / 1.1, y - 2700)
         far = 760 * smooth(1000, 0, peak + 90 * noise(x, y, 240)) ** 1.25 * (0.84 + 0.3 * noise.broken(x, y, 340))
         north = np.maximum(0, y - 1150 - 90 * noise(x, y, 160))
-        return -7 + smooth(-3, 12, west) * 7 + land + cliff + far + smooth(0, 60, north) * 10 + 0.012 * north
+        z = -7 + smooth(-3, 12, west) * 7 + land + cliff + far + smooth(0, 60, north) * 10 + 0.012 * north
+        d, t = gap(x, y, CAPE)
+        z = np.maximum(z, -7 + (33 - 13 * t) * smooth(46 - 14 * t, 9, d + 13 * noise(x, y, 38)) + 7 * noise.broken(x, y, 30, 3) * smooth(44, 20, d))
+        d, _ = gap(x, y, FOREST)
+        # Two shoulders of rock stand like gates where the river leaves the wood.
+        z = z + 30 * smooth(60, 30, d) * smooth(110, 50, np.abs(x + 470)) * noise.broken(x, y, 44, 3)
+        return np.where(x < -200, carve(z, d, -5, 13, 34), z)
 
     def extra(x, y, z, slope):
         yield smooth(1.6, 0.6, z) * smooth(-3, -0.5, z), (0.30, 0.26, 0.19), GRASS
 
     xs = np.concatenate([np.arange(-1300, -420, 50), np.arange(-420, -190, 9), np.arange(-180, 460, 70), np.arange(480, 1500, 50)])
-    ys = np.concatenate([np.arange(-1100, -260, 60), np.arange(-260, 261, 14), np.arange(300, 1200, 60), np.arange(1240, 3500, 90)])
+    ys = np.concatenate([np.arange(-1100, -260, 60), np.arange(-260, 261, 14), np.arange(272, 640, 12), np.arange(660, 1200, 60), np.arange(1240, 3500, 90)])
     c.ground(xs, ys, height, c.land((0.13, 0.155, 0.055), snow=560, extra=extra))
     # Open water.
-    wx = np.concatenate([np.arange(-420, 600, 60), np.arange(620, 1400, 200)])
-    wy = np.concatenate([np.arange(-1100, 1500, 100)])
+    wx = np.concatenate([np.arange(-420, 20, 15), np.arange(30, 600, 60), np.arange(620, 1400, 200)])
+    wy = np.concatenate([np.arange(-1100, 250, 100), np.arange(262, 600, 15), np.arange(640, 1500, 100)])
     c.sea(wx, wy, 0.0, (0.028, 0.060, 0.068))
 
     lane = lambda x, y: min(away(math.atan2(y, x), q) for q in CUTS) * math.hypot(x, y)
+    c.river(FOREST[:-9], 44, 0.06, (0.030, 0.060, 0.062))
+    rafts(c)
     quarters(c)
     bridge(c)
     market(c)
@@ -87,7 +99,7 @@ def build():
         x, y = polar(d, a)
         if abs(y + 6) > 12 and c.at(x, y) < -1:
             c.lathe(x, y, [(0.5, -3), (0.42, rng.uniform(0.3, 2.4)), (0, rng.uniform(1.5, 2.6))], (0.10, 0.085, 0.065), TIMBER, 5)
-    c.spread(900, (-1000, -236, -700, 900), lambda x, y: c.at(x, y) > 2.6 and abs(y + 6) > 16 and noise(x, y, 90) > -0.25, (3.6, 6.4), 0.55)
+    c.spread(900, (-1000, -236, -700, 900), lambda x, y: c.at(x, y) > 2.6 and gap(x, y, FOREST)[0] > 24 and abs(y + 6) > 16 and noise(x, y, 90) > -0.25, (3.6, 6.4), 0.55)
     c.reach = 10
     return c
 
@@ -278,3 +290,32 @@ def clutter(c, lane):
             p = [(*polar(u, a, x, y), DECK + h) for u, h in ((-1.6, 0.5), (1.6, 0.5), (1.6, 1.9), (-1.6, 1.9))]
             c.quads(p, (0.24, 0.20, 0.14), THATCH)
             c.quads(p[::-1], (0.24, 0.20, 0.14), THATCH)
+
+
+def rafts(c):
+    """The huts of the raft-elves at the river's mouth, and barrels bound together."""
+    rng = c.rng
+    green = (0.10, 0.17, 0.09)
+    for x, y, a in ((-296, 452, 0.3), (-318, 436, 0.1), (-286, 556, -0.4), (-312, 566, -0.2), (-338, 448, 0.5)):
+        z = c.at(x, y)
+        c.house(x, y, a, 11, 6.5, z, 3.0, 4.2, green, np.asarray(OAK) * 1.9, TIMBER, TILES, arched=True, chimney=0, sunk=2, eaves=0.9)
+    for x, y, a, l in ((-262, 470, 0.35, 34), (-256, 540, -0.35, 30)):
+        c.box(x, y, a, l, 3.4, 1.5, 2.0, np.asarray(PLANK) * 1.2, TIMBER)
+        for u in np.arange(-l / 2 + 1, l / 2, 4.5):
+            for v in (-1.7, 1.7):
+                c.lathe(*polar(v, a + math.pi / 2, *polar(u, a, x, y)), [(0.26, -4), (0.24, 3.0), (0, 3.1)], OAK, TIMBER, 5)
+    barrel = [(0.44, -0.35), (0.56, 0.12), (0.45, 0.6), (0.40, 0.58), (0, 0.58)]
+    for x, y, a, n, m in ((-232, 492, 0.3, 11, 5), (-222, 520, -0.2, 9, 4), (-150, 452, -0.9, 12, 5), (-128, 262, -1.45, 12, 5)):
+        for i in range(n):
+            for j in range(m):
+                p = polar((j - (m - 1) / 2) * 1.16, a + math.pi / 2, *polar((i - (n - 1) / 2) * 1.16, a, x, y))
+                c.lathe(*p, [(r, 0.25 + h) for r, h in barrel], c.tint(np.asarray(OAK) * 1.7, 0.25), TIMBER, 9)
+        for j in (-1, 1):
+            c.box(*polar(j * m * 0.36, a + math.pi / 2, x, y), a, n * 1.18, 0.2, 0.84, 0.98, OAK, TIMBER)
+        for u in (-0.3, 0.32):
+            # An elf with a pole at each end.
+            q = polar(u * n * 1.16, a, x, y)
+            c.lathe(*q, [(0.26, 0.9), (0.30, 1.5), (0.24, 2.25), (0.08, 2.4), (0.15, 2.5), (0.14, 2.72), (0, 2.8)], green, PLASTER, 7)
+            c.tube([(*polar(0.4, a + 1.4, *q), 4.2), (*polar(1.4, a + 1.4, *q), -0.6)], 0.05, OAK, TIMBER, 4)
+    for x, y, a in ((-240, 545, 0.8), (-206, 478, 1.7), (-60, 420, 2.4)):
+        c.boat(x, y, 0.35, a, 9, (0.42, 0.40, 0.34), prow=0.2)

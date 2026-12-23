@@ -50,8 +50,10 @@ Each milestone ends with a working deploy.
         Helm's Deep (a new Hornburg, the dike, the rear gate, a hall of Aglarond), Minas Tirith (the Pelennor, the Rammas
         Echor, the Harlond, Rath Dinen, the Houses of Healing), Hobbiton (Bagshot Row, Bywater with its pool and the Green
         Dragon), Edoras (more houses, paddocks, Meduseld from within),
-        Erebor (the hidden door, Ravenhill). Then: Grey Havens (both shores), Fornost, Pelargir, Barad-dur,
-        Minas Morgul (the wayside of the Morgul vale), Isengard (the ring as a wall of rock, the Orthanc stair), Esgaroth.
+        Erebor (the hidden door, Ravenhill), Grey Havens (the southern haven, the White Towers), Minas Morgul (the
+        Cross-roads, the Tower of Cirith Ungol), Barad-dur (Orodruin and the Sammath Naur), Isengard (the wasted valley,
+        the pillar of the White Hand), Fornost (Deadmen's Dike), Pelargir (the Sirith, the black fleet), Esgaroth (the
+        cape and the mouth of the Forest River).
         Last, already close to the texts: Lorien, Rivendell, Bree, Dale, Osgiliath, Umbar, Dol Guldur, the cities of the
         Elder Days and Numenor.
 

@@ -4,6 +4,8 @@ The Fellowship of the Ring, book II, chapter 2, and The Return of the King, appe
 books name the city, its walls and dikes and the ruin called Deadmen's Dike. The three wards that
 climb the spur, the towers and the royal castle over the cliff are a reconstruction in the stern
 stone of the Dunedain.
+The same spur stands a second time as it was at the end of the Third Age (book VI, chapter 7):
+Deadmen's Dike, where the Rangers told of ruin and grass-grown walls and Butterbur of ghosts.
 """
 
 import math
@@ -29,6 +31,7 @@ SOUTH = spline([(-420, -6), (-452, -110), (-380, -260), (-250, -520), (-300, -90
 DIKES = [spline([(-392, 210), (-440, 90), (-446, -40), (-400, -150), (-250, -205), (-40, -212), (120, -200)], 7), spline([(-470, 250), (-520, 90), (-520, -70), (-450, -220), (-260, -285), (-20, -290), (180, -268)], 7)]
 ROOFS = ((0.085, 0.11, 0.14), (0.13, 0.14, 0.15), (0.16, 0.135, 0.11), (0.08, 0.115, 0.155))
 PALE_ = arnor.ASH
+DIKE = 4600.0
 
 
 def build():
@@ -91,6 +94,7 @@ def build():
     clear = lambda x, y: min(gap(x, y, s)[0] for s in (*STREETS, APPROACH, SOUTH)) > 7 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed)
     c.spread(260, (-340, 110, -95, 95), lambda x, y: ok(x, y, 0) and clear(x, y), (2.2, 4), 0.25, detail=1)
     c.spread(1500, (-1200, 1200, -1000, 1000), lambda x, y: not inside(x, y, RIM) and gap(x, y, RIM)[0] > 95 and min(gap(x, y, d)[0] for d in DIKES) > 22 and clear(x, y) and noise(x, y, 130) > 0.12, (3.4, 6.2), 0.55)
+    deadmen(c, height, level)
     c.reach = 16
     return c
 
@@ -171,3 +175,93 @@ def castle(c):
     # A flying bridge joins the donjon and the tower.
     c.bridge((241, 0, z + 30), (294, 2, z + 30), 5, 3, PALE_, arches=2, foot=z - 4, pier=4)
     return [(214, -8, 46), (166, -8, 30), (306, 2, 26), (166, 30, 14), (166, -44, 14)]
+
+
+def deadmen(c, height, level):
+    """Deadmen's Dike: the crest a thousand years on, under grass and thorn."""
+    noise, rng = c.noise, c.rng
+    before = c.height
+    grey, moss = np.asarray(PALE_) * 0.72, (0.17, 0.19, 0.10)
+
+    def worn(x, y):
+        x = np.asarray(x, float) - DIKE
+        y = np.asarray(y, float)
+        z = height(x, y)
+        # Rubble under the turf blurs streets and steps.
+        return z + inside(x, y, RIM) * (2.2 * noise.broken(x, y, 26, 3) - 0.4)
+
+    def extra(x, y, z, slope):
+        yield 0.8 * smooth(-0.1, 0.6, noise(x, y, 44)), (0.185, 0.165, 0.085), GRASS
+        yield 0.55 * inside(x - DIKE, y, RIM) * smooth(0.25, 0.6, noise(x, y, 17)) * (slope < 0.6), (0.27, 0.26, 0.21), ROCK
+
+    gx = np.concatenate([np.arange(-1300, -540, 44), np.arange(-540, 451, 9), np.arange(480, 1300, 44)])
+    gy = np.concatenate([np.arange(-1300, -310, 44), np.arange(-310, 251, 9), np.arange(280, 1300, 44)])
+    c.ground(gx + DIKE, gy, worn, c.land((0.135, 0.145, 0.062), (0.29, 0.285, 0.26), extra=extra))
+    c.road(np.asarray(APPROACH) + (DIKE, 0), 3.2, (0.21, 0.19, 0.115), GRASS, lift=0.4)
+    line = dense(RIM, 5)
+    # What is left of the curtain: broken teeth with long gaps between them.
+    run = []
+    for n, p in enumerate([*line, None]):
+        stands = p is not None and noise(p[0] * 1.0, p[1] * 1.0, 48) > -0.12 and not (p[0] < -330 and abs(p[1]) < 13)
+        if stands:
+            run.append((n, p))
+            continue
+        if len(run) > 2:
+            q = np.array([p_ for _, p_ in run])
+            foot = np.array([c.at(u + DIKE, v) for u, v in q])
+            tall = np.array([1.5 + 11 * max(0.0, noise(n_ * 7.0, 3.0, 26) + 0.45) * rng.uniform(0.55, 1.1) for n_, _ in run])
+            tall[[0, -1]] = 0.8
+            c.wall(q + (DIKE, 0), foot - 5, foot + tall, 4.4, c.tint(grey, 0.12), ASHLAR, merlons=0, batter=0.03)
+        run = []
+    for k, p in enumerate(RIM[1:-1]):
+        x, y = p[0] + DIKE, p[1]
+        z, r = c.at(x, y), rng.uniform(5.2, 7.4)
+        high = rng.choice([2.5, 6, 11, 19], p=[0.3, 0.3, 0.25, 0.15])
+        a = np.linspace(0, TAU, 19)
+        top = z + high * (0.55 + 0.45 * np.sin(a + k)) + rng.uniform(-0.8, 0.8, 19)
+        top[-1] = top[0]
+        ring = lambda q, h: np.column_stack([x + q * np.cos(a), y + q * np.sin(a), np.broadcast_to(h, 19)])
+        c.surface(np.stack([ring(r * 1.06, z - 9), ring(r, top)]), grey, ASHLAR, True)
+        c.surface(np.stack([ring(r, top), ring(r - 1.5, top)]), moss, GRASS, True)
+        c.surface(np.stack([ring(r - 1.5, top), ring(r - 1.5, z - 1)]), grey * 0.8, ASHLAR, True)
+    # One horn of the great gate still stands, and one king without a head.
+    for side, high in ((-1, 26), (1, 8)):
+        x, y = DIKE - 354, side * 14
+        c.ruin(x, y, 0.1, 12, 11, c.at(x, y) - 1, high, grey, 10, 0.4)
+    x, y = DIKE - 392, 17
+    z = c.at(x, y)
+    c.box(x, y, 0, 4.4, 4.4, z - 2, z + 2.6, grey, ASHLAR)
+    c.lathe(x, y, [(1.5, z + 2.6), (1.35, z + 6), (1.7, z + 9.5), (1.1, z + 10.6), (0.5, z + 11), (0, z + 11)], grey * 1.1, ROCK, 10, squash=0.75)
+    x, y = DIKE - 392, -17
+    c.box(x, y, 0.2, 4.4, 4.4, c.at(x, y) - 2, c.at(x, y) + 2.0, grey, ASHLAR)
+    c.tube([(x + 3, y - 3, c.at(x, y) + 0.8), (x + 8, y - 7, c.at(x + 8, y - 7) + 0.9)], 1.5, grey, ROCK, 9, 1.0)
+    # The castle over the cliff: gables, a hollow keep and the stump of the high tower.
+    for u, v, a, l, w, h in ((206, 8, 0.0, 44, 17, 17), (244, -22, 0.35, 26, 14, 11), (176, 26, 0.0, 20, 13, 9), (262, 18, 1.2, 24, 13, 14), (78, 28, 0.0, 50, 15, 8), (72, -36, 0.0, 42, 14, 5), (-24, 24, 1.57, 32, 13, 6)):
+        c.ruin(u + DIKE, v, a, l, w, c.at(u + DIKE, v) - 1, h, grey, 12, 0.45)
+    x, y = DIKE + 288, 0
+    z = c.at(x, y)
+    a = np.linspace(0, TAU, 25)
+    top = z + 30 + 13 * np.sin(a + 0.6) + 2.5 * np.sin(4 * a) + 1.2 * np.sin(9 * a)
+    ring = lambda q, h: np.column_stack([x + q * np.cos(a), y + q * np.sin(a), np.broadcast_to(h, 25)])
+    c.surface(np.stack([ring(11.5, z - 10), ring(10.4, z + 8), ring(10, top)]), grey, ASHLAR, True)
+    c.surface(np.stack([ring(10, top), ring(7.6, top)]), moss, GRASS, True)
+    c.surface(np.stack([ring(7.6, top), ring(8, z)]), grey * 0.75, ASHLAR, True)
+    # House walls stand to the knee along the old streets.
+    for street in STREETS:
+        street = np.asarray(street)
+        for k in range(3, len(street) - 3, 4):
+            d = street[k + 1] - street[k - 1]
+            a = math.atan2(d[1], d[0])
+            for side in (-1, 1):
+                u, v = polar(side * 10.5, a + math.pi / 2, *street[k])
+                if u > 110 or rng.random() < 0.38 or not inside(u, v, RIM) or gap(u, v, RIM)[0] < 11 or gap(u, v, WAY)[0] < 7:
+                    continue
+                z = c.at(u + DIKE, v)
+                c.ruin(u + DIKE, v, a + rng.uniform(-0.05, 0.05), rng.uniform(10, 15), rng.uniform(7, 9), z - 1, rng.choice([1.4, 2.4, 4.4]), c.tint(grey, 0.15), 3, 0.5)
+    thorn = (0.10, 0.12, 0.045)
+    for _ in range(900):
+        u, v = rng.uniform(-380, 320), rng.uniform(-130, 120)
+        if noise(u, v, 30) > 0.0 and abs(c.at(u + DIKE + 3, v) - c.at(u + DIKE - 3, v)) < 5:
+            c.blob(u + DIKE, v, c.at(u + DIKE, v), rng.uniform(0.7, 2.6), c.tint(thorn, 0.3), LEAVES, 0.7, 0.35, 3, 6, base=0)
+    c.spread(420, (DIKE - 900, DIKE + 800, -800, 800), lambda x, y: gap(x - DIKE, y, APPROACH)[0] > 8 and noise(x, y, 130) > 0.1 and (not inside(x - DIKE, y, RIM) or rng.random() < 0.3), (2.6, 5.4), 0.35)
+    c.height = before

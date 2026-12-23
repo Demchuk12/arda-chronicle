@@ -5,6 +5,8 @@ arch hollowed in its southern side, a plain a mile across, slightly hollow, with
 roads running between pillars to the centre, shafts with domes, and Orthanc: four mighty
 piers of many-sided stone welded into one, opening near the top into horns, with a narrow
 floor between them five hundred feet above the plain.
+The valley without is a waste of weeds and thorns with the stumps of old groves, some acres that
+slaves till under the walls, and by the road a black pillar with the White Hand upon it.
 """
 
 import math
@@ -45,10 +47,18 @@ def build():
     def extra(x, y, z, slope):
         r, a = np.hypot(x, y), np.arctan2(y, x)
         within = smooth(RING - 8, RING - 22, r)
-        yield within * smooth(-0.75, 0.15, noise(x, y, 46) + 0.5 * noise(x, y, 15)), (0.115, 0.098, 0.078), GRASS
+        # No green thing grows inside the ring.
+        yield within, (0.128, 0.110, 0.088), GRASS
+        yield within * smooth(-0.5, 0.4, noise(x, y, 46) + 0.5 * noise(x, y, 15)) * 0.8, (0.098, 0.084, 0.068), GRASS
         yield within * smooth(0.35, 0.6, noise(x, y, 30)) * 0.7, (0.07, 0.065, 0.06), GRASS
         river, _ = gap(x, y, ISEN)
         yield smooth(24, 14, river), (0.26, 0.24, 0.20), GRASS
+        waste = smooth(RING + 20, RING + 70, r) * smooth(0.25, -0.35, np.sin(a))
+        yield waste * (0.55 + 0.4 * smooth(-0.3, 0.4, noise(x, y, 70))), (0.150, 0.130, 0.068), GRASS
+        for u, v, l, w, turn in FIELDS:
+            du, dv = x - u, y - v
+            p, q = du * math.cos(turn) + dv * math.sin(turn), dv * math.cos(turn) - du * math.sin(turn)
+            yield 0.85 * smooth(l / 2 + 4, l / 2 - 6, np.abs(p)) * smooth(w / 2 + 4, w / 2 - 6, np.abs(q)), (0.125, 0.088, 0.055), GRASS
 
     far = np.concatenate([np.arange(-1500, -520, 40), np.arange(-520, 521, 10.5), np.arange(560, 1500, 40)])
     c.ground(far, far, height, c.land((0.13, 0.15, 0.055), (0.21, 0.20, 0.185), snow=430, extra=extra))
@@ -56,7 +66,7 @@ def build():
 
     paving = (0.20, 0.19, 0.175)
     for k, a in enumerate(spokes):
-        end = 1300 if k == 0 else RING - 20
+        end = 1490 if k == 0 else RING - 20
         c.road([polar(q, a) for q in np.arange(52, end, 9)], 11 if k == 0 else 8, paving, lift=0.35)
         for q in np.arange(78, RING - 30, 26):
             for side in (-1, 1):
@@ -81,13 +91,71 @@ def build():
     works(c, spokes, circles)
     wall(c)
     orthanc(c)
-    clear = lambda x, y: math.hypot(x, y) > RING + 50 and c.at(x, y) < 300 and noise(x, y, 80) > -0.25 and abs(x) > 16 and gap(x, y, ISEN)[0] > 20
-    c.spread(1500, (-900, 900, -900, 900), clear, (3.4, 6.5), 0.8, steep=1.0)
+    clear = lambda x, y: math.hypot(x, y) > RING + 50 and c.at(x, y) < 300 and noise(x, y, 80) > -0.25 and abs(x) > 16 and gap(x, y, ISEN)[0] > 20 and (y > 120 or c.at(x, y) > 70)
+    valley(c)
+    c.spread(1100, (-900, 900, -900, 900), clear, (3.4, 6.5), 0.8, steep=1.0)
     c.reach = 26
     return c
 
 
-ISEN = spline([(-640, 900), (-560, 560), (-545, 260), (-575, 0), (-520, -260), (-430, -480), (-300, -700), (-240, -1100)], 14)
+ISEN = spline([(-640, 900), (-560, 560), (-545, 260), (-575, 0), (-520, -260), (-430, -480), (-300, -700), (-240, -1100), (-270, -1500)], 14)
+
+
+# Tilled acres below the southern wall: middle, length, breadth and turn.
+FIELDS = ((150, -640, 150, 84, 0.1), (330, -600, 130, 90, 0.25), (190, -760, 170, 76, 0.06), (-140, -640, 120, 80, -0.12), (-150, -755, 130, 74, -0.05), (380, -720, 120, 80, 0.3))
+
+
+def valley(c):
+    """Nan Curunir laid waste, and the pillar of the White Hand."""
+    rng = c.rng
+    tilled = lambda x, y: any(math.hypot(x - u, y - v) < l * 0.55 for u, v, l, *_ in FIELDS)
+    for u, v, l, w, turn in FIELDS:
+        for k in np.arange(-w / 2 + 5, w / 2 - 3, 6.5):
+            # Meagre rows under the plough.
+            row = [polar(k, turn + math.pi / 2, *polar(d, turn, u, v)) for d in np.linspace(-l / 2 + 5, l / 2 - 5, 9)]
+            c.road(row, 2.2, (0.10, 0.115, 0.045) if rng.random() < 0.6 else (0.095, 0.065, 0.042), GRASS, lift=0.35)
+        for k in range(2):
+            x, y = polar(l * 0.5 + 9, turn + rng.uniform(-0.3, 0.3) + k * math.pi, u, v)
+            if abs(x) > 16:
+                c.house(x, y, turn + rng.uniform(-0.3, 0.3), 8, 5, c.at(x, y), 2.3, 2.4, (0.14, 0.12, 0.085), np.asarray(OAK) * 1.2, TIMBER, windows=False, chimney=0)
+    for _ in range(1500):
+        x, y = rng.uniform(-620, 620), rng.uniform(-1420, -440)
+        if math.hypot(x, y) < RING + 34 or abs(x) < 14 or gap(x, y, ISEN)[0] < 18 or tilled(x, y) or c.at(x, y) > 80:
+            continue
+        z = c.at(x, y)
+        if c.noise(x, y, 110) > 0.05 and rng.random() < 0.6:
+            # Burned and axe-hewn stumps of ancient groves.
+            r, h = rng.uniform(0.6, 1.4), rng.uniform(0.6, 1.8)
+            burnt = rng.random() < 0.4
+            c.lathe(x, y, [(r * 1.5, z - 0.4), (r, z + 0.4), (r * 0.9, z + h), (0, z + h + 0.1)], (0.045, 0.038, 0.034) if burnt else np.asarray(OAK) * 1.5, TIMBER, 7)
+        else:
+            c.blob(x, y, z, rng.uniform(0.9, 2.6), ((0.10, 0.095, 0.045), (0.085, 0.10, 0.04), (0.13, 0.105, 0.055))[rng.integers(3)], LEAVES, 0.55, 0.4, 3, 6, base=0)
+    # The pillar, black, and the long white hand whose finger points north.
+    x, y = 17.0, -960.0
+    z = c.at(x, y)
+    black, white = (0.035, 0.035, 0.038), (0.50, 0.49, 0.46)
+    c.lathe(x, y, [(3.6, z - 1), (3.6, z + 0.8), (2.6, z + 0.8), (2.6, z + 1.6), (1.5, z + 1.9), (1.15, z + 12), (2.3, z + 12.6), (2.3, z + 13.3), (0, z + 13.3)], black, BASALT, 8, flat=True)
+    y += 0.8
+    h = z + 13.2
+    c.tube([(x, y - 1.6, h - 0.6), (x, y - 1.4, h + 1.2), (x, y - 0.5, h + 2.4)], 0.78, white, PLASTER, 10, 0.86)
+    c.blob(x, y - 0.3, h + 2.6, 1.0, white, PLASTER, 1.05, 0.02, 6, 11)
+    for k in range(4):
+        c.tube([(x, y - 0.7, h + 2.7 - 0.2 * k), (x, y + 0.4, h + 3.3 - 0.45 * k), (x, y + 1.5, h + 3.5 - 0.6 * k)], 0.62, white, PLASTER, 9, 0.46)
+    fingers = [[(0, 1.2, 3.5), (0, 3.2, 3.75), (0, 5.4, 3.7)]]
+    fingers += [[(0, 1.3, 2.9 - 0.62 * k), (0, 2.5 - 0.2 * k, 2.95 - 0.62 * k), (-0.7, 2.5 - 0.2 * k, 2.6 - 0.62 * k), (-0.95, 1.5, 2.5 - 0.62 * k)] for k in range(3)]
+    fingers += [[(-0.4, 0.2, 3.7), (-0.6, 1.0, 4.6), (-0.6, 1.9, 5.2)]]
+    for n, line in enumerate(fingers):
+        line = [(x + u, y + v, h + w) for u, v, w in line]
+        c.tube(line, 0.42, white, PLASTER, 8, 0.27)
+        if n in (0, 4):
+            # A nearer look shows that the nails are red.
+            u, v, w = line[-1]
+            c.blob(u, v - 0.1, w + 0.12, 0.3, (0.42, 0.03, 0.02), PLASTER, 0.8, 0.02, 4, 8)
+    for _ in range(26):
+        b, d = rng.uniform(0, TAU), rng.uniform(3.8, 12)
+        u, v = polar(d, b, x, y)
+        if u > 8:
+            c.blob(u, v, c.at(u, v), rng.uniform(0.5, 1.3), (0.10, 0.10, 0.045), LEAVES, 0.6, 0.4, 3, 6, base=0)
 
 
 def works(c, spokes, circles):

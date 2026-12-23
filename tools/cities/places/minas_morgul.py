@@ -7,6 +7,11 @@ a white bridge with carven figures at its head, and shadowy meadows of pale flow
 The gate stands in the northward walls. That those walls bend like the new moon, with ledges
 climbing behind them and the tower grown into the cliff, is our own reading of the old name,
 the Tower of the Moon.
+Two more places of the same road stand apart. Chapter 7 shows the Cross-roads in a ring of great trees, the
+old king with a rough stone for a head, his own head by the wayside with a crown of stonecrop, all in the last ray of the sun.
+The Return of the King, book VI, chapter 1, shows the Tower of Cirith Ungol: three tiers set back like steps
+against the mountain, sheer faces to north-east and south-east that meet in a point, a battlemented
+wall round a narrow court and the Two Watchers in its gate.
 """
 
 import math
@@ -28,6 +33,7 @@ WEST, EAST = math.radians(214), math.radians(352)
 GATE = math.radians(246)
 TOWER = math.radians(289)
 LEDGE, RISE = 37.0, 23.0
+CROSS, UNGOL = (0.0, 2150.0), (2300.0, 0.0)
 
 
 def spot(f, a):
@@ -131,6 +137,8 @@ def build():
             side = np.array([*polar(0.1, b + math.pi / 2), 0])
             for f in ([p - side, p + side, q, q], [p + side, p - side, q, q]):
                 c.quads(f, (0.07, 0.065, 0.06), TIMBER)
+    crossroads(c)
+    ungol(c)
     c.reach = 22
     return c
 
@@ -264,3 +272,188 @@ def bridge(c):
                 f = [(*u, h + 7.5), (*v, h + 10.5), (*polar(1.4, w, *v), h + 6.5), (*u, h + 5)]
                 c.quads(f, (0.30, 0.36, 0.32), ROCK)
                 c.quads(f[::-1], (0.30, 0.36, 0.32), ROCK)
+
+
+def crossroads(c):
+    """The Cross-roads of the Fallen King, lit once a day from under the cloud."""
+    noise, rng = c.noise, c.rng
+    ox, oy = CROSS
+    roads = [spline([(ox - 460, oy - 30), (ox - 200, oy + 8), (ox, oy), (ox + 210, oy + 20), (ox + 460, oy - 36)], 7), spline([(ox + 30, oy - 460), (ox - 10, oy - 210), (ox, oy), (ox + 14, oy + 200), (ox - 40, oy + 460)], 7)]
+
+    def height(x, y):
+        u, v = np.asarray(x, float) - ox, np.asarray(y, float) - oy
+        r = np.hypot(u, v)
+        z = 3 * noise.soft(u, v, 90) * smooth(20, 90, r) + 0.10 * np.maximum(0, u - 120) + 14 * noise.soft(u, v, 240) * smooth(90, 300, r)
+        d = np.minimum(gap(x, y, roads[0])[0], gap(x, y, roads[1])[0])
+        return z - 0.5 * smooth(9, 4, d)
+
+    def extra(x, y, z, slope):
+        d = np.minimum(gap(x, y, roads[0])[0], gap(x, y, roads[1])[0])
+        yield 0.9 * smooth(6.4, 4.2, d), (0.25, 0.225, 0.17), GRASS
+        yield 0.7 * smooth(26, 14, np.hypot(x - ox, y - oy)), (0.27, 0.24, 0.18), PAVING
+
+    before = c.height
+    far = np.concatenate([np.arange(-480, -150, 22), np.arange(-150, 151, 6), np.arange(172, 481, 22)])
+    c.ground(far + ox, far + oy, height, c.land((0.10, 0.125, 0.045), (0.2, 0.19, 0.17), extra=extra))
+    for road in roads:
+        c.road(road, 6.4, (0.31, 0.285, 0.23), lift=0.12)
+    dark = (0.055, 0.085, 0.028)
+    for k in range(26):
+        # The great ring of trees, broken where the four ways enter.
+        a = (k + 0.5) * TAU / 26
+        if min(away(a, b) for b in (0, math.pi / 2, math.pi, -math.pi / 2)) < 0.17:
+            continue
+        x, y = polar(47 + 3 * math.sin(k * 2.4), a, ox, oy)
+        c.tree(x, y, rng.uniform(9.5, 12), color=dark, detail=2, tall=1.5)
+    clear = lambda x, y: math.hypot(x - ox, y - oy) > 74 and min(gap(x, y, w)[0] for w in roads) > 13
+    c.spread(360, (ox - 470, ox + 470, oy - 470, oy + 470), clear, (4.5, 8), 0.15, color=dark)
+    # The king sits on his great chair, old and worn; an ugly painted stone grins on his shoulders.
+    stone = (0.40, 0.385, 0.35)
+    x, y = ox + 9, oy + 9
+    a = math.radians(225)
+    z = c.at(x, y)
+    put = lambda u, v: polar(v, a + math.pi / 2, *polar(u, a, x, y))
+    for k in range(3):
+        c.box(x, y, a, 7.4 - 1.1 * k, 6.6 - 1.1 * k, z - 1, z + 0.6 * (k + 1), stone, ASHLAR)
+    h = z + 1.8
+    c.box(*put(-0.5, 0), a, 2.7, 3.0, h, h + 1.9, stone, ASHLAR)
+    c.box(*put(-1.8, 0), a, 0.6, 3.2, h, h + 6.2, stone, ASHLAR, taper=0.86)
+    for s in (-1, 1):
+        c.box(*put(-0.3, s * 1.4), a, 2.6, 0.45, h + 1.9, h + 3.0, stone, ASHLAR)
+        c.tube([(*put(-0.9, s * 0.55), h + 2.3), (*put(1.1, s * 0.62), h + 2.35), (*put(1.3, s * 0.62), h + 1.1), (*put(1.35, s * 0.62), h + 0.1)], 0.46, stone, ROCK, 8, 0.32)
+        c.tube([(*put(-0.9, s * 0.95), h + 4.5), (*put(-0.4, s * 1.35), h + 3.4), (*put(0.7, s * 1.3), h + 3.15)], 0.3, stone, ROCK, 7, 0.24)
+        c.box(*put(1.6, s * 0.62), a, 0.9, 0.5, h, h + 0.35, stone, ROCK)
+    c.lathe(*put(-0.95, 0), [(0.95, h + 1.9), (0.8, h + 3.0), (1.05, h + 4.2), (0.72, h + 4.8), (0.3, h + 5.0), (0.28, h + 5.2), (0, h + 5.2)], stone, ROCK, 12, squash=0.85)
+    q = put(-0.9, 0)
+    c.blob(*q, h + 5.75, 0.72, (0.46, 0.43, 0.38), ROCK, 0.95, 0.16, 5, 9)
+    c.blob(*polar(0.62, a, *q), h + 6.0, 0.17, (0.55, 0.05, 0.03), PLASTER, 1, 0.05, 3, 7)
+    c.box(*polar(0.68, a, *q), a, 0.12, 0.62, h + 5.42, h + 5.52, (0.55, 0.05, 0.03), PLASTER)
+    for k in range(18):
+        # Idle scrawls on the pedestal and the chair.
+        side = rng.choice([-1, 1])
+        c.box(*polar(side * 3.32, a + math.pi / 2, *polar(rng.uniform(-3, 3), a, x, y)), a, rng.uniform(0.2, 1.1), 0.06, z + rng.uniform(0.05, 0.3), z + rng.uniform(0.34, 0.55), (0.42, 0.05, 0.03), PLASTER)
+    # The old king's head lies by the road, with a coronal of silver and gold.
+    x, y = ox - 5.4, oy + 7.4
+    z = c.at(x, y)
+    c.blob(x, y, z + 0.6, 0.85, stone, ROCK, 1.05, 0.05, 7, 14)
+    c.lathe(*polar(0.78, a, x, y), [(0.14, z + 0.35), (0.17, z + 0.6), (0.05, z + 0.85)], stone, ROCK, 6)
+    c.tube([(*polar(0.5, a, x, y), z - 0.1), (*polar(1.0, a, x, y), z - 0.1), (*polar(0.9, a, x, y), z + 0.25)], 0.4, stone, ROCK, 7, 0.2)
+    for k in range(34):
+        b = k * TAU / 34
+        c.blob(*polar(0.8, b, x, y), z + 1.03 + 0.05 * math.sin(3 * k), 0.12, ((0.80, 0.79, 0.72), (0.72, 0.52, 0.10), (0.16, 0.24, 0.06))[k % 3], LEAVES, 0.9, 0.2, 2, 5)
+    for _ in range(60):
+        b, d = rng.uniform(0, TAU), rng.uniform(17, 44)
+        x, y = polar(d, b, ox, oy)
+        if min(gap(x, y, w)[0] for w in roads) > 5:
+            c.blob(x, y, c.at(x, y), rng.uniform(0.5, 1.4), dark, LEAVES, 0.6, 0.25, 3, 6, base=0)
+    c.height = before
+
+
+def ungol(c):
+    """The Tower of Cirith Ungol under the pass, turned towards Mordor."""
+    noise, rng = c.noise, c.rng
+    ox, oy = UNGOL
+    road = spline([(ox + 62, oy - 40), (ox + 112, oy - 78), (ox + 150, oy - 170), (ox + 215, oy - 200), (ox + 235, oy - 90), (ox + 300, oy - 20), (ox + 460, oy - 60)], 6)
+    path = spline([(ox - 205, oy + 118), (ox - 130, oy + 122), (ox - 70, oy + 112), (ox - 10, oy + 92), (ox + 40, oy + 62), (ox + 84, oy + 6), (ox + 90, oy - 40)], 6)
+
+    def height(x, y):
+        u, v = np.asarray(x, float) - ox, np.asarray(y, float) - oy
+        wild = noise.broken(u + 70, v, 150, 5)
+        # The mountain wall in the west with the cleft between two black horns.
+        wall = np.maximum(0, -u - 38 + 16 * noise(u, v, 60))
+        z = 62 + np.minimum(wall * (1.5 + 1.1 * wild), 150 + 90 * wild)
+        for hx, hy, high in ((-150, 178, 285), (-170, 66, 262)):
+            d = np.hypot((u - hx) * 0.8, v - hy) + 9 * noise(u, v, 26)
+            z = np.maximum(z, 62 + (high - 62) * np.maximum(0, 1 - d / 112) ** 0.8)
+        # Below the shelf of the tower the cliff falls to the Morgai.
+        fall = np.maximum(0, u - 96 + 0.42 * v * (v < 0) * -1 + 20 * noise(u, v, 70))
+        z = z - 118 * smooth(0, 120, fall) - 0.10 * fall + 26 * (wild - 0.4) * smooth(20, 160, fall)
+        far = np.maximum(0, u - 330)
+        z = z + np.minimum(far, 160) * 0.5 * wild * smooth(0, 60, far)
+        for line, w, rise in ((road, 11, ((0, 60), (0.16, 57), (1, -60))), (path, 7, ((0, 176), (0.3, 150), (0.85, 62), (1, 60)))):
+            d, t = gap(x, y, line)
+            level = np.interp(t, *zip(*rise))
+            z = z + (level - z) * smooth(w * 1.9, w * 0.7, d)
+        flat = smooth(92, 74, np.hypot((u - 14) * 0.98, v))
+        return z + (60 - z) * flat * smooth(-62, -40, u)
+
+    before = c.height
+    xs = np.concatenate([np.arange(-420, -240, 20), np.arange(-240, 261, 6.5), np.arange(275, 560, 20)])
+    ys = np.concatenate([np.arange(-420, -230, 20), np.arange(-230, 251, 6.5), np.arange(265, 421, 20)])
+    c.ground(xs + ox, ys + oy, height, c.land((0.085, 0.075, 0.062), (0.088, 0.078, 0.075)))
+    for line, w in ((road, 9), (path, 3.6)):
+        c.road(line, w, (0.15, 0.13, 0.115), lift=0.4)
+    dark, edge = (0.125, 0.112, 0.108), (0.15, 0.135, 0.13)
+    fire = (0.75, 0.17, 0.02)
+    # Three tiers, each set back towards the mountain. Their outer walls run to a point in the east.
+    tier = lambda k: [(ox - 50, oy - 46 + 9 * k), (ox + 34 - 25 * k, oy - 46 + 9 * k), (ox + 62 - 27 * k, oy), (ox + 34 - 25 * k, oy + 46 - 9 * k), (ox - 50, oy + 46 - 9 * k)]
+    foot = 58.0
+    for k, high in enumerate((36, 31, 27)):
+        ring = np.array(tier(k))
+        top = foot + high
+        c.prism(ring, foot - (16 if k == 0 else 1), top, dark, BASALT, top_color=(0.12, 0.11, 0.105), top_kind=PAVING, taper=0.97)
+        inner = ring.mean(0) + (ring - ring.mean(0)) * 0.965
+        c.wall(np.vstack([dense(np.vstack([inner, inner[:1]]), 6)]), top - 2, top + 2.6, 2.2, edge, BASALT, merlons=3, tall=1.8, closed=True, batter=0)
+        for p, q in zip(ring, np.roll(ring, -1, 0)):
+            b = math.atan2(q[1] - p[1], q[0] - p[0]) - math.pi / 2
+            run = math.dist(p, q)
+            if math.cos(b) < -0.8:
+                continue
+            for t in np.arange(7, run - 5, 9.5):
+                e = p + (q - p) * t / run
+                c.box(*polar(0.6, b, *e), b, 2.6, 2.0, foot - 6, top - 5, edge, BASALT, taper=0.6)
+            for level in (9, 18, 26):
+                if level > high - 5:
+                    continue
+                for t in np.arange(11.5, run - 6, 9.5):
+                    if rng.random() < 0.7:
+                        lit = rng.random() < 0.5
+                        c.window(*(p + (q - p) * t / run), foot + level, b, 1.1, 3.0, color=fire if lit else (0.01, 0.01, 0.011), frame=0.0, out=0.9, glow=lit)
+        c.tower(*(ring[2] - (3, 0)), foot - 8, 7 - k, high + 20 - 2 * k, dark, BASALT, sides=8, windows=2)
+        foot = top
+    # The turret on the roof, with the one red-lit window.
+    x, y = ox - 34, oy + 2
+    c.tower(x, y, foot - 1, 7.5, 38, dark, BASALT, sides=8, windows=0)
+    for k in range(8):
+        b = k * TAU / 8 + math.pi / 8
+        c.lathe(*polar(8, b, x, y), [(0.8, foot + 36), (0.5, foot + 42), (0, foot + 50)], (0.06, 0.055, 0.055), METAL, 4, flat=True)
+        if k in (0, 7, 3):
+            c.window(*polar(7.2, b, x, y), foot + 24, b, 1.5, 3.6, color=fire, frame=0.0, out=0.7, glow=True)
+    c.house(ox - 36, oy - 18, 0, 13, 8, foot, 4, 4, (0.09, 0.08, 0.08), dark, BASALT, windows=False, chimney=0)
+    # The outer wall, thirty feet high, with overhanging courses, and the gate of the Two Watchers.
+    g = (ox + 60, oy - 38)
+    b = math.atan2(-38, 60)
+    outer = [(ox - 46, oy - 82), (ox + 4, oy - 80), polar(11, b - math.pi / 2, *g), g, polar(11, b + math.pi / 2, *g), (ox + 88, oy + 8), (ox + 54, oy + 62), (ox - 4, oy + 80), (ox - 46, oy + 80)]
+    for part in (outer[:3], outer[4:]):
+        line = dense(np.array(part, float), 5)
+        c.wall(line, 48, 72, 4, edge, BASALT, merlons=3, tall=1.8, batter=0.02)
+        for p, q in zip(line, line[1:]):
+            m = (p + q) / 2
+            w = math.atan2(*(q - p)[::-1])
+            c.box(*polar(2.0, w - math.pi / 2, *m), w, math.dist(p, q), 1.6, 69.4, 71.2, edge, BASALT)
+    c.arch(*g, b, 9, 11, 7, 19, 17, 60, edge, BASALT)
+    for s in (-1, 1):
+        c.tower(*polar(s * 13, b + math.pi / 2, *g), 46, 5.6, 34, dark, BASALT, sides=8, windows=1)
+        # Each Watcher has three joined bodies and three heads that face outward, inward and across the way.
+        x, y = polar(s * 6.4, b + math.pi / 2, *polar(8.5, b, *g))
+        z = max(c.at(x, y), 57)
+        pale = (0.21, 0.19, 0.185)
+        c.box(x, y, b, 3.6, 3.6, z - 5, z + 2.2, edge, BASALT)
+        c.lathe(x, y, [(1.6, z + 2.2), (1.7, z + 3.8), (1.0, z + 6.2), (0.5, z + 6.8), (0, z + 6.8)], pale, ROCK, 9)
+        for turn in (0, math.pi, -s * math.pi / 2):
+            h = polar(0.85, b + turn, x, y)
+            c.blob(*h, z + 7.3, 0.72, pale, ROCK, 1.1, 0.12, 4, 8)
+            c.lathe(*polar(0.6, b + turn, *h), [(0.3, z + 7.4), (0.22, z + 7.0), (0, z + 6.4)], pale, ROCK, 5)
+            c.blob(*polar(0.62, b + turn, *h), z + 7.6, 0.12, (0.9, 0.25, 0.05), GLOW, 1, 0, 2, 5)
+            c.tube([(*polar(1.3, b + turn + 0.4, x, y), z + 4.6), (*polar(2.0, b + turn, x, y), z + 3.4), (*polar(1.9, b + turn, x, y), z + 2.3)], 0.28, pale, ROCK, 5, 0.14)
+    for _ in range(70):
+        # Litter of the fight between two bands of orcs.
+        x, y = ox + rng.uniform(-30, 80), oy + rng.uniform(-74, 74)
+        z = c.at(x, y)
+        if abs(z - 60) < 1.5:
+            c.box(x, y, rng.uniform(0, 3), rng.uniform(0.5, 1.7), rng.uniform(0.2, 0.7), z - 0.1, z + rng.uniform(0.1, 0.5), c.tint((0.10, 0.075, 0.06), 0.3), TIMBER)
+    for _ in range(80):
+        x, y = ox + rng.uniform(-200, 460), oy + rng.uniform(-380, 380)
+        if min(gap(x, y, road)[0], gap(x, y, path)[0]) > 12 and math.hypot(x - ox, y - oy) > 110:
+            c.boulder(x, y, rng.uniform(1.6, 6), color=(0.085, 0.076, 0.072))
+    c.height = before

@@ -402,3 +402,7 @@
   At true scale the space between would be empty, so both are drawn nearer and the stop says so.
 - **Halls without their roofs.** Aglarond and Meduseld follow the halls of Moria and Erebor: they stand far from the
   open land and have no roof, so that the eye can move about. Fire and light come from the lamps of the halls.
+- **Two ages of one place.** Fornost stands twice in its model: whole before 1974 and as Deadmen's Dike a thousand years
+  later. Both use one height function, so the spur is the same and only the works of men change.
+- **Orodruin at half its height.** At 1,370 m it would dwarf Barad-dur and coarsen the 16-bit grid that all corners of a
+  model share. The stop says so. The fire in the Crack of Doom lies near the lip, or no view from the floor would show it.
