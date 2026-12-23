@@ -403,6 +403,9 @@ void main(){
   // The Dead Marshes, a treeless fen between the Emyn Muil and the Black Gate.
   float deadMarsh=smoothstep(.25,.7,falloff(p,vec2(1346.,738.),44.)+.5*(grit.r-.45))*(1.-lamps)*(1.-trees);
   wood*=1.-.9*deadMarsh;
+  // Ezellohar, the green mound under the Two Trees, is open lawn.
+  float mound=trees>0.||eventId==2?ezellohar(p+9.*(grit.rg-.5)):0.;
+  wood*=1.-mound;
   wood=clamp(wood*timber*(1.-.36*smoothstep(.61,.78,tussock.g)),0.,1.);
   // Break up the interior of Mirkwood with small glades below the canopy.
   float deepwood=falloff(hills,vec2(1360.,385.),191.)*field.y;
@@ -495,6 +498,7 @@ void main(){
   foliage=mix(foliage,vec3(.175,.205,.075),.42*smoothstep(.50,.64,.55*n.b+.45*realm.b));
   foliage=mix(foliage,mix(vec3(.27,.31,.11),vec3(.70,.54,.20),thicket),goldwood*.88);
   grass=mix(grass,foliage,wood*(.97-.29*fine));
+  grass=mix(grass,vec3(.17,.33,.10)*(.8+.5*grit.b),mound*.8);
   grass=mix(grass,vec3(.68,.61,.5),north);
   vec3 cinder=vec3(.105,.077,.106)+.1*n.r;
   if(ash>.01){
@@ -787,8 +791,9 @@ void main(){
   if(lamps+beacons.x+beacons.y>0.){
     // The light goes down with its pillar and flares as the lamp breaks.
     vec2 tips=vec2(lampTip(illuin,0.),lampTip(ormal,1.));
-    color+=beacons.x*(1.+1.7*lampBreak(0.))*lightField(p,illuin+vec2(tips.x,0.),vec3(.66,.82,1.),620.)+
+    vec3 blaze=beacons.x*(1.+1.7*lampBreak(0.))*lightField(p,illuin+vec2(tips.x,0.),vec3(.66,.82,1.),620.)+
       beacons.y*(1.+1.7*lampBreak(1.))*lightField(p,ormal+vec2(tips.y,0.),vec3(1.,.73,.36),640.);
+    color=(color+blaze*(.30+1.3*color))/(1.+.65*blaze*color);
   }
   float silver=eventId==2?1.-smoothstep(.18,.34,phase):trees;
   float gold=eventId==2?1.-smoothstep(.25,.43,phase):trees;
@@ -796,7 +801,9 @@ void main(){
   // The light falls on the land instead of covering it.
   vec3 radiance=flutter*(silver*lightField(p,vec2(-1174.,741.),vec3(.72,.86,1.),165.)+
           gold*lightField(p,vec2(-1110.,750.),vec3(1.,.74,.34),180.));
-  color+=radiance*(.16+2.1*color);
+  color+=radiance*(.10+1.9*color);
+  // Bright ground bends towards the hue of the light instead of burning out.
+  color/=1.+.75*radiance*color;
   if(eruption>0.){
     vec2 centreFire=orodruin;
     float veins=1.-smoothstep(.0,.030,abs(n.r-.5+.16*(grit.r-.5)));
@@ -850,9 +857,11 @@ void main(){
   bool leafy=kind==0. || kind==7.;
   if(leafy)scale*=smoothstep(.1,.75,field.y)*smoothstep(0.,1.,(1600.-extent.x)/700.);
 
+  bool lamp=kind==3.||kind==4., tree=kind==5.||kind==8.;
+  if(leafy && eventId==2) scale*=1.-ezellohar(anchor.xy);
   // Fallen pillars lie broken for a while. The trunks outlive the light of the Trees.
-  if(kind==3.||kind==4.)scale*=eventId==1?1.-smoothstep(.60,.74,phase):lamps;
-  if(kind==5.)scale*=eventId==2?1.-smoothstep(.64,.76,phase):smoothstep(.0,.5,trees);
+  if(lamp)scale*=eventId==1?1.-smoothstep(.60,.74,phase):lamps;
+  if(tree)scale*=eventId==2?1.-smoothstep(.64,.76,phase):smoothstep(.0,.5,trees);
   vec3 local=position*scale;
   float turn=hashed(anchor.xy);
   if(leafy){
@@ -868,11 +877,13 @@ void main(){
     local.x+=sin(anchor.x*3.)*drop*6.;
     local.z+=cos(anchor.y*4.)*drop*6.;
   }
-  if(kind==3.||kind==4.){
+  if(lamp){
     float angle=asin(clamp(lampTip(anchor.xy,step(790.,anchor.y))/260.,-1.,1.));
     local.xy=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*local.xy;
   }
-  vec3 world=vec3(anchor.x,-anchor.y,max(0.,field.x))+vec3(local.x,-local.z,local.y);
+  vec3 stand=vec3(local.x,-local.z,local.y);
+  if(lamp||tree) stand=poised(stand);
+  vec3 world=vec3(anchor.x,-anchor.y,max(0.,field.x))+stand;
   tint=kind==2.?vec3(.062,.056,.060):vec3(.50,.46,.40);
   tint*=.70+.38*normal.y-.36*normal.x;
   bark=vec3(0.);
@@ -893,10 +904,43 @@ void main(){
   }
   if(kind==1.) tint*=.8+.5*fract(anchor.x*7.31+anchor.y*3.7);
   if(kind==2.) tint+=vec3(.30,.075,.012)*eruption*(max(0.,-normal.x)+.12)*(1.-.6*position.y);
-  if(kind==3.) tint=mix(vec3(.46,.45,.44),vec3(.98,.96,.92),.5-.5*normal.x)*(.55+.45*(anchor.y<790.?beacons.x:beacons.y));
-  if(kind==4.) tint=mix(vec3(.22,.18,.15),vec3(1.,.98,.9),anchor.y<790.?beacons.x:beacons.y);
-  if(kind==5.) tint=mix(vec3(.075,.065,.062),anchor.x<-1142.?vec3(.42,.43,.42):vec3(.40,.31,.19),trees)
-    *(.72+.4*normal.y-.36*normal.x)+.16*trees;
+  float south=step(790.,anchor.y);
+  if(lamp){
+    float power=south<.5?beacons.x:beacons.y;
+    vec3 shine=mix(vec3(.66,.84,1.),vec3(1.,.76,.38),south);
+    if(kind==3.){
+      // Pale stone with cold or golden veins. The vessel lights the head of its own pillar.
+      vec3 stone=mix(vec3(.50,.56,.63),vec3(.62,.50,.34),south);
+      float near=exp(-pow((position.y-1.)/.085,2.));
+      float side=.5-.42*normal.x+.18*normal.y+.20*normal.z;
+      float carved=smoothstep(.93,.95,position.y)*step(position.y,1.2);
+      tint=stone*(.26+.95*side)*mix(.6,1.,smoothstep(0.,.10,position.y));
+      tint+=shine*power*(.18*smoothstep(.3,.95,position.y)+.42*near*max(0.,-normal.y+.35));
+      // The ribs stand dark and golden before the light.
+      tint=mix(tint,mix(vec3(.30,.38,.48),vec3(.56,.36,.12),south)*(.45+1.1*side),carved*.8);
+      bark=vec3(uv.x*2.+anchor.y,position.y*7.,.55);
+    }else{
+      float pose=tilt+lying();
+      float facing=max(0.,dot(normal,vec3(0.,cos(pose),sin(pose))));
+      tint=mix(vec3(.17,.16,.17),mix(shine*.55,mix(shine,vec3(1.),.80),pow(facing,1.7)),power);
+    }
+  }
+  if(tree){
+    float gold=step(-1142.,anchor.x);
+    vec3 shine=mix(vec3(.74,.88,1.),vec3(1.,.77,.32),gold);
+    float side=.5-.36*normal.x+.26*normal.y+.22*normal.z;
+    if(kind==5.){
+      // The light of the crown falls on the limbs, the foot of the trunk keeps its own colour.
+      vec3 wood=mix(vec3(.36,.38,.40),vec3(.38,.27,.15),gold);
+      tint=mix(vec3(.075,.065,.062),wood*(.30+1.05*side)+shine*.16*smoothstep(.15,.6,position.y),trees);
+      bark=vec3(uv.x*.9+gold*.37,uv.y*.55,1.);
+    }else{
+      // Wells of dew and light, in a kerb of white stone.
+      float water=1.-step(.5,uv.y);
+      tint=mix(vec3(.60,.60,.56)*(.35+.9*side),mix(shine,vec3(1.),.35)*(.72+.28*uv.x),water)*mix(.14,1.,trees);
+      bark=vec3(position.xz*1.7,.35);
+    }
+  }
   if(eventId==2) tint*=mix(1.,.22,smoothstep(.22,.42,phase));
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }
