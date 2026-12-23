@@ -23,6 +23,7 @@ const MODELLED_PLACES = [
   'gondolin',
   'menegroth',
   'nargothrond',
+  'angband',
 ] as const;
 
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];

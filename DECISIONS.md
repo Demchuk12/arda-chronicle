@@ -312,3 +312,9 @@
   Finrod's silver crown, the Nauglamír and the bridge. The model shows the last years, when the bridge stood.
   The carved fronts, terraces, balconies and all plans of the halls are ours, and so are the devices on the
   hangings and shields. The halls stand apart without a roof, as in Moria.
+- **Angband in 3D.** Canonical: the gate south of the Iron Mountains, the three smoking peaks of ash and slag
+  above it, pits and broken rocks before the doors, stairs within, Húrin's chair of stone, the nethermost hall
+  lit by fire and filled with weapons, the Iron Crown with the Silmarils and Grond. The model shows the plain
+  after the fires of 455. Walls, bastions, the lit openings in the cliff and the plan of the hall are ours. The
+  crown lies on the throne, because the models hold no figures. Real distances would hide the peaks behind the
+  gate, so they are drawn together. The serpent columns of _The Lay of Leithian_ are outside our canon.
