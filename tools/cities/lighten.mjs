@@ -28,8 +28,13 @@ const TOLERANCE = 0.004;
 const KEPT = new Set([6, 7, 9, 10, 12, 14, 15]);
 /** The last byte of _KIND on loose small faces that stay, see kit.py. */
 const WHOLE = 64;
+/** Marks in the same byte: open ground that may turn coarser, and details that phones do without. */
+const LOOSE = 32;
+const SPARE = 128;
 /** Rock and leaves lose their corners before any building does. */
 const LAND = new Set([5, 8]);
+/** Share of the open ground that stays. */
+const OPEN = 0.3;
 /** Least share of the land and of the buildings that stays. */
 const LEAST_LAND = 0.5;
 const LEAST_BUILT = 0.7;
@@ -63,18 +68,22 @@ for (const slug of asked.length ? asked : all) {
     traits.set(read('_TINT').getElement(i, []), i * 7 + 3);
   }
   const kinds = read('_KIND');
-  const parts = { kept: [], land: [], built: [] };
+  const parts = { kept: [], open: [], land: [], built: [] };
   for (let i = 0; i < indices.length; i += 3) {
-    const [kind, , , mark] = kinds.getElement(indices[i], []);
+    const corners = [0, 1, 2].map((k) => kinds.getElement(indices[i + k], []));
+    const [kind, , , mark] = corners[0];
+    if (mark & SPARE) continue;
     const part =
-      KEPT.has(kind) || (kind !== 10 && mark === WHOLE)
-        ? 'kept'
-        : LAND.has(kind)
-          ? 'land'
-          : 'built';
+      kind !== 10 && corners.every((corner) => corner[3] === LOOSE)
+        ? 'open'
+        : KEPT.has(kind) || (kind !== 10 && (mark & WHOLE) > 0)
+          ? 'kept'
+          : LAND.has(kind)
+            ? 'land'
+            : 'built';
     parts[part].push(indices[i], indices[i + 1], indices[i + 2]);
   }
-  const lighten = (part, room, least) =>
+  const lighten = (part, room, least, flags = ['Prune']) =>
     MeshoptSimplifier.simplifyWithAttributes(
       new Uint32Array(part),
       places,
@@ -85,15 +94,17 @@ for (const slug of asked.length ? asked : all) {
       null,
       Math.ceil(Math.max(room, part.length * least) / 3) * 3,
       TOLERANCE,
-      ['Prune'],
+      flags,
     )[0];
-  const room = BUDGET * 3 - parts.kept.length;
+  // Its edge keeps every corner, for roads and streets begin there.
+  const open = lighten(parts.open, 0, OPEN, ['LockBorder']);
+  const room = BUDGET * 3 - parts.kept.length - open.length;
   const land = lighten(parts.land, room - parts.built.length, LEAST_LAND);
   const built =
     land.length + parts.built.length > room
       ? lighten(parts.built, room - land.length, LEAST_BUILT)
       : parts.built;
-  const light = new Uint32Array([...parts.kept, ...land, ...built]);
+  const light = new Uint32Array([...parts.kept, ...open, ...land, ...built]);
   primitive.getIndices().setArray(light);
   compactPrimitive(primitive);
   document

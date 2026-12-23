@@ -22,6 +22,7 @@ slider across all eras, step-by-step battle maps, figures and artifacts, all lin
 - Canon is the books only (The Silmarillion, The Hobbit, The Lord of the Rings, Unfinished Tales).
   The owner also permits _Ambarkanta_ as a supplementary geographical reference for
   conjectural world outlines. Keep this separate from narrative canon.
+  For the 3D cities the owner also permits Tolkien's drafts and notes where the books are silent; name them in the view.
   Conflicting versions are noted, not resolved silently. Films, series and games are not sources.
   The owner permits _The Battle for Middle-earth II_ as a reference for the style of the 3D cities only.
 - Texts are retellings in our own words with a book/chapter reference; quotes stay short.

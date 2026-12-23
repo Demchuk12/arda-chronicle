@@ -465,7 +465,9 @@ export async function createCityStage(
       pose.at.z += right * Math.cos(t) + ahead * Math.sin(t);
       const [cx, cz] = view?.inside ? [view.at[0], -view.at[1]] : [0, 0];
       const flat = Math.hypot(pose.at.x - cx, pose.at.z - cz);
-      const limit = view?.inside ? 90 : city.radius * 0.7;
+      const limit = view?.inside
+        ? 90
+        : Math.max(city.radius * 0.7, Math.hypot(view?.at[0] ?? 0, view?.at[1] ?? 0) + 60);
       if (flat > limit) {
         pose.at.x = cx + ((pose.at.x - cx) * limit) / flat;
         pose.at.z = cz + ((pose.at.z - cz) * limit) / flat;

@@ -1,11 +1,12 @@
 """Gondolin on the hill of Amon Gwareth in the plain of Tumladen.
 
-The Silmarillion, chapters 13, 15, 16 and 23, and Unfinished Tales, part one, chapter 1. A level
-green valley in a ring of mountains, a hill of stone in its midst, high white walls, the tall Tower
-of the King, fountains, images of the Two Trees in gold and silver, and the black precipice of
-Caragdur on the north side. The books give no plan. In ours the whole city climbs in rings to a
-crag, with the King's house and the great tower on top. A causeway bends over the plain and the
-water at the foot of the hill to the gate.
+The Silmarillion, chapters 13, 15, 16 and 23; Unfinished Tales, part one, chapter 1; and, as the
+owner asked, the early tale "The Fall of Gondolin", the only text that names streets and squares.
+It gives a gate of iron in the west and another in the north, winding stairs up the hill, the
+Square of the Palace in the middle, the Road of Arches to the Place of the Well in the north-west,
+the Alley of Roses in the north, the Road of Pomps south to Gar Ainion, the Way of Running Waters,
+the Great Market in the east and fountains of twenty-seven fathoms. All distances and shapes are
+ours.
 """
 
 import math
@@ -15,42 +16,108 @@ import numpy as np
 import elven
 from kit import *
 
-BROW = spline([(-112, -186), (10, -216), (120, -188), (196, -118), (292, -84), (322, 34), (276, 160), (168, 214), (66, 184), (-10, 146), (-86, 148), (-196, 152), (-300, 88), (-318, -34), (-236, -92), (-196, -168)], 6, closed=True)
-GATE = (-112.0, -186.0)
-SOUTH = -math.pi / 2
-CRAG = (52.0, 34.0)
-# Heights of the streets behind the wall, at the foot of the crag and of the court on it.
-LOW, HIGH, COURT = 46.0, 108.0, 136.0
-FOOT = 84.0
-RISER = 8.9
-WAY = spline([GATE, (-108, -140), (-44, -128), (44, -140), (128, -104), (178, -30), (180, 54), (138, 122), (64, 132), (2, 96), (-14, 52), (8, 26), CRAG], 4)
-CAUSEWAY = [(-300, -760, 0.6), (-268, -610, 6.0), (-226, -480, 15.0), (-178, -368, 27.0), (-136, -272, 39.0), (-112, -196, LOW)]
-MERE = (182.0, -520.0)
+BROW = spline([(-600, -60), (-588, -190), (-476, -300), (-330, -392), (-150, -430), (0, -458), (150, -462), (290, -404), (420, -310), (545, -250), (640, -110), (655, 60), (590, 220), (470, 330), (330, 385), (190, 350), (60, 318), (-60, 330), (-190, 372), (-330, 385), (-455, 318), (-552, 215), (-612, 80)], 9, closed=True)
+GATE = (-600.0, -60.0)
+NORTH_GATE = (-258.0, 382.0)
+WEST = math.pi
+CRAG = (50.0, 30.0)
+# Gar Ainion, the Place of the Gods, on the southern spur of the crag.
+AINION = (48.0, -225.0)
+# Heights of the streets behind the wall, at the foot of the crag, of the King's court and of Gar Ainion.
+LOW, HIGH, COURT, HOLY = 84.0, 148.0, 186.0, 199.0
+FOOT = 150.0
+RISER = 9.4
+WALL = 34.0
+
+# Squares as (x, y, radius, height).
+SQUARES = {
+    "gate": (-545.0, -62.0, 34.0, LOW + 0.5),
+    "stair": (-142.0, 26.0, 33.0, HIGH),
+    "well": (-222.0, 196.0, 44.0, 134.0),
+    "market": (352.0, 72.0, 54.0, 126.0),
+    "lesser": (-112.0, -188.0, 30.0, 126.0),
+    "south": (-172.0, -352.0, 34.0, 98.0),
+    "roses": (44.0, 232.0, 24.0, 128.0),
+}
+# Streets that climb on an even slope through (x, y, height).
+AVENUE = spline([(*GATE, LOW), (-545, -62, LOW), (-440, -96, 98), (-335, -62, 114), (-240, -66, 131), (-170, -8, 146), (-142, 26, HIGH)], 9)
+ARCHES = spline([(-142, 26, HIGH), (-158, 78, 145), (-196, 134, 137), (-222, 196, 134)], 9)
+NORTH = spline([(-222, 196, 134), (-250, 262, 112), (-246, 326, 92), (*NORTH_GATE, LOW)], 9)
+WATERS = spline([(-142, 26, HIGH), (-126, -60, 142), (-112, -188, 126), (-122, -270, 112), (-172, -352, 98)], 9)
+EAST = spline([(214, 40, HIGH - 4), (280, 58, 136), (352, 72, 126), (450, 60, 106), (560, 20, 90)], 9)
+ROSES = spline([(50, 192, 140), (44, 232, 128), (30, 292, 100)], 9)
+RAMP = spline([(*polar(172, 2.62, *CRAG), HIGH - 4), (*polar(158, 2.1, *CRAG), 154), (*polar(146, 1.5, *CRAG), 163), (*polar(138, 0.85, *CRAG), 172), (*polar(128, 0.25, *CRAG), 180), (*polar(106, -0.15, *CRAG), COURT)], 9)
+POMPS = np.array([(50.0, -72.0), (49.0, -110.0), (48.0, -150.0), (48.0, -180.0)])
+SHELF = spline([(*NORTH_GATE, LOW), (-272, 410, 80), (-350, 440, 62), (-462, 404, 42), (-585, 340, 20), (-690, 300, 2), (-800, 330, 0.6)], 9)
+MAIN = (AVENUE, ARCHES, NORTH, WATERS, EAST, ROSES)
+
+# The road from the last gate, a causeway over the water, and stairs that wind up to the western gate.
+LANDINGS = [(-706.0, -176.0, 25.0), (-706.0, 34.0, 46.0), (-672.0, 34.0, 46.0), (-672.0, -176.0, 66.0), (-640.0, -176.0, 66.0), (-640.0, -60.0, LOW)]
+CAUSEWAY = [(-1085, -585, 0.8), (-985, -470, 4.0), (-880, -335, 11.0), (-790, -235, 19.0), (-712, -178, 25.0)]
+LAST_GATE = (-1392.0, -1172.0, 14.0)
+RAVINE = np.array([(-1120.0, -930.0), (-1260.0, -1062.0), (-1392.0, -1172.0), (-1530.0, -1290.0), (-1720.0, -1390.0), (-1930.0, -1610.0), (-2300.0, -1780.0), (-2700.0, -2100.0)])
+FLOOR = (0.0, 5.0, 14.0, 26.0, 44.0, 70.0, 120.0, 170.0)
+MERE = (330.0, -900.0)
+LEAT = spline([(196, -560), (230, -660), (300, -760), (322, -850)], 8)
+POOLS = [(-900, -60, 26), (-1010, -210, 17), (-860, 180, 21), (-700, -560, 24), (-560, -760, 18), (-1080, 60, 15), (-420, 720, 24), (120, 800, 20), (820, 520, 22), (980, -160, 27)]
+
 WHITE_ = (0.755, 0.72, 0.65)
+MARBLE = (0.80, 0.785, 0.74)
 PAVE = (0.60, 0.58, 0.53)
 # Most roofs are pale stone or lead, a few are blue slate.
 ROOFS = ((0.43, 0.485, 0.52), (0.33, 0.405, 0.455), (0.59, 0.56, 0.50), (0.15, 0.225, 0.275))
+ROSE = (0.42, 0.06, 0.09)
+# Houses of the lords as (direction from the crag, metres behind the brow, colours of the banner).
+LORDS = [
+    (3.62, 62, (0.80, 0.80, 0.78)), (4.02, 92, (0.03, 0.03, 0.035)), (2.88, 118, (0.10, 0.12, 0.30)), (2.55, 66, (0.10, 0.36, 0.55)),
+    (3.32, 196, (0.55, 0.52, 0.46)), (0.92, 62, (0.72, 0.76, 0.84)), (0.36, 78, (0.06, 0.26, 0.07)), (-0.34, 120, (0.74, 0.50, 0.08)),
+    (4.42, 66, (0.45, 0.58, 0.68)), (-0.72, 74, (0.40, 0.22, 0.48)), (-0.05, 62, (0.45, 0.05, 0.04)),
+]
 
 
-def brow_at(a):
-    """How far the brow lies from the crag in the direction `a`."""
-    r = np.arange(FOOT, 460, 2.0)
-    return float(r[np.argmin(inside(CRAG[0] + r * math.cos(a), CRAG[1] + r * math.sin(a), BROW))])
+def swell(x, y):
+    """Distance from the middle of the crag, stretched so that its southern spur belongs to it."""
+    ridge = gap(x, y, [CRAG, AINION])[0] + 96
+    return np.minimum(np.minimum(np.hypot(x - CRAG[0], y - CRAG[1]), ridge), np.hypot(x - AINION[0], y - AINION[1]) + 60)
+
+
+def on(path, x, y):
+    """Distance to a climbing street and its height at the nearest spot."""
+    d, t = gap(x, y, path)
+    run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(path[:, :2], axis=0).T))])
+    return d, np.interp(t, run / run[-1], path[:, 2])
 
 
 def lanes():
-    """Rings of streets round the crag and lanes that climb between them."""
-    turns = np.linspace(0, TAU, 73)
-    rim = np.array([brow_at(a) for a in turns[:-1]])
-    rim = np.convolve(np.concatenate([rim[-3:], rim, rim[:3]]), np.ones(7) / 7, "valid")
-    at = lambda a, share: polar(FOOT + share * (np.interp(a % TAU, turns, np.append(rim, rim[0])) - FOOT), a, *CRAG)
-    rings = [spline([at(a, share + 0.05 * math.sin(3 * a + 9 * share)) for a in turns[::3]], 5) for share in (0.22, 0.42, 0.62, 0.82)]
-    climbs = []
-    for k in range(17):
-        a = k * TAU / 17 + 0.12
-        low, high = (0.86, 0.36) if k % 2 else (0.64, 0.20)
-        climbs.append(spline([at(a + 0.14 * q, low + (high - low) * q) for q in np.linspace(0, 1, 5)], 5))
-    return [WAY, *rings, *climbs]
+    """Streets that follow the wall at even distances, and lanes that climb between them."""
+    turns = np.linspace(0, TAU, 241)
+    r = np.arange(60, 740, 3.0)
+    x, y = CRAG[0] + r[:, None] * np.cos(turns), CRAG[1] + r[:, None] * np.sin(turns)
+    depth = np.where(inside(x, y, BROW), gap(x, y, BROW)[0], 0)
+    rock = swell(x, y)
+    square = np.min([np.hypot(x - u, y - v) - m for u, v, m, _ in SQUARES.values()], axis=0)
+    good = (rock > FOOT + 16) & (square > 1)
+    out = []
+    def keep(line, fine):
+        for run in np.split(np.arange(len(line)), np.flatnonzero(~fine)):
+            run = run[fine[run]]
+            if len(run) > 4:
+                out.append(line[run])
+    for n, back in enumerate(np.arange(24, 460, 35.0)):
+        wave = back + 5 * np.sin(5 * turns + 1.7 * n) * min(1, n)
+        k = np.array([np.flatnonzero(depth[:, j] >= wave[j])[-1] if (depth[:, j] >= wave[j]).any() else 0 for j in range(len(turns))])
+        j = np.arange(len(turns))
+        keep(np.column_stack([x[k, j], y[k, j]]), good[k, j] & (k > 0))
+    for n in range(34):
+        j = (n * 240 // 34 + 3) % 240
+        span = np.flatnonzero(good[:, j] & (depth[:, j] > 24))
+        if len(span) < 8:
+            continue
+        low = 0 if n % 3 else len(span) // 2
+        bend = 7 * np.sin(np.linspace(0, math.pi, len(span)) + n)
+        line = np.column_stack([x[span, j] - bend * math.sin(turns[j]), y[span, j] + bend * math.cos(turns[j])])[low:]
+        keep(line[::4], good[span[low:], j][::4])
+    return out
 
 
 STREETS = lanes()
@@ -59,184 +126,305 @@ STREETS = lanes()
 def build():
     c = City(510)
     # The wide valley leaves coarser steps between points, so openings stand further out.
-    c.proud = 0.17
+    c.proud = 0.24
     noise, rng = c.noise, c.rng
 
     def level(x, y):
-        """The streets climb in soft steps to a crag; the high way winds up on an even ramp."""
-        near = np.hypot(x - CRAG[0], y - CRAG[1])
+        """The streets climb in soft steps; the great streets keep an even slope and squares lie flat."""
+        near = swell(x, y)
         edge = gap(x, y, BROW)[0]
         share = np.clip((near - FOOT) / np.maximum(near - FOOT + edge, 1), 0, 1)
-        z = LOW + (HIGH - LOW) * (1 - share) ** 1.15 + 3.5 * noise(x, y, 60) * smooth(0, 40, edge)
+        z = LOW + (HIGH - LOW) * (1 - share) ** 1.1 + 4 * noise(x, y, 90) * smooth(0, 60, edge)
         step = np.floor(z / RISER)
-        z = RISER * (step + smooth(0.52, 0.98, z / RISER - step))
+        z = RISER * (step + smooth(0.45, 0.98, z / RISER - step))
         z = np.maximum(z, LOW)
+        for path in MAIN:
+            d, high = on(path, x, y)
+            z = z + (high - z) * smooth(24, 10, d)
+        for u, v, r, high in SQUARES.values():
+            z = z + (high - z) * smooth(r + 14, r + 3, np.hypot(x - u, y - v))
         # Spurs and clefts break the round of the crag.
-        ragged = near + 13 * noise(x, y, 38) * smooth(64, 76, near)
-        rock = 15 * (noise.broken(x, y, 30, 4) - 0.5) * smooth(68, 78, near)
-        z = z + (COURT - z + rock) * smooth(FOOT + 14, 70, ragged)
-        d, t = gap(x, y, WAY)
-        ramp = LOW + (COURT - LOW) * smooth(-0.12, 1.0, t) ** 1.1
-        return z + (np.minimum(ramp, COURT) - z) * smooth(17, 9.5, d) * smooth(0.0, 0.06, t)
+        ragged = near + 14 * noise(x, y, 46) * smooth(114, 130, near)
+        rock = 16 * (noise.broken(x, y, 36, 4) - 0.5) * smooth(116, 130, near)
+        top = COURT + (HOLY - COURT) * smooth(-92, -176, y)
+        z = z + (top - z + rock) * smooth(FOOT + 4, 118, ragged)
+        d, high = on(RAMP, x, y)
+        return z + (high - z) * smooth(19, 9, d)
 
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         r = np.hypot(x, y)
         within = inside(x, y, BROW)
         out = np.where(within, 0, gap(x, y, BROW)[0])
-        north = smooth(-60, 60, y) * smooth(-160, -40, x)
+        north = smooth(-60, 60, y) * smooth(-130, 10, x)
         top = np.where(within, level(x, y), LOW)
         # The hill falls in crags, sheer in the north.
-        foot = np.maximum(17, 54 - 34 * north + 24 * noise(x, y, 80))
-        t = smooth(foot, 3, out)
-        crag = 17 * (noise.broken(x, y, 46, 4) - 0.5) * smooth(0, 14, out) * smooth(foot + 30, foot * 0.4, out)
+        foot = np.maximum(38, 122 - 82 * north + 32 * noise(x, y, 140))
+        t = smooth(foot, 4, out)
+        crag = 24 * (noise.broken(x, y, 64, 4) - 0.5) * smooth(0, 20, out) * smooth(foot + 40, foot * 0.4, out)
         hill = top * t**1.25 + crag
-        plain = 0.8 * noise.soft(x, y, 220)
+        plain = 0.8 * noise.soft(x, y, 260)
         # Springs of the hill gather in still water round its foot and in a mere on the plain.
-        ditch = smooth(24, 9, np.abs(out - foot - 24 - 12 * noise(x, y, 150)))
-        mere = smooth(1.12, 0.92, np.hypot((x - MERE[0]) / 84, (y - MERE[1]) / 52) + 0.10 * noise(x, y, 60))
-        leat = smooth(9, 5, gap(x, y, LEAT)[0])
+        ditch = smooth(33, 14, np.abs(out - foot - 44 - 16 * noise(x, y, 210)))
+        mere = smooth(1.12, 0.92, np.hypot((x - MERE[0]) / 150, (y - MERE[1]) / 84) + 0.12 * noise(x, y, 90))
+        leat = smooth(15, 8, gap(x, y, LEAT)[0])
         water = np.maximum(np.maximum(ditch, mere), leat)
-        d = r + 130 * noise(x, y, 460)
+        for u, v, m in POOLS:
+            water = np.maximum(water, smooth(1.2, 0.8, np.hypot(x - u, (y - v) * 1.3) / m + 0.2 * noise(x, y, 26)))
+        d = r + 170 * noise(x, y, 620)
         # Spurs and gullies run down from a crest of separate peaks.
-        wild = noise.broken(x, y, 560, 5)
-        spur = noise.broken(x + 900, y, 210, 4)
-        peaks = 0.5 + 0.5 * noise(x, y, 430)
-        ring = smooth(940, 1750, d) ** 1.15 * (130 + 360 * peaks + 470 * (wild - 0.3)) + 120 * (spur - 0.45) * smooth(980, 1300, d)
-        talus = 26 * smooth(860, 1120, d) * (0.5 + 0.5 * noise(x, y, 160))
-        return (np.maximum(plain, 0) + np.maximum(hill, 0)) * (1 - water) - 3.4 * water + np.maximum(ring, 0) + talus
+        wild = noise.broken(x, y, 760, 6)
+        spur = noise.broken(x + 900, y, 270, 5)
+        peaks = 0.5 + 0.5 * noise(x, y, 560)
+        open_ = 1 - 0.62 * smooth(560, 160, np.hypot(x - LAST_GATE[0], y - LAST_GATE[1]))
+        ring = open_ * smooth(1290, 2380, d) ** 1.1 * (240 + 520 * peaks + 680 * (wild - 0.3)) + 170 * (spur - 0.45) * smooth(1330, 1720, d)
+        talus = 34 * smooth(1180, 1500, d) * (0.5 + 0.5 * noise(x, y, 220))
+        z = (np.maximum(plain, 0) + np.maximum(hill, 0)) * (1 - water) - 3.4 * water + np.maximum(ring, 0) + talus
+        # A road leaves the northern gate along the slope.
+        d, high = on(SHELF, x, y)
+        z = np.where(within, z, z + (high - z) * smooth(20, 9, d))
+        # Orfalch Echor, the ravine of the seven gates, opens on the plain in the south-west.
+        d, t = gap(x, y, RAVINE)
+        run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(RAVINE, axis=0).T))])
+        floor = np.interp(t, run / run[-1], FLOOR)
+        wide = 74 + 14 * noise(x, y, 120)
+        walls_ = 120 * smooth(50, 170, d) * smooth(0.04, 0.12, t) * smooth(420, 190, d)
+        z = np.where(walls_ > 1, np.maximum(z, walls_ * (0.7 + 0.6 * spur)), z)
+        return z + (floor - z) * smooth(wide, 36, d) * smooth(0.0, 0.03, t)
 
     def soil(x, y):
-        """Fields fill the plain between the water and the woods under the mountains."""
+        """Fields lie in the south and the east; the western road crosses a level lawn."""
         out = gap(x, y, BROW)[0]
-        return ~inside(x, y, BROW) * smooth(112, 124, out) * (np.hypot(x, y) + 90 * noise(x, y, 300) < 850) * (np.hypot((x - MERE[0]) / 118, (y - MERE[1]) / 84) > 1)
+        r = np.hypot(x, y) + 110 * noise(x, y, 380)
+        lawn = smooth(-260, -120, x + 0.35 * y + 90 * noise(x, y, 300))
+        return ~inside(x, y, BROW) * smooth(196, 212, out) * (r < 1210) * lawn * (np.hypot((x - MERE[0]) / 200, (y - MERE[1]) / 130) > 1)
 
     def extra(x, y, z, slope):
         within = inside(x, y, BROW)
         out = gap(x, y, BROW)[0]
         # Whole stretches of the fields are ripe.
-        yield 0.75 * soil(x, y) * smooth(-0.1, 0.35, noise(x, y, 130)), (0.30, 0.245, 0.055), SOIL
+        yield 0.75 * soil(x, y) * smooth(-0.1, 0.35, noise(x, y, 170)), (0.30, 0.245, 0.055), SOIL
         # Caragdur is black among the grey crags.
-        yield 0.93 * (~within) * smooth(20, 90, y) * smooth(60, 40, out) * smooth(0, 40, x) * (slope > 0.5), (0.035, 0.035, 0.04), ROCK
-        yield 0.9 * within * smooth(0.62, 0.42, slope) * smooth(-0.6, -0.4, noise(x, y, 60)), PAVE, PAVING
+        yield 0.93 * (~within) * smooth(60, 170, y) * smooth(90, 62, out) * smooth(-10, 50, x) * smooth(330, 260, x) * (slope > 0.5), (0.035, 0.035, 0.04), ROCK
+        yield 0.9 * within * smooth(0.66, 0.46, slope) * smooth(-0.55, -0.35, noise(x, y, 70)), PAVE, PAVING
 
-    fine = np.arange(-416, 417, 6.4)
-    far = np.concatenate([np.arange(-2050, -820, 41), np.arange(-820, -420, 20)])
-    grid = np.concatenate([far, fine, -far[::-1]])
-    c.ground(grid, grid, height, c.land((0.105, 0.170, 0.045), (0.29, 0.29, 0.28), snow=350, extra=extra, soil=soil, steep=(0.5, 0.9)))
-    span = np.arange(-720, 721, 60.0)
-    c.sea(span, span, -0.8, (0.045, 0.10, 0.115), step=10)
-    for k, line in enumerate(STREETS):
-        if k == 0:
-            c.road(line, 8, (0.66, 0.64, 0.58), lift=0.4)
-            continue
-        # Lanes stop where the rock is too steep to pave.
-        z = [[c.at(x + u, y + v) for u, v in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3))] for x, y in line]
-        good = np.array([max(q) - min(q) < 3.4 for q in z])
-        for run in np.split(np.arange(len(line)), np.flatnonzero(~good)):
-            run = run[good[run]]
-            if len(run) > 3:
-                c.road(line[run], 4.6, (0.66, 0.64, 0.58), lift=0.4)
+    def loose(x, y):
+        roads = np.min([gap(x, y, line)[0] for line in (CAUSEWAY, RAVINE, SHELF[:, :2], [(-1120, -930), (-1110, -800), (-1130, -690), (-1085, -585)])], axis=0)
+        return ~inside(x, y, BROW) & (gap(x, y, BROW)[0] > 150) & (roads > 60)
 
+    xs = np.concatenate([np.arange(-2600, -1640, 70), np.arange(-1640, -1200, 27), np.arange(-1200, -810, 36), np.arange(-810, 811, 9.4), np.arange(850, 1300, 45), np.arange(1300, 2650, 72)])
+    ys = np.concatenate([np.arange(-2600, -1430, 70), np.arange(-1430, -960, 27), np.arange(-960, -610, 36), np.arange(-610, 561, 9.4), np.arange(600, 1200, 45), np.arange(1200, 2650, 72)])
+    c.ground(xs, ys, height, c.land((0.105, 0.170, 0.045), (0.29, 0.29, 0.28), snow=560, extra=extra, soil=soil, steep=(0.5, 0.9)), loose=loose)
+    # Everything stands on the ground as it is meshed.
+    c.height = lambda x, y: -c.sounding(np.asarray(x, float), np.asarray(y, float), 0.0)
+    span = np.arange(-1140, 1141, 76.0)
+    c.sea(span, span, -0.8, (0.045, 0.10, 0.115), step=12)
+
+    pave(c)
     walls(c)
-    causeway(c)
+    approach(c)
+    last_gate(c)
     springs(c)
-    placed = crown(c, level)
-    # Towers of the great houses, each of its own height.
-    for k in range(11):
-        x, y = polar(108 + (k * 47) % 118, k * 2.4 + 0.5, *CRAG)
-        if not inside(x, y, BROW) or gap(x, y, BROW)[0] < 22 or min(gap(x, y, s)[0] for s in STREETS) < 5:
-            continue
-        around = [c.at(*polar(9, q * TAU / 8, x, y)) for q in range(8)]
-        if max(around) - min(around) > 11:
-            continue
-        elven.tower(c, x, y, c.at(x, y) - 1, 4.2 + k % 3 * 0.5, 38 + (k * 17) % 27, WHITE_, ROOFS[k % 4], levels=3, foot=20)
-        placed.append((x, y, 11))
-    for k in range(260):
+    placed = crown(c)
+    placed += squares(c)
+    placed += lords(c)
+    distance = nearest([*STREETS, *MAIN, RAMP])
+    brow = nearest([BROW])
+    rock = lambda x, y: float(swell(np.float64(x), np.float64(y)))
+    square = lambda x, y: min(math.hypot(x - u, y - v) - r for u, v, r, _ in SQUARES.values())
+    spires = 0
+    for _ in range(1500):
         # Thin spires rise everywhere between the roofs.
-        x, y = rng.uniform(-300, 310), rng.uniform(-205, 205)
-        if len(placed) > 48 or not inside(x, y, BROW) or gap(x, y, BROW)[0] < 14 or math.hypot(x - CRAG[0], y - CRAG[1]) < FOOT + 8:
+        x, y = rng.uniform(-620, 660), rng.uniform(-450, 390)
+        if spires > 58 or not inside(x, y, BROW) or brow(x, y) < 16 or rock(x, y) < FOOT + 10 or square(x, y) < 5 or distance(x, y) < 6:
             continue
-        if min(gap(x, y, s)[0] for s in STREETS) < 5.5 or any(math.hypot(x - u, y - v) < m + 13 for u, v, m in placed):
+        if any(math.hypot(x - u, y - v) < m + 22 for u, v, m in placed):
             continue
-        needle(c, x, y, c.at(x, y), rng.uniform(1.7, 2.7), rng.uniform(26, 50))
-        placed.append((x, y, 4))
-    # Halls of the lords and round halls break the rows of houses.
-    for a, r, l, w in ((3.5, 150, 34, 12), (4.4, 128, 32, 11), (5.3, 160, 32, 11), (0.3, 150, 30, 11), (2.7, 190, 32, 11)):
-        x, y = polar(r, a, *CRAG)
-        z = max(c.at(*q) for q in c.corners(x, y, a + math.pi / 2, l, w))
-        elven.hall(c, x, y, a + math.pi / 2, l, w, z, 11, ROOFS[0], WHITE_, rise=12)
-        placed += [(*polar(t * l, a + math.pi / 2, x, y), w * 1.05) for t in (-0.36, 0, 0.36)]
-    for a, r, size in ((3.1, 210, 7), (4.0, 190, 6.4), (5.7, 140, 6), (1.2, 128, 6), (3.9, 255, 5.5)):
-        x, y = polar(min(r, brow_at(a) - 22), a, *CRAG)
-        elven.dome(c, x, y, c.at(x, y), size, 10, WHITE_, ROOFS[2], bays=8)
-        placed.append((x, y, size * 1.6))
-    for a, r in ((3.75, 165), (4.75, 175), (2.95, 270), (0.0, 205), (2.2, 150)):
-        x, y = polar(min(r, brow_at(a) - 24), a, *CRAG)
-        z = c.at(x, y)
-        c.lathe(x, y, [(9, z - 6), (9, z + 0.8), (0, z + 0.8)], (0.62, 0.60, 0.54), PAVING, 20)
-        fountain(c, x, y, z + 0.8, 4.0, 8)
-        placed.append((x, y, 10))
+        needle(c, x, y, c.at(x, y), rng.uniform(1.8, 3.0), rng.uniform(26, 58))
+        placed.append((x, y, 5))
+        spires += 1
 
     def home(x, y, a, l, w):
         z = max(c.at(*p) for p in c.corners(x, y, a, l, w))
-        if rng.random() < 0.3:
-            c.box(x, y, a, l + 1, w + 1, z - 7, z + 0.5, PAVE, ASHLAR)
-            elven.house(c, x, y, a, l, w, z + 0.5, rng.uniform(6.5, 11), ROOFS[rng.integers(4)], WHITE_)
+        kind = rng.random()
+        if kind < 0.13:
+            # A walled garden between the houses.
+            c.box(x, y, a, l, w, z - 8, z + 0.4, WHITE_, ASHLAR, top_color=(0.105, 0.19, 0.045), top_kind=GRASS)
+            for u in (-0.3, 0.05, 0.33):
+                q = polar(u * l, a, *polar(rng.uniform(-0.22, 0.22) * w, a + math.pi / 2, x, y))
+                with c.spare(u > 0.3):
+                    c.tree(*q, rng.uniform(2.6, 4.2), z + 0.4, (0.10, 0.165, 0.045), detail=-1)
+        elif kind < 0.15:
+            c.box(x, y, a, l + 1, w + 1, z - 8, z + 0.5, PAVE, ASHLAR)
+            elven.house(c, x, y, a, l, w, z + 0.5, rng.uniform(7, 11), ROOFS[rng.integers(4)], WHITE_)
+        elif kind < 0.42:
+            hipped(c, x, y, a, l, w, z)
         else:
             terrace(c, x, y, a, l, w, z)
 
     def ok(x, y, half):
-        if not inside(x, y, BROW) or gap(x, y, BROW)[0] < half + 6 or math.hypot(x - CRAG[0], y - CRAG[1]) < FOOT + 2 + half:
+        if not inside(x, y, BROW) or distance(x, y) < half + 1.4 or brow(x, y) < half + 7 or square(x, y) < half + 2 or rock(x, y) < FOOT + 3 + half:
             return False
         z = [c.at(x + u, y + v) for u, v in ((6, 0), (-6, 0), (0, 6), (0, -6))]
-        return max(z) - min(z) < 6.5 and all(gap(x, y, s)[0] > half + 1.2 for s in STREETS)
+        return max(z) - min(z) < 7.5
 
-    c.settle(STREETS, ok, home, size=(9, 15), aspect=(0.6, 0.8), setback=2.6, spacing=(0.3, 2.2), skip=0.03, placed=placed)
-    clear = lambda x, y: ok(x, y, 2) and all(math.hypot(x - u, y - v) > m + 2.5 for u, v, m in placed)
-    c.spread(900, (-320, 320, -220, 210), clear, (2.2, 3.8), 0.0, color=(0.10, 0.155, 0.045), steep=1.4)
-    c.spread(1100, (-1250, 1250, -1250, 1250), lambda x, y: 880 < math.hypot(x, y) + 90 * noise(x, y, 300) and noise(x, y, 170) > -0.1, (6, 10), 0.6, detail=-1)
-    # Trees ring the mere.
-    for k in range(30):
-        a = k * TAU / 30
-        x, y = MERE[0] + 106 * math.cos(a), MERE[1] + 74 * math.sin(a)
-        if gap(x, y, LEAT)[0] > 12:
-            c.tree(x, y, rng.uniform(4, 5.6), detail=0)
-    c.reach = 22
+    lined = [line[:, :2] for line in MAIN]
+    c.settle([*lined, *STREETS], ok, home, size=(10, 17), aspect=(0.6, 0.85), setback=2.8, spacing=(0.3, 2.6), skip=0.03, placed=placed)
+    # Gardens fill the courts between the houses.
+    spots = np.array([(u, v) for u, v, _ in placed])
+    sizes = np.array([m for *_, m in placed])
+    clear = lambda x, y: ok(x, y, 1.5) and bool((np.hypot(*(spots - (x, y)).T) > sizes + 2.4).all())
+    c.spread(3600, (-630, 660, -460, 390), clear, (2.4, 4.2), 0.0, color=(0.10, 0.155, 0.045), detail=-1, steep=1.4)
+    # A phone draws half of the woods.
+    dry = lambda x, y: gap(x, y, RAVINE)[0] > 80 and c.at(x, y) > 1
+    for half in (False, True):
+        with c.spare(half):
+            c.spread(800, (-1900, 1900, -1900, 1900), lambda x, y: 1230 < math.hypot(x, y) + 110 * noise(x, y, 380) and noise(x, y, 220) > -0.15 and dry(x, y), (8, 13), 0.6, detail=-1)
+    # Trees ring the mere, and round boulders lie in the lawn by clear pools.
+    for k in range(34):
+        a = k * TAU / 34
+        x, y = MERE[0] + 184 * math.cos(a), MERE[1] + 114 * math.sin(a)
+        if gap(x, y, LEAT)[0] > 18:
+            c.tree(x, y, rng.uniform(5, 7.5), detail=0)
+    for u, v, m in POOLS:
+        for k in range(9):
+            x, y = polar(m * rng.uniform(1.15, 2.6), rng.uniform(0, TAU), u, v)
+            if c.at(x, y) > -0.2:
+                c.boulder(x, y, rng.uniform(1.4, 4.2), color=(0.42, 0.42, 0.40))
+        for k in range(2):
+            c.tree(*polar(m * 1.9, rng.uniform(0, TAU), u, v), rng.uniform(4.5, 7), detail=0)
+    c.reach = 14
     return c
 
 
-LEAT = spline([(118, -262), (128, -330), (156, -400), (176, -470)], 6)
+def pave(c):
+    """Broad streets of stone with kerbs of marble."""
+    stone = (0.62, 0.60, 0.54)
+    def street(line, width):
+        c.road(line, width + 1.8, MARBLE, PLASTER, lift=0.32)
+        c.road(line, width, stone, lift=0.5)
+    for line in MAIN:
+        street(line[:, :2], 10 if line is AVENUE else 7.5)
+    street(RAMP[:, :2], 7.5)
+    c.road(POMPS, 11, MARBLE, PLASTER, lift=0.4)
+    c.road(POMPS, 9, stone, lift=0.6)
+    for line in STREETS:
+        # Lanes stop where the rock is too steep to pave.
+        line = dense(line, 9)
+        z = np.array([c.height(line[:, 0] + u, line[:, 1] + v) for u, v in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3))])
+        good = np.ptp(z, axis=0) < 4.2
+        for run in np.split(np.arange(len(line)), np.flatnonzero(~good)):
+            run = run[good[run]]
+            if len(run) > 3:
+                c.road(line[run], 4.8, (0.66, 0.64, 0.58), lift=0.45)
+    # Clear water runs beside the southern street and falls at every step of it.
+    side = WATERS[:, :2]
+    d = np.gradient(side, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    for off in (-5.6, 5.6):
+        line = side + np.column_stack([-d[:, 1], d[:, 0]]) * off
+        c.road(line, 3.4, MARBLE, ASHLAR, lift=0.62)
+        c.road(line, 2.2, (0.10, 0.24, 0.26), WATER, lift=0.78)
+
+
+def bays(c, x, y, a, run, low, h, step=3.6, door=False, wide=1.15, thin=False):
+    """A row of pointed windows on a wall of the given length, with a door in the middle if asked.
+
+    A phone draws every other window of a `thin` row.
+    """
+    n = max(1, round(run / step))
+    for k in range(n):
+        q = polar((k + 0.5) * run / n - run / 2, a + math.pi / 2, x, y)
+        if door and k == n // 2:
+            c.window(*q, low, a, 1.35, min(h * 0.62, 3.4), color=(0.14, 0.10, 0.07), pointed=True)
+        else:
+            with c.spare(thin and k % 2):
+                c.window(*q, low + h * 0.26, a, wide, h * 0.5, pointed=True)
 
 
 def terrace(c, x, y, a, l, w, z):
-    """A white house of two or three stepped blocks with flat roofs behind parapets."""
+    """A white house of two or three stepped blocks with flat roofs, balconies and gardens on top."""
     rng = c.rng
-    tone = c.tint(WHITE_, 0.08)
-    h = rng.uniform(5.5, 9)
-    blocks = [(0.0, l, w, z - 7, z + h)]
+    tone = c.tint(WHITE_, 0.09)
+    floors = [(0.0, l, w, z - 8, z, z + rng.uniform(5.5, 9))]
     shift = rng.choice([-1, 1]) * l * 0.18
-    blocks.append((shift, l * 0.6, w * 0.78, z + h, z + h + rng.uniform(3, 5.5)))
-    for k, (off, length, width, low, high) in enumerate(blocks):
+    top = floors[0][5]
+    floors.append((shift, l * 0.62, w * 0.8, top, top, top + rng.uniform(3.4, 6)))
+    if rng.random() < 0.28:
+        top = floors[1][5]
+        floors.append((shift, l * 0.34, w * 0.5, top, top, top + rng.uniform(3, 6)))
+    for k, (off, length, width, foot, low, high) in enumerate(floors):
         spot = polar(off, a, x, y)
-        c.box(*spot, a, length, width, low, high, tone, PLASTER, top_color=np.asarray(ROOFS[2]) * 0.95, top_kind=PAVING)
-        floor = z if k == 0 else low
+        c.box(*spot, a, length, width, foot, high, tone, PLASTER, top_color=np.asarray(ROOFS[2]) * 0.95, top_kind=PAVING)
+        # A cornice of marble gives every roof an edge.
+        with c.spare():
+            c.prism(c.corners(*spot, a, length + 0.5, width + 0.5), high - 0.45, high + 0.5, MARBLE, PLASTER, top=False)
         for n, (reach, run) in enumerate(((width / 2, length), (length / 2, width), (width / 2, length), (length / 2, width))):
+            if k == 2 and n % 2:
+                continue
             face = a - math.pi / 2 + n * math.pi / 2
-            count = max(1, round(run / 3.6))
-            for i in range(count):
-                q = polar(reach, face, *polar((i + 0.5) * run / count - run / 2, face + math.pi / 2, *spot))
-                door = k == 0 and n % 2 == 0 and i == count // 2
-                c.window(*q, floor + (0 if door else (high - floor) * 0.28), face, 1.3 if door else 1.1, (high - floor) * 0.48, color=(0.12, 0.10, 0.08) if door else None, pointed=True)
+            bays(c, *polar(reach, face, *spot), face, run, low, high - low, door=k == 0 and n % 2 == 0, thin=n % 2 or k > 0)
+    extra = rng.random()
+    spot = polar(shift, a, x, y)
+    if extra < 0.2 and len(floors) == 2:
+        c.dome(*spot, floors[1][5], w * 0.3, ROOFS[rng.integers(3)], PLASTER, 0.9, 8, 2, tip=False)
+    elif extra < 0.42:
+        # A garden on the lower roof.
+        c.tree(*polar(-np.sign(shift) * l * 0.32, a, x, y), w * 0.17, floors[0][5], (0.11, 0.17, 0.05), detail=-1)
+    elif extra < 0.6:
+        side = a + rng.choice([-1, 1]) * math.pi / 2
+        q = polar(w / 2 + 0.7, side, *spot)
+        c.box(*q, a, l * 0.34, 1.5, floors[0][5] - 3.1, floors[0][5] - 2.1, MARBLE, PLASTER)
+
+
+def hipped(c, x, y, a, l, w, z):
+    """A taller house under a pale hipped roof, with a round turret on some."""
+    rng = c.rng
+    wall = rng.uniform(7.5, 12)
+    c.house(x, y, a, l, w, z, wall, rise=w * 0.62, roof=ROOFS[rng.integers(4)], color=WHITE_, hip=0.85, eaves=0.7, windows=False, chimney=0, sunk=8)
+    for n, (reach, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
+        face = a - math.pi / 2 + n * math.pi / 2
+        q = polar(reach, face, x, y)
+        bays(c, *q, face, run, z, wall * 0.5, door=n % 2 == 0, thin=n % 2)
+        bays(c, *q, face, run, z + wall * 0.5, wall * 0.5, thin=True)
     if rng.random() < 0.3:
-        spot = polar(shift, a, x, y)
-        c.dome(*spot, blocks[1][4], w * 0.3, ROOFS[rng.integers(3)], PLASTER, 0.9, 10, 3)
+        q = c.corners(x, y, a, l, w)[rng.integers(4)]
+        r = w * 0.17
+        c.lathe(*q, [(r, z - 8), (r, z + wall + 1), (r * 1.25, z + wall + 1.6), (r * 1.25, z + wall + 2.2)], WHITE_, PLASTER, 6)
+        c.lathe(*q, [(r * 1.35, z + wall + 2.2), (r * 0.5, z + wall + 2.2 + r * 1.8), (0, z + wall + 2.2 + r * 4.4)], ROOFS[0], TILES, 6)
+
+
+def turret(c, x, y, z, r, h, tiles=ROOFS[0], levels=3, foot=4, fins=6):
+    """A lighter sister of `elven.tower` for the many towers of walls and houses."""
+    sides = 10
+    c.lathe(x, y, [(r * 1.5, z - foot), (r * 1.42, z), (r * 1.1, z + h * 0.14), (r * 0.95, z + h * 0.36), (r * 0.86, z + h - r * 1.2), (r * 1.4, z + h - r * 0.1), (r * 1.4, z + h + r * 0.14), (0, z + h + r * 0.14)], WHITE_, ASHLAR, sides)
+    for k in range(fins):
+        a = k * TAU / fins
+        t = np.linspace(0, 1, 5)
+        bend = r * (2.0 - 1.1 * np.sin(t * math.pi / 2) ** 0.8)
+        c.tube(np.column_stack([x + bend * math.cos(a), y + bend * math.sin(a), z - 1 + h * 0.5 * t**1.5]), r * 0.2, WHITE_, PLASTER, 4, r1=r * 0.06)
+    top = z + h
+    crest = [(r * 0.30, 0.0), (r * 0.26, r * 0.34), (0.0, r * 0.72)]
+    for k in range(8):
+        a = (k + 0.5) * TAU / 8
+        elven.slab(c, *polar(r * 1.34, a, x, y), top + r * 0.06, a, crest, r * 0.1, WHITE_)
+        c.box(*polar(r * 0.98, k * TAU / 8, x, y), k * TAU / 8, r * 0.17, r * 0.17, top, top + r * 1.95, WHITE_, PLASTER, top=False)
+    c.lathe(x, y, [(r * 0.55, top), (r * 0.55, top + r * 1.9)], WHITE_, PLASTER, 6)
+    c.lathe(x, y, [(r * 1.08, top + r * 1.6), (r * 1.3, top + r * 2.0)], WHITE_, PLASTER, sides)
+    line = [(1.3, 0), (0.92, 0.09), (0.56, 0.25), (0.28, 0.52), (0.08, 0.85), (0, 1)]
+    c.lathe(x, y, [(r * u, top + r * 2.0 + r * 5.2 * v) for u, v in line], c.tint(tiles, 0.08), TILES, sides)
+    c.lathe(x, y, [(r * 0.05, top + r * 6.9), (r * 0.12, top + r * 7.5), (0, top + r * 8.4)], GOLD, METAL, 5)
+    for level in range(levels):
+        t = 0.36 + (1 - (2.4 * r + 1.4) / h - 0.36) * level / max(1, levels - 1)
+        for k in range(3):
+            a = (k + 0.5 * (level % 2) + 0.25) * TAU / 3
+            c.window(*polar(r * (0.98 - 0.15 * (t - 0.34)), a, x, y), z + h * t, a, r * 0.28 + 0.25, r * 0.9 + 1.0, pointed=True)
 
 
 def needle(c, x, y, z, r, h):
     """A thin white spire on a square foot."""
     a = c.rng.uniform(0, TAU)
-    c.box(x, y, a, r * 3.2, r * 3.2, z - 6, z + h * 0.16, WHITE_, ASHLAR)
+    c.box(x, y, a, r * 3.2, r * 3.2, z - 8, z + h * 0.16, WHITE_, ASHLAR)
     c.lathe(x, y, [(r * 1.25, z + h * 0.16), (r, z + h * 0.22), (r * 0.82, z + h * 0.70), (r * 1.15, z + h * 0.72), (r * 1.15, z + h * 0.74), (r * 0.7, z + h * 0.75), (0, z + h * 1.12)], WHITE_, PLASTER, 8)
     for k in range(4):
         face = a + k * math.pi / 2
@@ -245,148 +433,421 @@ def needle(c, x, y, z, r, h):
 
 
 def walls(c):
-    """The high white wall follows the crooked brow."""
+    """High white walls follow the crooked brow from gate to gate."""
     line = BROW if not turns_right(BROW, (0, 0)) else BROW[::-1]
+    line = dense(line, 9)
     k = int(np.argmin(np.linalg.norm(line - GATE, axis=1)))
     line = np.roll(line[:-1], -k, axis=0)
-    line = line[4:-3]
-    foot = np.min([c.height(line[:, 0] + u, line[:, 1] + v) for u, v in ((0, 0), (10, 0), (-10, 0), (0, 10), (0, -10))], axis=0)
-    elven.curtain(c, line, np.minimum(foot, LOW) - 22, np.full(len(line), LOW + 25), 5, WHITE_, bay=11)
+    wide = np.linalg.norm(line - NORTH_GATE, axis=1) > 14
+    line, wide = line[4:-3], wide[4:-3]
+    foot = np.min([c.height(line[:, 0] + u, line[:, 1] + v) for u, v in ((0, 0), (12, 0), (-12, 0), (0, 12), (0, -12))], axis=0)
+    parts = np.split(np.arange(len(line)), np.flatnonzero(np.diff(wide.astype(int))) + 1)
+    for part in parts:
+        if wide[part[0]]:
+            elven.curtain(c, line[part], np.minimum(foot[part], LOW) - 24, np.full(len(part), LOW + WALL), 7, WHITE_, bay=15)
     n = len(line)
-    for i, k in enumerate(np.linspace(0, n - 1, 23).astype(int)[1:-1]):
-        # Round towers flare at the foot and need level ground.
-        if i % 3 == 1 and LOW - foot[k] < 10:
-            elven.tower(c, *line[k], LOW - 6, 6.4, 54, WHITE_, ROOFS[i % 2], foot=LOW - foot[k] + 12, levels=3)
+    for i, k in enumerate(np.linspace(0, n - 1, 46).astype(int)[1:-1]):
+        if np.linalg.norm(line[k] - NORTH_GATE) < 44:
             continue
-        # Square buttressed towers with a tall cap stand between the round ones.
         d = line[min(k + 1, n - 1)] - line[k - 1]
         a = math.atan2(d[1], d[0])
-        c.box(*line[k], a, 11, 11, foot[k] - 18, LOW + 34, WHITE_, ASHLAR)
-        c.box(*line[k], a, 12.6, 12.6, LOW + 34, LOW + 37, WHITE_, PLASTER)
-        c.prism(c.corners(*line[k], a, 8.4, 8.4), LOW + 37, LOW + 60, WHITE_, PLASTER, taper=0.04)
+        # Round towers flare at the foot and need level ground.
+        if i % 4 == 1 and LOW - foot[k] < 16:
+            turret(c, *line[k], LOW - 8, 8.4, 74, ROOFS[i % 2], foot=LOW - foot[k] + 14, levels=4)
+            continue
+        # Square buttressed towers with a tall cap stand between the round ones.
+        high = LOW + WALL + (12 if i % 2 else 7)
+        c.box(*line[k], a, 14, 14, foot[k] - 20, high, WHITE_, ASHLAR)
+        c.box(*line[k], a, 16.2, 16.2, high, high + 3.4, MARBLE, PLASTER, top_kind=PAVING)
+        c.box(*line[k], a, 10, 10, high + 3.4, high + 11, WHITE_, PLASTER)
+        c.prism(c.corners(*line[k], a, 11.6, 11.6), high + 11, high + 36, ROOFS[i % 3 if i % 3 < 2 else 0], TILES, taper=0.03)
         for q in range(4):
             face = a + q * math.pi / 2
-            c.window(*polar(5.5, face, *line[k]), LOW + 25, face, 1.8, 6, pointed=True)
+            c.window(*polar(7, face, *line[k]), high - 12, face, 2.2, 8, pointed=True)
+            c.window(*polar(5, face, *line[k]), high + 4.2, face, 2.6, 5, pointed=True)
+            c.box(*polar(9.8, face + math.pi / 4, *line[k]), a + math.pi / 4, 2.4, 2.4, high - 9, high + 8, WHITE_, PLASTER)
 
 
-def causeway(c):
-    """A long road on arches bends over the plain and the water and climbs to the gate."""
-    white = (0.68, 0.665, 0.62)
-    c.road(spline([(-420, -1500), (-300, -1150), (-330, -900), CAUSEWAY[0][:2]], 9), 13, white, lift=0.35)
-    path = spline(CAUSEWAY, 30)
+def portal(c, x, y, a, z, h, heights, r):
+    """A gate of iron between two great towers of unequal height."""
+    put = lambda u, v: polar(v, a, *polar(u, a + math.pi / 2, x, y))
+    c.box(*put(0, 2), a, 28, r * 7.4, z - 46, z + 0.4, WHITE_, ASHLAR, top_kind=PAVING)
+    elven.gate(c, *put(0, 3), z, a, h * 0.56, h, 7, WHITE_)
+    elven.gate(c, *put(0, -7), z, a, h * 0.5, h * 0.9, 4, MARBLE)
+    for side, tall in zip((-1, 1), heights):
+        if r > 10:
+            elven.tower(c, *put(side * r * 2.65, 0), z - 6, r, tall, WHITE_, ROOFS[0], sides=18, fins=8, levels=5, foot=40)
+        else:
+            turret(c, *put(side * r * 2.65, 0), z - 6, r, tall, levels=4, foot=40)
+        turret(c, *put(side * r * 1.5, 13), z - 4, r * 0.34, tall * 0.42, levels=1, foot=40, fins=0)
+        # Leaves of iron with bright bosses stand open.
+        q = put(side * h * 0.27, -h * 0.13)
+        c.box(*q, a + side * 0.18, h * 0.27, 0.7, z, z + h * 0.6, (0.40, 0.36, 0.27), METAL)
+        for k in range(3):
+            c.box(*q, a + side * 0.18, h * 0.28, 1.0, z + h * (0.1 + 0.2 * k), z + h * (0.13 + 0.2 * k), (0.62, 0.47, 0.20), METAL)
+
+
+def approach(c):
+    """A causeway over the plain and the water, then stairs that wind up the hill to the gate."""
+    white = (0.70, 0.685, 0.64)
+    way = spline([RAVINE[2], RAVINE[1], RAVINE[0], (-1110, -800), (-1130, -690), CAUSEWAY[0][:2]], 12)
+    c.road(way, 15, MARBLE, PLASTER, lift=0.4)
+    c.road(way, 13, white, lift=0.65)
+    c.road(SHELF[:, :2], 9, white, lift=0.5)
+    path = spline(CAUSEWAY, 34)
     for k, (a, b) in enumerate(zip(path, path[1:])):
         run = math.hypot(*(b - a)[:2])
-        c.bridge(tuple(a), tuple(b), 13, 2.2, WHITE_, 1, 0, 1.4, foot=-5, pier=5.5)
-        if k % 2 == 0:
-            d = (b - a)[:2] / run
-            for side in (-1, 1):
-                x, y = a[:2] + np.array([-d[1], d[0]]) * side * 7.4
-                c.box(x, y, math.atan2(d[1], d[0]), 3.2, 3.2, -5, a[2] + 3, WHITE_, ASHLAR)
-                c.lathe(x, y, [(1.0, a[2] + 3), (0.7, a[2] + 8), (1.1, a[2] + 8.4), (0, a[2] + 12)], WHITE_, PLASTER, 6)
-    gx, gy = GATE
-    c.box(gx, gy - 4, 0, 30, 24, LOW - 40, LOW + 0.3, WHITE_, ASHLAR, top_kind=PAVING)
-    # The gate stands between two great towers of unequal height.
-    elven.gate(c, gx, gy + 3, LOW, SOUTH, 15, 27, 5, WHITE_)
-    for side, h in ((-1, 62), (1, 78)):
-        elven.tower(c, gx + side * 25, gy + 4, LOW - 4, 9.5, h, WHITE_, ROOFS[0], sides=16, levels=4, foot=30)
-        leafs = polar(side * 4.6, SOUTH + math.pi / 2, gx, gy + 9)
-        c.box(*leafs, SOUTH + math.pi / 2 + side * 0.9, 7.6, 0.5, LOW, LOW + 15, (0.44, 0.45, 0.46), METAL)
-    # The guard-house of the lower end.
+        c.bridge(tuple(a), tuple(b), 15, 2.6, WHITE_, 1, 0, 1.4, foot=-5, pier=6.5)
+        d = (b - a)[:2] / run
+        for side in (-1, 1):
+            x, y = a[:2] + np.array([-d[1], d[0]]) * side * 8.6
+            c.box(x, y, math.atan2(d[1], d[0]), 3.8, 3.8, -5, a[2] + 3.2, WHITE_, ASHLAR)
+            if k % 2 == 0:
+                c.lathe(x, y, [(1.2, a[2] + 3.2), (0.8, a[2] + 9.5), (1.3, a[2] + 10), (0, a[2] + 14.5)], MARBLE, PLASTER, 6)
+    # Flights of stairs between landings, each on arches of its own.
+    for (x0, y0, z0), (x1, y1, z1) in zip(LANDINGS, LANDINGS[1:]):
+        if z0 == z1:
+            continue
+        a = math.atan2(y1 - y0, x1 - x0)
+        run = math.dist((x0, y0), (x1, y1)) - 30
+        s, e = polar(15, a, x0, y0), polar(15 + run, a, x0, y0)
+        low = min(c.at(*s), c.at(*e)) - 14
+        c.bridge((*s, z0), (*e, z1), 15, 3, WHITE_, max(2, round(run / 24)), 0, 1.7, foot=low, pier=5)
+        c.stairs(*s, a, 13.4, z0, z1 + 0.2, run, (0.72, 0.70, 0.65), round((z1 - z0) / 0.62))
+    for k, (x, y, z) in enumerate(((-706, -176, 25), (-689, 34, 46), (-656, -176, 66), (-630, -60, LOW))):
+        l, w = (50 if k in (1, 2) else 34), 32
+        c.box(x, y, 0, l, w, min(c.at(x - 20, y), c.at(x, y)) - 20, z + 0.2, WHITE_, ASHLAR, top_kind=PAVING)
+        if k == 3:
+            continue
+        # Each landing has a watch-tower and a parapet on its outer end.
+        end = -1 if k != 1 else 1
+        elven.rail(c, [(x - l / 2, y + end * w / 2), (x + l / 2, y + end * w / 2)][:: end], z + 0.2, MARBLE, 1.4)
+        for q in ((x - l / 2, y + end * w / 2), (x + l / 2, y + end * w / 2)):
+            turret(c, *q, z, 3.6, 26 + 5 * k, ROOFS[k % 2], levels=2, foot=36, fins=0)
+        fountain(c, x - 4, y + end * 6, z + 0.2, 4.2, 8)
+    portal(c, *GATE, WEST, LOW, 34, (92, 112), 12.5)
+    portal(c, *NORTH_GATE, math.atan2(28, -14), LOW, 24, (66, 58), 8.5)
+    # The guard-house at the end of the causeway.
     x, y, _ = CAUSEWAY[0]
     for side in (-1, 1):
-        elven.tower(c, x + side * 13, y - 6, c.at(x + side * 13, y - 6), 3.4, 24, WHITE_, ROOFS[0], levels=2, foot=5)
+        turret(c, x + side * 14, y - side * 12, c.at(x + side * 14, y - side * 12), 4.6, 34, levels=2, foot=7)
+
+
+def last_gate(c):
+    """The Gate of Steel: seven pillars like needles, seven bars, forty-nine rods and the King's crown."""
+    x, y, z = LAST_GATE
+    a = math.atan2(1172 - 930, 1392 - 1120)
+    steel, pale = (0.50, 0.53, 0.56), (0.66, 0.70, 0.74)
+    put = lambda u, v: polar(v, a, *polar(u, a + math.pi / 2, x, y))
+    floor = min(c.at(*put(u, 0)) for u in (-30, 0, 30))
+    c.box(*put(0, 0), a, 16, 118, floor - 12, z + 0.6, (0.42, 0.42, 0.41), ASHLAR, top_kind=PAVING)
+    z += 0.6
+    for k in range(7):
+        u, h = (k - 3) * 11.0, 44 - 3.4 * abs(k - 3)
+        c.lathe(*put(u, 0), [(1.7, z), (1.7, z + 1.4), (1.0, z + 2.2), (0.85, z + h * 0.8), (1.2, z + h * 0.82), (0, z + h * 1.12)], steel, METAL, 10)
+        # Seven rods with heads like spears stand between every two pillars.
+        for i in range(1, 8):
+            v = u + (i - 4) * 11.0 / 8
+            if abs(v) < 38.5:
+                tall = h * 0.70
+                c.box(*put(v, 0), a, 0.34, 0.34, z + 1, z + tall, pale, METAL)
+                c.lathe(*put(v, 0), [(0.15, z + tall), (0.62, z + tall + 1.3), (0, z + tall + 4.6)], pale, METAL, 4)
+    for k in range(7):
+        c.box(*put(0, 0), a, 0.55, 68, z + 2.5 + 4.1 * k, z + 3.1 + 4.1 * k, steel, METAL)
+    # Over the middle pillar stands the helm of the King with diamonds round it.
+    top = z + 46
+    c.lathe(*put(0, 0), [(2.6, top), (2.9, top + 2.4), (2.5, top + 4.6), (1.2, top + 6.6), (0, top + 11)], (0.66, 0.60, 0.42), METAL, 12)
+    for k in range(8):
+        q = polar(3.0, k * TAU / 8, *put(0, 0))
+        c.lathe(*q, [(0.3, top + 1), (0.55, top + 2), (0, top + 6.5)], (0.85, 0.90, 0.95), METAL, 5)
+    for side in (-1, 1):
+        turret(c, *put(side * 51, 0), z - 4, 9.5, 62, ROOFS[1], levels=4, foot=24)
+        c.box(*put(side * 74, -2), a, 9, 40, floor - 14, z + 34, (0.52, 0.51, 0.49), ASHLAR, top_kind=PAVING)
+        for k in range(4):
+            c.window(*put(side * (62 + k * 8), 2.5), z + 14, a, 2.6, 9, pointed=True)
 
 
 def springs(c):
     """Springs break from the rock under the wall and fall into the water below."""
-    for a, width in ((4.72, 5), (5.25, 7), (5.9, 5), (3.55, 6), (4.12, 4)):
-        r = brow_at(a) + np.linspace(9, 78, 24)
+    for a, width in ((3.52, 9), (3.86, 7), (4.32, 10), (4.78, 8), (5.36, 11), (5.86, 8), (0.42, 9)):
+        r = np.arange(80, 800, 4.0)
+        x, y = CRAG[0] + r * math.cos(a), CRAG[1] + r * math.sin(a)
+        start = r[np.flatnonzero(inside(x, y, BROW))[-1]]
+        r = start + np.linspace(12, 190, 46)
         line = np.column_stack([CRAG[0] + r * math.cos(a), CRAG[1] + r * math.sin(a)])
         side = np.array([-math.sin(a), math.cos(a)]) * width * 0.4
         z = np.max([c.height(*(line + side * q).T) for q in (-1, 0, 1)], axis=0)
         z = np.maximum(np.maximum.accumulate(z[::-1])[::-1], -1.4)
         end = int(np.argmax(z <= -1.0)) or len(z) - 1
-        c.fall(np.column_stack([line, z])[: end + 2], width, lift=0.8)
+        c.fall(np.column_stack([line, z])[: end + 2], width, lift=1.0)
 
 
-def crown(c, level):
-    """The crag: the King's house, the court of the Trees, and the Tower of the King above all."""
-    z = COURT + 0.4
+def disc(c, x, y, r, z, sides=36):
+    """The floor of a square: stone slabs inside a ring of marble."""
+    c.lathe(x, y, [(r, z - 3), (r, z + 0.5), (r - 1.6, z + 0.5)], MARBLE, PLASTER, sides)
+    c.lathe(x, y, [(r - 1.6, z + 0.5), (r * 0.55, z + 0.5)], (0.64, 0.62, 0.56), PAVING, sides)
+    c.lathe(x, y, [(r * 0.55, z + 0.52), (r * 0.5, z + 0.52)], MARBLE, PLASTER, sides)
+    c.lathe(x, y, [(r * 0.5, z + 0.5), (0, z + 0.5)], (0.57, 0.55, 0.50), PAVING, sides)
+
+
+def stalls(c, x, y, z, r, count):
+    """Market booths under striped awnings."""
+    cloths = ((0.52, 0.12, 0.08), (0.72, 0.62, 0.36), (0.12, 0.26, 0.42), (0.16, 0.34, 0.16), (0.74, 0.72, 0.66))
+    for k in range(count):
+        a = k * TAU / count
+        for ring in (r, r * 0.68):
+            if (k + (ring == r)) % 5 == 0:
+                continue
+            q = polar(ring, a + (0 if ring == r else TAU / count / 2), x, y)
+            c.box(*q, a, 1.6, 3.4, z, z + 1.1, (0.30, 0.20, 0.11), TIMBER)
+            for u in (-1.8, 1.8):
+                with c.spare():
+                    c.box(*polar(u, a + math.pi / 2, *q), a, 0.16, 0.16, z, z + 2.7, (0.30, 0.20, 0.11), TIMBER)
+            c.prism(c.corners(*q, a, 3.4, 4.4), z + 2.6, z + 3.8, cloths[(k + int(ring)) % 5], PLASTER, taper=0.35)
+
+
+def squares(c):
+    """The named squares of the city, each with its own look."""
+    rng = c.rng
+    for u, v, r, z in SQUARES.values():
+        disc(c, u, v, r, z)
+    ring = lambda u, v, r, a, b, n: [polar(r, q, u, v) for q in np.linspace(a, b, n)]
+    # The well of the people, very deep, among oaks and poplars.
+    u, v, r, z = SQUARES["well"]
+    z += 0.5
+    c.lathe(u, v, [(8, z), (8, z + 0.5), (5.4, z + 0.5), (5.4, z + 1.6), (4.4, z + 1.6), (4.4, z - 2)], MARBLE, ASHLAR, 24)
+    c.lathe(u, v, [(4.4, z + 0.3), (0, z + 0.3)], (0.03, 0.09, 0.11), WATER, 24)
+    elven.arcade(c, ring(u, v, 6.4, 0, TAU, 9), z + 0.5, 5, 8, 0.32, MARBLE, depth=0.8)
+    c.lathe(u, v, [(7.4, z + 9.1), (5.4, z + 9.9), (5.0, z + 10.4)], ROOFS[0], TILES, 24)
+    for k in range(22):
+        q = polar(r * (0.80 if k % 2 else 0.58), k * TAU / 22 + 0.1, u, v)
+        if k % 2:
+            c.blob(*q, z + 6.5, 2.1, c.tint((0.085, 0.15, 0.04), 0.2), tall=3.0, rings=6, sides=8)
+        else:
+            c.tree(*q, 5.2, z, (0.085, 0.125, 0.03), detail=0)
+    # The Arch of Inwe closes the square in the west.
+    elven.gate(c, u - r + 3, v, z, WEST, 15, 27, 3.4, MARBLE)
+    # The Road of Arches runs under slender gateways.
+    for k in range(3, len(ARCHES) - 6, 3):
+        d = ARCHES[k + 1] - ARCHES[k - 1]
+        q = ARCHES[k]
+        elven.gate(c, q[0], q[1], c.at(*q[:2]) + 0.2, math.atan2(d[1], d[0]), 11, 17, 1.8, MARBLE)
+    # The Great Market of the east, ringed by an arcade.
+    u, v, r, z = SQUARES["market"]
+    z += 0.5
+    for a, b in ((0.35, 2.6), (3.6, 5.95)):
+        elven.arcade(c, ring(u, v, r - 3, a, b, 15), z, 5.4, 9, 0.34, WHITE_, depth=0.9)
+        c.surface(np.stack([[(*q, z + 9.6) for q in ring(u, v, r + 2, a, b, 15)], [(*q, z + 11.4) for q in ring(u, v, r - 3, a, b, 15)]]), ROOFS[0], TILES)
+        c.surface(np.stack([[(*q, z + 11.4) for q in ring(u, v, r - 3, a, b, 15)], [(*q, z + 9.6) for q in ring(u, v, r - 7, a, b, 15)]]), ROOFS[0], TILES)
+    stalls(c, u, v, z, r * 0.68, 20)
+    fountain(c, u, v, z, 8, 15)
+    u, v, r, z = SQUARES["lesser"]
+    stalls(c, u, v, z + 0.5, r * 0.66, 13)
+    c.lathe(u, v, [(3, z + 0.5), (3, z + 1.4), (1.1, z + 1.8), (0.8, z + 15), (1.4, z + 15.6), (0, z + 21)], MARBLE, PLASTER, 10)
+    # The Fountains of the South, where the Way of Running Waters ends.
+    u, v, r, z = SQUARES["south"]
+    for k in range(5):
+        fountain(c, *polar(r * 0.60, k * TAU / 5 + 0.5, u, v), z + 0.5, 5, 13)
+    fountain(c, u, v, z + 0.5, 8, 24)
+    # Roses climb the walls and the arches of the northern alley.
+    u, v, r, z = SQUARES["roses"]
+    c.tree(u, v, 5.5, z + 0.5, detail=1)
+    for k in range(2, len(ROSES) - 1):
+        d = ROSES[k] - ROSES[k - 1]
+        a = math.atan2(d[1], d[0])
+        for side in (-1, 1):
+            for t in (0.25, 0.75):
+                q = polar(side * 6.6, a + math.pi / 2, *(ROSES[k - 1] + d * t)[:2])
+                h = c.at(*q)
+                c.box(*q, a, 3.6, 1.2, h - 2, h + 1.0, WHITE_, PLASTER)
+                c.blob(*q, h + 1.4, 1.5, ROSE if (k + int(t * 4)) % 3 else (0.66, 0.46, 0.44), rings=3, sides=6, rough=0.35)
+                c.blob(*polar(1.7, a, *q), h + 1.2, 1.2, (0.09, 0.16, 0.05), rings=3, sides=6)
+    for a in np.linspace(0, TAU, 12, endpoint=False):
+        q = polar(r * 0.74, a, u, v)
+        c.blob(*q, z + 1.4, 1.9, ROSE if int(a * 10) % 2 else (0.70, 0.52, 0.48), rings=3, sides=7, rough=0.35)
+    # The forecourt of the western gate and the place under the great stair.
+    u, v, r, z = SQUARES["gate"]
+    for side in (-1, 1):
+        fountain(c, u + 4, v + side * r * 0.62, z + 0.5, 6, 13)
+    u, v, r, z = SQUARES["stair"]
+    for k in (2.1, 2.9, 3.4, 4.2):
+        q = polar(r * 0.8, k, u, v)
+        c.box(*q, k, 3, 3, z, z + 3.4, MARBLE, ASHLAR)
+        c.lathe(*q, [(0.8, z + 3.4), (0.6, z + 9), (1.0, z + 9.4), (0, z + 13)], WHITE_, PLASTER, 8)
+    return [(u, v, r + 3) for u, v, r, _ in SQUARES.values()]
+
+
+def lords(c):
+    """Eleven walled houses of the lords, each with a hall, a tower and a banner; the twelfth is the King's."""
+    placed = []
+    brow = nearest([BROW])
+    for k, (a, back, color) in enumerate(LORDS):
+        r = np.arange(170, 760, 4.0)
+        depth = np.array([brow(*polar(q, a, *CRAG)) if inside(*polar(q, a, *CRAG), BROW) else 0 for q in r])
+        good = np.flatnonzero(depth >= back)
+        x, y = polar(r[good[-1]], a, *CRAG)
+        x0, y0 = min((polar(m, q, x, y) for m in (0, 10, 20) for q in np.linspace(0, TAU, 8, endpoint=False)), key=lambda q: np.ptp([c.at(q[0] + u, q[1] + v) for u, v in ((22, 0), (-22, 0), (0, 22), (0, -22), (0, 0))]))
+        turn = a + math.pi / 2
+        z = max(c.at(*q) for q in c.corners(x0, y0, turn, 52, 40)) - 1.0
+        put = lambda u, v: polar(v, a, *polar(u, turn, x0, y0))
+        c.box(x0, y0, turn, 54, 42, z - 26, z + 0.4, PAVE, ASHLAR, top_kind=PAVING)
+        z += 0.4
+        # The hall looks out over the wall; its court is open to the slope.
+        elven.hall(c, *put(0, -9), turn, 34, 13, z, 12 + k % 3 * 2, ROOFS[k % 4], WHITE_, rise=15, porch=0)
+        elven.arcade(c, [put(18, 1.4), put(-18, 1.4)], z, 6, 8, 0.3, MARBLE, depth=0.8, sides=4)
+        c.box(*put(0, -0.4), turn, 37, 4.4, z + 8.6, z + 9.3, MARBLE, PLASTER, top_kind=PAVING)
+        elven.rail(c, [put(-26, -20), put(-26, 20), put(26, 20), put(26, -20)], z, MARBLE, 1.2)
+        side = 1 if k % 2 else -1
+        turret(c, *put(side * 21, -13), z, 4.6 + k % 3 * 0.5, 44 + (k * 17) % 26, ROOFS[(k + 1) % 4], levels=4, foot=22)
+        c.lathe(*put(-side * 20, 2), [(5.4, z), (5.4, z + 0.8), (4.6, z + 0.8), (4.6, z + 9), (5.2, z + 9.4), (5.2, z + 10.2)], WHITE_, PLASTER, 14)
+        c.dome(*put(-side * 20, 2), z + 10.2, 5.0, ROOFS[2], rise=1.0, sides=14, rings=5)
+        for q in range(7):
+            c.window(*polar(4.55, q * TAU / 7, *put(-side * 20, 2)), z + 2.2, q * TAU / 7, 1.5, 5, pointed=True)
+        fountain(c, *put(0, 11), z, 3.6, 7)
+        for u in (-9, 9):
+            c.tree(*put(u, 12), 3.2, z, detail=0)
+            c.banner(*put(u * 1.7, 18), z, 17, color, a=0.4 + a, l=8)
+        placed += [(*put(u, v), 17) for u in (-17, 0, 17) for v in (-9, 9)]
+    return placed
+
+
+def springs_of_light(c, x, y, z, r, h, jets=16):
+    """The King's fountain: water leaps twenty-seven fathoms and falls as rain."""
+    c.lathe(x, y, [(r + 1.4, z), (r + 1.4, z + 0.5), (r, z + 0.5), (r, z + 1.5), (r * 0.93, z + 1.5), (r * 0.93, z + 0.5), (0, z + 0.5)], MARBLE, ASHLAR, 40)
+    c.lathe(x, y, [(r * 0.93, z + 1.1), (0, z + 1.1)], (0.06, 0.14, 0.15), WATER, 40)
+    c.lathe(x, y, [(r * 0.20, z + 0.5), (r * 0.09, z + 3.4), (r * 0.42, z + 5.2), (r * 0.40, z + 5.7), (r * 0.07, z + 5.3), (r * 0.05, z + 8)], MARBLE, PLASTER, 20)
+    t = np.linspace(0, 1, 15)
+    for ring, (reach, tall) in enumerate(((0.16, 1.0), (0.42, 0.74), (0.74, 0.46))):
+        for k in range(jets):
+            a = (k + 0.33 * ring) * TAU / jets
+            d = r * reach * t
+            c.fall(np.column_stack([x + d * math.cos(a), y + d * math.sin(a), z + 7 * (1 - t) + 1 * t + 4 * (h * tall - 7) * t * (1 - t)]), 0.62 + 0.25 * t, lift=0)
+
+
+def crown(c):
+    """The crag: the King's house, the court of the Trees, the Tower of the King and Gar Ainion."""
+    z = COURT + 0.6
     x, y = CRAG
-    ring = [polar(70 if k % 2 else 62, k * TAU / 14, x, y) for k in range(14)]
-    c.prism(ring, z - 16, z, (0.62, 0.60, 0.55), ASHLAR, top_kind=PAVING)
-    # The front of the court looks over the city to the gate.
-    face = math.atan2(GATE[1] - y, GATE[0] - x)
-    elven.rail(c, [*ring, ring[0]], z, WHITE_)
+    ring = [polar(112 if k % 2 else 104, k * TAU / 20 + 0.1, x, y) for k in range(20)]
+    c.prism(ring, z - 26, z, (0.62, 0.60, 0.55), ASHLAR, top_kind=PAVING)
+    # The front of the court looks west over the city to the gate.
+    face = WEST
     a = face - math.pi / 2
     put = lambda u, v: polar(v, face, *polar(u, a, x, y))
-    elven.hall(c, *put(0, -10), a, 66, 18, z, 21, ROOFS[0], WHITE_, rise=20, porch=3.2, bay=4.6)
-    elven.hall(c, *put(-40, 8), face, 34, 12, z, 13, ROOFS[1], WHITE_, rise=13)
-    elven.dome(c, *put(42, 4), z, 10, 16, WHITE_, ROOFS[2], bays=10)
-    for u, v, r, h in ((-38, -26, 5.0, 58), (-18, -46, 3.8, 40), (38, -24, 4.6, 48), (26, 40, 3.0, 24), (-26, 40, 3.0, 24)):
-        elven.tower(c, *put(u, v), z, r, h, WHITE_, ROOFS[0], levels=3, foot=44)
-    # The Tower of the King: a slender shaft in three stages.
-    tx, ty = put(10, -36)
-    c.box(tx, ty, a, 30, 30, z, z + 26, WHITE_, ASHLAR)
+    # The parapet leaves room for the stairs, the southern road and the ramp.
+    gates = ((WEST, 0.13), (-math.pi / 2, 0.13), (math.pi / 2, 0.10), (-0.13, 0.14))
+    fence = dense([*ring, ring[0]], 7)
+    clear = np.array([all(away(math.atan2(q[1] - y, q[0] - x), g) > m for g, m in gates) for q in fence])
+    for run in np.split(np.arange(len(fence)), np.flatnonzero(~clear)):
+        run = run[clear[run]]
+        if len(run) > 1:
+            elven.rail(c, fence[run], z, MARBLE, 1.2)
+    # The palace: a great hall on white steps, wings with their own towers and domes.
+    floor = z + 5.0
+    c.box(*put(0, -30), a, 146, 44, z - 4, floor, WHITE_, ASHLAR, top_kind=PAVING)
+    c.stairs(*put(0, 4), face + math.pi, 46, z, floor, 13, MARBLE, 13)
+    elven.hall(c, *put(0, -30), a, 84, 22, floor, 29, ROOFS[0], WHITE_, rise=25, porch=4.4, bay=5.2)
+    for side in (-1, 1):
+        elven.hall(c, *put(side * 58, -26), face, 38, 15, floor, 18, ROOFS[1], WHITE_, rise=17, porch=3, bay=4.4)
+        elven.hall(c, *put(side * 76, 14), face, 36, 12, z, 14, ROOFS[0], WHITE_, rise=13, bay=4)
+        elven.dome(c, *put(side * 64, 46), z, 9, 14, WHITE_, ROOFS[2], bays=10)
+        elven.tower(c, *put(side * 47, -8), floor, 5.4, 58, WHITE_, ROOFS[0], levels=4, foot=14)
+        elven.tower(c, *put(side * 72, -48), z, 6.4, 84 if side < 0 else 70, WHITE_, ROOFS[0], levels=5, foot=44)
+        # Arcades close the court on both sides.
+        elven.arcade(c, [put(side * 56, 58), put(side * 44, 78), put(side * 24, 92)], z, 4.6, 7.5, 0.3, WHITE_, depth=0.8)
+        for k in range(4):
+            c.tree(*put(side * (30 + 6 * (k % 2)), 30 + 13 * k), 3.6, z, (0.11, 0.17, 0.05), detail=0)
+            c.box(*put(side * 21, 34 + 13 * k), a, 9, 5, z, z + 0.6, MARBLE, PLASTER, top_color=(0.13, 0.22, 0.06), top_kind=GRASS)
+            for u, v in ((-3, -1.4), (-1, 1.3), (1.1, -1.2), (3, 1.4), (0, 0)):
+                with c.marked(WHOLE):
+                    c.blob(*put(side * 21 + u, 34 + 13 * k + v), z + 0.8, 0.95, ROSE if (u > 0) == (k % 2 > 0) else (0.72, 0.55, 0.50), rings=3, sides=6, rough=0.4)
+    # The Tower of the King, a slender shaft in stages, the loftiest in the city.
+    tx, ty = put(0, -70)
+    c.box(tx, ty, a, 44, 44, z - 30, z + 40, WHITE_, ASHLAR)
+    c.box(tx, ty, a, 46.5, 46.5, z + 40, z + 43, MARBLE, PLASTER, top_kind=PAVING)
     for q in range(4):
-        corner = polar(20, a + math.pi / 4 + q * math.pi / 2, tx, ty)
-        needle(c, *corner, z + 6, 2.4, 46)
-        for u in (-7, 0, 7):
-            side = a + q * math.pi / 2
-            c.window(*polar(15, side, *polar(u, side + math.pi / 2, tx, ty)), z + 6, side, 3, 14, pointed=True)
-    elven.tower(c, tx, ty, z + 26, 10.5, 112, WHITE_, ROOFS[0], sides=20, fins=10, levels=7, steep=6.0, foot=4)
-    for u, color in ((-18, (0.78, 0.50, 0.12)), (18, (0.66, 0.70, 0.74))):
-        tree(c, *put(u, 25), z, color)
-    fountain(c, *put(0, 32), z, 8, 13)
-    # A great stair on arches climbs the crag from the streets to the court.
-    x0, y0 = put(0, FOOT + 24)
-    low = c.at(x0, y0)
-    run = FOOT + 24 - 66
-    c.stairs(x0, y0, face + math.pi, 13, low, z, run, (0.68, 0.665, 0.62), 34)
-    for side in (-7.6, 7.6):
-        a_, b_ = put(side, FOOT + 24), put(side, 66)
-        c.bridge((*a_, low + 1.6), (*b_, z + 1.6), 2.4, 1.6, WHITE_, 3, 0, 0, foot=low - 6, pier=3)
-        elven.tower(c, *put(side * 1.35, FOOT + 24), low, 2.4, 20, WHITE_, ROOFS[0], levels=1, foot=8)
+        corner = polar(29, a + math.pi / 4 + q * math.pi / 2, tx, ty)
+        turret(c, *corner, z + 2, 4.0, 62, levels=3, foot=34, fins=4)
+        side = a + q * math.pi / 2
+        for u in (-12, -4, 4, 12):
+            for low in (5, 23):
+                c.window(*polar(22, side, *polar(u, side + math.pi / 2, tx, ty)), z + low, side, 3.6, 14, pointed=True)
+        elven.gable(c, *polar(22.4, side, tx, ty), z + 42, side, 17, 24, WHITE_)
+    elven.tower(c, tx, ty, z + 42, 15.5, 176, WHITE_, ROOFS[0], sides=24, fins=12, levels=10, steep=6.2, foot=4)
+    for h, r in ((62, 16.6), (112, 15.6)):
+        # Balconies ring the shaft between the stages.
+        c.lathe(tx, ty, [(r * 0.86, z + 42 + h - 5), (r * 1.16, z + 42 + h), (r * 1.16, z + 42 + h + 0.8), (r * 0.8, z + 42 + h + 0.8)], MARBLE, PLASTER, 24)
+        elven.arcade(c, [polar(r * 1.06, q, tx, ty) for q in np.linspace(0, TAU, 17)], z + 42.8 + h, 6.4, 8, 0.32, WHITE_, depth=0.8)
+        c.lathe(tx, ty, [(r * 1.14, z + 42 + h + 9.4), (r * 0.84, z + 42 + h + 13)], ROOFS[0], TILES, 24)
+    for u, color in ((-20, (0.78, 0.50, 0.12)), (20, (0.66, 0.70, 0.74))):
+        tree(c, *put(u, 14), z, color)
+    springs_of_light(c, *put(0, 46), z, 15, 49.4)
+    # The great stair climbs the crag from the west, another from the Alley of Roses in the north.
+    for q, width in ((face, 24), (math.pi / 2, 12)):
+        out = lambda u, v: polar(v, q, *polar(u, q - math.pi / 2, x, y))
+        far, near = 164, 104
+        low = c.at(*out(0, far))
+        c.stairs(*out(0, far), q + math.pi, width, low, z, far - near, (0.72, 0.70, 0.65), 58)
+        for side in (-width / 2 - 1, width / 2 + 1):
+            p, e = out(side, far), out(side, near)
+            c.bridge((*p, low + 1.8), (*e, z + 1.8), 2.8, 1.8, WHITE_, 4, 0, 0, foot=low - 9, pier=3)
+            turret(c, *out(side * 1.3, far), low, 3.0, 26, levels=1, foot=12, fins=0)
+    # Gar Ainion, the highest ground: a ring of pillars open to the sky, with an altar of white stone.
+    u, v = AINION
+    high = HOLY + 0.8
+    disc(c, u, v, 46, high - 0.5)
+    c.lathe(u, v, [(26, high), (26, high + 1), (24, high + 1), (24, high + 2), (22, high + 2), (22, high + 3), (0, high + 3)], MARBLE, PAVING, 36)
+    elven.arcade(c, [polar(33, q, u, v) for q in np.linspace(math.pi / 2 + 0.22, math.pi / 2 + TAU - 0.22, 25)], high, 8.2, 17, 0.8, MARBLE, beam=1.4, depth=1.8, sides=10)
+    for k in range(12):
+        q = (k + 0.5) * TAU / 12
+        c.lathe(*polar(41, q, u, v), [(1.5, high), (1.5, high + 2.4), (0.8, high + 3), (0.6, high + 11), (1.0, high + 11.6), (0, high + 16)], WHITE_, PLASTER, 8)
+    c.box(u, v, 0, 5, 3, high + 3, high + 4.6, MARBLE, ASHLAR)
+    c.lathe(u, v, [(0.8, high + 4.6), (1.5, high + 5.5), (0.2, high + 5.4)], GOLD, METAL, 12)
+    for side in (-1, 1):
+        for k in range(5):
+            c.lathe(48 + side * 7.4, -96 - 17 * k, [(1.1, c.at(48, -96 - 17 * k) - 2), (1.1, c.at(48, -96 - 17 * k) + 2.4), (0.5, c.at(48, -96 - 17 * k) + 3), (0.4, c.at(48, -96 - 17 * k) + 9), (0, c.at(48, -96 - 17 * k) + 13)], MARBLE, PLASTER, 6)
     # Houses cling to the ledges of the crag.
-    for k in range(13):
-        q = face + 0.5 + k * (TAU - 1.0) / 12
-        r = 80 + 5 * math.sin(k * 2.1)
-        px, py = polar(r, q, x, y)
-        if gap(px, py, WAY)[0] > 11:
-            terrace(c, px, py, q + math.pi / 2, 11, 7.5, c.at(*polar(r + 3, q, x, y)) + 2)
-    return [(*CRAG, FOOT)]
+    for q in np.linspace(0, TAU, 30, endpoint=False):
+        px, py = polar(143 + 6 * math.sin(q * 7), q, x, y)
+        if min(away(q, face), away(q, math.pi / 2)) < 0.2 or gap(px, py, RAMP)[0] < 15 or away(q, -math.pi / 2) < 0.55:
+            continue
+        terrace(c, px, py, q + math.pi / 2, 14, 9, c.at(*polar(147, q, x, y)) + 3)
+    return [(*CRAG, 120), (*AINION, 60)]
 
 
 def tree(c, x, y, z, color):
     """A tree wrought of metal, with thin leaves on every bough."""
     rng = np.random.default_rng(9 if color[0] > color[2] else 23)
-    c.lathe(x, y, [(6, z), (6, z + 0.8), (5.4, z + 0.8), (5.4, z + 0.5), (0, z + 0.5)], WHITE_, ASHLAR, 24)
-    c.lathe(x, y, [(1.5, z + 0.4), (0.85, z + 1.8), (0.6, z + 6), (0.42, z + 11)], color, METAL, 9)
-    for k in range(15):
-        a, start = k * 2.4, 5.2 + 0.45 * k
-        reach = (6.6 - 0.27 * k) * rng.uniform(0.85, 1.1)
+    k_ = 1.55
+    c.lathe(x, y, [(8, z), (8, z + 0.9), (7.2, z + 0.9), (7.2, z + 0.5), (0, z + 0.5)], MARBLE, ASHLAR, 28)
+    c.lathe(x, y, [(1.5 * k_, z + 0.4), (0.85 * k_, z + 1.8 * k_), (0.6 * k_, z + 6 * k_), (0.42 * k_, z + 11 * k_)], color, METAL, 10)
+    for k in range(18):
+        a, start = k * 2.4, 5.0 + 0.40 * k
+        reach = (6.6 - 0.24 * k) * rng.uniform(0.85, 1.1)
         t = np.linspace(0, 1, 6)
-        bough = np.column_stack([x + reach * t * math.cos(a), y + reach * t * math.sin(a), z + start + (4.6 - 0.05 * k) * t**0.75 - 1.6 * t**3])
-        c.tube(bough, 0.24, color, METAL, 5, r1=0.05)
-        for u in np.linspace(0.32, 1, 11):
+        bough = np.column_stack([x + k_ * reach * t * math.cos(a), y + k_ * reach * t * math.sin(a), z + k_ * (start + (4.6 - 0.05 * k) * t**0.75 - 1.6 * t**3)])
+        c.tube(bough, 0.24 * k_, color, METAL, 5, r1=0.07)
+        for u in np.linspace(0.3, 1, 13):
             p = [np.interp(u, t, bough[:, i]) for i in range(3)]
             for _ in range(3):
-                q = p + rng.normal(0, 0.55, 3)
-                b, lean, size = rng.uniform(0, TAU), rng.uniform(-0.9, 0.9), rng.uniform(0.6, 1.0)
+                q = p + rng.normal(0, 0.8, 3)
+                b, lean, size = rng.uniform(0, TAU), rng.uniform(-0.9, 0.9), rng.uniform(0.9, 1.45)
                 out = np.array([math.cos(b) * math.cos(lean), math.sin(b) * math.cos(lean), math.sin(lean)])
                 side = np.array([-math.sin(b), math.cos(b), 0]) * size * 0.3
                 blade = [q, q + out * size * 0.5 + side, q + out * size, q + out * size * 0.5 - side]
                 tone = np.asarray(color) * rng.uniform(0.75, 1.2)
-                c.quads(blade, tone, METAL)
-                c.quads(blade[::-1], tone, METAL)
+                c.quads(blade, tone, METAL, mark=(0, 0, WHOLE))
+                with c.spare(u < 0.5):
+                    c.quads(blade[::-1], tone, METAL, mark=(0, 0, WHOLE))
 
 
 def fountain(c, x, y, z, r, h):
-    c.lathe(x, y, [(r, z), (r, z + 1), (r * 0.92, z + 1), (r * 0.92, z + 0.5), (0, z + 0.5)], WHITE_, ASHLAR, 32)
-    c.lathe(x, y, [(r * 0.92, z + 0.8), (0, z + 0.8)], (0.06, 0.14, 0.15), WATER, 32)
-    c.lathe(x, y, [(r * 0.13, z + 0.5), (r * 0.07, z + h * 0.2), (r * 0.36, z + h * 0.3), (r * 0.34, z + h * 0.33), (r * 0.05, z + h * 0.3), (r * 0.04, z + h * 0.42)], WHITE_, PLASTER, 16)
-    t = np.linspace(0, 1, 9)
-    for k in range(12):
-        a = k * TAU / 12
+    c.lathe(x, y, [(r, z), (r, z + 1), (r * 0.92, z + 1), (r * 0.92, z + 0.5), (0, z + 0.5)], MARBLE, ASHLAR, 18)
+    c.lathe(x, y, [(r * 0.92, z + 0.8), (0, z + 0.8)], (0.06, 0.14, 0.15), WATER, 18)
+    c.lathe(x, y, [(r * 0.13, z + 0.5), (r * 0.07, z + h * 0.2), (r * 0.36, z + h * 0.3), (r * 0.34, z + h * 0.33), (r * 0.05, z + h * 0.3), (r * 0.04, z + h * 0.42)], WHITE_, PLASTER, 8)
+    t = np.linspace(0, 1, 7)
+    for k in range(8):
+        a = k * TAU / 8
         d = r * 0.72 * t
-        c.fall(np.column_stack([x + d * math.cos(a), y + d * math.sin(a), z + h * (0.42 + 2.3 * t - 2.66 * t**2)]), 0.32, lift=0)
+        with c.spare(k % 2):
+            c.fall(np.column_stack([x + d * math.cos(a), y + d * math.sin(a), z + h * (0.42 + 2.3 * t - 2.66 * t**2)]), 0.34, lift=0)

@@ -384,6 +384,14 @@
   of their own. The water does not move: a resting view would then draw all the time and drain phones.
 - **Gondolin after two illustrations.** The owner chose two pictures as style references, one of them by Ted Nasmith.
   We took their shared traits: a dense white city that climbs a rocky hill, one tall slender tower on top, many
-  spires, high walls, a gate over a bridge, a plain of fields. Plan, buildings and proportions are ours, no view
-  repeats a picture: the crooked brow, the bent causeway on arches, the rings of streets and the mere are drawn by
-  our own script. The books still give no plan, and the stops of the 3D view say what is conjecture.
+  spires, high walls, a gate over a bridge, a plain of fields. Plan, buildings and proportions are ours, and no view
+  repeats a picture.
+- **Drafts and notes of Tolkien for the 3D cities.** The owner asked to check every city against Tolkien's descriptions
+  and notes and to widen it where needed. The four books stay first. Where they are silent, a model may follow a draft
+  or a note, and the stop of the 3D view names it. Gondolin takes its western and northern gates, the winding stairs,
+  the squares, the named streets and the height of the King's fountain from the early tale "The Fall of Gondolin".
+  The Gate of Steel follows Unfinished Tales. Distances and shapes are ours.
+- **A larger Gondolin and marks for phones.** The city is twice as wide, with about 1,500 houses, and the ring of
+  mountains stands further out. To keep the phone copy near 350,000 triangles, `kit.py` marks small details that
+  `lighten.mjs` leaves out (`SPARE`) and open ground that it may coarsen (`LOOSE`). In software rendering at phone size
+  the whole view costs no more than before, and near views up to 38 % more.

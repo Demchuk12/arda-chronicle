@@ -176,9 +176,12 @@ def curtain(c, path, z0, z1, thick, color=IVORY, bay=9.0):
         slope = 0.03 * tall * 0.55
         c.window(*put(s, thick / 2 + slope), get(s, low) + tall * 0.42, turn(s), w, min(tall * 0.48, 24), color=np.asarray(color) * 0.72, frame=0.17, out=0.25, pointed=True)
     m = max(1, round(length[-1] / (bay / 3)))
+    w, tall = bay / 9, bay / 3.6
+    # The crest of a long wall is seen from afar, so its leaves have fewer corners.
+    crest = leaf(w, tall)[1::2] + [(0.0, tall)] if bay < 12 else [(w * 0.9, 0.0), (w * 0.8, tall * 0.5), (0.0, tall)]
     for k in range(m):
         s = (k + 0.5) * length[-1] / m
-        slab(c, *put(s, thick / 2 + 0.05), get(s, high) + 0.9, turn(s), leaf(bay / 9, bay / 3.6)[1::2] + [(0.0, bay / 3.6)], 0.5, color)
+        slab(c, *put(s, thick / 2 + 0.05), get(s, high) + 0.9, turn(s), crest, 0.5, color)
 
 
 def skirt(c, x, y, a, l, w, porch, low, high, color):

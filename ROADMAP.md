@@ -44,7 +44,8 @@ Each milestone ends with a working deploy.
   - [x] Shared rock, turf, fields, stone, sky with clouds and stars.
   - [x] Trees with a natural shape.
   - [x] Water with depth, shores and foam; falls with drops.
-  - [x] Gondolin rebuilt after the references of the owner.
+  - [x] Gondolin rebuilt after the references of the owner, then widened after the books and the early tale.
+  - [ ] Every other city checked against the books and Tolkien's notes, widened and detailed where it falls short.
 
 ## M6 atlas progress
 

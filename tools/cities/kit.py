@@ -4,6 +4,7 @@ Lengths are metres. X points east, Y north, Z up. Every face carries a flat colo
 a surface kind that the site's shader fills with fine detail, and a UV in metres.
 """
 
+import contextlib
 import math
 import re
 
@@ -16,6 +17,8 @@ PLASTER, ASHLAR, TILES, THATCH, TIMBER, ROCK, GRASS, PAVING = range(8)
 LEAVES, WATER, WINDOW, METAL, GLOW, BASALT, SOIL, FALLS = range(8, 16)
 # The last mark of small loose faces, such as leaves, that lighten.mjs would throw away.
 WHOLE = 64
+# Marks in the same byte: ground that lighten.mjs may coarsen, and parts that it leaves out for phones.
+LOOSE, SPARE = 32, 128
 
 WHITE = (0.70, 0.67, 0.60)
 PALE = (0.78, 0.76, 0.70)
@@ -131,6 +134,19 @@ def gap(x, y, line):
     return best, along
 
 
+def nearest(lines):
+    """A function that gives the distance from one point to the closest of many polylines."""
+    lines = [np.asarray(line, float)[:, :2] for line in lines]
+    a = np.concatenate([line[:-1] for line in lines])
+    d = np.concatenate([np.diff(line, axis=0) for line in lines])
+    square = np.maximum((d**2).sum(1), 1e-18)
+    def distance(x, y):
+        off = np.array([x, y]) - a
+        t = np.clip((off * d).sum(1) / square, 0, 1)
+        return float(np.hypot(*(off - d * t[:, None]).T).min())
+    return distance
+
+
 def inside(x, y, line):
     x, y = np.asarray(x, float), np.asarray(y, float)
     result = np.zeros(np.broadcast(x, y).shape, bool)
@@ -194,9 +210,21 @@ class City:
         self.parts = []
         # How far an opening stands out from its wall.
         self.proud = 0.07
+        self.bits = 0
         self.height = lambda x, y: np.zeros(np.broadcast(x, y).shape)
 
     # Raw faces
+
+    @contextlib.contextmanager
+    def marked(self, bits):
+        """Everything built inside carries these bits for lighten.mjs: WHOLE or SPARE."""
+        before, self.bits = self.bits, self.bits | bits
+        yield
+        self.bits = before
+
+    def spare(self, when=True):
+        """Small details that the copy for phones leaves out."""
+        return self.marked(SPARE if when else 0)
 
     def tint(self, color, vary=0.1):
         return tuple(np.asarray(color) * self.rng.uniform(1 - vary, 1 + vary) * self.rng.uniform(1 - vary / 4, 1 + vary / 4, 3))
@@ -226,6 +254,7 @@ class City:
         marks = np.zeros((*p.shape[:2], 4), np.uint8)
         marks[..., 0] = kind
         marks[..., 1:] = mark
+        marks[..., 3] |= self.bits
         self.parts.append((pick(p), pick(n), pick(np.asarray(uv, float)), pick(c), pick(marks)))
 
     def face(self, points, color, kind):
@@ -263,19 +292,24 @@ class City:
         c = np.broadcast_to(c if c.ndim == 3 else c.reshape(1, 1, 3), (len(k), 4, 3))
         for one in np.unique(k):
             m = k == one
-            self.quads(cell(g)[m], c[m], int(one), None if flat else cell(n)[m], cell(uv)[m])
+            self.quads(cell(g)[m], c[m], int(one), None if flat else cell(n)[m], cell(uv)[m], (0, 0, 0) if mark is None else cell(np.asarray(mark))[m])
 
     # Ground
 
-    def ground(self, xs, ys, height, paint, skip=None):
-        """Terrain on a grid. `paint(x, y, z, steep)` returns colours and kinds."""
+    def ground(self, xs, ys, height, paint, skip=None, loose=None):
+        """Terrain on a grid. `paint(x, y, z, steep)` returns colours and kinds, `loose(x, y)` tells where nothing lies on it."""
         x, y = np.meshgrid(xs, ys)
         z = height(x, y)
         gy, gx = np.gradient(z, ys, xs)
         color, kind = paint(x, y, z, np.hypot(gx, gy))
         g = np.stack([x, y, z], 2)
         before = len(self.parts)
-        self.surface(g, color, kind, uv=np.stack([x, y], 2))
+        mark = None
+        if loose is not None:
+            free = np.asarray(loose(x, y), bool)
+            mark = np.zeros((*x.shape, 3), np.uint8)
+            mark[..., 2] = LOOSE * free
+        self.surface(g, color, kind, uv=np.stack([x, y], 2), mark=mark)
         if skip is not None:
             for k in range(before, len(self.parts)):
                 part = self.parts[k]
@@ -345,6 +379,7 @@ class City:
         """Lines streets with houses. `ok(x, y, half)` allows a site and `make(x, y, a, l, w)` builds."""
         placed = [] if placed is None else placed
         streets = [dense(s, 1.0) for s in streets]
+        distance = nearest([s[::4] for s in streets])
         for street in streets:
             length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(street, axis=0), axis=1))])
             for side in (-1, 1):
@@ -363,7 +398,7 @@ class City:
                         continue
                     if any(math.hypot(x - u, y - v) < m + 0.48 * l for u, v, m in placed):
                         continue
-                    if min(gap(x, y, other[::4])[0] for other in streets) < w / 2 + 1.6:
+                    if distance(x, y) < w / 2 + 1.6:
                         continue
                     placed.append((x, y, l * 0.48))
                     make(x, y, a, l, w)
