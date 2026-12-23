@@ -9,6 +9,7 @@ import math
 
 import numpy as np
 
+import elven
 from kit import *
 
 S = 1.25
@@ -16,9 +17,9 @@ PORT = svg("M-141-169Q-2-231 122-150L194-71 198 74Q165 174 56 190L-96 179-156 13
 BASIN = svg("M-1600-900L-184-900-184-145-118-143-28-90 18-9-24 90-100 143-185 145-185 900-1600 900Z", S)[0]
 QUAY = svg("M-184-145L-118-143-28-90 18-9-24 90-100 143-185 145", S)[0]
 STREETS = [svg(d, S)[0] for d in ("M15 0Q95-33 230-74", "M43-10Q86-76 74-151", "M37 1Q44 107 91 164", "M-65 139L60 113 174 58", "M87-30Q148-6 140 66")]
-WHITE_ = (0.68, 0.67, 0.62)
-GREY_ = (0.50, 0.50, 0.47)
-ROOFS = ((0.19, 0.235, 0.26), (0.24, 0.28, 0.30), (0.15, 0.21, 0.225))
+WHITE_ = (0.68, 0.665, 0.62)
+GREY_ = (0.56, 0.56, 0.53)
+ROOFS = ((0.12, 0.20, 0.25), (0.17, 0.25, 0.29), (0.10, 0.185, 0.21))
 
 
 def build():
@@ -54,6 +55,10 @@ def build():
 
     quay = dense(QUAY, 6)[::-1]
     c.wall(quay, -8, np.full(len(quay), 7.2), 9, GREY_, batter=0.03, merlons=0, course=True)
+    # Tall blind arches run along the waterfront.
+    for p, q in zip(quay[::2], quay[1::2]):
+        t = math.atan2(*(q - p)[::-1]) - math.pi / 2
+        c.window(*polar(4.5, t, *((p + q) / 2)), 0.6, t, 4.2, 5.4, color=(0.30, 0.31, 0.30), frame=0.17, out=0.42, pointed=True)
     for p in quay[::3]:
         c.lathe(*(p * 1.0), [(0.35, 7.4), (0.45, 9.0), (0, 9.3)], (0.30, 0.29, 0.27), ASHLAR, 7)
     for line in STREETS:
@@ -62,6 +67,7 @@ def build():
     piers(c)
     ships(c)
     halls(c)
+    gates(c)
     for side in (-1, 1):
         mole(c, side)
     clear = lambda x, y: c.at(x, y) > 5 and gap(x, y, QUAY)[0] > 26 and min(gap(x, y, s)[0] for s in STREETS) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in c.placed)
@@ -102,20 +108,45 @@ def ships(c):
 
 def halls(c):
     rng = c.rng
-    c.placed = [(94 * S, 78 * S, 30), (92 * S, -38 * S, 40), (44 * S, -55 * S, 18), (-92 * S, 122 * S, 36), (-86 * S, -126 * S, 36)]
-    hall = lambda x, y, a, l, w, h, **k: c.hall(x * S, y * S, a, l, w, max(c.at(*p) for p in c.corners(x * S, y * S, a, l, w)), h, **k)
-    hall(92, -38, 0.26, 46, 17, 11, roof=ROOFS[0], color=WHITE_, rise=11)
-    hall(94, 78, -0.22, 34, 13, 8, roof=ROOFS[0], color=WHITE_, rise=9)
-    hall(44, -55, -0.05, 20, 9, 6, roof=ROOFS[1], color=WHITE_, rise=6)
+    c.placed = [(94 * S, 78 * S, 34), (92 * S, -38 * S, 46), (44 * S, -55 * S, 24), (-92 * S, 122 * S, 36), (-86 * S, -126 * S, 36), (40 * S, 40 * S, 15), (128 * S, 30 * S, 22), (60 * S, -110 * S, 13), (52 * S, 130 * S, 13)]
+    level = lambda x, y, r: max(c.at(*p) for p in c.corners(x, y, 0, r, r))
+
+    def hall(x, y, a, l, w, h, **more):
+        x, y = x * S, y * S
+        elven.hall(c, x, y, a, l, w, max(c.at(*p) for p in c.corners(x, y, a, l, w)), h, color=WHITE_, **more)
+
+    # The hall of the Shipwright, between two towers.
+    hall(92, -38, 0.26, 48, 18, 14, tiles=ROOFS[0], rise=17)
+    for side, h in ((-1, 44), (1, 34)):
+        q = polar(side * 31, 0.26, 92 * S, -38 * S)
+        elven.tower(c, *q, level(*q, 10), 5, h, WHITE_, ROOFS[0], levels=4)
+    hall(94, 78, -0.22, 36, 14, 10, tiles=ROOFS[0], rise=13)
+    q = polar(-25, -0.22, 94 * S, 78 * S)
+    elven.tower(c, *q, level(*q, 8), 3.6, 28, WHITE_, ROOFS[2])
+    hall(44, -55, -0.05, 22, 10, 8, tiles=ROOFS[1], rise=10)
+    for x, y, r, h in ((40, 40, 4.4, 38), (128, 30, 6.4, 62), (60, -110, 3.6, 30), (52, 130, 3.8, 33)):
+        elven.tower(c, x * S, y * S, level(x * S, y * S, 2 * r), r, h, WHITE_, ROOFS[int(h) % 3], levels=4)
     ok = lambda x, y, half: inside(x, y, PORT) and gap(x, y, PORT)[0] > half + 5 and gap(x, y, QUAY)[0] > half + 14 and c.at(x, y) > 5
 
     def home(x, y, a, l, w):
         z = max(c.at(*p) for p in c.corners(x, y, a, l, w))
-        if rng.random() < 0.3:
-            c.hall(x, y, a, l, w, z, 5, ROOFS[rng.integers(3)], WHITE_, rise=w * 0.6, porch=1.6, plinth=0.6, bay=2.8)
-        else:
-            c.box(x, y, a, l + 1, w + 1, z - 5, z + 0.6, GREY_, ASHLAR)
-            c.house(x, y, a, l, w, z + 0.6, rng.uniform(5, 7.5), w * 0.6, ROOFS[rng.integers(3)], WHITE_, PLASTER, sunk=0.5, hip=0.6, chimney=0)
+        tiles = ROOFS[rng.integers(3)]
+        h = rng.uniform(5.4, 8)
+        c.box(x, y, a, l + 1, w + 1, z - 5, z + 0.6, GREY_, ASHLAR)
+        z += 0.6
+        if rng.random() < 0.28:
+            elven.hall(c, x, y, a, l, w, z - 0.6, 6, tiles, WHITE_, porch=1.6, plinth=0.6, bay=3.2)
+            return
+        c.box(x, y, a, l, w, z, z + h, c.tint(WHITE_, 0.08), PLASTER, top=False)
+        for n, (off, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
+            face = a - math.pi / 2 + n * math.pi / 2
+            count = max(1, round(run / 3.4))
+            for k in range(count):
+                spot = polar(off, face, *polar((k + 0.5) * run / count - run / 2, face + math.pi / 2, x, y))
+                door = k == count // 2 and n % 2 == 0
+                c.window(*spot, z + (0 if door else h * 0.2), face, 1.4 if door else 1.2, h * 0.55, color=(0.12, 0.10, 0.08) if door else None, frame=0.17, pointed=True)
+        elven.gable(c, *polar(w / 2 + 0.2, a - math.pi / 2, x, y), z + h * 0.8, a - math.pi / 2, w * 0.4, w * 0.75, WHITE_)
+        elven.roof(c, x, y, a, l, w, z + h, w * 0.85, tiles, 0.9, trim=WHITE_, steps=3, across=4)
 
     c.settle([*STREETS, dense(QUAY, 8) + (22, 0)], ok, home, size=(11, 17), aspect=(0.58, 0.72), setback=4, spacing=(1.5, 7), skip=0.12, placed=c.placed)
     # Shipwrights' slips under open roofs, with keels laid.
@@ -137,21 +168,27 @@ def halls(c):
         for u in np.linspace(-26, 26, 6):
             for side in (-1, 1):
                 c.lathe(*polar(side * 9, a + math.pi / 2, *polar(u, a, x, y)), [(0.5, z), (0.4, z + 13)], (0.36, 0.27, 0.16), TIMBER, 7)
-        c.swept(x, y, a, 56, 20, z + 13, 8, ROOFS[2], 1.4, hip=0.6, curl=1.15)
+        elven.roof(c, x, y, a, 56, 20, z + 13, 12, ROOFS[2], 1.4, curl=1.4, trim=WHITE_)
         for k in range(4):
             q = polar(15 + 1.6 * k, a + math.pi / 2, x, y)
             c.box(*q, a, 16, 1.2, max(c.at(*q), z) - 0.5, max(c.at(*q), z) + 0.9, (0.42, 0.31, 0.18), TIMBER)
 
 
+def gates(c):
+    """The gates of the Havens on the eastern road, and a pointed arch above the chief quay."""
+    x, y = 270, 90
+    a = 0.06
+    z = c.at(x, y)
+    elven.gate(c, x, y, z, a, 10, 14, 2.4, WHITE_)
+    for side in (-1, 1):
+        elven.tower(c, *polar(side * 14, a + math.pi / 2, x, y), z, 3.6, 24, WHITE_, ROOFS[0])
+    q = np.array(QUAY[int(np.argmin(np.hypot(*(QUAY - (12, 14)).T)))]) + (8, 0)
+    elven.gate(c, *q, c.at(*q), math.pi, 9, 12, 1.8, WHITE_)
+
+
 def mole(c, side):
     """A tower with a lamp stands on either side of the harbour mouth."""
     x, y = -180 * S, side * 146 * S
-    c.lathe(x, y, [(15, -9), (13.5, 7), (12.5, 7.8), (0, 7.8)], GREY_, ASHLAR, 20)
-    c.lathe(x, y, [(6.6, 7.6), (5.8, 14), (4.6, 44), (6.2, 47), (6.2, 48), (0, 48)], WHITE_, ASHLAR, 8, flat=True)
-    c.arcade([polar(4.4, a, x, y) for a in np.linspace(0, TAU, 9)], 48, 3, 5.4, 0.32, WHITE_)
-    c.blob(x, y, 51, 1.8, (0.70, 0.32, 0.08), GLOW, rough=0, rings=4, sides=8, base=-1)
-    c.lathe(x, y, [(6, 54), (4.6, 57), (2.2, 61), (0, 69)], ROOFS[0], TILES, 16)
-    for k in range(4):
-        for level in (14, 24, 34):
-            a = k * TAU / 4 + math.pi / 8
-            c.window(*polar(5.9 - 0.04 * level, a, x, y), level, a, 1.1, 3.2, out=0.15)
+    c.lathe(x, y, [(16, -9), (14.5, 7), (13.5, 7.8), (0, 7.8)], GREY_, ASHLAR, 24)
+    elven.rail(c, [polar(13, a, x, y) for a in np.linspace(0, TAU, 17)], 7.8, WHITE_)
+    elven.tower(c, x, y, 7.8, 6.4, 46, WHITE_, ROOFS[0], sides=16, lamp=True, levels=4, foot=1)

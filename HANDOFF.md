@@ -54,6 +54,7 @@ MVP lists) and `DECISIONS.md` (why things are as they are) before changing anyth
     with `city-material.ts` for a city from `public/models` (`config/cities.ts` holds light, stops and
     captions). Three.js loads only with a model, a city only after a tap on its poster. To add a city: a
     module in `tools/cities/places`, its slug in `config/modelled-places.ts`, an entry in `CITIES`, a poster.
+    `tools/cities/elven.py` and `arnor.py` hold the building parts of those two peoples.
   - `battle-map/` — interactive SVG tactical battle map (CSS `transform`/`opacity` transitions by
     stable unit ID, keyboard arrows/Home/End/Space, touch swipe, autoplay, `prefers-reduced-motion`).
 - `src/pages/`:

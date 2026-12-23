@@ -1,0 +1,236 @@
+"""Elvish building parts: ivory stone, leaf-shaped arches, sweeping roofs with raised corners.
+
+Every function takes the city first. Angles name the direction that a face looks to.
+"""
+
+import math
+
+import numpy as np
+
+from kit import *
+
+IVORY = (0.63, 0.595, 0.515)
+TEAL = (0.09, 0.165, 0.17)
+GILT = (0.62, 0.42, 0.14)
+
+
+def lancet(half, n=4):
+    """Half of a pointed arch as (offset, height) pairs, from its foot to its tip."""
+    t = np.linspace(0, math.pi / 3, n + 1)
+    return [(2 * half * math.cos(q) - half, 2 * half * math.sin(q)) for q in t]
+
+
+def slab(c, x, y, z, a, rows, depth, color=IVORY, kind=PLASTER):
+    """An upright panel with mirrored sides, given as (half width, height) from its foot up."""
+    s, k = math.sin(a), math.cos(a)
+    at = lambda u, v, h: (x + v * k - u * s, y + v * s + u * k, z + h)
+    d = depth / 2
+    strip = lambda p, q: c.surface(np.array([[at(*p(w), h), at(*q(w), h)] for w, h in rows]), color, kind, flat=True)
+    strip(lambda w: (-w, d), lambda w: (w, d))
+    strip(lambda w: (w, -d), lambda w: (-w, -d))
+    strip(lambda w: (w, d), lambda w: (w, -d))
+    strip(lambda w: (-w, -d), lambda w: (-w, d))
+
+
+def leaf(w, h):
+    """The outline of a leaf standing on its stalk."""
+    return [(w * r, h * t) for r, t in ((0.42, 0), (0.80, 0.13), (0.98, 0.28), (0.94, 0.42), (0.70, 0.60), (0.40, 0.76), (0.16, 0.89), (0.0, 1))]
+
+
+def arcade(c, path, z, bay, height, r, color=IVORY, beam=0.6, depth=0.45, sides=6, posts=True):
+    """Slender columns that carry pointed arches under a beam."""
+    p = np.asarray(path, float)[:, :2]
+    for k, (a, b) in enumerate(zip(p, p[1:])):
+        run = np.hypot(*(b - a))
+        n = max(1, round(run / bay))
+        d = (b - a) / run
+        out = np.array([d[1], -d[0]]) * depth / 2
+        step = run / n
+        half = step / 2 - r
+        curve = lancet(half, 3)
+        foot = height - curve[-1][1] * 0.92
+        edge = [(-step / 2, foot), *((-u, foot + 0.92 * v) for u, v in curve), *((u, foot + 0.92 * v) for u, v in curve[-2::-1]), (step / 2, foot)]
+        for i in range(n):
+            m = a + d * (i + 0.5) * step
+            line = np.array([m + d * u for u, _ in edge])
+            low = np.array([v for _, v in edge]) + z
+            row = lambda side, h: np.column_stack([line + out * side, np.broadcast_to(h, len(line))])
+            top = z + height + beam
+            c.surface(np.stack([row(1, low), row(1, top)]), color, PLASTER, flat=True)
+            c.surface(np.stack([row(-1, low), row(-1, top)])[:, ::-1], color, PLASTER, flat=True)
+            c.surface(np.stack([row(-1, low), row(1, low)]), color, PLASTER, flat=True)
+        if posts:
+            for i in range(n + (k == len(p) - 2)):
+                q = a + d * i * step
+                c.lathe(*q, [(r * 1.7, z), (r * 1.1, z + r * 1.6), (r * 0.85, z + foot * 0.7), (r * 1.5, z + foot + 0.05)], color, PLASTER, sides)
+
+
+def roof(c, x, y, a, l, w, z, rise, color=TEAL, eaves=1.0, hip=0.6, curl=1.7, lift=0.35, trim=IVORY, steps=5, crest=True, across=6):
+    """A steep hipped roof: slopes hollow like a sail, corners raised, pale ribs along the hips."""
+    s, k = math.sin(a), math.cos(a)
+    L, W = l / 2 + eaves, w / 2 + eaves
+    color = c.tint(color, 0.1)
+    lift = lift * W
+    t = np.linspace(0, 1, steps + 1)
+    side = np.linspace(-1, 1, across + 1)
+    put = lambda u, v, h: np.stack(np.broadcast_arrays(x + u * k - v * s, y + u * s + v * k, h), -1)
+    height = lambda q, e: z + rise * q**curl + lift * (1 - q) ** 3 * np.abs(e) ** 3
+    T, E = t[:, None], side[None]
+    p, q, h = L - hip * W * T, W * (1 - T), height(T, E)
+    for sheet in (put(p * E, -q, h), put(p, q * E, h), put(-p * E, q, h), put(-p, -q * E, h)):
+        c.surface(sheet, color, TILES)
+        # A pale board follows the eaves, seen from outside and from below.
+        rim = sheet[0]
+        c.surface(np.stack([rim - (0, 0, 0.28), rim + (0, 0, 0.05)]), trim, PLASTER)
+        middle = np.array([x, y, 0]) * (1, 1, 0) + (rim - (x, y, 0)) * (0.8, 0.8, 0) + (0, 0, z - 0.1)
+        c.surface(np.stack([middle, rim - (0, 0, 0.28)]), np.asarray(OAK) * 1.6, TIMBER)
+    r = 0.05 + 0.012 * W
+    for i in (-1, 1):
+        for j in (-1, 1):
+            c.tube(put(i * (L - hip * W * t), j * W * (1 - t), height(t, 1) + 0.06), r, trim, PLASTER, 3, flat=True)
+    if hip * W < L - 0.2:
+        c.tube(put(np.linspace(-1, 1, 3) * (L - hip * W), np.zeros(3), z + rise + 0.08), r, trim, PLASTER, 4, flat=True)
+    if crest:
+        for i in {-1, 1} if hip * W < L - 0.2 else {1}:
+            finial(c, *put(i * (L - hip * W), 0.0, z + rise)[:2], z + rise, 0.7 + 0.16 * W)
+
+
+def finial(c, x, y, z, h):
+    """A gilded bud on a long stem."""
+    c.lathe(x, y, [(0.13 * h, z - 0.2 * h), (0.05 * h, z + 0.4 * h), (0.12 * h, z + 0.62 * h), (0.045 * h, z + 0.9 * h), (0, z + 1.9 * h)], GILT, METAL, 6)
+
+
+def gable(c, x, y, z, a, w, h, color=IVORY, door=False, glow=False):
+    """A tall leaf-shaped front with one pointed window or door."""
+    slab(c, x, y, z, a, [(w / 2, 0), (w / 2, h * 0.52), (w * 0.44, h * 0.62), (w * 0.27, h * 0.76), (w * 0.10, h * 0.89), (0, h)], 0.7, color)
+    spot = polar(0.35, a, x, y)
+    if door:
+        c.window(*spot, z, a, w * 0.42, h * 0.5, color=(0.14, 0.09, 0.05), frame=0.24, pointed=True)
+        c.window(*spot, z + h * 0.58, a, w * 0.2, w * 0.2, frame=0.16, round=True)
+    else:
+        c.window(*spot, z + h * 0.1, a, w * 0.42, h * 0.55, frame=0.24, pointed=True, glow=glow, color=(0.5, 0.28, 0.08) if glow else None)
+    finial(c, x, y, z + h, 0.10 * h)
+
+
+def hall(c, x, y, a, l, w, z, h, tiles=TEAL, color=IVORY, rise=None, porch=2.6, plinth=1.0, bay=3.6, fronts=True):
+    """Tall pointed windows behind an open arcade, under a two-tiered roof with leaf-shaped gables."""
+    rise = w * 0.9 if rise is None else rise
+    c.box(x, y, a, l + 2 * porch + 1, w + 2 * porch + 1, z - 5, z + plinth, (0.52, 0.50, 0.44), ASHLAR, top_kind=PAVING)
+    z += plinth
+    up = h + rise * 0.16 if porch else h
+    c.box(x, y, a, l, w, z, z + up, color, PLASTER, top=False)
+    for n, (off, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
+        face = a - math.pi / 2 + n * math.pi / 2
+        count = max(1, round(run / bay))
+        for k in range(count):
+            v = (k + 0.5) * run / count - run / 2
+            spot = polar(off, face, *polar(v, face + math.pi / 2, x, y))
+            if k == count // 2 and n % 2 == 0:
+                c.window(*spot, z, face, min(2.6, bay * 0.62), h * 0.76, color=(0.15, 0.09, 0.045), frame=0.25, pointed=True)
+            else:
+                c.window(*spot, z + h * 0.12, face, min(1.8, bay * 0.46), h * 0.70, frame=0.2, pointed=True)
+        if fronts and (n % 2 == 0 or run > 9):
+            # The front rises through the upper roof.
+            width = min(run * 0.3, w * 0.42)
+            gable(c, *polar(off + 0.3, face, x, y), z + h * 0.92, face, width, rise * 0.95 if n % 2 == 0 else rise * 0.8, color)
+    if porch:
+        p = c.corners(x, y, a, l + 2 * porch, w + 2 * porch)
+        arcade(c, [*p, p[0]], z, bay, h * 0.72, 0.2, color)
+        skirt(c, x, y, a, l, w, porch, z + h * 0.72 + 0.6, z + h * 1.0, tiles)
+    roof(c, x, y, a, l, w, z + up, rise, tiles, 0.9 + 0.04 * w, trim=color)
+
+
+def skirt(c, x, y, a, l, w, porch, low, high, color):
+    """The lower roof over a porch, ending at the wall."""
+    outer, inner = (c.corners(x, y, a, l + 2 * d, w + 2 * d) for d in (porch + 0.7, 0))
+    for k in range(4):
+        t = np.linspace(0, 1, 7)[:, None]
+        far, near = (p[k] + (p[(k + 1) % 4] - p[k]) * t for p in (outer, inner))
+        rise = 0.6 * np.abs(2 * t[:, 0] - 1) ** 4
+        rows = [np.column_stack([far + (near - far) * q, low + (high - low) * q**1.4 + rise * (1 - q) ** 2]) for q in (0, 0.5, 1)]
+        c.surface(np.stack(rows), c.tint(color, 0.08), TILES)
+        c.surface(np.stack([rows[0] - (0, 0, 0.25), rows[0] + (0, 0, 0.04)]), IVORY, PLASTER)
+        c.surface(np.stack([np.column_stack([near, 0 * rise + low]), rows[0] - (0, 0, 0.25)]), np.asarray(OAK) * 1.6, TIMBER)
+        c.tube([rows[i][0] + (0, 0, 0.05) for i in range(3)], 0.13, IVORY, PLASTER, 4, flat=True)
+
+
+def spire(c, x, y, z, r, color=TEAL, steep=4.6, sides=16, petals=8, trim=IVORY):
+    """A hollow-sided pointed roof with leaves of stone standing round its foot."""
+    h = r * steep
+    c.lathe(x, y, [(r * 0.9, z - r * 0.12), (r * 1.18, z)], trim, PLASTER, sides)
+    line = [(1.18, 0), (0.86, 0.07), (0.60, 0.19), (0.38, 0.36), (0.20, 0.60), (0.07, 0.85), (0.02, 1)]
+    c.lathe(x, y, [(r * u, z + h * v) for u, v in line], c.tint(color, 0.08), TILES, sides)
+    for k in range(petals):
+        a = k * TAU / petals
+        slab(c, *polar(r * 1.0, a, x, y), z - r * 0.08, a, leaf(r * 0.25, r * 1.15), r * 0.07, trim)
+    finial(c, x, y, z + h, r * 0.5)
+
+
+def tower(c, x, y, z, r, h, color=IVORY, tiles=TEAL, sides=12, fins=6, steep=4.6, lamp=False, bell=False, levels=3, foot=4):
+    """A slender tower that grows from its fins, opens in a gallery of arches and ends in a spire."""
+    c.lathe(x, y, [(r * 1.5, z - foot), (r * 1.42, z), (r * 1.12, z + h * 0.13), (r * 0.97, z + h * 0.34), (r * 0.86, z + h)], color, ASHLAR, sides)
+    for k in range(fins):
+        a = k * TAU / fins
+        t = np.linspace(0, 1, 7)
+        bend = r * (2.1 - 1.2 * np.sin(t * math.pi / 2) ** 0.8)
+        c.tube(np.column_stack([x + bend * math.cos(a), y + bend * math.sin(a), z - 1 + (h * 0.62) * t**1.5]), r * 0.2, color, PLASTER, 5, r1=r * 0.06)
+    top = z + h
+    c.lathe(x, y, [(r * 0.86, top - r * 1.3), (r * 0.98, top - r * 0.7), (r * 1.42, top - r * 0.08), (r * 1.42, top + r * 0.12), (0, top + r * 0.12)], color, PLASTER, sides)
+    ring = lambda q, n: [polar(q, a, x, y) for a in np.linspace(0, TAU, n + 1)]
+    for k in range(8):
+        a = (k + 0.5) * TAU / 8
+        slab(c, *polar(r * 1.36, a, x, y), top + r * 0.05, a, leaf(r * 0.30, r * 0.62), r * 0.07, color)
+    arcade(c, ring(r * 1.04, 8), top + r * 0.12, r * 0.79, r * 1.75, r * 0.07, color, beam=r * 0.2, depth=r * 0.14, sides=5)
+    if lamp:
+        c.blob(x, y, top + r * 1.0, r * 0.42, (0.70, 0.32, 0.08), GLOW, rough=0, rings=4, sides=8, base=-1)
+    elif bell:
+        c.lathe(x, y, [(r * 0.42, top + r * 0.75), (r * 0.30, top + r * 1.15), (r * 0.12, top + r * 1.42), (r * 0.04, top + r * 2.0)], (0.45, 0.30, 0.10), METAL, 12)
+    else:
+        c.lathe(x, y, [(r * 0.6, top), (r * 0.56, top + r * 2.0)], color, PLASTER, 8)
+    spire(c, x, y, top + r * 2.1, r * 1.12, tiles, steep, trim=color)
+    for level in range(levels):
+        for k in range(3):
+            a = (k + 0.5 * (level % 2) + 0.25) * TAU / 3
+            # The highest window stays below the flare of the gallery.
+            t = 0.36 + (1 - (2.4 * r + 1.4) / h - 0.36) * level / max(1, levels - 1)
+            c.window(*polar(r * (1.0 - 0.17 * (t - 0.34) / 0.66 * 0.86) - 0.02, a, x, y), z + h * t, a, r * 0.28 + 0.25, r * 0.9 + 1.0, frame=0.16, pointed=True)
+
+
+def pavilion(c, x, y, z, r, color=IVORY, tiles=TEAL, h=4.4, foot=4):
+    """A round open pavilion under a tall pointed cap."""
+    c.lathe(x, y, [(r + 1.2, z - foot), (r + 1.2, z + 0.5), (0, z + 0.5)], (0.50, 0.48, 0.42), ASHLAR, 16)
+    arcade(c, [polar(r, a, x, y) for a in np.linspace(0, TAU, 9)], z + 0.5, 0.76 * r, h, 0.17, color, depth=0.35)
+    spire(c, x, y, z + 1.2 + h, r * 0.98, tiles, 1.75, petals=0, trim=color)
+
+
+def rail(c, path, z, color=IVORY, h=1.0):
+    """A low parapet of small pointed arches with a leaf on every post."""
+    p = np.asarray(path, float)[:, :2]
+    z = np.broadcast_to(np.asarray(z, float), len(p))
+    for a, b, u, v in zip(p, p[1:], z, z[1:]):
+        d = b - a
+        t = math.atan2(d[1], d[0])
+        c.box(*((a + b) / 2), t, np.hypot(*d) + 0.2, 0.32, min(u, v) - 0.8, max(u, v) + h, color, ASHLAR)
+        slab(c, *a, u - 0.4, t - math.pi / 2, leaf(0.55, h + 1.7), 0.5, color)
+
+
+def gate(c, x, y, z, a, w, h, depth=1.6, color=IVORY):
+    """A free-standing pointed gateway between two leaf-shaped fins."""
+    n = lancet(w / 2, 5)
+    foot = h - n[-1][1]
+    s, k = math.sin(a), math.cos(a)
+    at = lambda u, v, q: (x + v * k - u * s, y + v * s + u * k, z + q)
+    edge = [(w / 2, 0.0), *((u, foot + v) for u, v in n)]
+    rim = [(w / 2 + w * 0.22, 0.0), *((u * 1.18 + w * 0.12 * (1 - i / 5), foot + v * (1.12 + 0.09 * i / 5)) for i, (u, v) in enumerate(n))]
+    rim[-1] = (0.0, h * 1.32)
+    for side in (-1, 1):
+        q = lambda line, v: np.array([at(side * u, v, t) for u, t in line])
+        turn = lambda g: g if side > 0 else g[:, ::-1]
+        front = np.stack([q(edge, depth / 2), q(rim, depth / 2)], 1)
+        back = np.stack([q(rim, -depth / 2), q(edge, -depth / 2)], 1)
+        c.surface(turn(front), color, PLASTER, flat=True)
+        c.surface(turn(back), color, PLASTER, flat=True)
+        c.surface(turn(np.stack([q(rim, depth / 2), q(rim, -depth / 2)], 1)), color, PLASTER, flat=True)
+        c.surface(turn(np.stack([q(edge, -depth / 2), q(edge, depth / 2)], 1)), color, PLASTER, flat=True)
+        slab(c, *at(side * w * 0.86, 0, 0)[:2], z, a, leaf(w * 0.16, h * 0.95), depth * 0.7, color)
+    finial(c, x, y, z + h * 1.3, h * 0.09)

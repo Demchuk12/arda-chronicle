@@ -10,6 +10,7 @@ import math
 
 import numpy as np
 
+import elven
 from kit import *
 
 GATE = math.radians(-118)
@@ -111,11 +112,13 @@ def wall(c, white):
     c.wall(inner, 0, 14, 5, (0.13, 0.20, 0.07), LEAVES, batter=0.1, merlons=0, course=False)
     g = polar(rim(GATE) - 1, GATE)
     z = c.at(*polar(rim(GATE) - 8, GATE))
-    c.arch(*g, GATE, 8, 12.5, 5, 17, 18, z - 0.5, white, PLASTER, door=None)
+    elven.gate(c, *g, z - 0.5, GATE, 9, 15, 3, white)
     for side in (-1, 1):
         x, y = polar(side * 9.5, GATE + math.pi / 2, *g)
-        c.lathe(x, y, [(3.4, z - 10), (3, z + 2), (2.5, z + 20), (3.3, z + 21.5), (3.3, z + 22.2)], white, ASHLAR, 14)
-        c.lathe(x, y, [(3.6, z + 22), (2.7, z + 24), (0.9, z + 27), (0, z + 31)], (0.20, 0.27, 0.22), TILES, 14)
+        # The towers draw their shades apart, so the trees keep their places.
+        state = c.rng.bit_generator.state
+        elven.tower(c, x, y, z, 3, 22, white, (0.14, 0.22, 0.19), foot=10, levels=2)
+        c.rng.bit_generator.state = state
         lamp(c, *polar(3.6, GATE, x, y), z + 14, 0.7)
         c.box(*polar(side * 5, GATE + math.pi / 2, *polar(-3, GATE, *g)), GATE + side * 0.6, 5, 0.4, z, z + 10, (0.42, 0.40, 0.33), TIMBER)
     # The bridge over the fosse.
@@ -175,15 +178,19 @@ def mallorn(c, x, y, r, h, flet=False, grand=False):
                 p0, p1 = polar(size * 0.76, a, x, y), polar(size * 0.76, a + TAU / 18, x, y)
                 c.quads([(*p0, level), (*p1, level), (*p1, level + 6.5), (*p0, level + 6.5)], (0.17, 0.30, 0.16), PLASTER)
                 m = a + math.pi / 18
-                c.window(*polar(size * 0.76 * math.cos(math.pi / 18), m, x, y), level + (0 if q % 6 == 0 else 1.2), m, 2.2, 4.4 if q % 6 == 0 else 3.6, color=(0.50, 0.50, 0.48) if q % 6 == 0 else (0.55, 0.30, 0.07), frame=0.25, glow=q % 6 != 0)
-            c.lathe(x, y, [(size * 0.86, level + 6.3), (size * 0.7, level + 8.4), (size * 0.4, level + 10.2), (w, level + 11.4)], (0.55, 0.38, 0.10), TILES, 18)
+                c.window(*polar(size * 0.76 * math.cos(math.pi / 18), m, x, y), level + (0 if q % 6 == 0 else 1.2), m, 2.2, 4.4 if q % 6 == 0 else 3.6, color=(0.50, 0.50, 0.48) if q % 6 == 0 else (0.55, 0.30, 0.07), frame=0.25, glow=q % 6 != 0, pointed=True)
+            c.lathe(x, y, [(size * 0.90, level + 6.3), (size * 0.66, level + 7.8), (size * 0.40, level + 10.6), (size * 0.22, level + 14.2), (w, level + 17)], (0.55, 0.38, 0.10), TILES, 18)
+            for q in range(9):
+                a = q * TAU / 9
+                elven.slab(c, *polar(size * 0.80, a, x, y), level + 6, a, elven.leaf(size * 0.10, size * 0.42), 0.25, PALEWOOD, TIMBER)
+            elven.arcade(c, [polar(size * 0.92, a, x, y) for a in np.linspace(0, TAU, 19)], level, 6, 5.6, 0.2, PALEWOOD)
         else:
             a = rng.uniform(0, TAU)
             u, v = polar(size * 0.52, a, x, y)
             c.box(u, v, a, size * 0.62, size * 0.9, level, level + 3, PALEWOOD, TIMBER, top=False)
-            c.swept(u, v, a + math.pi / 2, size * 0.9, size * 0.62, level + 3, size * 0.4, (0.24, 0.31, 0.24), 0.6, hip=0.9, curl=1.2, steps=2, finials=False)
+            elven.roof(c, u, v, a + math.pi / 2, size * 0.9, size * 0.62, level + 3, size * 0.62, (0.17, 0.25, 0.20), 0.6, hip=0.9, steps=3, across=4, trim=PALEWOOD, crest=grand)
             for side in (-1, 1):
-                c.window(*polar(size * 0.31, a, *polar(side * size * 0.22, a + math.pi / 2, u, v)), level + 0.5, a, 0.9, 1.9, color=(0.55, 0.30, 0.07), frame=0.1, glow=True)
+                c.window(*polar(size * 0.31, a, *polar(side * size * 0.22, a + math.pi / 2, u, v)), level + 0.5, a, 0.9, 1.9, color=(0.55, 0.30, 0.07), frame=0.1, glow=True, pointed=True)
     if levels:
         # A stair winds up round the trunk.
         top = levels[1 if grand else 0] * h
