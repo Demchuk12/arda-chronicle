@@ -41,6 +41,8 @@ export interface Place {
   exists?: Existence;
   /** Marked only in a close view. */
   near?: boolean;
+  /** Marked once a region, such as Númenor, fills the view. */
+  local?: boolean;
 }
 
 export interface BattleMark {

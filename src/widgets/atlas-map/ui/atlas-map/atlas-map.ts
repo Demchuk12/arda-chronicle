@@ -171,6 +171,7 @@ export class AtlasMap {
   private previous?: ZoomTransform;
   private fitPlan?: () => void;
   protected readonly closeView = signal(false);
+  private readonly localView = signal(false);
   protected readonly places = computed(() =>
     this.atlas().places.map((p) => {
       const fortress = p.slug === 'barad-dur' || p.slug === 'black-gate';
@@ -198,7 +199,12 @@ export class AtlasMap {
     () =>
       new Set(
         this.places()
-          .filter((p) => !p.shown || (p.near && !this.closeView() && p.slug !== this.selected()))
+          .filter(
+            (p) =>
+              !p.shown ||
+              (p.slug !== this.selected() &&
+                ((p.near && !this.closeView()) || (p.local && !this.localView()))),
+          )
           .map((p) => p.slug),
       ),
   );
@@ -330,6 +336,7 @@ export class AtlasMap {
             String(Math.min(1.5, Math.max(0.01, scale * 0.54))),
           );
           layer.classList.toggle('local', scale < 1.5);
+          this.localView.set(scale < 1.5);
           const detail = Math.max(0, Math.min(1, (0.5 - scale) / 0.23));
           // The relief draws its own water once the ground is detailed enough.
           const water = Math.max(0, Math.min(1, (760 - this.view.span) / 330));

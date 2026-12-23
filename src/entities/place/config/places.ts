@@ -2,6 +2,7 @@ import { NAMES } from '@shared/config';
 import type { ArdaDate, EraId, Interval } from '@shared/lib';
 import type { PlaceEntry } from '../model/place.types';
 import { BELERIAND_PLACES } from './beleriand';
+import { FAR_PLACES } from './far-lands';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): readonly Interval[] => [{ from, to }];
@@ -476,7 +477,7 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'city',
     coords: [-430, 795],
     labelSide: 'start',
-    showOnMap: 'near',
+    showOnMap: 'local',
     exists: span(at('SA', 32), at('SA', 3319)),
     summary: 'Столиця Нуменору на схід від священної гори Менельтарми.',
     retelling:
@@ -491,9 +492,9 @@ export const PLACES: readonly PlaceEntry[] = [
     slug: 'romenna',
     name: NAMES['romenna'],
     kind: 'city',
-    coords: [-410, 796],
+    coords: [-412, 773],
     labelSide: 'start',
-    showOnMap: false,
+    showOnMap: 'local',
     exists: span(at('SA', 32), at('SA', 3319)),
     summary: 'Гавань на східному узбережжі Нуменору, звідки кораблі вирушали до Середзем’я.',
     retelling:
@@ -509,9 +510,9 @@ export const PLACES: readonly PlaceEntry[] = [
     slug: 'andunie',
     name: NAMES['andunie'],
     kind: 'city',
-    coords: [-617, 712],
+    coords: [-628, 716],
     labelSide: 'end',
-    showOnMap: false,
+    showOnMap: 'local',
     exists: span(at('SA', 32), at('SA', 3319)),
     summary: 'Гавань на західному березі Нуменору й осередок роду володарів Андуніє.',
     retelling:
@@ -526,9 +527,9 @@ export const PLACES: readonly PlaceEntry[] = [
     slug: 'meneltarma',
     name: NAMES['meneltarma'],
     kind: 'mountain',
-    coords: [-474, 742],
+    coords: [-474, 765],
     labelSide: 'end',
-    showOnMap: false,
+    showOnMap: 'local',
     exists: span(at('SA', 1), at('SA', 3319)),
     summary: 'Священна гора посеред Нуменору, з якої в різні боки тяглися п’ять відрогів.',
     retelling:
@@ -630,6 +631,7 @@ export const PLACES: readonly PlaceEntry[] = [
     ],
   },
   ...BELERIAND_PLACES,
+  ...FAR_PLACES,
 ];
 
 const bySlug = new Map(PLACES.map((p) => [p.slug, p]));

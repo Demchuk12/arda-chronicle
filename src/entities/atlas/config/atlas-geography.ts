@@ -269,6 +269,11 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       width: 1.4,
       d: 'M1728 531 Q1741 530 1752 537 ' + 'M1733 537 Q1742 548 1758 553',
     },
+    {
+      id: 'poros',
+      width: 2,
+      d: 'M1388 1106 Q1366 1128 1342 1122 T1296 1146 Q1264 1150 1248 1176 T1205 1203',
+    },
     { id: 'harnen', width: 2.8, d: 'M1461 1129 Q1410 1216 1458 1269 T1394 1382' },
     {
       id: 'harnen-mouth',
@@ -859,6 +864,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       kind: 'detail',
       exists: [{ from: { era: 'SA', year: 2350 } }],
     },
+    { id: 'poros-label', text: 'Порос', x: 1291, y: 1166, kind: 'local' },
     { id: 'harnen-label', text: 'Гарнен', x: 1468, y: 1272, kind: 'local' },
     ...WEST_LABELS,
     {
