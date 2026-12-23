@@ -81,8 +81,7 @@ def build():
     grid = np.concatenate([far, np.arange(-460, 461, 7.2), -far[::-1]])
     c.ground(grid, grid, height, c.land((0.145, 0.165, 0.065), extra=extra))
     wx = np.arange(-1500, 1501, 100)
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(wx, wx), -1.0), 2).astype(float)
-    c.surface(g, (0.040, 0.075, 0.075), WATER, uv=g[..., :2])
+    c.sea(wx, wx, -1.0, (0.040, 0.075, 0.075))
 
     within = lambda x, y, m: any(inside(x, y, b) and gap(x, y, b)[0] > m for b in BANKS)
     for line in STREETS:

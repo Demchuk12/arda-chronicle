@@ -3,7 +3,9 @@
 The Hobbit, chapters 1, 11 to 13 and 15, with Thror's map: six spurs like a star, the Gate
 between the two southern ones, Ravenhill at the end of the south-western spur, and the hidden
 door in a bay of the western side. Chamber of Thror, the pillared hall and the hoard of the
-lowest cellar stand apart, without their roofs.
+lowest cellar stand apart, without their roofs. Chapter 11 leads up a rough path and round a ledge to a
+small bay with steep walls and a grassy floor. Its inner wall is flat and smooth as masons' work, and
+a grey stone lies in the grass, where the thrush knocks when the light of Durin's Day shows the keyhole.
 """
 
 import math
@@ -11,7 +13,7 @@ import math
 import numpy as np
 
 from kit import *
-from places.moria import lamp, pillar
+from places.moria import dwarf, lamp, pillar
 
 PEAK = (0, 900)
 GATE = (0, 0)
@@ -20,6 +22,10 @@ HOARD = (170.0, 2500.0)
 DRESSED = (0.40, 0.385, 0.35)
 GREEN = (0.115, 0.135, 0.125)
 RIVER = spline([(0, 6), (0, -60), (34, -150), (-10, -270), (60, -420), (20, -620), (110, -900), (60, -1500)], 8)
+BAY = (-440, 640)
+OUT = math.atan2(BAY[1] - PEAK[1], BAY[0] - PEAK[0])
+# The way up from the camp in the western valley, then along the ledge into the bay.
+PATH = spline([polar(q, OUT + math.pi / 2, *polar(p, OUT, *BAY)) for p, q in ((360, 40), (300, 90), (240, 30), (190, 84), (130, 40), (84, 88), (44, 62), (20, 36), (12, 14), (6, 4))], 6)
 ROAD = spline([(-13, -4), (-15, -60), (4, -150), (-36, -270), (24, -420), (-18, -620), (60, -900), (10, -1500)], 8)
 
 
@@ -27,7 +33,7 @@ def build():
     c = City(2770)
     noise, rng = c.noise, c.rng
 
-    def height(x, y):
+    def mountain(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         dx, dy = x - PEAK[0], y - PEAK[1]
         r, a = np.hypot(dx, dy), np.arctan2(dy, dx)
@@ -47,20 +53,40 @@ def build():
         river, _ = gap(x, y, RIVER)
         return np.where(y < 6, carve(z, river, -3.4, 7, 12), z)
 
+    level = float(mountain(*BAY)) - 17
+
+    def height(x, y):
+        z = mountain(x, y)
+        u, v = np.asarray(x, float) - BAY[0], np.asarray(y, float) - BAY[1]
+        p, q = u * math.cos(OUT) + v * math.sin(OUT), -u * math.sin(OUT) + v * math.cos(OUT)
+        near = (np.abs(p - 150) < 280) & (np.abs(q) < 160)
+        d, t = gap(x, y, PATH)
+        # The path is a shelf in the slope, and the bay a notch cut back into it.
+        shelf = np.where(near, smooth(10, 4, d), 0)
+        track = np.interp(t, np.linspace(0, 1, len(PATH)), tread)
+        z = z * (1 - shelf) + track * shelf
+        bay = smooth(22, 17, np.abs(q)) * smooth(-22, -16, p) * smooth(22, 15, p)
+        return z * (1 - bay) + (level + 0.35 * noise(x, y, 7)) * bay
+
+    own = np.array([float(mountain(*q)) for q in PATH])
+    share = np.linspace(0, 1, len(PATH))
+    tread = own - 1.5 + (level - own[-1] + 1.5) * smooth(0.72, 0.97, share)
+
     def soil(x, y):
         return np.zeros(np.broadcast(x, y).shape)
 
     fine = np.arange(-170, 171, 6.0)
     side = np.concatenate([np.arange(-1700, -700, 60), np.arange(-700, -170, 26)])
-    west = np.concatenate([np.arange(-1700, -700, 60), np.arange(-700, -470, 9), np.arange(-460, -170, 26)])
+    west = np.concatenate([np.arange(-1700, -830, 60), np.arange(-820, -390, 7), np.arange(-386, -170, 24)])
     xs = np.concatenate([west, fine, -side[::-1]])
-    ys = np.concatenate([np.arange(-1500, -520, 60), np.arange(-520, -200, 20), np.arange(-200, 90, 6.0), np.arange(100, 1500, 26), np.arange(1500, 2100, 60)])
+    ys = np.concatenate([np.arange(-1500, -520, 60), np.arange(-520, -200, 20), np.arange(-200, 90, 6.0), np.arange(100, 420, 26), np.arange(424, 720, 7), np.arange(730, 1500, 26), np.arange(1500, 2100, 60)])
     c.ground(xs, ys, height, c.land((0.135, 0.155, 0.065), (0.235, 0.225, 0.215), snow=600, soil=soil))
     c.river(RIVER, 13, -1.1)
     c.road(ROAD, 6.5, (0.36, 0.34, 0.29), lift=0.4)
     front(c)
     ravenhill(c)
-    c.spread(2300, (-1500, 1500, -1400, 900), lambda x, y: gap(x, y, RIVER)[0] > 17 and gap(x, y, ROAD)[0] > 7 and c.at(x, y) < 330 and not (abs(x) < 90 and -90 < y < 60) and noise(x, y, 120) > 0.02, (3.4, 6.4), 0.8)
+    hidden_door(c, level)
+    c.spread(2300, (-1500, 1500, -1400, 900), lambda x, y: gap(x, y, RIVER)[0] > 17 and gap(x, y, ROAD)[0] > 7 and c.at(x, y) < 330 and not (abs(x) < 90 and -90 < y < 60) and gap(x, y, PATH)[0] > 12 and math.hypot(x - BAY[0], y - BAY[1]) > 40 and math.hypot(x + 565, y + 78) > 46 and noise(x, y, 120) > 0.02, (3.4, 6.4), 0.8)
     halls(c)
     hoard(c)
     c.reach = 20
@@ -90,6 +116,8 @@ def front(c):
             u = s * (16.2 + 2.2 * (k % 2))
             c.box(u, y - 8.3, 0, 2.2, 0.6, z + 3 + 4.4 * k, z + 6.6 + 4.4 * k, np.asarray(DRESSED) * 0.8, ASHLAR)
         lamp(c, s * 22, y - 13, c.at(s * 22, y - 13) + 0.3)
+        # Two kings in stone keep the way.
+        dwarf(c, s * 30, y - 21, c.at(s * 30, y - 21) - 0.5, -math.pi / 2, 24, DRESSED)
     c.box(0, y - 8.4, 0, 9, 0.7, z + 30, z + 39, GREEN, METAL)
     c.lathe(0, y - 8.6, [(2.4, z + 33), (0, z + 36)], (0.62, 0.42, 0.13), METAL, 4, flat=True)
     # The way in beside the water, with a parapet along the river.
@@ -108,13 +136,65 @@ def front(c):
 
 
 def ravenhill(c):
-    """The guard-post at the end of the south-western spur."""
+    """The guard-post at the end of the south-western spur: a watch-tower, a court and the stair up to it."""
     a = -math.pi / 2 - math.pi / 6
     x, y = polar(1130, a, *PEAK)
     z = c.at(x, y)
-    c.lathe(x, y, [(13, z - 12), (12, z + 2), (11, z + 2.6), (0, z + 2.6)], DRESSED, ASHLAR, 10, flat=True)
-    c.tower(x, y, z + 1, 6, 17, np.asarray(DRESSED) * 0.9, sides=10)
-    c.house(*polar(17, a + 1.6, x, y), 0.4, 12, 7, c.at(*polar(17, a + 1.6, x, y)), 3.4, 4, SLATE, DRESSED, ASHLAR, sunk=6)
+    stone = np.asarray(DRESSED) * 0.9
+    c.lathe(x, y, [(24, z - 26), (22, z + 2), (21, z + 2.6), (0, z + 2.6)], stone, ASHLAR, 12, flat=True)
+    rim = np.array([polar(21, b, x, y) for b in np.linspace(a + 0.3, a + TAU - 0.3, 25)])
+    c.wall(rim, z, z + 6, 1.8, stone, merlons=2.6, tall=1.2)
+    for b in (a + 0.36, a - 0.36):
+        c.tower(*polar(21, b, x, y), z - 8, 3.6, 20, stone, sides=8, windows=1)
+    c.tower(*polar(-7, a, x, y), z + 1, 6.5, 26, stone, sides=10, windows=2)
+    c.house(*polar(11, a + 1.7, x, y), a + 0.2, 14, 7.5, z + 2.6, 4, 4.4, SLATE, DRESSED, ASHLAR, chimney=1)
+    c.house(*polar(11, a - 1.7, x, y), a - 0.2, 11, 6.5, z + 2.6, 3.6, 4, SLATE, DRESSED, ASHLAR)
+    # The beacon for the ravens' hill and the bell that rang for war.
+    c.lathe(*polar(8, a, x, y), [(1.6, z + 2.6), (1.2, z + 4.6), (2.0, z + 5.2), (1.8, z + 5.2), (0, z + 4.9)], (0.16, 0.14, 0.12), METAL, 10)
+    c.blob(*polar(8, a, x, y), z + 5.7, 1.1, (0.9, 0.38, 0.08), GLOW, 1.5, 0.3, 3, 7, base=-0.4)
+    way = [polar(d, a + 0.5 * math.sin(d / 23) / max(1, d / 30), x, y) for d in np.arange(24, 130, 4.0)]
+    for p, q in zip(way, way[1:]):
+        m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+        h = c.at(*m)
+        c.box(*m, math.atan2(q[1] - p[1], q[0] - p[0]), 4.4, 4, h - 2, h + 0.5, (0.36, 0.34, 0.30), ASHLAR, top_kind=PAVING)
+
+
+def hidden_door(c, level):
+    """The bay with its smooth wall, the grey stone and the thrush, and the camp far below."""
+    rng = c.rng
+    put = lambda p, q: polar(q, OUT + math.pi / 2, *polar(p, OUT, *BAY))
+    grey = (0.27, 0.262, 0.25)
+    us, hs = np.linspace(-20, 20, 41), np.linspace(-2, 34, 30)
+    U, H = np.meshgrid(us, hs)
+    rough = smooth(6.5, 12, np.hypot(U, (H - 4) * 0.8))
+    P = -5.4 + rough * (1.4 + 2.4 * c.noise(U + 40, H, 8)) - 0.25 * np.maximum(0, H - 12) + 0.11 * np.maximum(0, np.abs(U) - 9) ** 2
+    X = BAY[0] + P * math.cos(OUT) - U * math.sin(OUT)
+    Y = BAY[1] + P * math.sin(OUT) + U * math.cos(OUT)
+    c.surface(np.stack([X, Y, level + H], 2), grey, np.where(rough < 0.15, PLASTER, ROCK))
+    # The door stands ajar: five feet high, and three may walk abreast.
+    c.window(*put(-5.4, 0), level + 0.1, OUT, 2.7, 1.9, False, 0.05, color=(0.01, 0.01, 0.011), frame=0.05)
+    c.box(*put(-4.2, 1.6), OUT - 0.25, 2.5, 0.3, level + 0.1, level + 2.0, grey, PLASTER)
+    x, y = put(3, -2.5)
+    c.boulder(x, y, 0.95, level + 0.35, (0.40, 0.395, 0.385))
+    c.blob(x, y, level + 1.35, 0.15, (0.05, 0.045, 0.04), PLASTER, 0.9, 0.05, 3, 6)
+    c.blob(*polar(0.13, OUT, x, y), level + 1.5, 0.08, (0.05, 0.045, 0.04), PLASTER, 1, 0.05, 2, 5)
+    for _ in range(26):
+        # Snail shells round the stone.
+        u, v = x + rng.normal(0, 0.8), y + rng.normal(0, 0.8)
+        c.blob(u, v, c.at(u, v) + 0.04, 0.07, (0.42, 0.32, 0.18), PLASTER, 0.8, 0.1, 2, 5, base=0)
+    # Packs, a coil of rope and a small fire of the travellers.
+    for p, q in ((-3, 7), (-4.4, 8.3), (-2.2, 9)):
+        c.blob(*put(p, q), level + 0.3, 0.55, c.tint((0.22, 0.15, 0.08), 0.2), PLASTER, 0.9, 0.15, 3, 7, base=-0.5)
+    c.lathe(*put(0.5, 8), [(0.5, level + 0.1), (0.62, level + 0.25), (0.5, level + 0.4), (0.3, level + 0.25)], (0.42, 0.34, 0.2), TIMBER, 12)
+    for _ in range(60):
+        x, y = put(rng.uniform(-30, 180), rng.uniform(-110, 110))
+        if gap(x, y, PATH)[0] > 7 and math.hypot(x - BAY[0], y - BAY[1]) > 25:
+            c.boulder(x, y, rng.uniform(1, 3.6), color=grey)
+    # The camp at the foot of the path.
+    for k in range(5):
+        x, y = put(372 + 7 * math.cos(k * 1.3), 40 + 11 * math.sin(k * 1.3))
+        c.house(x, y, k * 1.3, 4.6, 3.2, c.at(x, y), 0.3, 2.2, c.tint((0.42, 0.37, 0.27)), (0.4, 0.35, 0.26), PLASTER, PLASTER, windows=False, door=False, chimney=0, eaves=0.1, sunk=0.5)
+    c.road(PATH[:-3], 2.2, (0.31, 0.28, 0.23), GRASS, lift=0.3)
 
 
 def halls(c):

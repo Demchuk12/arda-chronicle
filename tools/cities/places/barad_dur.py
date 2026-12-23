@@ -7,6 +7,10 @@ staring east, and an immense iron bridge over a chasm. The size is a guess from 
 it struck at thirty miles. The Eye is seen from a window in the topmost tower.
 The books give no plan. Here the storeys climb a spur and drift eastward, away from the bridge,
 with lesser towers thrust up from every terrace, so that the whole reads as a mountain range.
+Orodruin stands apart, at half its height: tumbled shoulders for three thousand feet, half as
+much again of cone like a vast oast, a jagged crater. Sauron's Road comes between two smoking
+chasms, up a long causeway to the eastern side, once round the girth from south to north and to
+the dark door that looks back east. Behind the door runs the cave with the Crack of Doom.
 """
 
 import math
@@ -23,6 +27,7 @@ LEVELS = (  # middle, half-width along x and y, floor, height of the wall, sides
     ((170, 42), (166, 124), 222, 92, 13), ((186, 46), (112, 96), 304, 104, 11),
 )
 KEEP = np.array((190.0, 48.0))
+MOUNT, CAVE = (-4300.0, 0.0), (-4300.0, 2100.0)
 # Lesser towers: place, radius, foot, height above the plain.
 PEAKS = (
     ((-196, -104), 34, 60, 372), ((-150, 118), 30, 60, 318), ((26, -196), 38, 60, 452), ((-22, 46), 32, 120, 506), ((250, -168), 34, 60, 404),
@@ -86,6 +91,8 @@ def build():
         x, y = rng.uniform(-1200, 900), rng.uniform(-1100, 500)
         if math.hypot(x - 66, y) > 620 and gap(x, y, CHASM)[0] > 90 and abs(y) > 60:
             c.boulder(x, y, rng.uniform(6, 22), color=(0.06, 0.052, 0.05))
+    orodruin(c)
+    crack(c)
     c.reach = 60
     return c
 
@@ -269,3 +276,115 @@ def bridge(c):
         c.box(-352.8, 0, 0, 0.8, 22 - k, 36 + k * 7, 37.6 + k * 7, (0.16, 0.15, 0.15), METAL)
     for y in np.linspace(-24, 24, 7):
         spike(c, -346, y, 113, 3.2, 30 + 14 * (abs(y) < 9))
+
+
+def orodruin(c):
+    """The Mountain of Fire with the road that winds to the Sammath Naur."""
+    noise, rng = c.noise, c.rng
+    ox, oy = MOUNT
+    slope = ((0, 588), (52, 596), (78, 690), (104, 676), (320, 452), (460, 402), (760, 250), (1100, 96), (1400, 14), (1700, 0))
+    profile = lambda r: np.interp(r, *zip(*slope))
+    # Once round from the east by the south, the west and the north.
+    t = np.linspace(0, 1, 150)
+    turn = [(*polar(490 - 306 * k, -TAU * k, ox, oy), 386 + 206 * k) for k in t]
+    ramp = [(ox + x, oy + 8 * math.sin(x / 190), float(np.interp(x, (490, 1330, 1600), (386, 6, 4)))) for x in np.linspace(1600, 505, 60)]
+    road = np.array(ramp + turn)
+    cracks = [spline([(ox + 1600, oy + s * 96), (ox + 1480, oy + s * 118), (ox + 1390, oy + s * 104), (ox + 1290, oy + s * 150)], 12) for s in (-1, 1)]
+    flows = [
+        [polar(q, a + 0.20 * math.sin(q / 70 + n), ox, oy) for q in np.arange(start, stop, 11)]
+        for n, (a, start, stop) in enumerate(((-0.62, 78, 400), (0.55, 78, 170), (2.1, 78, 210), (-2.3, 78, 280), (-0.42, 640, 1040), (0.34, 560, 980), (-1.35, 520, 900), (1.5, 470, 860)))
+    ]
+
+    def height(x, y):
+        u, v = np.asarray(x, float) - ox, np.asarray(y, float) - oy
+        r = np.hypot(u, v)
+        a = np.arctan2(v, u)
+        wild = noise.broken(x, y, 260, 5)
+        rough = smooth(300, 620, r) * smooth(1650, 1150, r)
+        z = profile(r * (1 + 0.05 * noise(x, y, 300))) + rough * 150 * (wild - 0.42) + 16 * smooth(120, 260, r) * (noise.broken(x, y, 60, 4) - 0.5)
+        z = z + 15 * np.exp(-(((r - 82) / 20) ** 2)) * np.sin(5 * a + 2 * np.sin(3 * a)) + 5 * noise.soft(x, y, 150) * smooth(1100, 1500, r)
+        # Gullies furrow the cone, deeper towards its foot.
+        z = z - 26 * noise.broken(210 * np.cos(a), 210 * np.sin(a) + 0.12 * r, 38, 3) * smooth(110, 230, r) * smooth(620, 380, r)
+        for flow in flows:
+            z = z - 11 * smooth(30, 8, gap(x, y, flow)[0]) * smooth(70, 110, r)
+        d, k = gap(x, y, road[:, :2])
+        run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(road[:, :2], axis=0), axis=1))])
+        level = np.interp(k, run / run[-1], road[:, 2])
+        z = z + (level - z) * smooth(46, 17, d)
+        for line in cracks:
+            z = z - 80 * smooth(30, 17, gap(x, y, line)[0] + 7 * noise(x, y, 26))
+        return z
+
+    def extra(x, y, z, slope):
+        yield smooth(0.1, 0.7, noise(x, y, 60)) * 0.6, (0.075, 0.062, 0.056), GRASS
+        yield smooth(150, 70, np.hypot(x - ox, y - oy)) * 0.8, (0.10, 0.045, 0.03), ROCK
+
+    before = c.height
+    grid = np.concatenate([np.arange(-1640, -560, 30), np.arange(-560, 561, 11), np.arange(585, 1641, 30)])
+    c.ground(grid + ox, grid + oy, height, c.land((0.088, 0.074, 0.066), (0.078, 0.067, 0.064), extra=extra))
+    c.road(np.array([p[:2] for p in road]), 13, (0.15, 0.13, 0.12), lift=1.0)
+    c.lathe(ox, oy, [(66, 610), (0, 610)], FIRE, GLOW, 24)
+    for n, flow in enumerate(flows):
+        path = np.array(flow)
+        k = np.linspace(0, 1, len(path))
+        width = (0.62 if n < 4 else 1.0) * (15 + 7 * np.sin(17 * k + n) + 4 * np.sin(41 * k)) * np.minimum(1, 6 * (1 - k) + 0.05)
+        level = np.minimum.accumulate(height(path[:, 0], path[:, 1])) + 1.5
+        c.river(np.column_stack([path, level]), width, None, FIRE, GLOW)
+        for q, w in zip(path, width):
+            # A crust of slag darkens the fire and its banks.
+            for _ in range(4):
+                x, y = q + rng.normal(0, 0.45 * w + 1, 2)
+                c.boulder(x, y, rng.uniform(1.0, 2.4), color=(0.034, 0.024, 0.021))
+    for line in cracks:
+        c.road(line, 34, FIRE, GLOW, lift=9)
+    # The door, a bare arch of masonry let into the cone.
+    x, z = ox + 158, 591.0
+    c.box(x - 16, oy, 0, 44, 46, z - 30, z + 37, BASALT_, BASALT, taper=0.8)
+    c.arch(x + 8, oy, 0, 15, 25, 10, 38, 34, z, IRON, BASALT, door=(0.045, 0.012, 0.007))
+    for side in (-1, 1):
+        c.prism(c.corners(x + 13, oy + side * 14, 0, 9, 7), z - 12, z + 42, IRON, BASALT, taper=0.6)
+    for _ in range(150):
+        a, q = rng.uniform(0, TAU), rng.uniform(560, 1500)
+        x, y = polar(q, a, ox, oy)
+        if gap(x, y, road[:, :2])[0] > 34:
+            c.boulder(x, y, rng.uniform(6, 20), color=(0.066, 0.056, 0.053))
+    c.height = before
+
+
+def crack(c):
+    """The cave of the Sammath Naur, cloven across by the fissure."""
+    noise, rng = c.noise, c.rng
+    ox, oy = CAVE
+    xs = np.arange(0, 171, 5.0)
+    lip = lambda y, side: 78 + side * 13 + 3.4 * np.sin(np.asarray(y) / 4.1 + side) + 2.2 * np.sin(np.asarray(y) / 1.7)
+    red = lambda x: np.exp(-(((np.asarray(x) - 78) / 34) ** 2))[..., None]
+    paint = lambda x: np.array((0.17, 0.068, 0.045)) * (1 - red(x)) + np.array((0.36, 0.085, 0.030)) * red(x)
+    # Walls and vault, seen from within; the fissure runs on into both sides.
+    a = np.linspace(-0.32, math.pi + 0.32, 25)
+    x, b = np.meshgrid(xs, a)
+    wide = 17 + 3 * np.sin(x / 23) + 26 * np.exp(-(((x - 78) / 13) ** 2)) * (1 - 0.55 * np.sin(b).clip(0)) + 3.4 * noise(x * 1.0, b * 24, 13) + 1.6 * noise(x, b * 24, 5)
+    grid = np.stack([ox + x, oy + wide * np.cos(b), 1.5 * wide * np.sin(b)], 2)
+    c.surface(grid, paint(x), ROCK, flat=True)
+    # The far end, still in the dark.
+    end = grid[:, -1]
+    c.surface(np.stack([end, np.broadcast_to(end.mean(0) + (6, 0, 0), end.shape)], 1), (0.075, 0.05, 0.045), ROCK, flat=True)
+    # The two floors end at the fissure, and its sides fall to the fire.
+    ys = np.linspace(-48, 48, 33)
+    for side, end in ((-1, -30.0), (1, 176.0)):
+        edge = lip(ys, side)
+        t = np.linspace(0, 1, 12)[:, None]
+        fx = edge + (end - edge) * t
+        fy = np.broadcast_to(ys, fx.shape)
+        floor = np.stack([ox + fx, oy + fy, 0.5 * noise(fx, fy, 9) * (t > 0)], 2)
+        c.surface(floor if side < 0 else floor[::-1], paint(fx), ROCK)
+        down = np.linspace(0, 1, 7)[:, None]
+        wx = edge - side * 3 * np.sin(down * 5 + ys / 6) * down
+        cliff = np.stack([ox + wx, oy + np.broadcast_to(ys, wx.shape), -62.0 * np.broadcast_to(down, wx.shape)], 2)
+        glare = np.array((0.30, 0.075, 0.028)) * (1 - down[..., None]) + np.array((0.55, 0.12, 0.025)) * down[..., None]
+        glare = np.broadcast_to(glare, (*wx.shape, 3))
+        c.surface(cliff if side > 0 else cliff[::-1], glare, ROCK, flat=True)
+    c.quads([(ox + 55, oy - 60, -9), (ox + 101, oy - 60, -9), (ox + 101, oy + 60, -9), (ox + 55, oy + 60, -9)], (0.85, 0.16, 0.02), GLOW)
+    for _ in range(80):
+        x, y = rng.uniform(4, 160), rng.uniform(-15, 15)
+        if abs(x - 78) > 20 and abs(y) > 5:
+            c.blob(ox + x, oy + y, 0, rng.uniform(0.4, 2.0), tuple(paint(x)), ROCK, 0.7, 0.3, 3, 6, base=0)

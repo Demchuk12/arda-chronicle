@@ -2,7 +2,11 @@
 
 The Return of the King, book V, chapter 1. Seven levels, each a hundred feet above the
 last, the gates turned to different sides, a pier of rock cutting every circle but the
-first, the tower fifty fathoms high. Radii, streets and houses are a reconstruction.
+first, the tower fifty fathoms high. The townlands of the Pelennor reach to the Anduin within the Rammas
+Echor, with the quays of the Harlond beneath it. Chapter 4 and 7 lead through Fen Hollen to Rath Dinen and
+its pale domes, chapter 8 to the Houses of Healing with their garden by the southern wall of the sixth
+circle. The out-wall stood leagues away: here the fields are drawn together. Radii, streets and houses are
+a reconstruction.
 """
 
 import math
@@ -20,6 +24,20 @@ WEST = 2.62
 ROOFS = (SLATE, SLATE, (0.17, 0.20, 0.22), (0.23, 0.24, 0.24), (0.24, 0.19, 0.15), (0.20, 0.25, 0.26))
 WALLS = (WHITE, WHITE, PALE, (0.62, 0.57, 0.48), (0.66, 0.64, 0.60), (0.55, 0.52, 0.46))
 BANNER = (0.75, 0.75, 0.74)
+# Parts of a circle kept free of common houses: the level and two angles.
+KEPT = ((5, -2.32, -1.38), (5, 1.42, 2.05), (0, 0.20, 0.44))
+SILENT = spline([(-206, 40), (-226, 58), (-252, 62), (-282, 44), (-318, 28), (-360, 22), (-402, 26)], 5)
+RAMMAS = spline([(-560, 1500), (-150, 1760), (420, 1880), (1080, 1760), (1640, 1380), (1930, 860), (2000, 330), (1960, -180), (1950, -560), (1920, -980), (1660, -1400), (1160, -1640), (520, -1680), (-60, -1540), (-520, -1280)], 32)
+ROADS = {
+    "east": spline([(404, 0), (470, 0), (640, 26), (980, 90), (1440, 190), (2000, 330), (2210, 400)], 14),
+    "south": spline([(480, 0), (640, -130), (960, -330), (1420, -560), (1950, -745), (2085, -790)], 14),
+    "north": spline([(470, 6), (560, 200), (640, 620), (720, 1200), (800, 1840), (840, 1990)], 14),
+}
+RILLS = [
+    spline([(-330, -560), (-60, -640), (300, -560), (760, -700), (1240, -860), (1700, -900), (2090, -1010)], 14),
+    spline([(-420, 640), (-40, 760), (420, 640), (900, 720), (1400, 640), (1840, 700), (2110, 640)], 14),
+]
+shore = lambda y: 2130 + 60 * np.sin(np.asarray(y, float) / 420) + 34 * np.sin(np.asarray(y, float) / 170 + 1)
 
 
 def build():
@@ -29,16 +47,27 @@ def build():
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         plain = 1.5 * noise.soft(x, y, 260) + 0.01 * np.maximum(0, -x)
+        # The Anduin with its broad stream, then the hills of Emyn Arnen on the far side.
+        far = x - shore(y)
+        far_bank = far - 430 - 50 * noise(x, y, 300)
+        plain = plain - 13 * smooth(-14, 14, far) * smooth(34, -20, far_bank)
+        plain = plain + 0.5 * np.maximum(0, far_bank - 60) * noise.broken(x, y, 420, 4) * smooth(900, -500, y)
         wild = noise.broken(x, y, 210, 5)
         # Mindolluin climbs in the west and sends one narrow shoulder to the hill.
         slope = np.maximum(0, -x - 330 - 70 * noise(x, y, 180))
         mountain = slope * (0.72 + 0.5 * wild) + 60 * wild * smooth(0, 160, slope)
+        mountain = mountain * (1 - 0.30 * smooth(500, 1500, np.abs(y - 60))) - 1.35 * np.maximum(0, -x - 1950)
         ridge = smooth(135, 30, np.abs(y + 14) + 26 * noise(x, y, 70)) * smooth(-150, -235, x)
         shoulder = ridge * (150 + 46 * noise.broken(x, y, 90, 4) + 0.25 * np.maximum(0, -x - 330))
         flank = smooth(330, 200, np.abs(y)) * smooth(-215, -345, x) * (74 + 62 * wild)
-        return plain + np.maximum(np.maximum(mountain, shoulder), flank)
+        z = plain + np.maximum(np.maximum(mountain, shoulder), flank)
+        # A narrow ledge under the shadow of the mountain holds the street of tombs.
+        d, t = gap(x, y, SILENT)
+        ledge = 153 - 13 * smooth(0, 0.42, t)
+        return z + (ledge - z) * smooth(46, 27, d) * smooth(-196, -206, x)
 
     fields = [(c.rng.uniform(-150, 900), c.rng.uniform(-900, 900)) for _ in range(300)]
+    fields += [q for q in ((c.rng.uniform(-300, 2100), c.rng.uniform(-1800, 1950)) for _ in range(900)) if q[0] > 900 or abs(q[1]) > 900]
     crops = [(0.22, 0.20, 0.08), (0.17, 0.19, 0.065), (0.20, 0.19, 0.08), (0.18, 0.18, 0.07), (0.19, 0.21, 0.08), (0.15, 0.18, 0.055)]
     sorts = c.rng.integers(0, len(crops), len(fields))
 
@@ -56,16 +85,22 @@ def build():
         bare = smooth(0.42, 0.75, steep + 0.12 * noise(x, y, 30))[..., None]
         rock = np.asarray(CLIFF) * (1.05 + 0.25 * noise(x, y, 45))[..., None]
         color = color + (rock - color) * bare
-        snow = smooth(390, 520, z + 50 * noise(x, y, 60))[..., None] * smooth(1.6, 0.9, steep)[..., None]
+        for way in ROADS.values():
+            track = smooth(17, 7, gap(x, y, way)[0])[..., None]
+            color += (np.array((0.33, 0.29, 0.21)) - color) * 0.8 * track
+        wild_ = np.maximum(smooth(-60, -10, x - shore(y)), smooth(20, 90, gap(x, y, RAMMAS)[0] * np.where(inside(x, y, RAMMAS), -1, 1)))[..., None] * smooth(-300, -100, x)[..., None]
+        color += (np.asarray(TURF) * (0.85 + 0.25 * noise(x, y, 120))[..., None] - color) * wild_ * (1 - bare)
+        snow = smooth(620, 780, z + 50 * noise(x, y, 60))[..., None] * smooth(1.6, 0.9, steep)[..., None]
         color += (np.array((0.72, 0.75, 0.80)) - color) * snow
         kind = np.where(bare[..., 0] > 0.5, ROCK, np.where((meadow[..., 0] > 0.5) | (z > 14), GRASS, SOIL))
         return color, np.where(snow[..., 0] > 0.5, PLASTER, kind)
 
-    west = np.concatenate([np.arange(-1150, -520, 30), np.arange(-520, -150, 11)])
-    xs = np.concatenate([west, np.arange(-150, 430, 22), np.arange(430, 1000, 30)])
-    ys = np.concatenate([np.arange(-1000, -420, 32), np.arange(-420, 420, 14), np.arange(420, 1001, 32)])
+    west = np.concatenate([np.arange(-2500, -1150, 75), np.arange(-1150, -520, 30), np.arange(-520, -150, 11)])
+    xs = np.concatenate([west, np.arange(-150, 430, 22), np.arange(430, 2040, 30), np.arange(2040, 2200, 10), np.arange(2200, 3700, 60)])
+    ys = np.concatenate([np.arange(-2700, -1000, 50), np.arange(-1000, -420, 32), np.arange(-420, 420, 14), np.arange(420, 1001, 32), np.arange(1040, 2750, 50)])
     hidden = lambda x, y: (np.hypot(x, y) < 382) & (x > -170)
-    c.ground(xs, ys, height, paint, hidden)
+    c.ground(xs, ys, height, paint, hidden, loose=lambda x, y: (x < -900) | (x > 2700))
+    c.sea(np.arange(2060, 2760, 60), np.arange(-2700, 2701, 120), -5.0, (0.03, 0.085, 0.10), step=24)
 
     # The keel in plan: a wedge from behind the Great Gate to the citadel.
     def keel(x):
@@ -74,6 +109,9 @@ def build():
         return 1.5 + 46 * t**0.8
 
     def blocked(x, y, level, margin=6):
+        turn = math.atan2(y, x - SHIFT[level])
+        if any(level == k and a < turn < b for k, a, b in KEPT):
+            return True
         if level and x > -110 and abs(y) < keel(x) + margin and x < 324:
             return True
         return c.at(x, y) > FLOOR[level] - 2
@@ -161,8 +199,12 @@ def build():
     for k in range(6):
         circle(c, k, blocked)
     citadel(c)
-    hallows(c, height)
+    healing(c)
+    guesthouse(c)
+    hallows(c)
     outskirts(c, fields)
+    pelennor(c, fields)
+    harlond(c)
     c.reach = 26
     return c
 
@@ -175,7 +217,8 @@ def gates(c):
         c.box(394, side * 9.5, 0, 16, 7, -4, 32, (0.60, 0.58, 0.53))
     c.arch(397, 0, 0, 10, 17, 13, 26, 27, -0.5, (0.60, 0.58, 0.53), door=(0.09, 0.09, 0.10))
     c.wall([(403.5, -13), (403.5, 13)], 24, 27, 2, (0.60, 0.58, 0.53), merlons=2.6, tall=1.6)
-    c.road([(404, 0), (470, 0), (600, 22), (800, 60), (985, 70)], 11, (0.36, 0.31, 0.23), lift=0.35)
+    for way in ROADS.values():
+        c.road(way, 11, (0.36, 0.31, 0.23), lift=0.35)
     for k in range(1, 7):
         r, cx, z, low, angle = RADII[k], SHIFT[k], FLOOR[k], FLOOR[k - 1], GATES[k]
         white = tuple(np.asarray(PALE) * 1.0)
@@ -347,24 +390,246 @@ def citadel(c):
             c.banner(x, side * (0.7 * (1.5 + 46 * ((318 - x) / 330) ** 0.8)), z, 9, (0.09, 0.09, 0.10), 0.5)
 
 
-def hallows(c, height):
-    """Rath Dinen, the street of tombs on the saddle behind the hill."""
-    path = [(-196, 58), (-232, 66), (-262, 48), (-300, 34), (-338, 22)]
-    way = spline(path, 6)
-    c.road(way, 7, (0.45, 0.43, 0.38), lift=0.8)
-    for k, (x, y) in enumerate(way[8::5]):
-        for side in (-1, 1):
-            u, v = x + side * 3, y + side * 14
-            z = min(c.at(u, v), c.at(x, y) + 4)
-            size = 6.4 if k == 2 and side > 0 else 4.2
-            c.lathe(u, v, [(size * 1.1, z - 9), (size * 1.1, z + 0.8), (size, z + 0.8), (size, z + size * 0.95), (size * 1.12, z + size)], PALE, ASHLAR, 14)
-            c.dome(u, v, z + size, size * 1.08, (0.55, 0.55, 0.53), ASHLAR, sides=14, rings=4)
+def healing(c):
+    """The Houses of Healing in the sixth circle, with the only garden of the city, and the stables across it."""
+    r, cx, z = RADII[5], SHIFT[5], FLOOR[5]
+    put = lambda back, a: polar(r - back, a, cx)
+    lawn = [(*put(7, a), z + 0.14) for a in np.linspace(-2.28, -1.42, 15)], [(*put(51, a), z + 0.14) for a in np.linspace(-2.28, -1.42, 15)]
+    c.surface(np.array(lawn), (0.12, 0.20, 0.055), GRASS)
+    mid = -1.85
+    white = (0.84, 0.83, 0.79)
+    for a, back, l, w, h in ((mid, 43, 42, 11, 8.5), (-2.17, 27, 24, 9, 6.5), (-1.53, 27, 24, 9, 6.5)):
+        side = back == 27
+        turn = a + (0 if side else math.pi / 2)
+        c.house(*put(back, a), turn, l, w, z, h, 4.6, SLATE, white, ASHLAR, storeys=2, chimney=1 if side else 2, hip=0.9)
+    # A cloister looks over the garden.
+    walk = [put(35.5, a) for a in np.linspace(mid - 0.19, mid + 0.19, 9)]
+    c.arcade(walk, z, 3.2, 4.6, 0.32, white)
+    for p, q in zip(walk, walk[1:]):
+        m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+        c.box(*polar(1.0, mid + math.pi, *m), mid, 3.6, math.dist(p, q) + 0.5, z + 5.2, z + 5.6, (0.27, 0.30, 0.32), TILES)
+    # The lamp of the houses and a small spring stand in the midst.
+    c.lathe(*put(21, mid), [(3.2, z), (3.2, z + 0.8), (2.7, z + 0.8), (2.7, z + 0.4)], white, ASHLAR, 18)
+    c.lathe(*put(21, mid), [(2.7, z + 0.6), (0, z + 0.6)], (0.05, 0.13, 0.14), WATER, 18)
+    for a in np.linspace(-2.05, -1.65, 6):
+        for back in (12.5, 28):
+            # Beds of herbs in low kerbs.
+            x, y = put(back, a)
+            c.box(x, y, a, 3.0, 6.0, z, z + 0.35, white, ASHLAR, top_color=(0.10, 0.17, 0.06), top_kind=GRASS)
+            for _ in range(9):
+                u, v = polar(c.rng.uniform(-2.5, 2.5), a + math.pi / 2, *polar(c.rng.uniform(-1, 1), a, x, y))
+                c.blob(u, v, z + 0.5, 0.42, ((0.12, 0.22, 0.07), (0.30, 0.16, 0.36), (0.55, 0.50, 0.30))[c.rng.integers(3)], LEAVES, 0.9, 0.3, 3, 5)
+    for a, back, size in ((-2.27, 13, 3.4), (-2.12, 9.5, 2.8), (-1.95, 19, 3.8), (-1.75, 19, 3.8), (-1.58, 9.5, 2.8), (-1.44, 13, 3.4), (-1.85, 8.5, 2.6), (-2.02, 30, 2.5), (-1.68, 30, 2.5)):
+        c.tree(*put(back, a), size, z, detail=1)
+    # Stables of the errand riders.
+    for a in (1.56, 1.78, 1.96):
+        c.house(*put(16, a), a + math.pi / 2, 26, 9, z, 4.6, 4.2, (0.24, 0.19, 0.15), white, ASHLAR, storeys=1, chimney=0)
+        c.house(*put(38, a), a + math.pi / 2, 22, 8, z, 6.0, 3.8, SLATE, white, chimney=1)
+
+
+def guesthouse(c):
+    """The Old Guesthouse in the Lampwrights' Street: two wings about a green lawn and a pillared porch."""
+    r, cx, z = RADII[0], SHIFT[0], FLOOR[0]
+    a = 0.32
+    put = lambda u, v: polar(v, a + math.pi / 2, *polar(r + u, a, cx))
+    white = (0.74, 0.70, 0.62)
+    c.box(*put(-28, 0), a, 25, 24, z - 1, z + 0.14, (0.12, 0.20, 0.055), GRASS)
+    c.house(*put(-45, 0), a + math.pi / 2, 42, 11, z, 9.5, 5, (0.22, 0.24, 0.25), white, ASHLAR, storeys=3, chimney=2)
+    for v in (-18, 18):
+        c.house(*put(-27, v), a, 27, 10, z, 7.5, 4.4, (0.22, 0.24, 0.25), white, ASHLAR, storeys=2, chimney=1)
+    c.arcade([put(-37, -11), put(-37, 11)], z, 3.6, 5.6, 0.42, white)
+    c.box(*put(-38.5, 0), a, 4.4, 23, z + 6.3, z + 6.8, white, ASHLAR)
+    c.lathe(*put(-26, 0), [(2.4, z), (2.4, z + 0.9), (2.0, z + 0.9), (2.0, z + 0.4), (0, z + 0.5)], white, ASHLAR, 14)
+    for v in (-8, 8):
+        c.tree(*put(-22, v), 2.8, z, detail=1)
+
+
+def hallows(c):
+    """Fen Hollen, the winding road down and Rath Dinen, the street of tombs under the mountain."""
+    pale, grey = (0.64, 0.63, 0.60), (0.50, 0.49, 0.47)
+    c.road(SILENT, 7.5, (0.45, 0.43, 0.38), lift=0.7)
+    # The closed door with its porter's lodge.
+    x, y = SILENT[1]
+    z = c.at(x, y)
+    a = math.atan2(SILENT[4][1] - SILENT[0][1], SILENT[4][0] - SILENT[0][0])
+    c.arch(x, y, a, 5, 5.6, 5, 11, 10, z, PALE, door=(0.09, 0.085, 0.08))
+    c.house(*polar(9.5, a - math.pi / 2, x, y), a, 8, 6, z, 4.4, 3.2, SLATE, PALE, ASHLAR, chimney=1)
+    # A balustrade guards the winding descent.
+    side = np.gradient(SILENT, axis=0)
+    side = np.stack([-side[:, 1], side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
+    for s in (-1, 1):
+        kerb = SILENT[3:20] + s * 4.6 * side[3:20]
+        level = np.array([c.at(*q) for q in kerb]) + 1.2
+        c.wall(kerb if s < 0 else kerb[::-1], (level if s < 0 else level[::-1]) - 3, level if s < 0 else level[::-1], 0.6, PALE, merlons=0, batter=0, course=False)
+    n = len(SILENT)
+    turn = lambda i: math.atan2(*(SILENT[min(i + 2, n - 1)] - SILENT[i - 2])[::-1])
+    for j, i in enumerate(range(20, n - 1, 4)):
+        for s in (-1, 1):
+            great = j == 3 and s > 0
+            a = turn(i)
+            size = (8.4 if great else 4.4 + 0.9 * ((j * 7 + s) % 3)) if j != 2 and j != 4 or s < 0 else 4.0
+            x, y = polar(s * (7.0 + size), a + math.pi / 2, *SILENT[i])
+            z, face = c.at(*SILENT[i]) + 0.3, a - s * math.pi / 2
+            stone = pale if j % 2 else grey
+            # Each house of the dead: a stepped base, a drum with half pillars and a pale dome.
+            c.lathe(x, y, [(size * 1.24, z - 12), (size * 1.24, z + 0.5), (size * 1.12, z + 0.5), (size * 1.12, z + 1.0), (size, z + 1.0), (size, z + size * 1.05), (size * 1.12, z + size * 1.12), (size * 1.12, z + size * 1.28), (size, z + size * 1.3)], stone, ASHLAR, 24)
+            for k in range(12):
+                b = face + (k + 0.5) * TAU / 12
+                c.lathe(*polar(size * 1.02, b, x, y), [(size * 0.085, z + 1), (size * 0.075, z + size * 1.06)], PALE, PLASTER, 7)
+            c.dome(x, y, z + size * 1.3, size * 0.98, pale, PLASTER, rise=0.95, sides=24, rings=6)
+            if great:
+                for k in range(8):
+                    b = face + (k + 0.5) * TAU / 8
+                    c.window(*polar(size, b, x, y), z + size * 0.55, b, 1.0, 2.6)
+                # The porch of the House of the Stewards.
+                p = polar(size + 2.4, face, x, y)
+                c.arcade([polar(v, face + math.pi / 2, *p) for v in (-4.4, 4.4)], z, 2.9, 5.4, 0.4, PALE)
+                c.box(*polar(size + 1.2, face, x, y), face, 3.6, 10.4, z + 5.8, z + 6.8, PALE, ASHLAR)
+            c.window(*polar(size * 1.0, face, x, y), z + 0.6, face, size * 0.42, size * 0.8, color=(0.05, 0.05, 0.055), out=0.35)
+            # Images of men long dead stand before the doors.
+            for v in (-1, 1):
+                q = polar(v * size * 0.62, face + math.pi / 2, *polar(size * 1.34, face, x, y))
+                c.box(*q, face, 1.1, 1.1, z - 0.5, z + 1.2, grey, ASHLAR)
+                c.lathe(*q, [(0.46, z + 1.2), (0.36, z + 2.0), (0.42, z + 2.9), (0.16, z + 3.2), (0.2, z + 3.5), (0, z + 3.8)], pale, PLASTER, 8)
+
+
+WAYS = [*ROADS.values(), *RILLS]
+
+
+def clear_of_ways(x, y, room=15):
+    return all(gap(x, y, way)[0] > room for way in WAYS)
+
+
+def bush(c, x, y, r, color):
+    """A tree of the far fields, never seen from near by."""
+    c.blob(x, y, c.at(x, y) + r * 0.95, r, c.tint(color, 0.25), LEAVES, 1.0, 0.24, 3, 6, base=-0.8)
+
+
+def pelennor(c, fields):
+    """Homesteads with oast and garner, orchards and rills, and the out-wall of the Rammas Echor."""
+    rng = c.rng
+    for rill in RILLS:
+        keep = rill[(rill[:, 0] > -250) & (rill[:, 0] < shore(rill[:, 1]) + 20)]
+        c.road(keep, 9, (0.05, 0.11, 0.12), WATER, lift=0.9)
+        for q in keep[4::7]:
+            for s in (-1, 1):
+                if rng.random() < 0.7:
+                    x, y = q[0] + rng.uniform(-8, 8), q[1] + s * rng.uniform(12, 17)
+                    if gap(x, y, ROADS["south"])[0] > 12 and gap(x, y, ROADS["east"])[0] > 12 and gap(x, y, ROADS["north"])[0] > 12:
+                        with c.spare(rng.random() < 0.6):
+                            bush(c, x, y, rng.uniform(2.6, 4.4), (0.17, 0.24, 0.09))
+    for way, t in ((ROADS["south"], 0), (ROADS["north"], 1)):
+        rill = RILLS[t]
+        d = np.array([gap(*q, rill)[0] for q in way])
+        i = int(np.argmin(d))
+        a, b = way[max(i - 1, 0)], way[min(i + 1, len(way) - 1)]
+        c.bridge((*a, c.at(*a) + 0.9), (*b, c.at(*b) + 0.9), 9, 1.0, PALE, arches=1, rise=1.4, foot=-5)
+    within = [q for q in fields if inside(*q, RAMMAS) and (q[0] > 900 or abs(q[1]) > 900) and q[0] > -240 and c.at(*q) < 16]
+    for u, v in within:
+        if not clear_of_ways(u, v, 40) or gap(u, v, RAMMAS)[0] < 60 or u > shore(v) - 90:
+            continue
+        pick, a = rng.random(), rng.uniform(0, 3)
+        z = c.at(u, v)
+        if pick < 0.16:
+            # A homestead: the house, a byre, an oast with its cowl and a round garner.
+            roof, thatch = ((RED, TILES), (STRAW, THATCH), (SLATE, TILES))[rng.integers(3)]
+            c.house(u, v, a, 17, 8.5, z, 5.4, 4, roof, (0.56, 0.52, 0.44), roof_kind=thatch, chimney=2)
+            c.house(*polar(15, a + 1.5, u, v), a + math.pi / 2, 15, 7.5, z, 3.6, 3.6, STRAW, (0.42, 0.35, 0.26), roof_kind=THATCH, windows=False)
+            x, y = polar(-14, a + 1.2, u, v)
+            c.lathe(x, y, [(3.2, z - 1), (3.2, z + 5.5)], (0.50, 0.36, 0.27), ASHLAR, 12)
+            c.lathe(x, y, [(3.6, z + 5.4), (0.7, z + 10.5), (0.7, z + 11.6), (0, z + 12.2)], roof, TILES, 12)
+            x, y = polar(17, a + 0.4, u, v)
+            c.lathe(x, y, [(2.1, z - 1), (2.4, z + 2.8), (2.9, z + 2.9), (0, z + 5.2)], (0.45, 0.36, 0.2), THATCH, 10)
+            c.grove(u, v, 5, 30, (2.6, 4.4), detail=-1, clear=lambda x, y: math.hypot(x - u, y - v) > 21 and clear_of_ways(x, y))
+        elif pick < 0.36:
+            # An orchard in rows.
+            for p in range(-3, 4):
+                for q in range(-2, 3):
+                    x, y = polar(q * 10.5, a + math.pi / 2, *polar(p * 10, a, u, v))
+                    if clear_of_ways(x, y, 12):
+                        with c.spare((p + q) % 2):
+                            bush(c, x, y, rng.uniform(1.8, 2.4), (0.15, 0.23, 0.06))
+        else:
+            for d in np.arange(-36, 37, rng.uniform(10, 17)):
+                x, y = polar(d, 1.92 if pick < 0.7 else 0.35, *polar(30, a, u, v))
+                if clear_of_ways(x, y):
+                    with c.spare(rng.random() < 0.6):
+                        bush(c, x, y, rng.uniform(1.8, 3.8), (0.10, 0.17, 0.05))
+    # The out-wall runs from the mountains and back to them.
+    stone = (0.50, 0.48, 0.43)
+    line = RAMMAS[(RAMMAS[:, 0] > -520)]
+    line = np.array([q for q in line if c.at(*q) < 170])
+    level = np.array([c.at(*q) for q in line])
+    doors = [int(np.argmin(np.hypot(*(line - q).T))) for q in ((2000, 330), (1950, -745), (790, 1830))]
+    edges = [0, *sorted(doors), len(line) - 1]
+    for i, j in zip(edges, edges[1:]):
+        i, j = i + (i in doors), j - (j in doors)
+        c.wall(line[i : j + 1][::-1], level[i : j + 1][::-1] - 5, level[i : j + 1][::-1] + 9, 5, stone, merlons=7, tall=1.6, course=False)
+    for k in range(0, len(line), 7):
+        if min(abs(k - d) for d in doors) > 2:
+            c.tower(*line[k], level[k] - 4, 6, 21, stone, sides=10, windows=1)
+    for d in doors:
+        a = math.atan2(*(line[d + 1] - line[d - 1])[::-1]) + math.pi / 2
+        x, y = line[d]
+        z = level[d]
+        c.arch(x, y, a, 9, 10, 9, 24, 17, z, stone, door=None)
+        for s in (-1, 1):
+            c.tower(*polar(s * 17, a + math.pi / 2, x, y), z - 4, 9, 32, stone, sides=16, windows=2)
+            c.wall(np.array([polar(s * 9 * p, a + math.pi / 2, x, y) for p in (1, 4.2)])[:: -s], z - 4, z + 11, 5, stone, merlons=2.6)
+    # The Causeway with its guard towers runs on to the river.
+    for x, y in ROADS["east"][-6::3]:
+        for s in (-1, 1):
+            c.box(x, y + s * 9, 0.2, 16, 1.4, -6, c.at(x, y) + 1.2, stone, ASHLAR)
+
+
+def harlond(c):
+    """The quays of the Harlond below the wall, with ships from the southern fiefs."""
+    rng = c.rng
+    stone = (0.55, 0.53, 0.48)
+    ys = np.arange(-1010, -560, 12.0)
+    face = np.column_stack([shore(ys) + 6, ys])
+    back = np.column_stack([shore(ys) - 34, ys])
+    top = 2.4
+    c.surface(np.stack([np.column_stack([face, np.full(len(ys), top)]), np.column_stack([back, np.full(len(ys), top)])]), (0.42, 0.40, 0.35), PAVING)
+    c.wall(face[::-1], -12, top + 0.05, 2.4, stone, merlons=0, batter=0.03)
+    for k, y in enumerate(np.arange(-985, -575, 66)):
+        x = float(shore(y))
+        # Piers of stone reach out over deep water.
+        c.box(x + 34, y, 0, 64, 9, -12, top, stone, ASHLAR, top_kind=PAVING)
+        for u in range(8, 64, 14):
+            for s in (-1, 1):
+                c.lathe(x + u, y + s * 4, [(0.4, top), (0.4, top + 1.1), (0.55, top + 1.3), (0, top + 1.4)], OAK, TIMBER, 6)
+        c.lathe(x + 62, y, [(1.7, top - 1), (1.4, top + 5), (1.9, top + 5.4), (1.9, top + 6)], stone, ASHLAR, 10)
+        c.blob(x + 62, y, top + 6.7, 0.6, (0.9, 0.7, 0.35), GLOW, 1.2, 0.1, 3, 7)
+        if k % 5 != 3:
+            c.ship(x + 36, y + 13, -5.0, 0.02, 34 + 6 * (k % 3), sail=((0.72, 0.71, 0.67), (0.10, 0.11, 0.13), (0.45, 0.60, 0.70))[k % 3], furled=k % 2 == 0)
+    for u, v, a in ((2300, -560, 1.7), (2345, -980, 1.5), (2270, -300, 1.4)):
+        c.ship(u, v, -5.0, a, 42, sail=(0.72, 0.71, 0.67))
+    for k, y in enumerate(np.arange(-1000, -570, 25)):
+        if abs(y + 790) < 16:
+            continue
+        # Storehouses with cranes stand behind the quay.
+        x = float(shore(y)) - 48
+        z = c.at(x, y)
+        c.house(x, y, 0, 24, 15, z, 8 + 2 * (k % 3), 5.5, (SLATE, RED, (0.24, 0.19, 0.15))[k % 3], (0.60, 0.56, 0.48), ASHLAR, storeys=2 + (k % 3 == 2), chimney=0)
+        if k % 3 == 0:
+            q = float(shore(y))
+            c.box(q - 5, y, 0, 1, 1, top, top + 10, OAK, TIMBER)
+            c.tube([(q - 9, y, top + 7), (q + 8, y, top + 13)], 0.4, OAK, TIMBER, 5)
+            c.box(q + 7.4, y, 0, 0.12, 0.12, top + 3, top + 12.6, (0.3, 0.26, 0.2), TIMBER)
+    for _ in range(130):
+        y = rng.uniform(-1000, -570)
+        x = float(shore(y)) - rng.uniform(6, 32)
+        s = rng.uniform(0.7, 1.5)
+        if rng.random() < 0.5:
+            c.lathe(x, y, [(s * 0.5, top), (s * 0.62, top + s * 0.7), (s * 0.5, top + s * 1.4), (0, top + s * 1.4)], (0.22, 0.14, 0.08), TIMBER, 8)
+        else:
+            c.box(x, y, rng.uniform(0, 3), s * 1.5, s * 1.1, top, top + s, c.tint((0.30, 0.21, 0.12), 0.2), TIMBER)
 
 
 def outskirts(c, fields):
     rng = c.rng
-    road = np.array([(404, 0), (470, 0), (600, 22), (800, 60), (985, 70)], float)
-    open_ = lambda x, y: gap(x, y, road)[0] > 14 and math.hypot(x, y) > 436 and c.at(x, y) < 40
+    open_ = lambda x, y: clear_of_ways(x, y) and math.hypot(x, y) > 436 and c.at(x, y) < 40
     for u, v in fields[:150]:
         if math.hypot(u, v) < 480 or not open_(u, v) or u < -60:
             continue
@@ -381,7 +646,8 @@ def outskirts(c, fields):
             for d in np.arange(-26, 27, rng.uniform(7, 13)):
                 x, y = polar(d + rng.uniform(-2, 2), a, *polar(24, a + 1.57, u, v))
                 if open_(x, y):
-                    c.tree(x, y, rng.uniform(1.6, 3.6), detail=0)
+                    with c.spare(rng.random() < 0.5):
+                        c.tree(x, y, rng.uniform(1.6, 3.6), detail=-1)
     for _ in range(420):
         x, y = rng.uniform(-900, -180), rng.uniform(-820, 820)
         z = c.at(x, y)

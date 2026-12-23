@@ -4,6 +4,8 @@ The Fellowship of the Ring, book II, chapter 7. A deep fosse and a high green wa
 green hill thronged with mallorns taller than any the travellers had seen, a road of white
 stone outside, a bridge to the gates in the south-west, lamps in the boughs, stairs and
 lawns, a fountain, and the hall of Celeborn on the greatest tree beside it.
+Chapter 6 shows Cerin Amroth, which stands apart here: a green mound with a double crown of trees, the
+outer ring white and leafless, the inner ring mallorns, a white flet in the midst, elanor and niphredil.
 """
 
 import math
@@ -14,6 +16,7 @@ import elven
 from kit import *
 
 GATE = math.radians(-118)
+CERIN = (3000.0, 0.0)
 LEAVES_ = (0.46, 0.30, 0.055)
 BARK = (0.36, 0.36, 0.33)
 PALEWOOD = (0.50, 0.45, 0.35)
@@ -93,6 +96,7 @@ def build():
         if c.rng.random() < 0.42 + 0.5 * noise(x, y, 90):
             h = c.rng.uniform(5.5, 9.5)
             c.tree(x, y, h, color=np.asarray(LEAVES_) * c.rng.uniform(0.7, 1.05), trunk=BARK, tall=1.35, detail=-1 if e > 160 else 0)
+    cerin_amroth(c)
     c.reach = 24
     return c
 
@@ -231,3 +235,63 @@ def mirror(c, white):
         a = 1.9 + k * (TAU - 1.3) / 33
         q = polar(24 + 1.4 * math.sin(k * 2), a, 56, -158)
         c.blob(*q, c.at(*q) + 1.6, 3.2, (0.075, 0.13, 0.04), rings=3, sides=6)
+
+
+def cerin_amroth(c):
+    """The mound where Amroth's house once stood."""
+    noise, rng = c.noise, c.rng
+    ox, oy = CERIN
+    path = np.array([polar(150 - 122 * t, -2.0 + 2.6 * t, ox, oy) for t in np.linspace(0, 1, 60)])
+
+    def height(x, y):
+        r = np.hypot(np.asarray(x, float) - ox, np.asarray(y, float) - oy)
+        return 24 * smooth(112, 20, r + 6 * noise(x, y, 60)) + 2.5 * noise.soft(x, y, 130) * smooth(90, 160, r)
+
+    before = c.height
+    far = np.concatenate([np.arange(-800, -170, 36), np.arange(-168, 169, 7), np.arange(190, 800, 36)])
+    c.ground(far + ox, far + oy, height, c.land((0.13, 0.235, 0.05)))
+    c.road(path, 2.2, (0.30, 0.31, 0.15), GRASS, lift=0.15)
+    mallorn(c, ox, oy, 25, 70)
+    # The white flet, high in the boughs of the middle tree.
+    level = c.at(ox, oy) + 47
+    white = (0.66, 0.65, 0.60)
+    c.lathe(ox, oy, [(2, level - 3), (6.6, level - 0.6), (8.6, level - 0.4), (8.6, level), (0.1, level)], white, TIMBER, 20)
+    elven.rail(c, [polar(8.3, a, ox, oy) for a in np.linspace(0, TAU, 21)], level, white)
+    for u, v, w in ((-1, 1, 0.0), (1, -1, 0.0)):
+        c.tube([(ox + 3.2 * u, oy + 3.2 * v, level), (ox + 3.0 * u, oy + 3.0 * v, c.at(ox, oy))], 0.09, white, TIMBER, 5)
+    for k in range(9):
+        a = k * TAU / 9 + rng.uniform(-0.08, 0.08)
+        mallorn(c, *polar(31, a, ox, oy), rng.uniform(12, 15), rng.uniform(42, 50))
+    bark = (0.72, 0.72, 0.69)
+    for k in range(22):
+        # Trees of the outer ring, white and bare but lovely in their shape.
+        a = k * TAU / 22 + rng.uniform(-0.04, 0.04)
+        if away(a, -2.0 + 2.6 * 0.72) < 0.12:
+            continue
+        x, y = polar(61, a, ox, oy)
+        z, h = c.at(x, y), rng.uniform(19, 25)
+        c.tube([(x, y, z - 1), (x + rng.normal(0, 0.4), y + rng.normal(0, 0.4), z + h * 0.35), (x, y, z + h * 0.9)], 0.62, bark, PLASTER, 7, 0.09)
+        for j in range(9):
+            t = 0.28 + 0.6 * j / 9
+            b = j * 2.4 + k
+            reach = h * 0.36 * (1.15 - t)
+            foot = np.array([x, y, z + h * t])
+            tip = np.array([*polar(reach, b, x, y), z + h * (t + 0.20)])
+            bend = foot * 0.45 + tip * 0.55 - (0, 0, h * 0.04)
+            c.tube([foot, bend, tip], 0.26 * (1.2 - t), bark, PLASTER, 5, 0.05)
+            for side in (-0.7, 0.7):
+                twig = np.array([*polar(reach * 0.5, b + side, *bend[:2]), bend[2] + h * 0.13])
+                c.tube([bend, twig], 0.11, bark, PLASTER, 4, 0.03)
+    for k in range(3800):
+        # Golden elanor and pale niphredil in the grass.
+        x, y = polar(14 + 88 * math.sqrt(rng.random()), rng.uniform(0, TAU), ox, oy)
+        if noise(x, y, 17) < -0.15 or gap(x, y, path)[0] < 2:
+            continue
+        tone, r = ((0.78, 0.55, 0.06), 0.26) if rng.random() < 0.6 else ((0.72, 0.76, 0.66), 0.21)
+        c.lathe(x, y, [(r, c.at(x, y) + 0.22), (0, c.at(x, y) + 0.34)], tone, PLASTER, 5)
+    clear = lambda x, y: math.hypot(x - ox, y - oy) > 150 and gap(x, y, path)[0] > 8
+    for _ in range(1500):
+        x, y = polar(150 + 620 * rng.random() ** 1.2, rng.uniform(0, TAU), ox, oy)
+        if clear(x, y) and rng.random() < 0.55 + 0.6 * noise(x, y, 90):
+            c.tree(x, y, rng.uniform(6, 10), color=np.asarray(LEAVES_) * rng.uniform(0.7, 1.05), trunk=BARK, tall=1.5, detail=-1)
+    c.height = before

@@ -85,8 +85,7 @@ def build():
     xs = np.concatenate([np.arange(-2000, -900, 62), np.arange(-900, -330, 27), np.arange(-330, 401, 6.4), np.arange(416, 900, 27), np.arange(920, 2000, 62)])
     ys = np.concatenate([np.arange(-2000, -900, 62), np.arange(-900, -360, 27), np.arange(-350, 341, 6.4), np.arange(356, 900, 27), np.arange(920, 2000, 62)])
     c.ground(xs, ys, height, c.land((0.115, 0.205, 0.055), (0.36, 0.355, 0.35), snow=390, extra=extra, steep=(0.95, 1.3)))
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(np.arange(440, 2001, 120), np.arange(-2000, 2001, 160)), 0.0), 2).astype(float)
-    c.surface(g, (0.04, 0.10, 0.125), WATER, uv=g[..., :2])
+    c.sea(np.arange(440, 2001, 120), np.arange(-2000, 2001, 160), 0.0, (0.04, 0.10, 0.125))
 
     streets = [RIDGE, beside(41)[2:-2, :2], beside(-41)[2:-2, :2]]
     for line in streets:

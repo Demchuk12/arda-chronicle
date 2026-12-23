@@ -2,7 +2,10 @@
 
 The Two Towers, book III, chapter 6. A green hill with a dike, a wall and a thorny fence,
 a paved way with a stream in a stone channel, a high platform on a green terrace, and
-Meduseld thatched with gold. Sixteen mounds with white flowers stand before the gates.
+Meduseld thatched with gold. Sixteen mounds with white flowers stand before the gates. Within, the hall
+is long and wide: mighty pillars, louvers under the roof, a floor of many-hued stones with branching runes,
+carved pillars gleaming with gold, woven cloths with the picture of Eorl on his horse, a long hearth and
+the gilded chair on a dais of three steps.
 """
 
 import math
@@ -98,17 +101,17 @@ def build():
     free = lambda x, y: min(float(gap(x, y, s)[0]) for s in streets)
 
     placed = []
-    for lane in streets:
+    for lane, small in [(lane, small) for small in (False, True) for lane in streets]:
         for k in range(1, len(lane) - 1):
             d = lane[k + 1] - lane[k - 1]
             a = math.atan2(d[1], d[0])
             for sign in (-1, 1):
-                l = c.rng.uniform(11, 19)
+                l = c.rng.uniform(7.5, 11) if small else c.rng.uniform(11, 19)
                 w = l * c.rng.uniform(0.48, 0.6)
-                off = w / 2 + 3.4 + c.rng.uniform(0, 2) + 4 * (lane is streets[0] and sign > 0)
+                off = w / 2 + 3.4 + c.rng.uniform(0, 11 if small else 2) + 4 * (lane is streets[0] and sign > 0)
                 x, y = lane[k][0] - sign * off * math.sin(a), lane[k][1] + sign * off * math.cos(a)
                 r = float(spread(x, y))
-                if math.hypot(x, y) < 52 or not 62 < r < 194 or free(x, y) < w / 2 + 2.2 or gap(x, y, stream)[0] < w / 2 + 1.8:
+                if math.hypot(x, y) < 52 or not 62 < r < 197 or free(x, y) < w / 2 + 2.2 or gap(x, y, stream)[0] < w / 2 + 1.8:
                     continue
                 if any(math.hypot(x - u, y - v) < (l + m) * 0.52 for u, v, m in placed) or c.rng.random() < 0.12:
                     continue
@@ -136,6 +139,8 @@ def build():
         c.window(*polar(6.9, -2.2 + math.pi, x, y), z, -2.2 + math.pi, 1.5, 1.7, color=(0.30, 0.28, 0.25))
 
     meduseld(c)
+    golden_hall(c)
+    paddocks(c, way, mounds)
     # Herds graze on the plain, and willows stand along the Snowbourn.
     for _ in range(150):
         x, y = c.rng.uniform(-420, 520), c.rng.uniform(-620, 420)
@@ -305,3 +310,141 @@ def meduseld(c):
     for side in (-1, 1):
         c.banner(*put(38, side * 9), z, 15, (0.09, 0.22, 0.09), -0.5, 8)
         c.house(*put(-6, side * 24), a, 26, 9, z - 3.2, 3.6, 5, STRAW, oak, TIMBER, THATCH, storeys=1, chimney=0, gable=oak)
+
+
+def paddocks(c, way, mounds):
+    """Fenced meadows, stables and hayricks of the horse-lords by the Snowbourn."""
+    rng = c.rng
+    for x, y, a, l, w in ((235, -60, 0.9, 74, 46), (262, 40, 1.2, 66, 44), (150, 236, 2.4, 80, 44), (-190, 226, 0.2, 76, 42), (330, -235, 0.6, 72, 50), (40, 246, 0.1, 60, 40)):
+        if gap(x, y, SNOWBOURN)[0] < w / 2 + 18 or float(spread(x, y)) < 236 + w / 2:
+            x, y = polar(26, math.atan2(y, x), x, y) if gap(x, y, SNOWBOURN)[0] > 80 else (x, y)
+        wood = np.asarray(OAK) * 2.0
+        p = c.corners(x, y, a, l, w)
+        for u, v in zip(p, np.roll(p, -1, 0)):
+            n = max(2, round(math.dist(u, v) / 3.4))
+            line = u + (v - u) * np.linspace(0, 1, n + 1)[:, None]
+            for q, e in zip(line, line[1:]):
+                h, k = c.at(*q), c.at(*e)
+                c.box(*q, 0, 0.24, 0.24, h - 0.5, h + 1.5, wood, TIMBER)
+                for up in (0.65, 1.25):
+                    c.tube([(*q, h + up), (*e, k + up)], 0.08, wood, TIMBER, 4)
+        for _ in range(9):
+            horse(c, *polar(rng.uniform(-w / 2 + 4, w / 2 - 4), a + math.pi / 2, *polar(rng.uniform(-l / 2 + 4, l / 2 - 4), a, x, y)), rng.uniform(0, TAU))
+        u, v = polar(l / 2 + 9, a, x, y)
+        c.house(u, v, a + math.pi / 2, 30, 9.5, c.at(u, v), 3.8, 5.6, STRAW, np.asarray(OAK) * 1.5, TIMBER, THATCH, storeys=1, windows=False, arched=False, chimney=0, eaves=0.9)
+        for k in range(3):
+            q = polar(16 + 6 * k, a + math.pi / 2, u, v)
+            h = c.at(*q)
+            c.lathe(*q, [(2, h - 0.4), (2.5, h + 2), (1.4, h + 4), (0, h + 5)], (0.44, 0.35, 0.14), THATCH, 10)
+
+
+def golden_hall(c):
+    """Meduseld from within, without its roof."""
+    x, y = 3000.0, 0.0
+    long, wide, high = 58, 25, 10.5
+    oak, bright, gold = (0.17, 0.095, 0.045), (0.55, 0.37, 0.11), (0.62, 0.43, 0.13)
+    c.room(x, y, long, wide, 0, high, oak, (0.27, 0.245, 0.20), TIMBER)
+    # A floor of many hues: rings and branching runes under the feet.
+    tones = ((0.34, 0.20, 0.13), (0.19, 0.25, 0.20), (0.36, 0.31, 0.21), (0.20, 0.21, 0.26))
+    for k, u in enumerate(np.arange(-24, 20, 4)):
+        for j, v in enumerate((-9.2, -6.6, 6.6, 9.2)):
+            c.box(x + u, y + v, 0, 3.3, 2.1, -0.2, 0.04, tones[(k + j) % 4], PAVING)
+            c.box(x + u, y + v, math.pi / 4, 1.0, 1.0, -0.2, 0.055, gold, PLASTER)
+        for s in (-1, 1):
+            c.box(x + u, y + s * 3.7, 0, 3.7, 0.5, -0.2, 0.05, tones[k % 4], PAVING)
+            for lean in (-0.7, 0.7):
+                c.box(x + u + 1.9, y + s * 3.7, lean, 1.3, 0.14, -0.2, 0.065, gold, PLASTER)
+    posts = np.linspace(-24, 16, 7)
+    for u in posts:
+        for v in (-5.2, 5.2):
+            # Carved pillars, gleaming dully with gold and half-seen colours.
+            px, py = x + u, y + v
+            a = np.linspace(0, TAU, 17)
+            hs = np.linspace(0.9, 8.6, 24)
+            r = 0.62 * (1 + 0.10 * np.cos(4 * a[None] + hs[:, None] * 1.5)) * (1 + 0.16 * np.exp(-((hs[:, None] - 1.2) ** 2)))
+            tone = np.where((np.arange(17) % 4 == 0)[None, :, None], np.asarray(gold), np.asarray(oak) * 1.6)
+            c.surface(np.stack(np.broadcast_arrays(px + r * np.cos(a), py + r * np.sin(a), hs[:, None]), 2), np.broadcast_to(tone, (24, 17, 3)), TIMBER, True)
+            c.lathe(px, py, [(1.15, 0), (1.15, 0.5), (0.8, 0.95)], (0.36, 0.33, 0.27), ASHLAR, 12)
+            for h, tone in ((2.0, bright), (4.6, (0.30, 0.08, 0.05)), (4.95, bright), (7.4, (0.08, 0.20, 0.09)), (7.75, bright)):
+                c.lathe(px, py, [(0.66, h), (0.76, h + 0.06), (0.76, h + 0.26), (0.66, h + 0.32)], tone, METAL, 14)
+            c.lathe(px, py, [(0.62, 8.5), (1.15, 9.5), (1.15, 9.9)], np.asarray(oak) * 1.7, TIMBER, 8)
+        # Tie beams and curved braces; the roof itself is left out.
+        c.box(x + u, y, 0, 0.6, wide, 9.9, 10.5, np.asarray(oak) * 1.4, TIMBER)
+        for s in (-1, 1):
+            c.tube([(x + u, y + s * 5.2, 7.9), (x + u, y + s * 3.9, 9.2), (x + u, y + s * 2.3, 9.9)], 0.2, np.asarray(oak) * 1.6, TIMBER, 5)
+            c.tube([(x + u, y + s * 5.2, 7.9), (x + u, y + s * 7, 9.2), (x + u, y + s * 9, 9.9)], 0.2, np.asarray(oak) * 1.6, TIMBER, 5)
+    for v in (-5.2, 5.2):
+        c.box(x - 4, y + v, 0, 42, 0.6, 9.4, 9.95, np.asarray(oak) * 1.5, TIMBER)
+    # The long hearth, with clear fire.
+    c.box(x - 4, y, 0, 15, 3.4, -0.2, 0.5, (0.33, 0.30, 0.25), ASHLAR)
+    c.box(x - 4, y, 0, 14, 2.4, 0.3, 0.56, (0.05, 0.04, 0.035), ROCK)
+    for k in range(17):
+        u, v = c.rng.uniform(-6.4, 6.4), c.rng.uniform(-0.8, 0.8)
+        c.tube([(x - 4 + u - 0.9, y + v, 0.75), (x - 4 + u + 0.9, y + v + c.rng.uniform(-0.5, 0.5), 0.8)], 0.17, (0.10, 0.06, 0.035), TIMBER, 5)
+        c.lathe(x - 4 + u, y + v * 0.7, [(0.34, 0.6), (0.26, 1.0), (0.09, 1.6), (0, 1.6 + c.rng.uniform(0.1, 0.9))], (0.95, 0.42, 0.08), GLOW, 5)
+    # Woven cloths on the walls; on the greatest, Eorl rides out of the North.
+    cloths = ((0.07, 0.19, 0.09), (0.32, 0.10, 0.06), (0.12, 0.15, 0.27), (0.34, 0.25, 0.08))
+    for k, u in enumerate((-23.5, -17, -10.3, -3.7, 3, 9.7, 16)):
+        for s in (-1, 1):
+            great = k == 3 and s > 0
+            w = 5.8 if great else 3.4
+            face = y + s * (wide / 2 - 0.12)
+            tone = (0.09, 0.22, 0.10) if great else cloths[(k + (s > 0)) % 4]
+            us = np.linspace(-w / 2, w / 2, 13)
+            fold = 0.09 * np.sin(us * 5)
+            sheet = np.stack([np.column_stack([x + u + us, face - s * (0.12 + fold), np.full(13, h)]) for h in (2.2, 8.2)])
+            c.surface(sheet if s < 0 else sheet[:, ::-1], tone, PLASTER)
+            for h in (2.4, 7.7):
+                c.box(x + u, face - s * 0.24, 0, w, 0.05, h, h + 0.3, gold, PLASTER)
+            c.box(x + u, face - s * 0.25, 0, w + 0.6, 0.16, 8.2, 8.4, bright, METAL)
+            if great:
+                rider(c, x + u, face - s * 0.3, 4.6, (0.70, 0.68, 0.60), gold)
+            else:
+                c.box(x + u, face - s * 0.24, 0, 0.5, 0.05, 3.4, 7, gold, PLASTER)
+                c.box(x + u, face - s * 0.24, 0, 1.9, 0.05, 5.6, 6.0, gold, PLASTER)
+    # Benches and boards along the aisles.
+    for u in (-19, -8, 3):
+        for s in (-1, 1):
+            c.box(x + u, y + s * 9, 0, 8, 1.2, 0.85, 1.0, np.asarray(OAK) * 2, TIMBER)
+            for e in (-3.2, 3.2):
+                c.box(x + u + e, y + s * 9, 0, 0.3, 1.0, 0, 0.85, np.asarray(OAK) * 1.6, TIMBER)
+            for v in (-1.2, 1.2):
+                c.box(x + u, y + s * 9 + v, 0, 7.6, 0.4, 0.4, 0.52, np.asarray(OAK) * 1.8, TIMBER)
+                c.boxes(x + u + np.array([-3, 3]), np.full(2, y + s * 9 + v), 0, 0.3, 0.36, 0, 0.42, np.asarray(OAK) * 1.6, TIMBER)
+            for e in np.arange(-3, 3.1, 1.2):
+                c.lathe(x + u + e, y + s * 9 + 0.3, [(0.07, 1.0), (0.05, 1.15), (0.12, 1.2), (0.12, 1.36), (0, 1.3)], bright, METAL, 7)
+    # The dais of three steps and the gilded chair.
+    for k in range(3):
+        c.box(x + 24 + 0.45 * k, y, 0, 10 - 0.9 * k, 13 - 1.6 * k, 0, 0.35 * (k + 1), (0.36, 0.33, 0.27), ASHLAR, top_kind=PAVING)
+    sx = x + 25
+    c.box(sx, y, 0, 1.5, 1.8, 1.05, 1.95, gold, METAL)
+    c.box(sx + 0.75, y, 0, 0.25, 1.9, 1.05, 4.6, gold, METAL)
+    c.prism([(sx + 0.62, y - 0.95), (sx + 0.88, y - 0.95), (sx + 0.88, y + 0.95), (sx + 0.62, y + 0.95)], 4.6, 5.5, gold, METAL, taper=0.2)
+    for s in (-1, 1):
+        c.box(sx, y + s * 0.85, 0, 1.5, 0.2, 1.95, 2.5, gold, METAL)
+        c.box(sx - 0.7, y + s * 0.85, 0, 0.5, 0.24, 2.5, 2.95, gold, METAL)
+        c.lathe(x + 22, y + s * 4.6, [(0.4, 0.7), (0.12, 0.9), (0.1, 2.7), (0.42, 3.0), (0, 2.95)], bright, METAL, 8)
+        c.blob(x + 22, y + s * 4.6, 3.2, 0.34, (0.95, 0.45, 0.1), GLOW, 1.4, 0.3, 3, 6, base=-0.4)
+        c.banner(x + 28, y + s * 4, 0, 8.6, (0.09, 0.22, 0.09), math.pi, 3)
+    # Three windows in the eastern gable, high behind the dais, and the great doors.
+    for v in (-4, 0, 4):
+        c.window(x + long / 2 - 0.1, y + v, 5.4 + (v == 0), math.pi, 1.5, 3.4, color=(0.45, 0.47, 0.44), frame=0.25, out=0.15, glow=True)
+    c.window(x - long / 2 + 0.1, y, 0, 0, 4.2, 6.4, color=(0.14, 0.07, 0.03), frame=0.5, out=0.2)
+    for s in (-1, 1):
+        for h in (1.2, 3.8):
+            c.box(x - long / 2 + 0.42, y + s * 1.0, 0, 0.1, 1.7, h, h + 0.3, bright, METAL)
+
+
+def rider(c, x, y, z, coat, gold):
+    """A young man on a white horse, blowing a great horn, woven flat into the cloth."""
+    flat = lambda points, tone: c.tube([(x + u, y, z + h) for u, h in points[0]], points[1], tone, PLASTER, 6, points[2])
+    flat(([(-1.2, 0.5), (-0.3, 0.6), (0.7, 0.75)], 0.42, 0.40), coat)
+    flat(([(0.7, 0.8), (1.2, 1.5), (1.45, 1.95)], 0.36, 0.17), coat)
+    flat(([(1.4, 1.95), (2.0, 1.6)], 0.2, 0.12), coat)
+    for u, v in ((-1.2, -1.75), (-0.85, -0.6), (0.65, 1.3), (0.85, 1.75)):
+        flat(([(u, 0.4), ((u + v) / 2 + 0.1, -0.5), (v, -1.3)], 0.17, 0.08), coat)
+    flat(([(-1.5, 0.75), (-2.1, 0.6), (-2.5, -0.2)], 0.2, 0.05), coat)
+    flat(([(1.05, 1.75), (0.6, 1.5), (0.3, 1.1)], 0.16, 0.05), coat)
+    flat(([(-0.2, 1.0), (-0.1, 1.9)], 0.27, 0.22), (0.25, 0.09, 0.05))
+    flat(([(-0.1, 1.95), (-0.08, 2.3)], 0.19, 0.17), gold)
+    flat(([(0.05, 2.2), (0.55, 2.3), (0.95, 2.6)], 0.06, 0.2), gold)

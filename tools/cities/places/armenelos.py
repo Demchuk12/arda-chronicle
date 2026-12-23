@@ -4,6 +4,8 @@ Akallabeth and Unfinished Tales, part II, chapter 1. A hill not far from the Men
 the citadel of Elros upon it, Nimloth in the courts of the King; the mountain with its five ridges,
 the winding road and the flat hollow summit; the road that leaves eastward for Romenna. The walls,
 terraces, streets, statues and roofs are ours, and the mountain stands nearer than it should.
+The Temple stands apart, as it was in the last years: a circle five hundred feet across, walls fifty
+feet thick and five hundred high, a dome of silver gone black, a louver with a great smoke.
 """
 
 import math
@@ -153,6 +155,7 @@ def build():
     ways = roads(c)
     wide = lambda x, y: not inside(x, y, RIM) and gap(x, y, RIM)[0] > 60 and noise(x, y, 150) > 0.12 and c.at(x, y) < 330 and min(gap(x, y, w)[0] for w in ways) > 9
     c.spread(1900, (-2000, 1300, -1200, 1300), wide, (4, 7.5), 0.25, color=(0.115, 0.17, 0.045), detail=-1, steep=0.9)
+    temple(c)
     c.reach = 18
     return c
 
@@ -306,3 +309,88 @@ def palace(c):
     a, b = np.array([x0 - 4, 14.0]), np.array([-760.0, 96.0])
     c.bridge((*a, z + 5), (*b, z + 20), 7, 3, STONE_, arches=17, parapet=1.6, foot=4.0, pier=5)
     c.road(np.array([(*(a + (b - a) * t),) for t in np.linspace(0, 1, 40)]), 4.4, (0.06, 0.15, 0.17), WATER, z=np.linspace(z + 5.4, z + 20.4, 40))
+
+
+TEMPLE = (4600.0, 0.0)
+
+
+def temple(c):
+    """The Temple that Sauron raised in the midst of the city."""
+    noise, rng = c.noise, c.rng
+    ox, oy = TEMPLE
+    before = c.height
+
+    def height(x, y):
+        r = np.hypot(np.asarray(x, float) - ox, np.asarray(y, float) - oy)
+        return 22 * smooth(330, 105, r) + 6 * noise.soft(x, y, 200) * smooth(300, 600, r)
+
+    streets = [spline([polar(q, a + 0.0004 * q, ox, oy) for q in (118, 220, 330, 460)], 8) for a in np.arange(8) * TAU / 8]
+    rings = [np.array(arc(q, 0, TAU, 9, ox, oy)) for q in (170, 238, 312, 392)]
+    far = np.concatenate([np.arange(-1100, -470, 45), np.arange(-468, 469, 13), np.arange(485, 1100, 45)])
+    pave = lambda x, y, z, slope: iter([(0.85 * smooth(470, 440, np.hypot(x - ox, y - oy)), (0.33, 0.31, 0.27), PAVING)])
+    c.ground(far + ox, far + oy, height, c.land((0.145, 0.155, 0.065), extra=pave))
+    for line in (*streets, *rings):
+        c.road(line, 9, (0.38, 0.36, 0.31), lift=0.4)
+    z = c.at(ox, oy)
+    dark, black = (0.21, 0.20, 0.19), (0.050, 0.050, 0.056)
+    # 500 feet is 152 metres, both across and up to the crown of the wall.
+    r, h = 76.0, 152.0
+    for k, (q, up) in enumerate(((98, 2.0), (94, 4.0), (90, 6.0))):
+        c.lathe(ox, oy, [(q, z - 8), (q, z + up), (q - 4.2, z + up)], (0.27, 0.26, 0.24), ASHLAR, 64)
+    c.lathe(ox, oy, [(86, z + 6), (r, z + 6)], (0.27, 0.26, 0.24), PAVING, 64)
+    c.lathe(ox, oy, [(r, z + 6), (r * 0.985, z + 60), (r * 1.02, z + 61), (r * 1.02, z + 64), (r * 0.975, z + 64), (r * 0.965, z + 116), (r * 1.0, z + 117), (r * 1.0, z + 120), (r * 0.955, z + 120), (r * 0.95, z + h - 7), (r * 1.03, z + h - 4), (r * 1.03, z + h), (r * 0.80, z + h), (r * 0.80, z + h + 9), (r * 0.76, z + h + 9)], dark, ASHLAR, 64)
+    n = 32
+    for k in range(n):
+        a = k * TAU / n
+        door = k % 8 == 0
+        if not door:
+            c.box(*polar(r * 1.015, a, ox, oy), a, 6, 4.4, z + 5, z + h - 5, dark, ASHLAR, taper=0.9)
+        c.lathe(*polar(r * 1.0, a, ox, oy), [(1.9, z + h), (1.3, z + h + 8), (0, z + h + 19)], black, METAL, 4, flat=True)
+        a += TAU / n / 2
+        for level, tall in ((16, 30), (72, 30), (126, 13)):
+            lit = rng.random() < 0.5
+            c.window(*polar(r * 0.99, a, ox, oy), z + level, a, 2.6, tall, color=(0.50, 0.10, 0.015) if lit else (0.012, 0.011, 0.011), frame=0.3, out=0.6, glow=lit, pointed=True)
+    for k in range(4):
+        a = k * TAU / 4
+        c.arch(*polar(r * 1.0, a, ox, oy), a, 15, 34, 12, 30, 50, z + 5, dark, ASHLAR, door=(0.06, 0.05, 0.045))
+        c.stairs(*polar(112, a, ox, oy), a + math.pi, 26, c.at(*polar(112, a, ox, oy)), z + 6, 22, (0.29, 0.28, 0.25), 18)
+        for side in (-1, 1):
+            x, y = polar(side * 19, a + math.pi / 2, *polar(104, a, ox, oy))
+            c.lathe(x, y, [(2.4, z - 3), (1.1, z + 3), (0.9, z + 9), (2.6, z + 11.5), (2.3, z + 11.8), (0, z + 11.2)], black, METAL, 9)
+            c.lathe(x, y, [(1.8, z + 11.3), (1.2, z + 13.6), (0, z + 17)], (0.90, 0.30, 0.04), GLOW, 7)
+    # The dome was roofed with silver, but the smoke has blackened it from the top down.
+    turns = np.linspace(0, TAU, 65)
+    lift = np.linspace(0, math.pi / 2 - 0.13, 15)
+    a, b = np.meshgrid(turns, lift)
+    q = r * 0.76
+    grid = np.stack([ox + q * np.cos(b) * np.cos(a), oy + q * np.cos(b) * np.sin(a), z + h + 9 + q * 0.92 * np.sin(b)], 2)
+    soot = np.clip(0.25 + 0.8 * b / lift[-1] + 0.35 * noise(a * 40, b * 18, 9), 0, 1)[..., None]
+    c.surface(grid, np.array((0.36, 0.37, 0.39)) * (1 - soot) + np.array((0.035, 0.034, 0.036)) * soot, METAL, True)
+    for k in range(16):
+        g = k * TAU / 16
+        c.tube([(ox + (q + 0.4) * math.cos(t) * math.cos(g), oy + (q + 0.4) * math.cos(t) * math.sin(g), z + h + 9 + (q + 0.4) * 0.92 * math.sin(t)) for t in lift], 0.9, black, METAL, 5)
+    top = z + h + 9 + q * 0.92 * math.sin(lift[-1])
+    c.lathe(ox, oy, [(8.4, top - 1), (8.4, top + 2), (7, top + 2)], black, METAL, 24)
+    c.arcade([polar(7.4, t, ox, oy) for t in np.linspace(0, TAU, 13)], top + 2, 4, 7, 0.45, black, kind=METAL)
+    c.lathe(ox, oy, [(9, top + 9), (7, top + 11), (4.6, top + 14), (4.6, top + 13)], black, METAL, 24)
+    c.lathe(ox, oy, [(6.4, top + 2.2), (0, top + 2.2)], (0.85, 0.20, 0.02), GLOW, 16)
+    for k in range(26):
+        # A great smoke drifts over the city.
+        t = k / 25
+        wide = 9 + 40 * t
+        for _ in range(6 + k // 5):
+            p = np.array([ox + 330 * t**1.6, oy + 90 * t**1.4, top + 10 + 260 * t**0.85]) + rng.normal(0, 0.34, 3) * wide
+            tone = 0.032 + 0.05 * t
+            c.blob(*p, wide * rng.uniform(0.4, 0.75), (tone * 1.05, tone, tone * 0.97), PLASTER, 0.8, 0.13, 5, 10, base=-1)
+
+    def ok(x, y, half):
+        d = math.hypot(x - ox, y - oy)
+        return 128 + half < d < 440
+
+    def home(x, y, a, l, w):
+        z = c.at(x, y)
+        roof = np.asarray(ROOFS[rng.choice(4, p=(0.25, 0.25, 0.25, 0.25))]) * 0.72
+        c.house(x, y, a, l, w, z, rng.uniform(8, 16), w * 0.5, tuple(roof), np.asarray(PALE_) * rng.uniform(0.66, 0.84), ASHLAR, hip=0.7 if rng.random() < 0.5 else 0, eaves=0.6, chimney=0, sunk=5)
+
+    c.settle([*streets, *rings], ok, home, size=(14, 24), aspect=(0.58, 0.74), setback=5.5, spacing=(1, 5), skip=0.05)
+    c.height = before

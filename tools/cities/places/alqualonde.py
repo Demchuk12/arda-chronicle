@@ -65,8 +65,7 @@ def build():
     far = np.concatenate([np.arange(-1700, -800, 68), np.arange(-800, -325, 26)])
     ys = np.concatenate([far, np.arange(-320, 321, 6.4), -far[::-1]])
     c.ground(xs, ys, height, c.land((0.10, 0.155, 0.07), (0.33, 0.325, 0.335), snow=380, extra=extra, steep=(0.6, 1.0)))
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(np.arange(-240, 2201, 122), np.arange(-1900, 1901, 118)), 0.0), 2).astype(float)
-    c.surface(g, (0.035, 0.075, 0.105), WATER, uv=g[..., :2])
+    c.sea(np.arange(-240, 2201, 122), np.arange(-1900, 1901, 118), 0.0, (0.035, 0.075, 0.105))
 
     arch(c)
     quays(c)

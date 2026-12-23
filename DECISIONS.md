@@ -363,7 +363,7 @@
   Tirion, the haven of Umbar with the white pillar on its headland that Sauron's servants threw down, Osgiliath
   on both banks with houses on its bridge, the northward gate and the bridge of Minas Morgul, the bald hill of Dol
   Guldur, the many walls and towers of Barad-dûr. All else is ours: Fornost as three wards on a ridge, Armenelos
-  as five terraces, the three shelves of Gondolin, the horseshoe of Tirion, the island under the Dome of Stars,
+  as five terraces, the horseshoe of Tirion, the island under the Dome of Stars,
   the crescent of Minas Morgul (after its old name, the Tower of the Moon), the cloven hill of Dol Guldur.
   Stops of the 3D view say which is which.
 - **Bree, Edoras and Esgaroth.** These three looked round too. Bree now follows the text more closely: dike and hedge
@@ -377,3 +377,34 @@
   Trees got crowns of boughs in place of balls. A tree takes its shape from random numbers of its own and a fixed
   count from the city's, so the 22 rebuilt cities kept every house in place. The Shire passed 175k triangles and
   has a lighter copy for phones now.
+- **Water of the city models knows its depth.** The model scripts write the depth over the meshed ground into the
+  spare bytes of `_KIND`, finer along the shores, so the shader can show the bed, foam and calm shallows without
+  a depth pass, which phones would pay for in every frame. White water carries its thickness there and parts into
+  threads at the edges. Clouds of drops at the foot of a fall are the one see-through part, drawn from an index
+  of their own. The water does not move: a resting view would then draw all the time and drain phones.
+- **Gondolin after two illustrations.** The owner chose two pictures as style references, one of them by Ted Nasmith.
+  We took their shared traits: a dense white city that climbs a rocky hill, one tall slender tower on top, many
+  spires, high walls, a gate over a bridge, a plain of fields. Plan, buildings and proportions are ours, and no view
+  repeats a picture.
+- **Drafts and notes of Tolkien for the 3D cities.** The owner asked to check every city against Tolkien's descriptions
+  and notes and to widen it where needed. The four books stay first. Where they are silent, a model may follow a draft
+  or a note, and the stop of the 3D view names it. Gondolin takes its western and northern gates, the winding stairs,
+  the squares, the named streets and the height of the King's fountain from the early tale "The Fall of Gondolin".
+  The Gate of Steel follows Unfinished Tales. Distances and shapes are ours.
+- **A larger Gondolin and marks for phones.** The city is twice as wide, with about 1,500 houses, and the ring of
+  mountains stands further out. To keep the phone copy near 350,000 triangles, `kit.py` marks small details that
+  `lighten.mjs` leaves out (`SPARE`) and open ground that it may coarsen (`LOOSE`). In software rendering at phone size
+  the whole view costs no more than before, and near views up to 38 % more.
+- **Lands apart in one model.** A stop of the 3D view may name a land `apart` from the heart of the place, with its own
+  weather, sun, haze and reach of the shadows: Dimrill Dale lies in the morning while the western doors of Moria keep
+  their moonlight, and the Pelennor needs shadows over 1,500 m. The way between such lands is a cut, as with halls.
+- **Distances drawn together.** The Rammas Echor stood leagues from Minas Tirith and Bywater a mile from Hobbiton.
+  At true scale the space between would be empty, so both are drawn nearer and the stop says so.
+- **Halls without their roofs.** Aglarond and Meduseld follow the halls of Moria and Erebor: they stand far from the
+  open land and have no roof, so that the eye can move about. Fire and light come from the lamps of the halls.
+- **Two ages of one place.** Fornost stands twice in its model: whole before 1974 and as Deadmen's Dike a thousand years
+  later. Both use one height function, so the spur is the same and only the works of men change.
+- **The Temple beside the city.** The kings' palace and the Temple held the same hill at different times, so Armenelos of
+  the last years stands apart with a round of streets only. The measures of the Temple are those of the Akallabêth.
+- **Orodruin at half its height.** At 1,370 m it would dwarf Barad-dur and coarsen the 16-bit grid that all corners of a
+  model share. The stop says so. The fire in the Crack of Doom lies near the lip, or no view from the floor would show it.
