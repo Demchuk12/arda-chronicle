@@ -129,3 +129,15 @@ test('figure pages display each of the seven heraldic plates alongside its blazo
       .toBeGreaterThan(0);
   }
 });
+
+test('the inset of a place page keeps lost lands and far havens in the frame', async ({ page }) => {
+  for (const slug of ['vinyamar', 'menegroth', 'angband', 'armenelos', 'umbar']) {
+    await page.goto(`/mistsia/${slug}`);
+    const frame = (await page.locator('ac-route-map svg').boundingBox())!;
+    const dot = (await page.locator('ac-route-map .dot').boundingBox())!;
+    expect(dot.x, slug).toBeGreaterThan(frame.x);
+    expect(dot.x + dot.width, slug).toBeLessThan(frame.x + frame.width);
+    expect(dot.y, slug).toBeGreaterThan(frame.y);
+    expect(dot.y + dot.height, slug).toBeLessThan(frame.y + frame.height);
+  }
+});
