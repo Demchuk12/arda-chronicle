@@ -20,9 +20,13 @@ import {
 } from 'three';
 import type { ExhibitView } from '../config/exhibits';
 import { buildAnduril } from './anduril';
+import { buildGurthang } from './gurthang';
+import { buildSilmarils } from './silmarils';
 
 const MODELS: Readonly<Record<string, (anisotropy: number) => Group>> = {
   'narsil-anduril': buildAnduril,
+  gurthang: buildGurthang,
+  silmarils: buildSilmarils,
 };
 
 const FIELD = 24;

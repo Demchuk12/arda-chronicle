@@ -331,5 +331,12 @@
   put it behind the wall, so indoor views keep their distance and lose the sides instead.
 - **Loose leaves in the phone copies.** The simplifier drops separate small faces first and left the white trees
   bare, so `kit.py` marks them and `lighten.mjs` keeps them.
+- **Figures and artifacts of the First Age.** A new race, Vala, holds Morgoth. The published books date little, so
+  years of life follow from ages in the story or carry a note that they are estimates. Eärendil counts as an Elf,
+  because that is the kindred he was given. The Dragon-helm before Hador comes from _Unfinished Tales_ only.
+- **Silmarils and Gurthang in 3D.** Canonical: crystal like diamond with the living light of the Two Trees, black
+  iron from a fallen star, edges that shine with pale fire. The cut and size of the stones, the outline of the
+  sword and its hilt are ours. The bands on the blade follow real meteoric iron. The light inside the stones is
+  computed in one shader without a second render pass, so it stays cheap for phones.
 - **Years of Tirion and Alqualondë.** _The Silmarillion_ gives none. 1140 and 1165 of the Trees only keep the
   order of the story, and the pages say that they are estimates.

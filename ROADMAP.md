@@ -29,7 +29,7 @@ Each milestone ends with a working deploy.
   - [x] 3D model of Gondolin.
   - [x] 3D models of Menegroth, Nargothrond and Angband.
   - [x] 3D models of Tirion, Alqualondë and Armenelos, map pages of the first two.
-  - [ ] Figures and artifacts of the First Age.
+  - [x] Figures (14) and artifacts (7) of the First Age, 3D models of the Silmarils and Gurthang.
   - [ ] Tactical maps of the great battles of Beleriand.
 - [ ] **M8+ — Other eras**: Lamps and Trees with places of Aman, Fourth Age.
 
