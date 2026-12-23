@@ -59,8 +59,7 @@ def build():
     # Open water.
     wx = np.concatenate([np.arange(-420, 600, 60), np.arange(620, 1400, 200)])
     wy = np.concatenate([np.arange(-1100, 1500, 100)])
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(wx, wy), 0.0), 2).astype(float)
-    c.surface(g, (0.028, 0.060, 0.068), WATER, uv=g[..., :2])
+    c.sea(wx, wy, 0.0, (0.028, 0.060, 0.068))
 
     lane = lambda x, y: min(away(math.atan2(y, x), q) for q in CUTS) * math.hypot(x, y)
     quarters(c)

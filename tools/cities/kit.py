@@ -173,6 +173,18 @@ class Noise:
         return sum(self(np.asarray(x) + 31 * k, y, size / 2**k) / 2**k for k in range(octaves))
 
 
+def depth_mark(depth):
+    """Depth of water in steps of 8 cm; zero stands for a basin without a shore."""
+    code = 1 + np.clip(np.asarray(depth) / 0.08, 0, 254)
+    return np.stack([code, 0 * code, 0 * code], -1).astype(np.uint8)
+
+
+def foam_mark(share, drops=0):
+    """How thick white water is, from its ragged edge to the middle."""
+    code = 1 + 254 * np.clip(np.asarray(share, float), 0, 1)
+    return np.stack([code, 0 * code + drops, 0 * code], -1).astype(np.uint8)
+
+
 class City:
     def __init__(self, seed):
         self.airy = []  # spheres (x, y, z, r) that the baked shade darkens only a little
@@ -211,7 +223,10 @@ class City:
         order = [0, 1, 2, 0, 2, 3]
         keep = np.stack([np.linalg.norm(np.cross(p[:, b_] - p[:, a_], p[:, c_] - p[:, a_]), axis=1) > 1e-5 for a_, b_, c_ in ((0, 1, 2), (0, 2, 3))], 1).reshape(-1)
         pick = lambda v: v[:, order].reshape(-1, 3, v.shape[-1])[keep]
-        self.parts.append((pick(p), pick(n), pick(np.asarray(uv, float)), pick(c), np.tile(np.array([kind, *mark], np.uint8), (keep.sum(), 1))))
+        marks = np.zeros((*p.shape[:2], 4), np.uint8)
+        marks[..., 0] = kind
+        marks[..., 1:] = mark
+        self.parts.append((pick(p), pick(n), pick(np.asarray(uv, float)), pick(c), pick(marks)))
 
     def face(self, points, color, kind):
         """One flat convex polygon."""
@@ -219,8 +234,8 @@ class City:
         for k in range(1, len(p) - 1, 2):
             self.quads([p[0], p[k], p[k + 1], p[min(k + 2, len(p) - 1)]], color, kind)
 
-    def surface(self, grid, color, kind, closed=False, uv=None, flat=False):
-        """A sheet through a (rows, columns, 3) grid, with smooth normals."""
+    def surface(self, grid, color, kind, closed=False, uv=None, flat=False, mark=None):
+        """A sheet through a (rows, columns, 3) grid, with smooth normals. `mark` is a grid of three bytes."""
         g = np.asarray(grid, float)
         # Both windings share this code, so the caller orders rows upward and columns counter-clockwise.
         near = np.concatenate([g[:, -2:-1], g, g[:, 1:2]], 1) if closed else np.concatenate([2 * g[:, :1] - g[:, 1:2], g, 2 * g[:, -1:] - g[:, -2:-1]], 1)
@@ -242,7 +257,7 @@ class City:
         c = cell(np.broadcast_to(c, g.shape)) if c.ndim == 3 else c
         kinds = np.asarray(kind)
         if kinds.ndim == 0:
-            self.quads(cell(g), c, int(kinds), None if flat else cell(n), cell(uv))
+            self.quads(cell(g), c, int(kinds), None if flat else cell(n), cell(uv), (0, 0, 0) if mark is None else cell(np.asarray(mark)))
             return
         k = kinds[:-1, :-1].reshape(-1)
         c = np.broadcast_to(c if c.ndim == 3 else c.reshape(1, 1, 3), (len(k), 4, 3))
@@ -268,6 +283,37 @@ class City:
                 keep = ~skip(middle[:, 0], middle[:, 1])
                 self.parts[k] = tuple(v[keep] for v in part)
         self.height = height
+        self.bed = (np.asarray(xs, float), np.asarray(ys, float), z)
+
+    def sounding(self, x, y, level):
+        """Marks for water at `level`: its depth in steps of 8 cm over the ground as it is meshed."""
+        xs, ys, z = self.bed
+        x, y = np.broadcast_arrays(np.clip(x, xs[0], xs[-1]), np.clip(y, ys[0], ys[-1]))
+        i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+        j = np.clip(np.searchsorted(ys, y) - 1, 0, len(ys) - 2)
+        u, v = (x - xs[i]) / (xs[i + 1] - xs[i]), (y - ys[j]) / (ys[j + 1] - ys[j])
+        floor = (z[j, i] * (1 - u) + z[j, i + 1] * u) * (1 - v) + (z[j + 1, i] * (1 - u) + z[j + 1, i + 1] * u) * v
+        return level - floor
+
+    def sea(self, xs, ys, level, color, step=9.0):
+        """Open water on a grid, finer along the shores; the ground must be there already."""
+        fine = lambda line: [np.linspace(a, b, max(1, round((b - a) / step)) + 1) for a, b in zip(line, line[1:])]
+        cells = []
+        for y in fine(ys):
+            for x in fine(xs):
+                depth = self.sounding(*np.meshgrid(x, y), level)
+                if depth.max() < -0.5:
+                    continue
+                if depth.min() > 5:
+                    x, y_, depth = x[[0, -1]], y[[0, -1]], depth[[0, -1]][:, [0, -1]]
+                else:
+                    y_ = y
+                g = np.stack([*np.meshgrid(x, y_), depth], 2)
+                quad = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:], g[1:, :-1]], 2).reshape(-1, 4, 3)
+                cells.append(quad[quad[..., 2].max(1) > -0.5])
+        g = np.concatenate(cells)
+        corners = np.concatenate([g[..., :2], np.full((*g.shape[:2], 1), float(level))], 2)
+        self.quads(corners, color, WATER, uv=g[..., :2], mark=depth_mark(g[..., 2]))
 
     def at(self, x, y):
         return float(self.height(np.float64(x), np.float64(y)))
@@ -399,8 +445,11 @@ class City:
         z = (p[:, 2] if p.shape[1] > 2 else np.array([self.at(*q) for q in p[:, :2]])) if level is None else np.full(len(p), float(level))
         w = np.broadcast_to(np.asarray(width, float), len(p))[:, None]
         run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1))])
-        uv = np.stack([np.column_stack([np.full(len(p), e * w.mean()), run]) for e in (0.5, -0.5)])
-        self.surface(np.stack([np.column_stack([p[:, :2] + side * w / 2, z + lift]), np.column_stack([p[:, :2] - side * w / 2, z + lift])]), color, kind, uv=uv)
+        across = np.linspace(0.5, -0.5, 9 if kind == WATER else 5)
+        g = np.stack([np.column_stack([p[:, :2] + side * w * e, z + lift]) for e in across])
+        uv = np.stack([np.column_stack([np.full(len(p), e * w.mean()), run]) for e in across])
+        mark = depth_mark(self.sounding(g[..., 0], g[..., 1], g[..., 2])) if kind == WATER else foam_mark(np.broadcast_to(1 - np.abs(2 * across)[:, None], g.shape[:2]))
+        self.surface(g, color, kind, uv=uv, mark=mark)
 
     # Blocks
 
@@ -583,7 +632,7 @@ class City:
             self.box(*m, t, np.hypot(*d) + 0.2, 0.35, min(u, v) - 0.8, max(u, v) + h, color, ASHLAR)
             self.box(*a, t, 0.7, 0.7, u - 0.8, u + h + 0.45, color, ASHLAR)
 
-    def fall(self, points, width, color=(0.55, 0.62, 0.64), lift=0.9):
+    def fall(self, points, width, color=(0.55, 0.62, 0.64), lift=0.9, spray=True):
         """White water down a slope, through (x, y) points or (x, y, z) points."""
         p = np.asarray(points, float)
         if p.shape[1] == 2:
@@ -596,10 +645,29 @@ class City:
         w = np.broadcast_to(np.asarray(width, float), len(p))[:, None]
         run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
         rows, uv = [], []
-        for t, up in ((0.5, 0.0), (0.2, 0.5), (-0.2, 0.5), (-0.5, 0.0)):
+        across = ((0.5, 0.0), (0.2, 0.5), (-0.2, 0.5), (-0.5, 0.0))
+        for t, up in across:
             rows.append(np.column_stack([p[:, :2] + side * w * t, p[:, 2] + lift + up]))
             uv.append(np.column_stack([np.full(len(p), t * float(w.mean())), run]))
-        self.surface(np.stack(rows), color, FALLS, uv=np.stack(uv))
+        inner = np.array([1 - abs(2 * t) for t, _ in across])[:, None]
+        self.surface(np.stack(rows), color, FALLS, uv=np.stack(uv), mark=foam_mark(np.broadcast_to(inner, (4, len(p)))))
+        if spray and w.mean() > 2 and p[0, 2] - p[-1, 2] > 5:
+            self.spray(*p[-1, :2], p[-1, 2] + lift, float(w[-1, 0]), min(16.0, 0.22 * (p[0, 2] - p[-1, 2])))
+
+    def spray(self, x, y, z, width, high):
+        """White water and a cloud of drops at the foot of a fall."""
+        rng = np.random.default_rng([int(abs(x) * 100), int(abs(y) * 100)])
+        a = np.linspace(0, TAU, 17)
+        reach = np.linspace(0, 1, 4)[::-1, None]
+        r = width * 1.15 * reach * (1 + 0.22 * np.sin(3 * a + 1) + 0.13 * np.sin(5 * a))
+        g = np.stack([x + r * np.cos(a), y + r * np.sin(a), np.broadcast_to(z - 0.25 + 0.3 * (1 - reach), r.shape)], 2)
+        self.surface(g, (0.55, 0.62, 0.64), FALLS, True, uv=g[..., :2], mark=foam_mark(np.broadcast_to(1 - reach, r.shape)))
+        t = np.linspace(-0.2 * math.pi, math.pi / 2, 6)[:, None]
+        for _ in range(4):
+            u, v = rng.normal(0, 0.32 * width, 2)
+            size, tall = width * rng.uniform(0.55, 0.9), high * rng.uniform(0.6, 1.1)
+            g = np.stack(np.broadcast_arrays(x + u + size * np.cos(t) * np.cos(a), y + v + size * np.cos(t) * np.sin(a), z + tall * np.sin(t)), 2)
+            self.surface(g, (0.66, 0.72, 0.74), FALLS, True, mark=foam_mark(1 - 0.75 * np.clip((g[..., 2] - z) / tall, 0, 1), 1))
 
     def wall(self, path, z0, z1, thick, color=WHITE, kind=ASHLAR, batter=0.05, merlons=2.6, tall=1.1, closed=False, outer=True, walk=None, both=False, course=True):
         """A curtain wall. The outer face is to the right of the path's direction."""
@@ -886,5 +954,5 @@ class City:
     def arrays(self):
         """Merges the parts and shares equal corners."""
         p, n, uv, c = (np.concatenate([part[k] for part in self.parts]).reshape(-1, size) for k, size in ((0, 3), (1, 3), (2, 2), (3, 3)))
-        kind = np.repeat(np.concatenate([part[4] for part in self.parts]), 3, axis=0)
+        kind = np.concatenate([part[4] for part in self.parts]).reshape(-1, 4)
         return p, n, uv, c, kind

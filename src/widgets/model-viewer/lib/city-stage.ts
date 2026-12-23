@@ -23,7 +23,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { City, CityView, Weather } from '../config/cities';
 import { modelFile } from '../config/modelled-places';
-import { AIR, cityMaterial, type Air } from './city-material';
+import { AIR, cityMaterial, dropsOf, type Air } from './city-material';
 
 const FIELD = 34;
 const REACH = Math.tan(MathUtils.degToRad(FIELD / 2));
@@ -289,6 +289,14 @@ export async function createCityStage(
     object.castShadow = object.receiveShadow = true;
     meshes.push(object);
   });
+  const mist = cityMaterial(air, true);
+  for (const mesh of [...meshes]) {
+    const drops = dropsOf(mesh.geometry);
+    if (!drops) continue;
+    const cloud = new Mesh<BufferGeometry>(drops, mist);
+    mesh.add(cloud);
+    meshes.push(cloud);
+  }
   scene.add(model);
 
   const camera = new PerspectiveCamera(FIELD, 1, 1, 9000);
@@ -480,6 +488,7 @@ export async function createCityStage(
       cancelAnimationFrame(frame);
       for (const mesh of meshes) mesh.geometry.dispose();
       material.dispose();
+      mist.dispose();
       sky.geometry.dispose();
       sky.material.dispose();
       surroundings?.dispose();

@@ -74,8 +74,6 @@ def build():
     c.river(np.column_stack([RINGWIL[: brink + 1], bed[: brink + 1] + 1.5]), 11, color=(0.05, 0.10, 0.095))
     c.fall(RINGWIL[brink - 1 :], 12, lift=2.2)
     c.fall(RINGWIL[brink + 1 :] + (0, 4), 5, lift=3.0)
-    for _ in range(26):
-        c.blob(*(RINGWIL[-1] + rng.normal(0, 6, 2)), WATER_, rng.uniform(1, 2.6), (0.62, 0.68, 0.70), PLASTER, 0.5, 0.3, 3, 7, base=0)
 
     doors(c)
     balconies(c)

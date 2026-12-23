@@ -104,9 +104,9 @@ def gates(c):
         elven.tower(c, side * 52, -13, 20, 4.0, 26, STONE_, MOSS, levels=3, foot=44, fins=0)
         elven.tower(c, side * 27, 24, 0, 2.2, 11, STONE_, MOSS, levels=0, lamp=True, foot=12)
         # The water keeps above every ledge that it crosses.
-        line = spline([(side * 72, -52), (side * 70, -30), (side * 67, -8), (side * 64, 14), (side * 62, 27), (side * 61, 38)], 3)
+        line = spline([(side * 72, -52), (side * 70, -30), (side * 67, -8), (side * 64, 14), (side * 62, 27), (side * 61, 38), (side * 60, 47)], 3)
         level = np.max([c.height(line[:, 0], line[:, 1] + d) for d in (-4.5, 0, 4.5)], axis=0)
-        level = np.maximum.accumulate(level[::-1])[::-1]
+        level = np.maximum(np.maximum.accumulate(level[::-1])[::-1], WATER_ - 0.9)
         c.fall(np.column_stack([line, level]), 6, lift=1.2)
         c.tree(side * 19, 15, 4.4, 0, BEECH[1], tall=1.5, trunk=(0.30, 0.30, 0.28), detail=2)
     # A revetment holds the terrace over the water.

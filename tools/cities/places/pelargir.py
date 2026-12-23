@@ -57,8 +57,7 @@ def build():
     far = np.concatenate([np.arange(-1600, -900, 60), np.arange(-900, -340, 34)])
     grid = np.concatenate([far, np.arange(-340, 341, 5.6), -far[::-1]])
     c.ground(grid, grid, height, c.land((0.16, 0.185, 0.065), extra=extra, soil=soil))
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(np.arange(-1600, 121, 86), np.arange(-1600, 1601, 100)), 0.0), 2).astype(float)
-    c.surface(g, (0.045, 0.085, 0.085), WATER, uv=g[..., :2])
+    c.sea(np.arange(-1600, 121, 86), np.arange(-1600, 1601, 100), 0.0, (0.045, 0.085, 0.085))
     quays(c)
     for line in STREETS:
         c.road(dense(line, 5), 7, (0.50, 0.47, 0.39), lift=0.4)

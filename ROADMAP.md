@@ -43,6 +43,7 @@ Each milestone ends with a working deploy.
 - [x] **M10 — Realism of the city models**
   - [x] Shared rock, turf, fields, stone, sky with clouds and stars.
   - [x] Trees with a natural shape.
+  - [x] Water with depth, shores and foam; falls with drops.
 
 ## M6 atlas progress
 

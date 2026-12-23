@@ -50,8 +50,7 @@ def build():
     grid = np.concatenate([far, np.arange(-320, 321, 7.5), -far[::-1]])
     c.ground(grid, grid, height, c.land((0.13, 0.165, 0.065), (0.29, 0.285, 0.27), snow=700, extra=extra))
     wx, wy = np.arange(-1900, 121, 101), np.arange(-1500, 1501, 100)
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(wx, wy), 0.0), 2).astype(float)
-    c.surface(g, (0.045, 0.085, 0.092), WATER, uv=g[..., :2])
+    c.sea(wx, wy, 0.0, (0.045, 0.085, 0.092))
 
     quay = dense(QUAY, 6)[::-1]
     c.wall(quay, -8, np.full(len(quay), 7.2), 9, GREY_, batter=0.03, merlons=0, course=True)

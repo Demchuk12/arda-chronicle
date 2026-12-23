@@ -24,8 +24,8 @@ const BUDGET = 150_000;
 /** Share of the size of the model by which a surface may move. */
 const TOLERANCE = 0.004;
 // Kinds follow kit.py. Windows are single quads that the shader draws from their corners. Paving and
-// water lie a hand above grass and fields, so neither may move. Lamps are tiny but seen from afar.
-const KEPT = new Set([6, 7, 9, 10, 12, 14]);
+// water lie a hand above grass and fields, so neither may move. The corners of white water hold its edge. Lamps are tiny but seen from afar.
+const KEPT = new Set([6, 7, 9, 10, 12, 14, 15]);
 /** The last byte of _KIND on loose small faces that stay, see kit.py. */
 const WHOLE = 64;
 /** Rock and leaves lose their corners before any building does. */

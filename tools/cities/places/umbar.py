@@ -92,8 +92,7 @@ def build():
     far = np.concatenate([np.arange(-1600, -900, 60), np.arange(-900, -480, 30)])
     grid = np.concatenate([far, np.arange(-474, 475, 6.2), -far[::-1]])
     c.ground(grid, grid, height, c.land((0.42, 0.34, 0.21), (0.36, 0.28, 0.19), extra=extra))
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(np.arange(-1600, 1601, 100), np.arange(-200, 1601, 100)), 0.0), 2).astype(float)
-    c.surface(g, (0.030, 0.105, 0.115), WATER, uv=g[..., :2])
+    c.sea(np.arange(-1600, 1601, 100), np.arange(-200, 1601, 100), 0.0, (0.030, 0.105, 0.115))
     for line in [*STREETS, *LANES]:
         c.road(line, 6.4, (0.56, 0.48, 0.34), lift=0.4)
     c.road(spline([(-52, -284), (-60, -350), (40, -560), (-40, -1300)], 9), 6.4, (0.50, 0.41, 0.27), GRASS, lift=0.3)

@@ -377,3 +377,8 @@
   Trees got crowns of boughs in place of balls. A tree takes its shape from random numbers of its own and a fixed
   count from the city's, so the 22 rebuilt cities kept every house in place. The Shire passed 175k triangles and
   has a lighter copy for phones now.
+- **Water of the city models knows its depth.** The model scripts write the depth over the meshed ground into the
+  spare bytes of `_KIND`, finer along the shores, so the shader can show the bed, foam and calm shallows without
+  a depth pass, which phones would pay for in every frame. White water carries its thickness there and parts into
+  threads at the edges. Clouds of drops at the foot of a fall are the one see-through part, drawn from an index
+  of their own. The water does not move: a resting view would then draw all the time and drain phones.

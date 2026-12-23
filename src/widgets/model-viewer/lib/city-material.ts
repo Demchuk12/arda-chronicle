@@ -1,4 +1,10 @@
-import { MeshStandardMaterial, type Color, type IUniform, type Vector3 } from 'three';
+import {
+  BufferGeometry,
+  MeshStandardMaterial,
+  type Color,
+  type IUniform,
+  type Vector3,
+} from 'three';
 
 export interface Air {
   /** Direction towards the sun. */
@@ -13,6 +19,9 @@ export interface Air {
   /** Brightness of the stars. */
   stars: IUniform<number>;
 }
+
+/** The kind of falls and rapids in tools/cities/kit.py. */
+const WHITE_WATER = 15;
 
 /** Colour of the air in a direction, shared with the sky. */
 export const AIR = /* glsl */ `
@@ -64,6 +73,10 @@ vec2 courses(vec2 p,vec2 size,float joint,float soft){
   vec2 edge=min(f,1.-f)*size;
   return vec2(smoothstep(joint-soft,joint+soft,min(edge.x,edge.y)),speck(vec2(floor(run),row)));
 }
+// How far a face looks up, and how far it looks at the eye.
+float upward,facing;
+// Share of the light that a cloud of drops stops.
+float veil=1.;
 Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
   Surface s=Surface(color,.9,0.,0.,0.);
   float broad=cloudy(spot*.09);
@@ -150,11 +163,24 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     s.color*=.42+1.05*leaf*mix(1.,.55+.9*fine,seen(.25,px));
     s.rough=.8;
   }else if(kind==9){
-    float wave=grain(spot.xz*.5+3.)*.6+grain(spot.xz*1.7)*.4;
-    s.color*=.8+.3*broad;
-    s.height=.10*wave*seen(1.4,px);
+    // The second byte holds the depth in steps of 8 cm, zero stands for a basin.
+    float deep=vKind.y>.5?(vKind.y-1.)*.08:1.6;
+    float swell=grain(spot.xz*.16+7.);
+    float wave=grain(spot.xz*vec2(.55,.42)+3.)*.6+grain(spot.zx*1.7)*.4;
+    float ripple=grain(spot.xz*4.3+wave*2.);
+    // Shallows let the bed through, and the wet strand is darker than the dry one.
+    vec3 bed=mix(vec3(.19,.165,.105),vec3(.105,.11,.075),mid);
+    vec3 shoal=mix(color*1.25+vec3(.0,.014,.011),color,smoothstep(.8,6.,deep));
+    s.color=mix(bed*.8,shoal*(.86+.22*swell),1.-exp(-1.5*deep));
+    // Foam runs along the shore in broken lines.
+    if(vKind.y>.5){
+      float lap=deep+.5*(wave-.5)+.35*(mid-.5);
+      float line=smoothstep(.42,.24,abs(lap-.36)*1.6)*smoothstep(.40,.62,grain(spot.xz*.8+19.));
+      s.color=mix(s.color,vec3(.52,.56,.55),.75*line*seen(1.6,px));
+    }
+    s.height=(.07*wave*felt(1.8,px)+.35*swell*felt(6.,px)+.012*ripple*felt(.25,px))*smoothstep(.0,1.2,deep);
     // Waves too small to see still blur what the water mirrors.
-    s.rough=mix(.30,.09,seen(1.4,px));
+    s.rough=mix(.36,.09,seen(1.4,px))+.10*grain(spot.xz*.021+5.);
   }else if(kind==10){
     // One quad holds the frame and the opening; an arch rounds its head.
     float half_=vKind.y*.04,high=vKind.z*.1;
@@ -213,10 +239,23 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     s.height=.05*furrow*seen(1.5,px)*(1.-hedge)+.8*hedge*mid*felt(2.4,px);
     s.rough=1.;
   }else{
-    float fall=grain(vec2(p.x*2.2,p.y*.22))*.6+grain(vec2(p.x*6.,p.y*.5))*.4;
-    s.color*=.55+.75*fall;
-    s.height=.3*fall;
-    s.rough=.5;
+    // White water: threads that part towards a ragged edge. The second byte is its thickness, the third marks drops.
+    float thick=vKind.y>.5?(vKind.y-1.)/254.:1.;
+    if(vKind.z>.5){
+      float cloud=cloudy(spot*.35);
+      veil=.5*thick*facing*facing*smoothstep(.22,.62,cloud);
+      s.color=color*(.9+.3*cloud);
+      s.rough=1.;
+    }else{
+      float level=smoothstep(.75,.97,abs(upward));
+      float broken=cloudy(spot*vec3(.9,.9,.9));
+      float thread=grain(vec2(p.x*1.7,p.y*.10))*.45+grain(vec2(p.x*4.6,p.y*.26))*.33+grain(vec2(p.x*12.,p.y*.7))*.22;
+      float fall=mix(thread,broken,level);
+      if(thick<mix(.62,.95,level)*smoothstep(.75,.25,fall))discard;
+      s.color=mix(vec3(.16,.23,.25),color*1.25,smoothstep(.22,.62,fall+.12*thick));
+      s.height=.35*fall*felt(.9,px);
+      s.rough=.55;
+    }
   }
   return s;
 }
@@ -229,9 +268,16 @@ vec3 bump(vec3 n,vec3 view,float height){
   return normalize(max(abs(det),1e-9)*n-clamp(grad,-abs(det)*1.1,abs(det)*1.1));
 }`;
 
-/** One material for a whole city: the kind of each face picks its pattern. */
-export function cityMaterial(air: Air) {
-  const material = new MeshStandardMaterial({ color: 0xffffff });
+/**
+ * One material for a whole city: the kind of each face picks its pattern.
+ * Clouds of drops take a see-through copy.
+ */
+export function cityMaterial(air: Air, drops = false) {
+  const material = new MeshStandardMaterial({
+    color: 0xffffff,
+    transparent: drops,
+    depthWrite: !drops,
+  });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, air);
     shader.vertexShader = shader.vertexShader
@@ -262,11 +308,12 @@ vSpot=(modelMatrix*vec4(position,1.)).xyz;`,
 int kind=int(vKind.x+.5);
 vec3 tint=vTint.rgb;
 float relief=1.;
-float steep=(vec4(normalize(vNormal),0.)*viewMatrix).y;
+upward=(vec4(normalize(vNormal),0.)*viewMatrix).y;
+facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
 // Steep turf that is not brown earth shows rock. No relief where that choice flips.
 float earthy=(tint.r-tint.b)/max(tint.r,.01);
-bool ledge=kind==5||(kind==6&&steep<.8&&earthy<.5);
-if(kind==6)relief=smoothstep(.0,.07,min(abs(steep-.8)+step(.57,earthy),abs(earthy-.5)+step(.87,steep)));
+bool ledge=kind==5||(kind==6&&upward<.8&&earthy<.5);
+if(kind==6)relief=smoothstep(.0,.07,min(abs(upward-.8)+step(.57,earthy),abs(earthy-.5)+step(.87,upward)));
 float ragged=0.;
 if(ledge){
   // Turf creeps into the ledges in ragged edges, not in the straight ones of the mesh.
@@ -283,7 +330,7 @@ if(ragged>.02){
   surface.color=mix(surface.color,surfaceAt(6,tint,vMetres,vSpot,px).color,ragged);
   relief*=1.-.75*ragged;
 }
-diffuseColor.rgb=max(surface.color,0.);`,
+diffuseColor=vec4(max(surface.color,0.),veil);`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=surface.rough;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=surface.metal;')
@@ -300,7 +347,8 @@ diffuseColor.rgb=max(surface.color,0.);`,
   vec3 stir=vec3(grain3(q),grain3(q+13.),grain3(q+29.))-.5;
   vec3 fine=vec3(grain3(q*3.1),grain3(q*3.1+13.),grain3(q*3.1+29.))-.5;
   normal=normalize(normal+1.1*stir*seen(1.2,px)+.9*fine*seen(.4,px));
-}else normal=normalize(mix(normal,bump(normal,-vViewPosition,surface.height),relief));`,
+}else if(veil<1.)normal=normalize((viewMatrix*vec4(sun+vec3(0.,1.,0.),0.)).xyz);
+else normal=normalize(mix(normal,bump(normal,-vViewPosition,surface.height),relief));`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -317,7 +365,7 @@ reflectedLight.directDiffuse*=mix(.72,1.,open);
 // Shadows of clouds lie over the land.
 float cover=smoothstep(.40,.62,.65*grain(vSpot.xz*.0036+5.)+.35*grain(vSpot.xz*.0105));
 // Relief must not catch the sun on a side turned away from it.
-if(kind!=8)reflectedLight.directDiffuse*=smoothstep(.02,.20,dot(normalize(vNormal)*(gl_FrontFacing?1.:-1.),(viewMatrix*vec4(sun,0.)).xyz));
+if(kind!=8&&veil==1.)reflectedLight.directDiffuse*=smoothstep(.02,.20,dot(normalize(vNormal)*(gl_FrontFacing?1.:-1.),(viewMatrix*vec4(sun,0.)).xyz));
 reflectedLight.directDiffuse*=1.-.45*cover*smoothstep(0.,.5,clouds);
 if(kind==8){
   vec3 dir=normalize(vSpot-cameraPosition);
@@ -333,4 +381,24 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,airColor(sight),lost);`,
       );
   };
   return material;
+}
+
+/** Takes the clouds of drops out of a city: the same corners under an index of their own. */
+export function dropsOf(city: BufferGeometry): BufferGeometry | undefined {
+  const kinds = city.getAttribute('_kind');
+  const index = city.index;
+  if (!kinds || !index) return;
+  const rest: number[] = [];
+  const drops: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const corner = index.getX(i);
+    const side = kinds.getX(corner) === WHITE_WATER && kinds.getZ(corner) === 1 ? drops : rest;
+    side.push(corner, index.getX(i + 1), index.getX(i + 2));
+  }
+  if (!drops.length) return;
+  const cloud = new BufferGeometry();
+  for (const [name, values] of Object.entries(city.attributes)) cloud.setAttribute(name, values);
+  cloud.setIndex(drops);
+  city.setIndex(rest);
+  return cloud;
 }

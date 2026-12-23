@@ -48,8 +48,7 @@ def gate(c):
     ys = np.concatenate([far, np.arange(-90, 91, 3.0), -far[::-1]])
     xs = np.concatenate([np.arange(-700, -80, 22), np.arange(-80, 61, 2.6), np.arange(80, 420, 22)])
     c.ground(xs, ys, height, c.land((0.075, 0.085, 0.055), (0.15, 0.15, 0.155), snow=1000))
-    g = np.stack(np.broadcast_arrays(*np.meshgrid(np.arange(-340, 1, 85), np.arange(-160, 161, 80)), -0.7), 2).astype(float)
-    c.surface(g, (0.02, 0.028, 0.032), WATER, uv=g[..., :2])
+    c.sea(np.arange(-340, 1, 85), np.arange(-160, 161, 80), -0.7, (0.02, 0.028, 0.032))
     # The smooth cliff face, and the doors drawn on it in ithildin.
     x = 6.0
     z = c.at(-2, 0)

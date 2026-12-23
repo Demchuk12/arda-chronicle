@@ -49,6 +49,7 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'minas-tirith',
   'nargothrond',
   'osgiliath',
+  'pelargir',
   'rivendell',
   'shire',
   'tirion',
