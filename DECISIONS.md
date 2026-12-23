@@ -418,3 +418,8 @@
   outlines leave out: roads, fields, snow, fire. So the phone draws one image, and a change of an outline asks for a new
   run. The plain outlines stay under the picture for the time before it loads. The lie of the land follows the plan,
   its details are ours.
+- **Every artifact of the books' twenty-three has a model in code.** The viewer builds rings, gems,
+  weapons and gear from a few shape functions (`shapes.ts`), metals (`metals.ts`) and one gem shader,
+  so all of them add 32 kB before compression and no files. The view notes separate what a book
+  describes from what we made up. Letters and runes on them spell nothing, because the books give
+  the inscription of the One Ring as a drawing by Tolkien and we do not copy his art.

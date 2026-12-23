@@ -28,5 +28,5 @@ export async function openStage(
     return createCityStage(canvas, model, calm, arrival);
   }
   const { createStage } = await import('./relic-stage');
-  return createStage(canvas, model.slug, calm);
+  return createStage(canvas, model, calm);
 }

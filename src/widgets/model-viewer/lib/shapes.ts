@@ -1,4 +1,11 @@
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three';
+import {
+  BufferGeometry,
+  CatmullRomCurve3,
+  Float32BufferAttribute,
+  LatheGeometry,
+  Vector2,
+  Vector3,
+} from 'three';
 
 type Grid = (row: number, column: number) => readonly [x: number, y: number, z: number];
 
@@ -63,3 +70,37 @@ function weld(geometry: BufferGeometry, rows: number, sides: number) {
     normal.setXYZ(first + sides, a.x, a.y, a.z);
   }
 }
+
+export type Spot = readonly [x: number, y: number, z: number];
+
+/** A smooth line through a few points. */
+export const line = (...points: readonly Spot[]) =>
+  new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)));
+
+/** A round body along a line, thick or thin as `radius` says. `flat` presses it along its normal. */
+export function hose(
+  curve: CatmullRomCurve3,
+  radius: (t: number) => number,
+  { rows = 80, sides = 20, flat = 1 } = {},
+): BufferGeometry {
+  const frames = curve.computeFrenetFrames(rows);
+  const points = curve.getSpacedPoints(rows);
+  const geometry = sheet(rows, sides, (t, turn) => {
+    const i = Math.round(t * rows);
+    const angle = turn * Math.PI * 2;
+    const spot = points[i]
+      .clone()
+      .addScaledVector(frames.normals[i], Math.cos(angle) * radius(t) * flat)
+      .addScaledVector(frames.binormals[i], Math.sin(angle) * radius(t));
+    return [spot.x, spot.y, spot.z];
+  });
+  weld(geometry, rows, sides);
+  return geometry;
+}
+
+/** A turned body from pairs of radius and height. */
+export const turned = (profile: readonly (readonly [number, number])[], sides = 48) =>
+  new LatheGeometry(
+    profile.map(([r, y]) => new Vector2(r, y)),
+    sides,
+  );
