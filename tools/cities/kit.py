@@ -177,6 +177,8 @@ class City:
         self.noise = Noise(seed)
         # Triangle soups: positions, normals, uv, colour, kind.
         self.parts = []
+        # How far an opening stands out from its wall.
+        self.proud = 0.07
         self.height = lambda x, y: np.zeros(np.broadcast(x, y).shape)
 
     # Raw faces
@@ -473,12 +475,13 @@ class City:
                 a = k * TAU / 3 + level * 1.1 + 0.4
                 self.window(*polar(r * 1.005 + (batter - 1) * r * 0.25, a, x, y), z + h * (0.42 + 0.3 * level), a, r * 0.16 + 0.35, r * 0.3 + 1.1)
 
-    def window(self, x, y, z, a, w, h, arched=True, out=0.07, color=None, frame=0.16, glow=False, round=False, pointed=False):
+    def window(self, x, y, z, a, w, h, arched=True, out=None, color=None, frame=0.16, glow=False, round=False, pointed=False):
         """An opening on a wall whose outward side faces the angle `a`.
 
         One quad carries the stone frame too. The shader cuts the arch out of it. With a
         colour the opening is a closed door, without one it is dark glass.
         """
+        out = self.proud if out is None else out
         c, s = math.cos(a), math.sin(a)
         x, y = x + out * c, y + out * s
         k = w / 2 + frame

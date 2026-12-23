@@ -20,6 +20,7 @@ const MODELLED_PLACES = [
   'dol-guldur',
   'pelargir',
   'umbar',
+  'gondolin',
 ] as const;
 
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];
@@ -31,6 +32,7 @@ export const hasModel = (slug: string): boolean =>
 const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'bree',
   'dol-guldur',
+  'gondolin',
   'grey-havens',
   'lorien',
   'minas-tirith',

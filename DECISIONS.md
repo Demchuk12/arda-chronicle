@@ -285,7 +285,7 @@
   order, and a note or the word "близько" says so. Belegost, Nogrod and the Hill of the Slain stand where we
   reconstruct them. Events name people without links until the figures of the First Age are written.
 - **Ard-galen before Anfauglith.** The plain changes its name on the map in 455, when it burns.
-- **Lighter cities for phones.** Six models above 175,000 triangles have a `.phone` copy with 21 to 37 % fewer triangles. Only
+- **Lighter cities for phones.** Seven models above 175,000 triangles have a `.phone` copy with 21 to 37 % fewer triangles. Only
   leaves, rock and, if needed, walls lose corners. Windows, paving, water, grass and lamps stay whole, because a
   first try that simplified everything erased the windows of Minas Tirith and cut the paths of Lórien. Minas
   Tirith keeps 221,000 triangles, fewer would cost it the battlements. A narrow or low window picks the copy.
@@ -299,3 +299,8 @@
   arches, hollow roofs with raised corners, leaf shapes, slender towers with open galleries, gilded finials.
   Arnor: massive pale stone, piers, deep crowns on corbels, steep blue slate, silver stars. Every shape is our
   own code. No model, texture or building plan of the game was copied, and the game is no source of facts.
+- **Gondolin in 3D.** Canonical: the level green valley, the hill of stone in its midst, the ring of mountains,
+  high white walls, the king's tower above the city, fountains, the gold and silver images of the Two Trees and
+  the black precipice of Caragdûr in the north. The gate, the great stair, the streets and the palace are ours.
+  _The Book of Lost Tales_ describes more, but it is outside our canon, so nothing was taken from it. The ring
+  of mountains stands far closer than a real valley would allow, so that one view holds both.

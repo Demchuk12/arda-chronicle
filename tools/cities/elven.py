@@ -140,6 +140,43 @@ def hall(c, x, y, a, l, w, z, h, tiles=TEAL, color=IVORY, rise=None, porch=2.6, 
     roof(c, x, y, a, l, w, z + up, rise, tiles, 0.9 + 0.04 * w, trim=color)
 
 
+def house(c, x, y, a, l, w, z, h, tiles=TEAL, color=IVORY):
+    """A plain dwelling: pointed windows, one leaf-shaped gable over the door, a sweeping roof."""
+    c.box(x, y, a, l, w, z, z + h, c.tint(color, 0.08), PLASTER, top=False)
+    for n, (off, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
+        face = a - math.pi / 2 + n * math.pi / 2
+        count = max(1, round(run / 3.4))
+        for k in range(count):
+            spot = polar(off, face, *polar((k + 0.5) * run / count - run / 2, face + math.pi / 2, x, y))
+            door = k == count // 2 and n % 2 == 0
+            c.window(*spot, z + (0 if door else h * 0.2), face, 1.4 if door else 1.2, h * 0.55, color=(0.12, 0.10, 0.08) if door else None, frame=0.17, pointed=True)
+    gable(c, *polar(w / 2 + 0.2, a - math.pi / 2, x, y), z + h * 0.8, a - math.pi / 2, w * 0.4, w * 0.75, color)
+    roof(c, x, y, a, l, w, z + h, w * 0.85, tiles, 0.9, trim=color, steps=3, across=4)
+
+
+def curtain(c, path, z0, z1, thick, color=IVORY, bay=9.0):
+    """A smooth white wall with tall blind arches and a crest of stone leaves. Its outer face is to the right."""
+    p = np.asarray(path, float)[:, :2]
+    c.wall(p, z0, z1, thick, color, batter=0.03, merlons=0)
+    length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    d = np.gradient(p, axis=0)
+    low, high = (np.broadcast_to(np.asarray(v, float), len(p)) for v in (z0, z1))
+    get = lambda s, v: np.interp(s, length, v)
+    put = lambda s, off: polar(off, math.atan2(get(s, d[:, 1]), get(s, d[:, 0])) - math.pi / 2, get(s, p[:, 0]), get(s, p[:, 1]))
+    turn = lambda s: math.atan2(get(s, d[:, 1]), get(s, d[:, 0])) - math.pi / 2
+    n = max(1, round(length[-1] / bay))
+    for k in range(n):
+        s = (k + 0.5) * length[-1] / n
+        tall = get(s, high) - get(s, low)
+        w = min(bay * 0.52, 9.5)
+        slope = 0.03 * tall * 0.55
+        c.window(*put(s, thick / 2 + slope), get(s, low) + tall * 0.42, turn(s), w, min(tall * 0.48, 24), color=np.asarray(color) * 0.72, frame=0.17, out=0.25, pointed=True)
+    m = max(1, round(length[-1] / (bay / 3)))
+    for k in range(m):
+        s = (k + 0.5) * length[-1] / m
+        slab(c, *put(s, thick / 2 + 0.05), get(s, high) + 0.9, turn(s), leaf(bay / 9, bay / 3.6)[1::2] + [(0.0, bay / 3.6)], 0.5, color)
+
+
 def skirt(c, x, y, a, l, w, porch, low, high, color):
     """The lower roof over a porch, ending at the wall."""
     outer, inner = (c.corners(x, y, a, l + 2 * d, w + 2 * d) for d in (porch + 0.7, 0))
