@@ -449,7 +449,8 @@
   through the see-through material of the drops. `lighten.mjs` keeps every second spray or fewer for phones and widens them.
 - **What keeps the leaves cheap.** Sprays on the far side of a crown shrink to a point, because layers of leaves cost
   more than their triangles. Without it Lórien took half as long again to draw as before. In software rendering
-  at phone size it now takes about 15 percent longer than with the balls, and Cuiviénen about 10 percent.
+  at phone size the forests of Lórien and Cuiviénen still take about a quarter longer than with the balls. Places
+  with few trees take as long as before.
 - **Smooth outlines without blending.** Leaves, foam and window heads are cut out of flat faces, which left stairs of
   pixels. The material now hands the share of each pixel to the samples of the canvas (alpha to coverage), so no
   sorting is needed. The canvas itself is opaque, or the page would shine through those outlines.

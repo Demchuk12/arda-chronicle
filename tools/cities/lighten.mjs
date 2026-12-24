@@ -44,7 +44,7 @@ const LEAVES = 8;
 /** Phones get every second spray of leaves, or fewer if that leaves more than this many. */
 const SPRAYS = 24_000;
 /** The sprays that stay grow to cover this share of what the dropped ones did. */
-const COVER = 0.87;
+const COVER = 0.72;
 
 await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO()

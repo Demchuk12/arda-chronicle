@@ -17,7 +17,7 @@ export const isSmoke = (sort: number) => sort % 8 === SMOKE;
 /** Leaves on the far side of a crown shrink to a point: the near side hides them, and each layer costs time. */
 const HIDDEN = /* glsl */ `
   vec3 eyeward=-normalize((modelViewMatrix*vec4(position,1.)).xyz);
-  if(sort<1.5&&dot(normalize(normalMatrix*normal),eyeward)<-.3)corner=vec2(0.);`;
+  if(sort<1.5&&dot(normalize(normalMatrix*normal),eyeward)<-.1)corner=vec2(0.);`;
 
 /**
  * Turns a square of leaves towards the eye or the sun and moves it closer by a share of its size.
