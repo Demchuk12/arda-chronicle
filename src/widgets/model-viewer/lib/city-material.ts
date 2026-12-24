@@ -3,9 +3,11 @@ import {
   MathUtils,
   MeshStandardMaterial,
   type Color,
+  type DataTexture,
   type IUniform,
   type Vector3,
 } from 'three';
+import { LEAF_AT, isSmoke, openSpray } from './foliage';
 
 export interface Air {
   /** Direction towards the sun. */
@@ -19,10 +21,13 @@ export interface Air {
   clouds: IUniform<number>;
   /** Brightness of the stars; 2 is the sky before the Moon, with the signs that Varda set in it. */
   stars: IUniform<number>;
+  /** Leaves and needles of the trees. */
+  leaves: IUniform<DataTexture>;
 }
 
-/** The kind of falls and rapids in tools/cities/kit.py. */
+/** Kinds of falls with rapids and of leaves in tools/cities/kit.py. */
 const WHITE_WATER = 15;
+const LEAVES = 8;
 
 /** Colour of the air in a direction, shared with the sky. */
 export const AIR = /* glsl */ `
@@ -117,6 +122,8 @@ float cloudy(vec3 p){
 float seen(float size,float px){return smoothstep(.9,.28,px/size);}
 // Relief needs more pixels than colour, or its slopes turn into square specks.
 float felt(float size,float px){return smoothstep(.42,.12,px/size);}
+// Folds noise into rounded ridges.
+float crest(float n){n=n*2.-1.;return 1.-sqrt(n*n+.03);}
 struct Surface{vec3 color;float rough;float metal;float height;float glow;};
 // Blocks in shifted courses: x is the joint, y the shade of one block.
 vec2 courses(vec2 p,vec2 size,float joint,float soft){
@@ -130,6 +137,8 @@ vec2 courses(vec2 p,vec2 size,float joint,float soft){
 float upward,facing;
 // Share of the light that a cloud of drops stops.
 float veil=1.;
+// Share of the pixel inside a cut edge. The samples of the canvas turn it into a smooth outline.
+float inside=1.;
 Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
   Surface s=Surface(color,.9,0.,0.,0.);
   float broad=cloudy(spot*.09);
@@ -186,13 +195,18 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     // Joints split the face into slabs at two scales.
     vec3 q=spot*vec3(1.,.55,1.);
     float slab=abs(grain3(q*.085+broad*1.5)-.5)*2.;
-    float crack=abs(grain3(q*vec3(.46,.30,.46)+broad*4.+mid)-.5)*2.;
+    float crack=abs(grain3(q*vec3(.46,.30,.46)+broad*4.+.5*mid)-.5)*2.;
     float fine=cloudy(spot*2.6);
     float strata=grain(vec2(spot.y*.45+broad*5.,broad*3.));
-    float wide=seen(4.,px),near=seen(1.3,px),close=seen(.4,px);
-    s.color*=.56+.26*mix(.75,smoothstep(0.,.3,slab),wide)+.20*mix(.8,smoothstep(0.,.28,crack),near)
+    float wide=seen(4.,px),near=seen(1.3,px),thin=seen(.5,px),close=seen(.4,px);
+    s.color*=.63+.19*mix(.7,smoothstep(0.,.65,slab),wide)+.20*mix(.8,smoothstep(0.,.28,crack),thin)
       +.40*(mid-.5)*near+.16*(strata-.5)*wide+.40*(broad-.5)+.4*(fine-.42)*close;
-    s.height=2.2*smoothstep(0.,.7,slab)*felt(9.,px)+(.26*smoothstep(0.,.4,crack)+.45*mid)*felt(2.4,px)+.10*fine*felt(.6,px);
+    // A mountainside seen from afar shows ribs and gullies in place of cracks.
+    float far=smoothstep(.12,.7,px);
+    float rib=crest(grain3(spot*vec3(.021,.012,.021)));
+    float gully=crest(grain3(spot.zyx*vec3(.052,.027,.052)+9.));
+    s.color*=mix(1.,.62+.34*rib+.30*gully*seen(12.,px),far);
+    s.height=far*(12.*rib*rib*felt(40.,px)+4.5*gully*gully*felt(16.,px))+2.2*smoothstep(0.,.8,slab)*felt(3.2,px)+.32*smoothstep(0.,.6,crack)*felt(.8,px)+.45*mid*felt(1.,px)+.10*fine*felt(.5,px);
     s.rough=.96;
   }else if(kind==6){
     float tuft=cloudy(spot*2.4);
@@ -228,8 +242,8 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     // Foam runs along the shore in broken lines.
     if(vKind.y>.5){
       float lap=deep+.5*(wave-.5)+.35*(mid-.5);
-      float line=smoothstep(.42,.24,abs(lap-.36)*1.6)*smoothstep(.40,.62,grain(spot.xz*.8+19.));
-      s.color=mix(s.color,vec3(.52,.56,.55),.75*line*seen(1.6,px));
+      float line=smoothstep(.46,.10,abs(lap-.36)*1.6)*smoothstep(.36,.74,.45*grain(spot.xz*.8+19.)+.55*grain(spot.xz*3.1));
+      s.color=mix(s.color,vec3(.52,.56,.55),.6*line*seen(1.6,px));
     }
     s.height=(.07*wave*felt(1.8,px)+.35*swell*felt(6.,px)+.012*ripple*felt(.25,px))*smoothstep(.0,1.2,deep);
     // Waves too small to see still blur what the water mirrors.
@@ -249,7 +263,8 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
       d=p.y>foot?length(vec2(abs(p.x)+half_,p.y-foot))-2.*half_:max(abs(p.x)-half_,-p.y);
     }
     if((form&16)>0)d=length(p-vec2(0.,high*.5))-half_;
-    if(d>(framed?.17:0.))discard;
+    inside=clamp(.5+((framed?.17:0.)-d)/px,0.,1.);
+    if(inside==0.)discard;
     float frame=smoothstep(-.02,.02,d);
     float bars=1.-smoothstep(.03,.055,min(abs(p.x),abs(fract(p.y/.6)-.5)*.6))*1.;
     vec3 glass=mix(color,vec3(.16,.14,.11),bars*seen(.3,px));
@@ -313,10 +328,13 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
       s.rough=1.;
     }else{
       float level=smoothstep(.75,.97,abs(upward));
-      float broken=cloudy(spot*vec3(.9,.9,.9));
+      // Foam on a stream is drawn out along its way.
+      float broken=.6*cloudy(vec3(p*vec2(1.5,.34),4.))+.4*cloudy(vec3(p*vec2(4.2,1.1),9.));
       float thread=grain(vec2(p.x*1.7,p.y*.10))*.45+grain(vec2(p.x*4.6,p.y*.26))*.33+grain(vec2(p.x*12.,p.y*.7))*.22;
       float fall=mix(thread,broken,level);
-      if(thick<mix(.62,.95,level)*smoothstep(.75,.25,fall))discard;
+      // Foam fades out in the calm water between the threads.
+      inside=smoothstep(-.10,.35,thick-mix(.62,.95,level)*smoothstep(.75,.25,fall));
+      if(inside==0.)discard;
       s.color=mix(vec3(.16,.23,.25),color*1.25,smoothstep(.22,.62,fall+.12*thick));
       s.height=.35*fall*felt(.9,px);
       s.rough=.55;
@@ -342,6 +360,7 @@ export function cityMaterial(air: Air, drops = false) {
     color: 0xffffff,
     transparent: drops,
     depthWrite: !drops,
+    alphaToCoverage: !drops,
   });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, air);
@@ -363,10 +382,11 @@ varying vec3 vSpot;`,
 vTint=vec4(_tint.rgb*_tint.rgb,_tint.a);
 vMetres=_uv*.02;
 vKind=_kind;
-vSpot=(modelMatrix*vec4(position,1.)).xyz;`,
+${openSpray(0.45)}
+vSpot=(modelMatrix*vec4(transformed,1.)).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${SURFACES}`)
+      .replace('#include <common>', `#include <common>\n${SURFACES}\n${LEAF_AT}`)
       .replace(
         '#include <map_fragment>',
         `float px=max(length(dFdx(vSpot)),length(dFdy(vSpot)));
@@ -389,19 +409,36 @@ if(ledge){
   tint=mix(tint,mix(vec3(1.22,1.14,1.02)*grey,vec3(.86,1.,.42)*grey,ragged),between*.8);
   kind=5;
 }
-Surface surface=surfaceAt(kind,tint,vMetres,vSpot,px);
+// A spray of leaves is a picture on a square, and the heart of a crown behind it needs no detail.
+bool spray=kind==8&&vKind.y>.5;
+bool heart=kind==8&&!spray&&vKind.z>.5;
+vec4 leaf=vec4(.5);
+if(spray){
+  leaf=leafAt(vMetres,vKind);
+  if(sortOf(vKind)>3.5)veil=leaf.a*mod(floor(vKind.w+.5),32.)/31.;
+  // From afar the holes between the leaves close up.
+  else inside=clamp(.5+(leaf.a-mix(.5,.3,smoothstep(.01,.08,px/halfOf(vKind))))/max(fwidth(leaf.a),.06),0.,1.);
+  if(inside==0.)discard;
+}
+Surface surface=Surface(tint*(spray?1.8*leaf.r:.8),.82,0.,0.,0.);
+// Fire is pale in its heart and red at its rim.
+if(spray&&sortOf(vKind)==3.)surface=Surface(mix(tint*vec3(1.,.5,.4),vec3(1.,.52,.11),leaf.r*leaf.r),1.,0.,0.,.25+.85*leaf.r);
+if(!spray&&!heart)surface=surfaceAt(kind,tint,vMetres,vSpot,px);
 if(ragged>.02){
   // The turf lies over the relief of the rock, so the height has no step.
   surface.color=mix(surface.color,surfaceAt(6,tint,vMetres,vSpot,px).color,ragged);
   relief*=1.-.75*ragged;
 }
-diffuseColor=vec4(max(surface.color,0.),veil);`,
+diffuseColor=vec4(max(surface.color,0.),veil*inside);`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=surface.rough;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=surface.metal;')
       .replace(
         '#include <normal_fragment_maps>',
-        `if(kind==8){
+        `if(spray&&veil==1.){
+  // Every leaf has a slant of its own on the round of the crown.
+  normal=normalize(normal+.55*vec3(leaf.gb*2.-1.,.25)+vec3(.35*vMetres/halfOf(vKind),0.));
+}else if(kind==8&&!heart&&!spray){
   // Leaves thin out towards the outline of a crown.
   float rim=abs(dot(normal,normalize(vViewPosition)));
   if(rim<(.62*grain3(vSpot*.9+5.)+.42*grain3(vSpot*2.6))*seen(1.,px))discard;
@@ -436,7 +473,7 @@ if(kind==9)reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(
 reflectedLight.directDiffuse*=1.-.45*cover*smoothstep(0.,.5,clouds);
 if(kind==8){
   vec3 dir=normalize(vSpot-cameraPosition);
-  reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.9,1.,.35)*.5*pow(max(dot(dir,sun),0.),3.)*open;
+  reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.9,1.,.35)*(spray?.3:.5)*pow(max(dot(dir,sun),0.),3.)*open;
 }`,
       )
       .replace(
@@ -456,22 +493,30 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,airColor(sight),lost);`,
   return material;
 }
 
-/** Takes the clouds of drops out of a city: the same corners under an index of their own. */
+/**
+ * Takes the clouds of drops and smoke out of a city: the same corners under an index of their own.
+ * Leaves go to the end of what stays, so that walls and hearts of crowns hide most of them unpainted.
+ */
 export function dropsOf(city: BufferGeometry): BufferGeometry | undefined {
   const kinds = city.getAttribute('_kind');
   const index = city.index;
   if (!kinds || !index) return;
-  const rest: number[] = [];
+  const solid: number[] = [];
+  const sprays: number[] = [];
   const drops: number[] = [];
   for (let i = 0; i < index.count; i += 3) {
     const corner = index.getX(i);
-    const side = kinds.getX(corner) === WHITE_WATER && kinds.getZ(corner) === 1 ? drops : rest;
+    const kind = kinds.getX(corner);
+    const spray = kind === LEAVES && kinds.getY(corner) > 0;
+    const cloudy =
+      kind === WHITE_WATER ? kinds.getZ(corner) === 1 : spray && isSmoke(kinds.getZ(corner));
+    const side = cloudy ? drops : spray ? sprays : solid;
     side.push(corner, index.getX(i + 1), index.getX(i + 2));
   }
+  city.setIndex(solid.concat(sprays));
   if (!drops.length) return;
   const cloud = new BufferGeometry();
   for (const [name, values] of Object.entries(city.attributes)) cloud.setAttribute(name, values);
   cloud.setIndex(drops);
-  city.setIndex(rest);
   return cloud;
 }

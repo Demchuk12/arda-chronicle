@@ -24,6 +24,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { City, CityView, Weather } from '../config/cities';
 import { modelFile } from '../config/modelled-places';
 import { AIR, STARS, cityMaterial, dropsOf, type Air } from './city-material';
+import { leafShadow, leafSheet } from './foliage';
 
 const FIELD = 34;
 const REACH = Math.tan(MathUtils.degToRad(FIELD / 2));
@@ -238,7 +239,8 @@ export async function createCityStage(
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const file = await loader.parseAsync(await fetchModel(modelFile(city.slug, phone)), '');
 
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  // Smooth outlines of leaves leave an alpha behind that must not let the page through.
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -252,6 +254,7 @@ export async function createCityStage(
     density: { value: city.haze },
     clouds: { value: 0 },
     stars: { value: 0 },
+    leaves: { value: leafSheet() },
   };
   const scene = new Scene();
   const zenith = new Color();
@@ -307,6 +310,7 @@ export async function createCityStage(
   scene.add(lamp, lamp.target);
 
   const material = cityMaterial(air);
+  const shadow = leafShadow(air.leaves);
   const model = new Group().add(file.scene);
   const meshes: Mesh<BufferGeometry>[] = [];
   file.scene.traverse((object) => {
@@ -314,6 +318,7 @@ export async function createCityStage(
     (object.material as Material).dispose();
     object.material = material;
     object.castShadow = object.receiveShadow = true;
+    object.customDepthMaterial = shadow;
     meshes.push(object);
   });
   const mist = cityMaterial(air, true);
@@ -526,6 +531,8 @@ export async function createCityStage(
       for (const mesh of meshes) mesh.geometry.dispose();
       material.dispose();
       mist.dispose();
+      shadow.dispose();
+      air.leaves.value.dispose();
       sky.geometry.dispose();
       sky.material.dispose();
       surroundings?.dispose();

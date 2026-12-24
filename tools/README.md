@@ -97,6 +97,12 @@ colour, a surface kind and a position in metres. The stone, tiles, planks, windo
 `city-material.ts`, so keep the kinds there in step with `kit.py`. Posters use the browser of Playwright, or
 the one named by `CHROMIUM`. The halls of Moria and Erebor stand apart from the open ground and have no roof.
 
+Leaves, needles, long grass, flames and smoke are sprays: squares whose corners share one point and that
+`foliage.ts` opens towards the eye. `tree`, `crown`, `sward`, `flame` and `smoke` in `kit.py` place them. The pictures
+on the sheet stand in the order of `BROAD` to `SMOKE`, so keep both files in step. For many points on a meshed ground, take
+the height from `sounding`: `at` walks over every hill and is slow. `lighten.mjs` does nothing for a model of up to
+175,000 triangles. A slug belongs in `LIGHTENED` only if it has a phone copy.
+
 ## Ground of the tactical maps
 
 `tools/battles/ground.mjs` paints the land under every battle map from the outlines in `src/entities/battle/config`

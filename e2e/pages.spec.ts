@@ -39,7 +39,9 @@ test('the model of a city opens on a tap and stops at its parts', async ({ page 
   await hall.click();
   await expect(hall).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/Золотий палац стоїть/)).toBeVisible();
-  await page.goto('/mistsia/weathertop');
+  // A place without a model shows no viewer.
+  await page.goto('/mistsia/fangorn');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('ac-model-viewer')).toHaveCount(0);
 });
 

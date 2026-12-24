@@ -289,6 +289,7 @@ def cerin_amroth(c):
             continue
         tone, r = ((0.78, 0.55, 0.06), 0.26) if rng.random() < 0.6 else ((0.72, 0.76, 0.66), 0.21)
         c.lathe(x, y, [(r, c.at(x, y) + 0.22), (0, c.at(x, y) + 0.34)], tone, PLASTER, 5)
+    c.sward(ox, oy, 120, 4200, lambda x, y: gap(x, y, path)[0] > 2.5, (0.25, 0.6), (0.13, 0.225, 0.05))
     clear = lambda x, y: math.hypot(x - ox, y - oy) > 150 and gap(x, y, path)[0] > 8
     for _ in range(1500):
         x, y = polar(150 + 620 * rng.random() ** 1.2, rng.uniform(0, TAU), ox, oy)

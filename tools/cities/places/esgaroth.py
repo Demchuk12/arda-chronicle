@@ -72,7 +72,13 @@ def build():
     c.sea(wx, wy, 0.0, (0.028, 0.060, 0.068))
 
     lane = lambda x, y: min(away(math.atan2(y, x), q) for q in CUTS) * math.hypot(x, y)
-    c.river(FOREST[:-9], 44, 0.06, (0.030, 0.060, 0.062))
+    # A hand above the lake: closer, the two waters would flicker through each other.
+    c.river(FOREST[:-9], 44, 0.22, (0.030, 0.060, 0.062))
+    # Reeds stand in the shallows, grass on the banks.
+    deep = lambda x, y: c.sounding(x, y, 0.0)
+    for x, y, reach, count in ((-300, 500, 130, 5200), (-262, -20, 120, 3600)):
+        c.sward(x, y, reach, count, lambda u, v: (np.abs(deep(u, v)) < 0.9) & (noise(u, v, 26) > -0.12), (0.7, 1.5), (0.15, 0.17, 0.06))
+        c.sward(x + 1, y, reach, count // 2, lambda u, v: (deep(u, v) < -1.0) & (deep(u, v) > -14), (0.3, 0.7), (0.13, 0.155, 0.055))
     rafts(c)
     quarters(c)
     bridge(c)

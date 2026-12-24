@@ -1,6 +1,6 @@
 # Handoff
 
-State on 2026-12-23. Read `CLAUDE.md` (working agreement, content rules), `ROADMAP.md` (milestones,
+State on 2026-12-24. Read `CLAUDE.md` (working agreement, content rules), `ROADMAP.md` (milestones,
 content lists) and `DECISIONS.md` (why things are as they are) before changing anything.
 
 ## Where things stand
@@ -49,6 +49,7 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
     with `city-material.ts` for a city from `public/models` (`config/cities.ts` holds light, stops and
     captions). Three.js loads only with a model, a city only after a tap on its poster. To add a city: a
     module in `tools/cities/places`, its slug in `config/modelled-places.ts`, an entry in `CITIES`, a poster.
+    `foliage.ts` draws the leaves, grass, fire and smoke of all cities; `sprays` in `kit.py` places them.
     `tools/cities/elven.py` and `arnor.py` hold the building parts of those two peoples, `harbour.py` the quays,
     ships and terrace fronts, `ruins.py` broken walls and shells of houses. To add an artifact: a builder in `lib` from `shapes.ts` and `metals.ts`, its line in
     `MODELS` of `relic-stage.ts`, an entry in one of the `config/exhibits-*.ts` files.

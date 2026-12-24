@@ -17,6 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
+from kit import LEAVES
+
 HERE = Path(__file__).parent
 OUTPUT = Path("public/models")
 RAW = Path("tmp/models")
@@ -55,6 +57,24 @@ def shade(points, faces, distance, samples=48):
     return out.reshape(-1, 4)[:, 0]
 
 
+def uncover(light, faces):
+    """Corners buried in other parts see no sky. They take the light of the open corners of their faces."""
+    light = light.copy()
+    buried = light < 0.04
+    for _ in range(2):
+        total, count = np.zeros(len(light)), np.zeros(len(light))
+        share = np.where(buried, 0, light)[faces].sum(1)
+        opened = (~buried)[faces].sum(1)
+        for k in range(3):
+            np.add.at(total, faces[:, k], share)
+            np.add.at(count, faces[:, k], opened)
+        found = buried & (count > 0)
+        light[found] = np.maximum(total[found] / count[found], 0.42)
+        buried &= ~found
+    light[buried] = 0.42
+    return light
+
+
 def pack(city, slug, quick=False):
     p, n, uv, c, kind = city.arrays()
     corner, size = p.min(0), (p.max(0) - p.min(0)).max()
@@ -78,8 +98,14 @@ def pack(city, slug, quick=False):
         light = np.ones(len(points))
     else:
         # Corners start a little off their own surface.
-        light = shade(points + n[first] * 0.03, faces, city.reach)
-        light = np.where(light < 0.04, 0.42, light)
+        seeds = points + n[first] * 0.03
+        spray = (row["k"][:, 0] == LEAVES) & (row["k"][:, 1] > 0)
+        # The corners of a spray share one place. For the light it is a small square across its way out.
+        out = n[first][spray]
+        side = np.cross(out, np.where(np.abs(out[:, 2:]) > 0.9, (1.0, 0, 0), (0, 0, 1.0)))
+        seeds[spray] += 0.04 * (np.sign(row["w"][spray][:, :1]) * side + np.sign(row["w"][spray][:, 1:]) * np.cross(out, side))
+        light = shade(seeds, faces, city.reach)
+        light = uncover(light, faces)
         # A white crown shades itself too much for its thin leaves, light passes through them.
         for x, y, z, r in city.airy:
             light = np.where(np.linalg.norm(points - (x, y, z), axis=1) < r, np.maximum(light, 0.8), light)

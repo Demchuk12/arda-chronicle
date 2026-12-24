@@ -140,7 +140,7 @@ def rampart(c):
             if n % 2:
                 # Watch-fires in cages of iron.
                 c.lathe(side * (x + 13), y, [(0.5, WALL), (0.4, WALL + 5), (1.8, WALL + 6.4), (1.8, WALL + 7), (0, WALL + 7)], IRON, METAL, 7)
-                c.blob(side * (x + 13), y, WALL + 7.4, 1.6, (0.85, 0.30, 0.05), GLOW, 1.3, 0.2, 3, 6, base=-0.3)
+                c.flame(side * (x + 13), y, WALL + 6.8, 5)
         # Stairs climb to the walk from within.
         c.stairs(side * 84, -14, math.pi if side > 0 else 0, 7, 0, WALL, 42, RAMPART, 30)
 

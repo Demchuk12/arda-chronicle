@@ -290,7 +290,7 @@ def village(c):
     x, y = -58.0, -146.0
     homes.append((x, y))
     z = c.at(x, y)
-    c.blob(x, y, z + 0.4, 1.3, (0.95, 0.38, 0.07), GLOW, 1.6, 0.3, 4, 7, base=-0.2)
+    c.flame(x, y, z + 0.2, 2.9, 7)
     for k in range(7):
         q = polar(5.4, k * TAU / 7, x, y)
         c.tube([(*polar(1.7, k * TAU / 7 + NORTH, *q), z + 0.4), (*polar(-1.7, k * TAU / 7 + NORTH, *q), z + 0.4)], 0.42, OAK, TIMBER, 7)
@@ -326,7 +326,7 @@ def torch(c, x, y, z, a):
     q = polar(0.9, a, x, y)
     c.tube([(x, y, z - 0.6), (*q, z)], 0.12, (0.07, 0.065, 0.06), METAL, 5)
     c.lathe(*q, [(0.1, z - 0.2), (0.34, z + 0.4), (0, z + 0.4)], (0.07, 0.065, 0.06), METAL, 7)
-    c.blob(*q, z + 0.75, 0.42, (0.95, 0.42, 0.09), GLOW, 1.7, 0.2, 4, 6, base=-0.4)
+    c.flame(*q, z + 0.55, 1.2)
 
 
 def hall(c):

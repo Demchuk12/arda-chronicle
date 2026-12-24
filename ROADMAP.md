@@ -68,6 +68,7 @@ Each milestone ends with a working deploy.
   - [x] Orodruin, the Black Gate, Weathertop and the halls of the Elvenking in 3D
   - [x] Cuiviénen and Hildórien, where Elves and Men awoke: map, event, pages and 3D
   - [x] Weight and speed at phone size, documentation
+  - [x] Trees with leaves, long grass, fire and smoke in every model; swells and thickets on the plains of the map
 
 ## M6 atlas progress
 

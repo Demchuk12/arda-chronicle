@@ -77,6 +77,7 @@ def build():
     far = np.arange(-1250, -300, 32)
     near = np.concatenate([far, np.arange(-300, 300, 6.5), np.arange(300, 1100, 32)])
     c.ground(near, near, height, c.land((0.17, 0.19, 0.06), snow=330, extra=extra))
+    c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     c.river(SNOWBOURN_CURVE, 17, -2.2)
 
     # The paved way climbs beside a stream in a channel of stone.
@@ -119,11 +120,12 @@ def build():
                 if max(ends) - min(ends) > 6.5:
                     continue
                 placed.append((x, y, l))
-                homestead(c, x, y, a + c.rng.uniform(-0.12, 0.12), l, w)
-    for k in range(26):
+                homestead(c, x, y, a + c.rng.uniform(-0.12, 0.12), l, w, sign if min(free(*polar(sign * (w / 2 + 4), a + math.pi / 2, *polar(u, a, x, y))) for u in (-l / 2, 0, l / 4)) > 3.5 else 0)
+    for k in range(90):
         x, y = place(c.rng.uniform(75, 190), c.rng.uniform(0, TAU))
         if free(x, y) > 5 and all(math.hypot(x - u, y - v) > m * 0.75 for u, v, m in placed):
-            c.tree(x, y, c.rng.uniform(2.2, 3.6), detail=1)
+            c.tree(x, y, c.rng.uniform(2.4, 4.4), color=((0.085, 0.13, 0.035), (0.12, 0.15, 0.045))[k % 2], detail=1)
+            placed.append((x, y, 6))
 
     # Simbelmyne whitens the mounds of the kings.
     for k, (x, y) in enumerate(mounds):
@@ -137,6 +139,11 @@ def build():
             h = z + 4.45 * (1 - (q / 7.7) ** 2.1)
             c.blob(u, v, h, 0.42, (0.80, 0.82, 0.76), LEAVES, 0.5, rings=2, sides=5, base=0)
         c.window(*polar(6.9, -2.2 + math.pi, x, y), z, -2.2 + math.pi, 1.5, 1.7, color=(0.30, 0.28, 0.25))
+
+    # The long grass of Rohan stands high beside the road.
+    clear = lambda x, y: (gap(x, y, way)[0] > 9) & (spread(x, y) > 222)
+    for (x, y), reach, count in ((place(330, -1.12), 95, 6500), (place(262, -1.1), 80, 3000), (place(420, -1.16), 90, 3500)):
+        c.sward(x, y, reach, count, clear, (0.35, 0.85), (0.17, 0.19, 0.06))
 
     meduseld(c)
     golden_hall(c)
@@ -198,7 +205,7 @@ def stockade(c):
         c.banner(*polar(side * 13, t, *polar(4, GATE, *g)), z, 13, (0.09, 0.22, 0.09), -0.5, 6)
 
 
-def homestead(c, x, y, a, l, w):
+def homestead(c, x, y, a, l, w, side):
     z = c.at(x, y)
     low = min(c.at(*p) for p in c.corners(x, y, a, l, w))
     high = max(c.at(*p) for p in c.corners(x, y, a, l, w))
@@ -217,6 +224,27 @@ def homestead(c, x, y, a, l, w):
             e = np.array([*polar(0.16, a), 0])
             c.quads([p - e, p + e, q + e, q - e], timber, TIMBER)
             c.quads([q - e, q + e, p + e, p - e], timber, TIMBER)
+    # A roll of darker straw binds the ridge, held by crossed rods.
+    top = z + 3.3 + w * 0.62
+    ridge = [(*polar(u, a, x, y), top + 0.02) for u in (-l / 2 - 0.8, l / 2 + 0.8)]
+    c.tube(ridge, 0.34, (0.20, 0.145, 0.075), THATCH, 6)
+    rng = own_numbers(x, y)
+    if side and rng.random() < 0.7:
+        # A yard with a woven fence, a stack of wood and rows of greens.
+        yard = [polar(side * v, a + math.pi / 2, *polar(u, a, x, y)) for u, v in ((-l / 2, w / 2), (-l / 2, w / 2 + 4.4), (l * 0.2, w / 2 + 4.4), (l * 0.2, w / 2))]
+        ground = lambda p: -float(c.sounding(*p, 0.0))
+        for p, q in zip(yard, yard[1:]):
+            line = np.linspace(p, q, 4)
+            low = [(*m, ground(m)) for m in line]
+            for m, n in zip(low, low[1:]):
+                e, d = np.array([0, 0, 1.0]), timber * 1.3
+                board = [np.array(m), np.array(n), np.array(n) + e, np.array(m) + e]
+                c.quads(board, d, TIMBER)
+                c.quads(board[::-1], d, TIMBER)
+        for k in range(3):
+            for u in np.linspace(-l / 2 + 1, l * 0.2 - 1, 5):
+                p = polar(side * (w / 2 + 1.4 + k), a + math.pi / 2, *polar(u, a, x, y))
+                c.sprays([(*p, ground(p) + 0.25)], [(0, 0, 1)], 0.42, np.asarray((0.11, 0.17, 0.05)) * rng.uniform(0.7, 1.3), turn=[rng.uniform(0, TAU)])
     if c.rng.random() < 0.4:
         # A louver lets the smoke out.
         c.house(x, y, a, 2.4, 1.6, z + 2.7 + w * 0.62, 0.9, 0.8, (0.25, 0.185, 0.1), timber, TIMBER, THATCH, windows=False, door=False, chimney=0, sunk=1, gable=timber, eaves=0.3)
@@ -282,6 +310,33 @@ def meduseld(c):
             c.lathe(*put(u, side * 13.0), [(0.4, z + 2.0), (0.4, z + 2.4)], bright, METAL, 7)
             c.window(*put(u + 2.5, side * 11.5), z + 1.9, a + side * math.pi / 2, 0.9, 1.7, False)
             c.window(*put(u + 2.5, side * 6.5), z + 8.6 + 0.6, a + side * math.pi / 2, 0.9, 1.1, False)
+    # Gilded crests along the ridge, and gold on the edges of both roofs.
+    c.tube([(*put(u, 0), z + 20.6) for u in (-31.6, 31.6)], 0.42, bright, METAL, 6)
+    for k in range(25):
+        u = -30 + 2.5 * k
+        if abs(u + 3) > 4:
+            c.lathe(*put(u, 0), [(0.13, z + 20.8), (0.30, z + 21.4), (0, z + 22.3)], bright, METAL, 5)
+    for side in (-1, 1):
+        for end in (-1, 1):
+            c.tube([(*put(end * 31.6, side * 7.9), z + 9.9), (*put(end * 31.6, side * 0.2), z + 20.9)], 0.30, bright, METAL, 5)
+            c.tube([(*put(end * 31.7, side * 13.5), z + 4.4), (*put(end * 31.7, side * 6.4), z + 10.0)], 0.26, bright, METAL, 5)
+        c.tube([(*put(u, side * 13.5), z + 4.5) for u in (-31.7, 31.7)], 0.20, bright, METAL, 5)
+        for k in range(11):
+            # Painted shields hang between the windows.
+            m = np.array([*put(-25 + 5 * k, side * 11.72), z + 3.2])
+            out = np.array([*polar(side, a + math.pi / 2), 0])
+            along = np.array([*polar(1, a), 0])
+            turn = np.linspace(0, TAU, 13)[:, None]
+            rim = lambda q, o: m + out * o + q * (np.cos(turn) * along + np.sin(turn) * np.array([0, 0, 1]))
+            tone = ((0.07, 0.20, 0.09), (0.36, 0.09, 0.05), (0.13, 0.17, 0.32), (0.55, 0.50, 0.40))[k % 4]
+            for r0, r1, o0, o1, paint in ((0.95, 0.82, 0.0, 0.12, bright), (0.82, 0.24, 0.12, 0.22, tone), (0.24, 0.01, 0.22, 0.40, bright)):
+                g = np.stack([rim(r0, o0), rim(r1, o1)])
+                c.surface(g if side < 0 else g[:, ::-1], paint, METAL if paint is bright else PLASTER, True)
+    # Two serpents of gilt wood cross in knots over the great doors.
+    for d in (-1, 1):
+        t = np.linspace(0, 1, 26)
+        knot = [(*put(31.05, d * (5.6 * (1 - s) ** 0.8) * math.cos(3.5 * math.pi * s)), z + 11.4 + 7.2 * s) for s in t]
+        c.tube(knot, 0.20, bright, METAL, 5, 0.09)
     # Front and back gables: great doors, crossed beams with horses' heads, carved boards.
     for end in (-1, 1):
         c.window(*put(end * 30, 0), z, a if end > 0 else a + math.pi, 3.6, 5.2, True, color=(0.16, 0.08, 0.035), frame=0.4)
@@ -381,7 +436,7 @@ def golden_hall(c):
     for k in range(17):
         u, v = c.rng.uniform(-6.4, 6.4), c.rng.uniform(-0.8, 0.8)
         c.tube([(x - 4 + u - 0.9, y + v, 0.75), (x - 4 + u + 0.9, y + v + c.rng.uniform(-0.5, 0.5), 0.8)], 0.17, (0.10, 0.06, 0.035), TIMBER, 5)
-        c.lathe(x - 4 + u, y + v * 0.7, [(0.34, 0.6), (0.26, 1.0), (0.09, 1.6), (0, 1.6 + c.rng.uniform(0.1, 0.9))], (0.95, 0.42, 0.08), GLOW, 5)
+        c.flame(x - 4 + u, y + v * 0.7, 0.55, c.rng.uniform(1.1, 2.1))
     # Woven cloths on the walls; on the greatest, Eorl rides out of the North.
     cloths = ((0.07, 0.19, 0.09), (0.32, 0.10, 0.06), (0.12, 0.15, 0.27), (0.34, 0.25, 0.08))
     for k, u in enumerate((-23.5, -17, -10.3, -3.7, 3, 9.7, 16)):

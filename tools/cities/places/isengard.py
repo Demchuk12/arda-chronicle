@@ -62,6 +62,7 @@ def build():
 
     far = np.concatenate([np.arange(-1500, -520, 40), np.arange(-520, 521, 10.5), np.arange(560, 1500, 40)])
     c.ground(far, far, height, c.land((0.13, 0.15, 0.055), (0.21, 0.20, 0.185), snow=430, extra=extra))
+    c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     c.river(ISEN, 24, -2.6)
 
     paving = (0.20, 0.19, 0.175)
@@ -158,6 +159,12 @@ def valley(c):
             c.blob(u, v, c.at(u, v), rng.uniform(0.5, 1.3), (0.10, 0.10, 0.045), LEAVES, 0.6, 0.4, 3, 6, base=0)
 
 
+def reek(c, x, y, z, wide, tone, dense):
+    """Smoke or steam of one vent, bent by the wind from the vale."""
+    t = np.linspace(0, 1, 9)
+    c.smoke(np.column_stack([x + 34 * t**1.5, y + 13 * t**1.4, z + 46 * t**0.9]), wide * (0.8 + 4.2 * t), tone, dense, 3)
+
+
 def works(c, spokes, circles):
     """Shafts, vents, forges and the houses of the soldiers."""
     rng = c.rng
@@ -181,6 +188,9 @@ def works(c, spokes, circles):
             c.lathe(x, y, [(size * 0.86, z + 0.35), (size, z + 1.5)][::-1], (0.05, 0.045, 0.04), ROCK, 20)
             c.lathe(x, y, [(size * 0.98, z + 0.45), (size * 0.6, z + 0.42)], (0.035, 0.03, 0.028), BASALT, 20)
             c.lathe(x, y, [(size * 0.6, z + 0.44), (0, z + 0.44)], (0.62, 0.13, 0.02), GLOW, 20)
+            if len(placed) % 2:
+                # Vapour steams from the vents, lit from beneath.
+                reek(c, x, y, z + 3, size * 0.55, (0.30, 0.22, 0.17), 0.30)
             for k in range(3):
                 b = rng.uniform(0, TAU)
                 u, v = polar(size * 1.2, b, x, y)
@@ -193,6 +203,7 @@ def works(c, spokes, circles):
             c.dome(x, y, z + 2.5, size, (0.14, 0.13, 0.125), ASHLAR, 0.62, 18, 4, False)
             c.lathe(x, y, [(1.5, z + 2 + size * 0.55), (1.3, z + size * 0.62 + 6), (1.6, z + size * 0.62 + 6.4), (1.1, z + size * 0.62 + 6.4)], iron, METAL, 10)
             c.lathe(x, y, [(1.15, z + size * 0.62 + 6.2), (0, z + size * 0.62 + 6.2)], (0.5, 0.10, 0.015), GLOW, 10)
+            reek(c, x, y, z + size * 0.62 + 7, 1.6, (0.20, 0.19, 0.18), 0.38)
             b = rng.uniform(0, TAU)
             c.window(*polar(size, b, x, y), z, b, 2.2, 2.1, color=iron)
         else:
@@ -203,6 +214,7 @@ def works(c, spokes, circles):
                 q = polar(u * size, b, *polar(size * 0.42, a, x, y))
                 c.lathe(*q, [(1.3, z), (0.85, z + 15), (1.05, z + 15.4), (0.7, z + 15.4)], brick, ASHLAR, 10)
                 c.lathe(*q, [(0.75, z + 15.2), (0, z + 15.2)], (0.55, 0.12, 0.015), GLOW, 8)
+                reek(c, *q, z + 16, 1.5, (0.045, 0.041, 0.038), 0.7)
             w = polar(-size * 0.62, a, x, y)
             for q in range(12):
                 p = q * TAU / 12

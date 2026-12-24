@@ -441,3 +441,26 @@
   star function for the mirrored direction. It runs only at night.
 - **Tab titles.** Detail pages name the browser tab after their entry through `nameTab`, because a static route title
   made all of them look the same in the history of a phone.
+- **Leaves, grass, fire and smoke are squares that face the eye.** Balls of leaves looked like sweets on sticks from
+  close by. A crown is now a dark heart under sprays: squares whose four corners share one place in the file and open
+  in the vertex shader, towards the eye in the picture and towards the sun in the shadow map. `foliage.ts` draws
+  their one sheet of leaves, needles, blades, flames and puffs in code when a model opens, so there is no picture to
+  load. A tree has about as many triangles as before and one texture read in place of several noises. Smoke goes
+  through the see-through material of the drops. `lighten.mjs` keeps every second spray or fewer for phones and widens them.
+- **What keeps the leaves cheap.** Sprays on the far side of a crown shrink to a point, because layers of leaves cost
+  more than their triangles. Without it Lórien took half as long again to draw as before. In software rendering
+  at phone size it now takes about 15 percent longer than with the balls, and Cuiviénen about 10 percent.
+- **Smooth outlines without blending.** Leaves, foam and window heads are cut out of flat faces, which left stairs of
+  pixels. The material now hands the share of each pixel to the samples of the canvas (alpha to coverage), so no
+  sorting is needed. The canvas itself is opaque, or the page would shine through those outlines.
+- **Relief of rock fades by its thinnest line.** Cracks narrower than a pixel turned far cliffs into black and white
+  specks. Each layer of the relief now goes out before its own finest part gets thinner than about three pixels.
+  Ribs and gullies some twenty to fifty metres wide take their place, since bare mountains looked like cloth.
+- **Corners inside walls take the light of their neighbours.** The baked shade called a corner that lies within
+  another part black, and the dark ran along the whole face, most visibly over the decks of bridges.
+- **Plains with swells and thickets.** Up close the plains of the map were a wash of colour. They now have low swells
+  that catch the light and thickets along the damp hollows, except in the Brown Lands and the Field of Celebrant.
+  Neither is in the texts of the books; they only show the scale.
+- **Meduseld and Isengard.** The gilded crests, carved serpents and painted shields of Meduseld are ours after the
+  book's golden roof and carved, gilded pillars. The vapour over the vents of Isengard follows _The Two Towers_, book
+  III, chapter 8.

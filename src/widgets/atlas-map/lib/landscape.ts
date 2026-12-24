@@ -446,6 +446,11 @@ void main(){
   grass=mix(grass,vec3(.57,.52,.36),.42*smoothstep(.03,.4,sun.g));
   float straw=smoothstep(.39,.69,.6*tussock.r+.4*grit.g);
   float swale=1.-smoothstep(.014,.082,abs(.65*n.g+.35*grit.r-.48));
+  // Thickets follow the damp hollows of the plains and leave lone trees on the slopes above.
+  // The Field of Celebrant stays open.
+  float bareLand=falloff(hills,vec2(1118.,650.),34.)*(1.-lamps)*(1.-trees);
+  wood=max(wood,fine*flats*(1.-dry)*(1.-.8*rohan)*(1.-.92*min(1.,1.6*bareLand))
+    *(.34*swale*smoothstep(.44,.60,tussock.g)+.06*smoothstep(.5,.66,grit.b)));
   vec3 herbs=mix(vec3(.25,.33,.15),vec3(.66,.59,.35),straw);
   herbs=mix(herbs,vec3(.56,.52,.30),steppe);
   herbs=mix(herbs,vec3(.58,.40,.24),desert);
@@ -466,6 +471,7 @@ void main(){
   grass=mix(grass,vec3(.39,.30,.29),.66*moor*flats);
   float withered=falloff(hills,vec2(1330.,652.),66.)*(1.-lamps)*(1.-trees);
   grass=mix(grass,mix(vec3(.36,.29,.18),vec3(.55,.45,.28),straw),.80*withered*flats);
+  wood*=1.-.95*smoothstep(.02,.3,withered);
   // The Siril opens onto warmer meadows between the wooded headlands.
   float siril=falloff(p,vec2(-462.,822.),36.)*(1.-smoothstep(9.,24.,h));
   grass=mix(grass,mix(vec3(.28,.42,.20),vec3(.68,.59,.29),straw),siril*.69);
@@ -681,8 +687,13 @@ void main(){
         }
       }
     }
+    // Low swells and rills catch the light, so that a plain is land and not a wash of colour.
+    vec2 rise=p+5.*(grit.rg-.5);
+    float rolling=.62*(texture2D(noiseMap,rise/61.).r-texture2D(noiseMap,(rise-vec2(1.7,1.2))/61.).r)
+      +.38*(texture2D(noiseMap,rise/23.).g-texture2D(noiseMap,(rise-vec2(.7,.5))/23.).g);
+    land*=1.+fine*flats*clamp(rolling*2.2,-.22,.22);
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
-    land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.31);
+    land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.20);
   }
   if(distance(p,orodruin)<70. && (eventId==1?held:1.-lamps)>.5){
     vec2 q=caldera(p);

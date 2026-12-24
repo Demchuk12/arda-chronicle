@@ -268,7 +268,7 @@ def dwelling(c):
                     c.blob(*p, z + w * 1.16 * math.sin(q), rng.uniform(0.55, 0.85), c.tint((0.070, 0.115, 0.045), 0.25), LEAVES, 0.8, 0.3, 3, 6)
         c.blob(*polar(1.0, turn, x, y), z + 0.6, 0.20, (0.80, 0.70, 0.45), GLOW, 1.2, 0, 3, 6, base=-1)
     z = c.at(x0, y0)
-    c.blob(x0, y0, z + 0.4, 0.95, (0.95, 0.42, 0.09), GLOW, 1.7, 0.3, 4, 7, base=-0.2)
+    c.flame(x0, y0, z + 0.2, 2.2, 6)
     for k in range(8):
         c.boulder(*polar(1.8, k * TAU / 8, x0, y0), 0.45, z + 0.1, (0.17, 0.15, 0.14))
     for k in range(6):

@@ -120,6 +120,10 @@ def build():
                 x, y = polar(j * 8.5, a + math.pi / 2, *polar(i * 8.5, a, ox, oy))
                 if clear(x, y):
                     c.tree(x, y, 2.4, color=(0.12, 0.17, 0.05), detail=0)
+    # Long grass on the Hill, round the Party Field and along the Water.
+    lawn = lambda x, y: (np.min([gap(x, y, s)[0] for s in lanes], axis=0) > 5) & (water(x, y) > 11) & (np.abs(x - 30) + np.abs(y - 171) > 38)
+    c.sward(-20, 165, 120, 5200, lawn, (0.22, 0.55), (0.155, 0.205, 0.055))
+    c.sward(30, 60, 170, 4200, lawn, (0.25, 0.6), (0.155, 0.205, 0.055))
     c.reach = 11
     return c
 

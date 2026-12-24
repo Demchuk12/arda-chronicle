@@ -151,7 +151,7 @@ def ravenhill(c):
     c.house(*polar(11, a - 1.7, x, y), a - 0.2, 11, 6.5, z + 2.6, 3.6, 4, SLATE, DRESSED, ASHLAR)
     # The beacon for the ravens' hill and the bell that rang for war.
     c.lathe(*polar(8, a, x, y), [(1.6, z + 2.6), (1.2, z + 4.6), (2.0, z + 5.2), (1.8, z + 5.2), (0, z + 4.9)], (0.16, 0.14, 0.12), METAL, 10)
-    c.blob(*polar(8, a, x, y), z + 5.7, 1.1, (0.9, 0.38, 0.08), GLOW, 1.5, 0.3, 3, 7, base=-0.4)
+    c.flame(*polar(8, a, x, y), z + 5.5, 3.2)
     way = [polar(d, a + 0.5 * math.sin(d / 23) / max(1, d / 30), x, y) for d in np.arange(24, 130, 4.0)]
     for p, q in zip(way, way[1:]):
         m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)

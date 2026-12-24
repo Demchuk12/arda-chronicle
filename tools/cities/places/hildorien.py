@@ -99,6 +99,9 @@ def build():
     woods(c, clear)
     meadow(c, clear)
     camp(c)
+    grass = lambda x, y: np.min([gap(x, y, line)[0] for line in (stream, outlet, way)], axis=0) > 9
+    c.sward(36, -206, 95, 5200, grass, (0.25, 0.65), (0.125, 0.185, 0.050))
+    c.sward(*CAMP, 90, 3200, lambda x, y: grass(x, y) & (np.hypot(x - CAMP[0], y - CAMP[1]) > 12), (0.25, 0.65), (0.125, 0.185, 0.050))
     for _ in range(420):
         x, y = rng.uniform(-900, 700), rng.uniform(-560, 600)
         steep = abs(c.at(x + 5, y) - c.at(x, y)) + abs(c.at(x, y + 5) - c.at(x, y))
@@ -176,7 +179,7 @@ def camp(c):
     rng = c.rng
     x0, y0 = CAMP
     z = c.at(x0, y0)
-    c.blob(x0, y0, z + 0.4, 0.9, (0.95, 0.42, 0.09), GLOW, 1.7, 0.3, 4, 7, base=-0.2)
+    c.flame(x0, y0, z + 0.2, 2.1, 6)
     for k in range(9):
         c.boulder(*polar(1.7, k * TAU / 9, x0, y0), 0.42, z + 0.1, (0.20, 0.185, 0.165))
     for k in range(4):

@@ -38,6 +38,13 @@ const OPEN = 0.3;
 /** Least share of the land and of the buildings that stays. */
 const LEAST_LAND = 0.5;
 const LEAST_BUILT = 0.7;
+/** The dark hearts of crowns hide behind their leaves, so a few corners are enough. */
+const HEARTS = 0.3;
+const LEAVES = 8;
+/** Phones get every second spray of leaves, or fewer if that leaves more than this many. */
+const SPRAYS = 24_000;
+/** The sprays that stay grow to cover this share of what the dropped ones did. */
+const COVER = 0.87;
 
 await Promise.all([MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO()
@@ -68,18 +75,39 @@ for (const slug of asked.length ? asked : all) {
     traits.set(read('_TINT').getElement(i, []), i * 7 + 3);
   }
   const kinds = read('_KIND');
-  const parts = { kept: [], open: [], land: [], built: [] };
+  const halves = read('_UV');
+  const isSpray = (kind) => kind[0] === LEAVES && kind[1] > 0;
+  let sprayed = 0;
+  for (let i = 0; i < count; i++) if (isSpray(kinds.getElement(i, []))) sprayed++;
+  const every = Math.max(2, Math.ceil(sprayed / 4 / SPRAYS));
+  const wider = Math.sqrt(every * COVER);
+  /** The corners of one spray share their place, so they are kept or dropped together. */
+  const thinned = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const kind = kinds.getElement(i, []);
+    if (!isSpray(kind)) continue;
+    const [x, y, z] = read('POSITION').getElement(i, []);
+    thinned[i] = (x * 7 + y * 13 + z * 5 + (kind[2] >> 3)) % every;
+    if (thinned[i]) continue;
+    const half = Math.min(255, Math.round(kind[1] * wider));
+    const open = halves.getElement(i, []).map((v) => Math.round((v * half) / kind[1]));
+    halves.setElement(i, open);
+    kinds.setElement(i, [kind[0], half, kind[2], kind[3]]);
+  }
+  const parts = { kept: [], open: [], hearts: [], land: [], built: [] };
   for (let i = 0; i < indices.length; i += 3) {
     const corners = [0, 1, 2].map((k) => kinds.getElement(indices[i + k], []));
     const [kind, , , mark] = corners[0];
-    if (mark & SPARE) continue;
+    if (mark & SPARE || thinned[indices[i]]) continue;
     const part =
       kind !== 10 && corners.every((corner) => corner[3] === LOOSE)
         ? 'open'
         : KEPT.has(kind) || (kind !== 10 && (mark & WHOLE) > 0)
           ? 'kept'
           : LAND.has(kind)
-            ? 'land'
+            ? kind === LEAVES && corners[0][2] === 1
+              ? 'hearts'
+              : 'land'
             : 'built';
     parts[part].push(indices[i], indices[i + 1], indices[i + 2]);
   }
@@ -98,13 +126,14 @@ for (const slug of asked.length ? asked : all) {
     )[0];
   // Its edge keeps every corner, for roads and streets begin there.
   const open = lighten(parts.open, 0, OPEN, ['LockBorder']);
-  const room = BUDGET * 3 - parts.kept.length - open.length;
+  const hearts = lighten(parts.hearts, 0, HEARTS, []);
+  const room = BUDGET * 3 - parts.kept.length - open.length - hearts.length;
   const land = lighten(parts.land, room - parts.built.length, LEAST_LAND);
   const built =
     land.length + parts.built.length > room
       ? lighten(parts.built, room - land.length, LEAST_BUILT)
       : parts.built;
-  const light = new Uint32Array([...parts.kept, ...open, ...land, ...built]);
+  const light = new Uint32Array([...parts.kept, ...open, ...hearts, ...land, ...built]);
   primitive.getIndices().setArray(light);
   compactPrimitive(primitive);
   document

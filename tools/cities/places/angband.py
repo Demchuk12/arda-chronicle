@@ -110,19 +110,10 @@ def build():
 
 
 def smoke(c, x, y, z, r, reach=1.0):
-    """A leaning pillar of reek, thicker as it climbs: a dense heart within a torn veil."""
-    rng = np.random.default_rng(int(abs(x)) + 3)
-    for k in range(20):
-        t = k / 19
-        wide = r * (0.42 + 1.9 * t)
-        middle = np.array([x, y, z]) + reach * np.array([560 * t**1.5, 120 * t**1.3, 700 * t**0.9])
-        for n in range(9 + k // 3):
-            q = middle + rng.normal(0, 0.34 + 0.14 * (n % 2), 3) * wide
-            size = wide * rng.uniform(0.45, 0.95)
-            tone = 0.018 + 0.030 * t + rng.uniform(0, 0.012)
-            a, h = np.linspace(0, TAU, 11), np.linspace(-math.pi / 2, math.pi / 2, 7)[:, None]
-            ball = np.stack([q[0] + size * np.cos(h) * np.cos(a), q[1] + size * np.cos(h) * np.sin(a), np.broadcast_to(q[2] + 0.85 * size * np.sin(h), (7, 11))], 2)
-            c.surface(ball, (tone * 1.10, tone, tone * 0.95), FALLS, True, mark=foam_mark(np.full((7, 11), 1.0), 1))
+    """A leaning pillar of reek, thicker as it climbs."""
+    t = np.linspace(0, 1, 22)[:, None]
+    path = np.array([x, y, z]) + reach * np.concatenate([560 * t**1.5, 120 * t**1.3, 700 * t**0.9], 1)
+    c.smoke(path, r * (0.5 + 2.0 * t[:, 0]), dense=0.75, each=6)
 
 
 def chimney(c, x, y, z, r, h):
@@ -221,8 +212,7 @@ def chained(c, x, y):
     """An iron post with a fire basket."""
     z = c.at(x, y)
     c.lathe(x, y, [(3.4, z - 2), (2.2, z + 2), (1.3, z + 5), (1.0, z + 20), (3.8, z + 24), (4.0, z + 27), (3.2, z + 27)], IRON, METAL, 7, flat=True)
-    for k in range(5):
-        c.lathe(*polar(1.4, k * 1.26, x, y), [(1.5, z + 26), (1.2, z + 29), (0, z + 35 + 2 * (k % 3))], (0.95, 0.30, 0.05), GLOW, 5)
+    c.flame(x, y, z + 25.5, 14, 6, 0.3)
 
 
 def chair(c):
@@ -326,8 +316,7 @@ def pillar(c, x, y, h):
 
 def basket(c, x, y):
     c.lathe(x, y, [(1.6, 0), (0.6, 0.6), (0.4, 5), (1.7, 6.6), (1.8, 7.6), (1.5, 7.6)], IRON, METAL, 7, flat=True)
-    for k in range(5):
-        c.lathe(*polar(0.6, k * 1.26, x, y), [(0.7, 7), (0.5, 8.4), (0, 10.4 + k % 3)], (0.95, 0.30, 0.05), GLOW, 5)
+    c.flame(x, y, 6.8, 5.2, 5, 0.3)
 
 
 def rack(c, x, y, face, rng):
@@ -390,8 +379,7 @@ def throne(c, x, y):
 
 def chained_fire(c, x, y):
     c.lathe(x, y, [(3.0, 0), (1.4, 1), (0.9, 9), (3.2, 12), (3.4, 14), (2.8, 14)], IRON, METAL, 8, flat=True)
-    for k in range(6):
-        c.lathe(*polar(1.4, k * 1.05, x, y), [(1.3, 13), (0.9, 15.5), (0, 19 + 1.5 * (k % 3))], (0.95, 0.30, 0.05), GLOW, 5)
+    c.flame(x, y, 12.6, 8.5, 6, 0.4)
 
 
 def crown(c, x, y, z):

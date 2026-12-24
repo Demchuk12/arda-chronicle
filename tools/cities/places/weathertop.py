@@ -171,7 +171,7 @@ def dell(c):
     rng = c.rng
     x, y = DELL
     z = c.at(x, y)
-    c.blob(x, y, z + 0.35, 0.75, (0.95, 0.36, 0.06), GLOW, 1.7, 0.3, 4, 7, base=-0.2)
+    c.flame(x, y, z + 0.2, 1.9, 6)
     for k in range(9):
         a = k * TAU / 9
         c.boulder(*polar(1.5, a, x, y), 0.42, z + 0.1, (0.16, 0.15, 0.14))
