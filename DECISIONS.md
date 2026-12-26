@@ -530,3 +530,7 @@
 - **Furniture of the Elvenking's halls** was twice too large for its users; it is now drawn at 0.56 to 0.62 of the old size.
 - **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
   enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.
+- **Downs worn by streams.** The plains used to be shaded by plain noise and looked like crumpled cloth up close. `tools/bake-downs.py`
+  wears one seamless tile with the same river model as the mountains; the shader lays it twice, bent and turned, so that the repeat
+  is not seen. It gives slopes and streambeds, trees follow the beds, and Gorgoroth gets ravines instead of cracks. The tile
+  (330 KB) replaces six noise lookups with two, so a frame costs the same. These hills are ours and carry no names.

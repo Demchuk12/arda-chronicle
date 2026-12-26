@@ -303,7 +303,18 @@ export function createRelief(
     refresh();
   });
   misty.flipY = false;
+  const downsReady = { value: 0 };
+  // Worn downland under the plains. They stay smooth until it arrives.
+  const downs = new TextureLoader().load('terrain/downs.png', () => {
+    if (disposed) return;
+    downsReady.value = 1;
+    refresh();
+  });
+  downs.flipY = false;
+  downs.wrapS = downs.wrapT = RepeatWrapping;
   const uniforms = {
+    downsReady,
+    downsMap: { value: downs },
     mistyReady,
     mistyMap: { value: misty },
     floodMap: { value: null as DataTexture | null },
@@ -713,6 +724,7 @@ export function createRelief(
       });
       for (const texture of fields.values()) texture.dispose();
       misty.dispose();
+      downs.dispose();
       canopyTexture.dispose();
       foliage.dispose();
       noiseMap.dispose();
