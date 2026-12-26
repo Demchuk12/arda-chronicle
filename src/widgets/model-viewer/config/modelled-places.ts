@@ -48,6 +48,7 @@ export const hasModel = (slug: string): boolean =>
 const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'alqualonde',
   'andunie',
+  'angband',
   'annuminas',
   'armenelos',
   'bree',

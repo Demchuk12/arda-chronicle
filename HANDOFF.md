@@ -1,6 +1,6 @@
 # Handoff
 
-State on 2026-12-24. Read `CLAUDE.md` (working agreement, content rules), `ROADMAP.md` (milestones,
+State on 2026-12-26. Read `CLAUDE.md` (working agreement, content rules), `ROADMAP.md` (milestones,
 content lists) and `DECISIONS.md` (why things are as they are) before changing anything.
 
 ## Where things stand

@@ -235,6 +235,25 @@ class City:
         """Small details that the copy for phones leaves out."""
         return self.marked(SPARE if when else 0)
 
+    @contextlib.contextmanager
+    def grown(self, x, y, z, times):
+        """Everything built inside is enlarged about one point; courses of stone keep their size."""
+        first, own_height, own_at = len(self.parts), self.height, self.__dict__.get("at")
+        look = self.at
+        self.height = lambda u, v: z + (own_height(x + (np.asarray(u) - x) * times, y + (np.asarray(v) - y) * times) - z) / times
+        self.at = lambda u, v: z + (look(x + (u - x) * times, y + (v - y) * times) - z) / times
+        yield
+        self.height = own_height
+        if own_at:
+            self.at = own_at
+        else:
+            del self.at
+        middle = np.array([x, y, z], float)
+        for k in range(first, len(self.parts)):
+            p, n, uv, color, marks = self.parts[k]
+            # Leaves and flames keep the size of their squares in the UV and the marks.
+            self.parts[k] = (middle + (p - middle) * times, n, uv if marks.flat[0] == LEAVES else uv * times, color, marks)
+
     def tint(self, color, vary=0.1):
         return tuple(np.asarray(color) * self.rng.uniform(1 - vary, 1 + vary) * self.rng.uniform(1 - vary / 4, 1 + vary / 4, 3))
 

@@ -465,3 +465,14 @@
 - **Meduseld and Isengard.** The gilded crests, carved serpents and painted shields of Meduseld are ours after the
   book's golden roof and carved, gilded pillars. The vapour over the vents of Isengard follows _The Two Towers_, book
   III, chapter 8.
+- **Fortresses to the measures of the text.** An audit on 2026-12-26 set the models against the books and, for mood and
+  proportion only, against what well-known illustrations show. Where a measure exists the model now keeps it: the
+  Ring of Isengard is a mile from rim to rim, the citadel of Minas Tirith stands seven hundred feet over the Gate and
+  its banner a thousand, Helm's Dike runs near a mile, two furlongs below the Gate, and a thousand feet of
+  precipice rise over the gate of Angband, which now lies in a dale between cliffs with chasms along the road. The
+  Deeping Wall stays nearly twice as tall as the twenty feet of the book, because at true height it vanishes under
+  the Hornburg; the view says so. Thangorodrim, the Black Gate with the Teeth, the Hornburg and the gate of Erebor have no
+  measures. Their size is ours, chosen so that they rule the view as the text says. No outline was taken from a
+  picture.
+- **`grown` in the city kit.** It enlarges everything built inside it about one point, while courses of stone keep
+  their size, so that a bigger tower does not get bigger bricks.

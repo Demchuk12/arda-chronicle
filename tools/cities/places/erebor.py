@@ -17,6 +17,7 @@ from places.moria import dwarf, lamp, pillar
 
 PEAK = (0, 900)
 GATE = (0, 0)
+GRAND = 1.6
 HALL = (0.0, 2500.0)
 HOARD = (170.0, 2500.0)
 DRESSED = (0.40, 0.385, 0.35)
@@ -44,11 +45,13 @@ def build():
         z = 980 * body**1.12 * (0.88 + 0.42 * (wild - 0.3) * smooth(0, 0.3, body) * smooth(1.0, 0.62, body)) + 90 * smooth(170, 0, r)
         # A cliff holds the Gate at the head of the valley.
         floor = 1.5 + 2.4 * noise.soft(x, y, 90) + 0.012 * np.maximum(0, -y)
-        head = smooth(150, 60, np.abs(x)) * smooth(330, 200, np.abs(y))
-        cut = np.where(y < 4 + 8 * noise(x, y, 40), 1, 0)
-        cliff = 1 - np.exp(-np.maximum(0, y - 4) / 14)
-        z = z * (1 - head) + head * (z * cliff + 58 * cliff) * (1 - cut)
-        z = np.where((y < 6) & (np.abs(x) < 150), z * smooth(26, 150, np.abs(x) + 12 * noise(x, y, 40)), z)
+        head = smooth(210, 100, np.abs(x)) * smooth(360, 210, np.abs(y))
+        # The rock stands back behind the vault of the Gate.
+        back = y - 30 * smooth(40, 30, np.abs(x))
+        cut = np.where(back < 4 + 8 * noise(x, y, 40), 1, 0)
+        cliff = 1 - np.exp(-np.maximum(0, back - 4) / 14)
+        z = z * (1 - head) + head * (z * cliff + 100 * cliff) * (1 - cut)
+        z = np.where((y < 6) & (np.abs(x) < 190), z * smooth(44, 190, np.abs(x) + 12 * noise(x, y, 40)), z)
         z = np.maximum(z, 0) + floor
         river, _ = gap(x, y, RIVER)
         return np.where(y < 6, carve(z, river, -3.4, 7, 12), z)
@@ -83,10 +86,13 @@ def build():
     c.ground(xs, ys, height, c.land((0.135, 0.155, 0.065), (0.235, 0.225, 0.215), snow=600, soil=soil))
     c.river(RIVER, 13, -1.1)
     c.road(ROAD, 6.5, (0.36, 0.34, 0.29), lift=0.4)
-    front(c)
+    # The gate is hewn to the measure of the Mountain, not of the dwarves.
+    with c.grown(0, 4, 0, GRAND):
+        front(c)
+    crossing(c)
     ravenhill(c)
     hidden_door(c, level)
-    c.spread(2300, (-1500, 1500, -1400, 900), lambda x, y: gap(x, y, RIVER)[0] > 17 and gap(x, y, ROAD)[0] > 7 and c.at(x, y) < 330 and not (abs(x) < 90 and -90 < y < 60) and gap(x, y, PATH)[0] > 12 and math.hypot(x - BAY[0], y - BAY[1]) > 40 and math.hypot(x + 565, y + 78) > 46 and noise(x, y, 120) > 0.02, (3.4, 6.4), 0.8)
+    c.spread(2300, (-1500, 1500, -1400, 900), lambda x, y: gap(x, y, RIVER)[0] > 17 and gap(x, y, ROAD)[0] > 7 and c.at(x, y) < 330 and not (abs(x) < 140 and -140 < y < 90) and gap(x, y, PATH)[0] > 12 and math.hypot(x - BAY[0], y - BAY[1]) > 40 and math.hypot(x + 565, y + 78) > 46 and noise(x, y, 120) > 0.02, (3.4, 6.4), 0.8)
     halls(c)
     hoard(c)
     c.reach = 20
@@ -129,7 +135,10 @@ def front(c):
         x, v = c.rng.uniform(-150, 150), c.rng.uniform(-190, -12)
         if gap(x, v, RIVER)[0] > 12 and gap(x, v, ROAD)[0] > 6:
             c.boulder(x, v, c.rng.uniform(0.7, 3), color=(0.24, 0.23, 0.215))
-    # A stone bridge where the road crosses the stream.
+
+
+def crossing(c):
+    """A stone bridge where the road crosses the stream."""
     k = int(np.argmin(np.hypot(RIVER[:, 0] + 4, RIVER[:, 1] + 262)))
     x, v = RIVER[k]
     c.bridge((x - 21, v, c.at(x - 26, v) + 0.6), (x + 21, v, c.at(x + 26, v) + 0.6), 6, 1.2, DRESSED, 1, 2.4, 0.9, foot=-5)
@@ -164,13 +173,13 @@ def hidden_door(c, level):
     rng = c.rng
     put = lambda p, q: polar(q, OUT + math.pi / 2, *polar(p, OUT, *BAY))
     grey = (0.27, 0.262, 0.25)
-    us, hs = np.linspace(-20, 20, 41), np.linspace(-2, 34, 30)
+    us, hs = np.linspace(-20, 20, 101), np.linspace(-2, 34, 91)
     U, H = np.meshgrid(us, hs)
-    rough = smooth(6.5, 12, np.hypot(U, (H - 4) * 0.8))
-    P = -5.4 + rough * (1.4 + 2.4 * c.noise(U + 40, H, 8)) - 0.25 * np.maximum(0, H - 12) + 0.11 * np.maximum(0, np.abs(U) - 9) ** 2
+    rough = smooth(4.6, 9.5, np.hypot(U, (H - 2.6) * 0.95) + 1.5 * c.noise(U, H + 70, 5) + 0.7 * c.noise(U + 30, H, 2.2))
+    P = -5.4 + rough * (1.5 + 2.4 * c.noise(U + 40, H, 8) + 1.1 * c.noise(U, H + 200, 3.4)) - 0.25 * np.maximum(0, H - 12) + 0.11 * np.maximum(0, np.abs(U) - 9) ** 2
     X = BAY[0] + P * math.cos(OUT) - U * math.sin(OUT)
     Y = BAY[1] + P * math.sin(OUT) + U * math.cos(OUT)
-    c.surface(np.stack([X, Y, level + H], 2), grey, np.where(rough < 0.15, PLASTER, ROCK))
+    c.surface(np.stack([X, Y, level + H], 2), grey, np.where(rough < 0.3, PLASTER, ROCK))
     # The door stands ajar: five feet high, and three may walk abreast.
     c.window(*put(-5.4, 0), level + 0.1, OUT, 2.7, 1.9, False, 0.05, color=(0.01, 0.01, 0.011), frame=0.05)
     c.box(*put(-4.2, 1.6), OUT - 0.25, 2.5, 0.3, level + 0.1, level + 2.0, grey, PLASTER)

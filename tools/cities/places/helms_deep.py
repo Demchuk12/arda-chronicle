@@ -14,7 +14,10 @@ import numpy as np
 
 from kit import *
 
-SCALE = 1.75
+SCALE = 2.2
+# The Hornburg on its rock, against the sizes in which its parts are given.
+BURG = 1.35
+ROCK_TOP = 42.0
 AXIS = math.radians(138)
 UX, UY = math.cos(AXIS), math.sin(AXIS)
 HORN = (50 * SCALE, 38 * SCALE)
@@ -33,63 +36,71 @@ def at(p, q):
     return p * UX + q * -UX * 0 + q * 0.669, p * UY + q * 0.743
 
 
+# Where the causeway reaches the floor of the coomb.
+FOOT = polar(123 * BURG, AXIS - 0.42 - 0.55, *at(*HORN))
+
+
 def build():
     c = City(3019)
     noise = c.noise
-    stream = spline([at(p * SCALE, q * SCALE) for p, q in ((-172, 6), (-150, 8), (-110, -8), (-60, 6), (-10, -10), (32, -16), (70, -14), (104, 10), (140, 4), (190, 14), (260, 6), (420, 40), (640, 10))], 5)
-    dike = np.array([at((172 + 16 * math.cos(q / 95)) * SCALE, q * SCALE) for q in range(-190, 191, 6)])
-    trench = np.array([at((184 + 16 * math.cos(q / 95)) * SCALE, q * SCALE) for q in range(-190, 191, 6)])
-    road = spline([at(p, q) for p, q in ((800, 70), (560, 40), (430, 56), (330, 50), (262, 46), (222, 58), (200, 66))], 6)
+    stream = spline([at(p * SCALE, q * SCALE) for p, q in ((-136, 6), (-150, 8), (-110, -8), (-60, 6), (-10, -10), (32, -16), (70, -14), (104, 10), (140, 4), (190, 14), (260, 6), (420, 40), (640, 10))], 5)
+    # Near a mile from end to end, two furlongs below the Gate.
+    dike = np.array([at(490 + 45 * math.cos(q / 330), q) for q in range(-780, 781, 12)])
+    trench = np.array([at(512 + 45 * math.cos(q / 330), q) for q in range(-780, 781, 12)])
+    road = spline([at(p, q) for p, q in ((1500, 90), (1100, 40), (800, 78), (600, 62), (530, 58), (440, 70), (330, 130), (260, 190))] + [FOOT], 6)
 
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         u, v = x * UX + y * UY, x * 0.669 + y * 0.743
-        half = SCALE * (33 + 8 * np.sin(u / 60)) + 1.15 * np.clip(u - 60, 0, 330) + 34 * smooth(-160, -230, u) * smooth(-325, -280, u)
+        half = SCALE * (33 + 8 * np.sin(u / 60)) + 1.15 * np.clip(u - 60, 0, 470) * 1.35 + 34 * smooth(-160, -230, u) * smooth(-325, -280, u)
         over = np.abs(v) + 14 * noise(x, y, 38) + 20 * noise(x, y, 95) - half
         wild = noise.broken(x, y, 95, 5)
         cliff = smooth(0, 17, over) * (62 + 34 * (wild - 0.5)) + np.maximum(0, over - 14) * (0.42 + 0.5 * wild)
         back = -u - 296 + 16 * noise(x, y, 46)
         cliff = np.maximum(cliff, smooth(0, 20, back) * (66 + 34 * (wild - 0.5)) + np.maximum(0, back - 14) * (0.55 + 0.5 * wild))
-        cliff *= smooth(620, 330, u + 60 * noise(x, y, 150))
-        floor = 2.0 * noise.soft(x, y, 60) + 9 * smooth(190, -110, u) - 0.012 * np.maximum(0, u - 200)
+        cliff *= smooth(1150, 700, u + 90 * noise(x, y, 200))
+        floor = 2.0 * noise.soft(x, y, 60) + 9 * smooth(190, -110, u) - 0.008 * np.maximum(0, u - 200)
         hx, hy = at(*HORN)
-        r = np.hypot(x - hx, y - hy) * 50 / rim(np.arctan2(y - hy, x - hx))
+        r = np.hypot(x - hx, y - hy) * 50 / BURG / rim(np.arctan2(y - hy, x - hx))
         # The Hornrock: a spur thrust out from the northern cliff.
-        rock = smooth(67, 55, r + 5 * noise(x, y, 17)) * (31 + 0.8 * noise(x, y, 25))
-        spur = smooth(20, 9, np.abs(u - HORN[0] + 14) + 5 * noise(x, y, 20)) * smooth(HORN[1], HORN[1] + 20, v) * 40
-        z = np.maximum(np.maximum(floor + cliff * smooth(58, 78, r), rock), np.minimum(spur, 60))
+        rock = smooth(67, 55, r + 5 * noise(x, y, 17)) * (ROCK_TOP + 0.8 * noise(x, y, 25))
+        spur = smooth(27, 12, np.abs(u - HORN[0] + 18) + 6 * noise(x, y, 24)) * smooth(HORN[1], HORN[1] + 26, v) * 54
+        z = np.maximum(np.maximum(floor + cliff * smooth(58, 78, r), rock), np.minimum(spur, 74))
         water, _ = gap(x, y, stream)
         bank, _ = gap(x, y, dike)
         ditch, _ = gap(x, y, trench)
         breach = smooth(12, 20, water) * smooth(9, 15, gap(x, y, road)[0])
         open_ = 1 - smooth(2, 14, cliff)
-        z = z + (13 * np.exp(-((bank / 7.5) ** 2)) - 7 * np.exp(-((ditch / 6) ** 2))) * breach * open_
+        z = z + (13 * np.exp(-((bank / 11) ** 2)) - 7 * np.exp(-((ditch / 9) ** 2))) * breach * open_
         z = carve(z, water, np.minimum(z, floor - 2.4), 3.2, 8)
         # Level ground inside the walls of the Hornburg.
-        return np.where(r < 51, 31.0, z)
+        return np.where(r < 51, ROCK_TOP, z)
 
     def extra(x, y, z, slope):
         water, _ = gap(x, y, stream)
         way, _ = gap(x, y, road)
         yield smooth(11, 6, water), (0.25, 0.23, 0.19), GRASS
-        yield smooth(24, 14, gap(x, y, dike)[0]) * (z < 40), (0.15, 0.175, 0.06), GRASS
+        yield smooth(34, 20, gap(x, y, dike)[0]) * (z < 40), (0.15, 0.175, 0.06), GRASS
         yield 0.8 * smooth(6, 3, way), (0.22, 0.18, 0.12), GRASS
         u, v = x * UX + y * UY, x * 0.669 + y * 0.743
         yield 0.6 * smooth(0.1, 0.6, noise(x, y, 26)) * smooth(-300, -80, -np.abs(u)) * 0.7, (0.20, 0.17, 0.10), GRASS
 
-    grid = np.concatenate([np.arange(-1100, -340, 30), np.arange(-340, 341, 6.5), np.arange(370, 1100, 30)])
-    c.ground(grid, grid, height, c.land((0.145, 0.165, 0.06), (0.27, 0.26, 0.235), snow=420, extra=extra, steep=(0.5, 0.85)))
+    xs = np.concatenate([np.arange(-1700, -960, 36), np.arange(-950, -290, 10.5), np.arange(-285, 341, 7.0), np.arange(370, 1200, 36)])
+    ys = np.concatenate([np.arange(-1250, -360, 36), np.arange(-345, 341, 7.0), np.arange(350, 960, 10.5), np.arange(990, 1700, 36)])
+    c.ground(xs, ys, height, c.land((0.145, 0.165, 0.06), (0.27, 0.26, 0.235), snow=420, extra=extra, steep=(0.5, 0.85)))
+    c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     level = np.array([c.at(*p) for p in stream]) + 0.9
     c.river(np.column_stack([stream, np.minimum.accumulate(level)]), 6.2)
     deeping(c)
-    hornburg(c)
+    with c.grown(*at(*HORN), ROCK_TOP, BURG):
+        hornburg(c)
     caves(c)
     aglarond(c)
     defences(c, dike, stream, road)
 
     # Tents, wagons and folds of the Westfold folk in the gorge.
-    for _ in range(300):
-        u, v = c.rng.uniform(-270, 20), c.rng.uniform(-46, 46)
+    for _ in range(460):
+        u, v = c.rng.uniform(-270, 60), c.rng.uniform(-60, 60)
         x, y = at(u, v)
         if gap(x, y, stream)[0] < 10 or c.at(x, y) > 13 or c.rng.random() < 0.55:
             continue
@@ -102,12 +113,12 @@ def build():
             for p in (-1, 1):
                 for q in (-1, 1):
                     c.box(*polar(q * 1.0, a + math.pi / 2, *polar(p * 1.1, a, x, y)), a, 1.0, 0.16, z, z + 1.0, OAK, TIMBER)
-    for p, q in ((215, -95), (238, -128), (206, -140), (236, 146), (258, 118), (200, 150)):
+    for p, q in ((380, -165), (420, -230), (360, -260), (400, 300), (440, 240), (350, 330), (640, -190), (690, -240), (660, 220), (720, 300), (610, 330)):
         x, y = at(p, q)
         c.house(x, y, c.rng.uniform(0, 3), 13, 8, c.at(x, y), 3, 4.6, (0.28, 0.21, 0.11), np.asarray(OAK) * 1.6, TIMBER, THATCH, storeys=1, arched=False, eaves=0.8)
-    clear = lambda x, y: gap(x, y, stream)[0] > 9 and gap(x, y, road)[0] > 8 and math.hypot(x * UX + y * UY - HORN[0], x * 0.669 + y * 0.743 - HORN[1]) > 76 and (c.at(x, y) > 50 or x * UX + y * UY > 250) and gap(x, y, dike)[0] > 14
-    c.spread(1700, (-620, 420, -420, 620), lambda x, y: clear(x, y) and noise(x, y, 60) > -0.2, (3, 6.5), 0.75)
-    c.spread(420, (-620, -120, 120, 560), lambda x, y: clear(x, y) and c.at(x, y) < 24 and noise(x, y, 44) > 0.1, (4, 7), 0.2)
+    clear = lambda x, y: gap(x, y, stream)[0] > 9 and gap(x, y, road)[0] > 8 and math.hypot(x * UX + y * UY - HORN[0], x * 0.669 + y * 0.743 - HORN[1]) > 104 and (c.at(x, y) > 60 or x * UX + y * UY > 300) and gap(x, y, dike)[0] > 20
+    c.spread(3000, (-1050, 420, -420, 1050), lambda x, y: clear(x, y) and noise(x, y, 60) > -0.2, (3.4, 7), 0.75)
+    c.spread(700, (-1000, -150, 150, 950), lambda x, y: clear(x, y) and c.at(x, y) < 24 and noise(x, y, 44) > 0.1, (4, 7), 0.2)
     c.reach = 18
     return c
 
@@ -115,13 +126,20 @@ def build():
 def deeping(c):
     path = [at(p * SCALE, q * SCALE) for p, q in ((40, 16), (36, 4), (32, -14), (32, -34), (36, -58))]
     line = spline(path, 4)
-    c.wall(line[::-1], -4, 13.4, 7.5, STONE_, merlons=2.9, tall=1.35, batter=0.09, both=False)
+    c.wall(line, -4, 13.4, 8.5, STONE_, merlons=2.9, tall=1.5, batter=0.09, both=False)
+    # The parapet leans out over the smooth face like a sea-delved cliff.
+    side = np.gradient(line, axis=0)
+    side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
+    side *= np.sign(side @ np.array((UX, UY)))[:, None]
+    row = lambda out, h: np.column_stack([line + side * out, np.full(len(line), h)])
+    lip = np.stack([row(4.1, 8.8), row(5.1, 10.9), row(5.5, 12.6), row(5.5, 14.4), row(4.6, 14.4)])
+    c.surface(lip if (line[-1] - line[0])[1] < 0 else lip[:, ::-1], STONE_, ASHLAR, flat=True)
     # The culvert lets the stream out, with an iron grating.
     x, y = at(32.3 * SCALE, -16 * SCALE)
     c.window(*polar(4.7, AXIS, x, y), 0.4, AXIS, 4.4, 3.4, out=0.45, color=(0.02, 0.02, 0.022), frame=0.4)
     c.window(*polar(-3.9, AXIS, x, y), 2.2, AXIS + math.pi, 4.4, 3.0, out=0.25, color=(0.02, 0.02, 0.022), frame=0.4)
     # Stairs go down to the Deep behind the wall.
-    for q in (-4, -44):
+    for q in (-4, -26):
         x, y = at(29.2 * SCALE, q * SCALE)
         c.stairs(*polar(-15, AXIS - math.pi / 2, x, y), AXIS - math.pi / 2, 3, c.at(x, y), 13.4, 26, STONE_, 30)
     for k, q in enumerate((-32, -52)):
@@ -132,7 +150,7 @@ def deeping(c):
 
 def hornburg(c):
     x, y = at(*HORN)
-    z = 31.0
+    z = ROCK_TOP
     edge = lambda a, out=0.0: polar(float(rim(a)) + out, a, x, y)
     turns = np.linspace(0, TAU, 97)
     gate = AXIS - 0.42
@@ -248,13 +266,13 @@ def defences(c, dike, stream, road):
     """A palisade on Helm's Dike, stakes in the trench, folds and ricks in the coomb."""
     rng = c.rng
     for (x0, y0), (x1, y1) in zip(dike, dike[1:]):
-        for t in np.linspace(0, 1, 9)[:-1]:
+        for t in np.linspace(0, 1, 11)[:-1]:
             x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
             z = c.at(x, y)
             if gap(x, y, stream)[0] > 17 and gap(x, y, road)[0] > 12 and z < 34:
                 h = rng.uniform(2.2, 2.9)
-                c.box(x, y, rng.uniform(0, 1), 0.7, 0.7, z - 1, z + h, c.tint((0.21, 0.15, 0.09), 0.15), TIMBER, taper=0.6)
-    for p, q in ((214, -52), (240, -70), (300, 96), (330, -120), (380, 80), (420, -60), (460, 120), (300, -190)):
+                c.box(x, y, rng.uniform(0, 1), 0.95, 0.95, z - 1, z + h + 0.6, c.tint((0.21, 0.15, 0.09), 0.15), TIMBER, taper=0.6)
+    for p, q in ((360, -90), (420, -120), (580, 160), (620, -200), (680, 140), (740, -110), (800, 210), (560, -330), (420, 380), (650, 420)):
         # Stone-walled sheepfolds and hayricks.
         x, y = at(p, q)
         if gap(x, y, stream)[0] < 26 or gap(x, y, dike)[0] < 36 or gap(x, y, road)[0] < 22:

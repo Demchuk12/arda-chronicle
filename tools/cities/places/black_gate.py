@@ -22,14 +22,16 @@ RAMPART = (0.105, 0.098, 0.094)
 TOOTH = (0.150, 0.142, 0.134)
 HOLE = (0.008, 0.008, 0.009)
 NORTH, SOUTH = math.pi / 2, -math.pi / 2
-WALL = 27.0
-TEETH = [(-196.0, 78.0), (196.0, 78.0)]
-CROWN = 74.0
-HOSTS = [(-150.0, 470.0), (128.0, 486.0)]
+# The rampart stands as high as a cliff, and the gate, half as great again, in the middle of it.
+WALL = 44.0
+GRAND = 1.55
+TEETH = [(-262.0, 92.0), (262.0, 92.0)]
+CROWN = 128.0
+HOSTS = [(-168.0, 540.0), (146.0, 556.0)]
 ROADS = [
     [(0, 8), (0, 120), (-6, 330), (30, 640), (-40, 1100), (20, 1700)],
-    [(0, 200), (120, 260), (330, 300), (640, 380), (1100, 430), (1700, 560)],
-    [(0, 170), (-130, 236), (-350, 260), (-620, 330), (-980, 330), (-1700, 160)],
+    [(0, 200), (120, 262), (310, 360), (540, 560), (860, 860), (1260, 1200), (1700, 1540)],
+    [(0, 170), (-130, 240), (-330, 360), (-560, 580), (-900, 900), (-1280, 1210), (-1700, 1500)],
     [(0, -8), (0, -140), (-20, -420), (60, -900), (40, -1700)],
 ]
 
@@ -41,14 +43,14 @@ def build():
     mounds = []
     for row in range(17):
         for k in range(34):
-            x, y = -1500 + 92 * k + 30 * (row % 2) + rng.normal(0, 12), 330 + 74 * row + rng.normal(0, 10)
+            x, y = -1500 + 92 * k + 30 * (row % 2) + rng.normal(0, 12), 380 + 74 * row + rng.normal(0, 10)
             r = rng.uniform(17, 40)
             if min(gap(x, y, q)[0] for q in roads) > r + 12 and all(math.dist((x, y), h) > 150 for h in HOSTS) and rng.random() < 0.84 and abs(x) < 480 + 0.9 * y:
                 mounds.append((x, y, r, r * rng.uniform(0.62, 0.9)))
     spot = np.array(mounds)
 
     def width(y):
-        return np.interp(y, (-1500, -700, -260, -40, 30, 260, 700, 1300), (1300, 900, 360, 262, 262, 420, 950, 1500))
+        return np.interp(y, (-1500, -700, -260, -40, 30, 260, 700, 1300), (1300, 900, 440, 338, 338, 470, 950, 1500))
 
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
@@ -56,17 +58,21 @@ def build():
         side = np.abs(x) - width(y) - 26 * noise(x, y, 90) * smooth(30, 120, np.abs(y))
         wild = noise.broken(x, y, 300, 6)
         # Cliffs stand over the pass, and the mountains climb behind them.
-        z = 105 * smooth(-6, 46, side) + np.maximum(0, side - 30) * (0.35 + 0.95 * wild) * smooth(-10, 120, side)
+        z = 190 * smooth(-6, 58, side) * (0.75 + 0.5 * noise.broken(x, y, 85, 5)) + np.maximum(0, side - 30) * (0.35 + 0.95 * wild) * smooth(-10, 120, side)
         z = z + 2.6 * noise.soft(x, y, 130) * smooth(20, 90, np.abs(y))
         for tx, ty in TEETH:
-            d = np.hypot((x - tx) / 1.06, y - ty) + 7 * noise(x, y, 38) + 3 * noise(x, y, 13)
-            z = np.maximum(z, CROWN * smooth(96, 50, d) + 10 * smooth(150, 80, d))
+            a = np.arctan2(y - ty, x - tx)
+            # Sheer and black-boned: ribs of naked rock run down from under the tower.
+            bone = np.abs(np.sin(6.5 * a + 1.4 * noise(x, y, 60))) - 0.6
+            d = np.hypot((x - tx) / 1.06, y - ty) + 9 * noise(x, y, 44) + 4 * noise(x, y, 17)
+            d = d - 13 * bone * smooth(48, 80, d)
+            z = np.maximum(z, CROWN * (0.62 * smooth(88, 56, d) + 0.38 * smooth(122, 74, d)) + 14 * smooth(176, 100, d))
         for hx, hy in HOSTS:
             d = np.hypot((x - hx) / 1.25, y - hy) + 9 * noise(x, y, 44)
-            z = np.maximum(z, 34 * smooth(112, 38, d))
+            z = np.maximum(z, 40 * smooth(120, 38, d))
         # Heaps of slag in endless rows.
         heap = np.zeros(shape)
-        near = y > 250
+        near = y > 300
         if near.any():
             u, v = np.broadcast_to(x, shape)[near], np.broadcast_to(y, shape)[near]
             best = np.zeros(len(u))
@@ -83,6 +89,8 @@ def build():
 
     def extra(x, y, z, slope):
         yield smooth(0.0, 0.6, noise(x, y, 70)) * 0.55, (0.115, 0.108, 0.100), GRASS
+        for tx, ty in TEETH:
+            yield smooth(150, 120, np.hypot(x - tx, y - ty)) * smooth(10, 26, z), (0.040, 0.038, 0.039), ROCK
         north = smooth(200, 330, y) * smooth(0.75, 0.3, slope * 0.4)
         # Poison stains the ground white, ochre and a sickly green.
         yield north * smooth(0.12, 0.4, noise(x + 300, y, 60)) * 0.8, (0.245, 0.235, 0.215), GRASS
@@ -91,7 +99,7 @@ def build():
         yield smooth(-0.6, -2.2, z) * 0.85, (0.050, 0.046, 0.036), PAVING
         yield smooth(30, 8, np.min([gap(x, y, q)[0] for q in roads], 0)) * 0.5, (0.145, 0.132, 0.118), PAVING
 
-    far = np.concatenate([np.arange(-1640, -480, 46), [-470]])
+    far = np.concatenate([np.arange(-1640, -930, 46), np.arange(-920, -458, 17)])
     xs = np.concatenate([far, np.arange(-455, 456, 9.0), -far[::-1]])
     ys = np.concatenate([np.arange(-1640, -420, 52), np.arange(-410, 660, 9.5), np.arange(675, 1700, 24)])
     c.ground(xs, ys, height, c.land((0.120, 0.113, 0.104), (0.062, 0.060, 0.060), extra=extra))
@@ -100,17 +108,20 @@ def build():
         c.road(line, 15, (0.185, 0.170, 0.152), lift=0.7)
 
     rampart(c)
-    gate(c)
+    with c.grown(0, 0, 0, GRAND):
+        gate(c)
     for k, (x, y) in enumerate(TEETH):
-        tooth(c, x, y, k)
+        with c.grown(x, y, CROWN, 1.22):
+            tooth(c, x, y, k)
+        curtain(c, x, y)
         burrows(c, x, y)
     host(c)
     udun(c, roads[3])
     for _ in range(420):
         x, y = rng.uniform(-900, 900), rng.uniform(-300, 1300)
-        if min(gap(x, y, q)[0] for q in roads) > 16 and c.at(x, y) < 60 and abs(y) > 26:
+        if min(gap(x, y, q)[0] for q in roads) > 16 and c.at(x, y) < 60 and abs(y) > 36:
             c.boulder(x, y, 1.2 + 6 * rng.random() ** 3, color=(0.080, 0.074, 0.070))
-    for x, y in ((-420, 760), (380, 900), (-700, 1180), (90, 1250), (700, 640)):
+    for x, y in ((-620, 960), (380, 900), (-700, 1180), (90, 1250), (700, 640)):
         # Fumes hang over the pits.
         smoke(c, x, y, c.at(x, y), 16, 0.16)
     c.reach = 45
@@ -120,29 +131,31 @@ def build():
 def rampart(c):
     """The wall from cliff to cliff, manned on both sides."""
     for side in (-1, 1):
-        line = np.array([(side * 30, 0), (side * 120, 0), (side * 214, -8), (side * 330, -14)], float)
+        line = np.array([(side * 48, 0), (side * 170, 0), (side * 280, -8), (side * 430, -14)], float)
         line = dense(line, 9)
         path = line[::-1] if side > 0 else line[::-1]
         path = path if (path[-1] - path[0])[0] < 0 else path[::-1]
         # The outer face looks north, to the right of a path that runs west.
-        c.wall(path, -14, WALL, 17, RAMPART, batter=0.16, merlons=5.2, tall=3.2, both=True)
-        c.wall(path[::-1], -14, WALL - 0.4, 16, RAMPART, batter=0.10, merlons=0, course=False)
-        for n, x in enumerate(np.arange(52, 262, 26)):
+        c.wall(path, -14, WALL, 21, RAMPART, batter=0.16, merlons=6, tall=4, both=True)
+        c.wall(path[::-1], -14, WALL - 0.4, 20, RAMPART, batter=0.10, merlons=0, course=False)
+        for n, x in enumerate(np.arange(84, 338, 28)):
             y = float(np.interp(x, np.abs(line[:, 0]), line[:, 1]))
-            for face, turn in ((9.4, NORTH), (-9.4, SOUTH)):
+            for face, turn in ((12, NORTH), (-12, SOUTH)):
                 # Buttresses lean on the wall, and spikes of iron stand out from its brow.
-                c.prism(c.corners(side * x, y + face * 1.1, turn, 8, 6.4), -14, WALL - 3, BASALT_, BASALT, taper=0.72)
+                c.prism(c.corners(side * x, y + face * 1.1, turn, 10, 8.4), -14, WALL - 4, BASALT_, BASALT, taper=0.72)
             for d in (-7, 0, 7):
-                tip = np.array([side * x + d, y + 22, WALL + 7.5])
-                base = np.array([side * x + d, y + 9.2, WALL - 1.5])
+                tip = np.array([side * x + d, y + 28, WALL + 9])
+                base = np.array([side * x + d, y + 11.5, WALL - 2])
                 c.tube([base, tip], 0.8, IRON, METAL, 4, r1=0.05)
-            c.window(side * (x + 13), y + 11.2, 9, NORTH, 1.5, 5.5, color=HOLE, frame=0, out=0.4)
+            for level in (10, 24):
+                c.window(side * (x + 14), y + 14.6 - 0.16 * level, level, NORTH, 1.8, 6.5, color=HOLE, frame=0, out=0.6)
             if n % 2:
                 # Watch-fires in cages of iron.
-                c.lathe(side * (x + 13), y, [(0.5, WALL), (0.4, WALL + 5), (1.8, WALL + 6.4), (1.8, WALL + 7), (0, WALL + 7)], IRON, METAL, 7)
-                c.flame(side * (x + 13), y, WALL + 6.8, 5)
+                c.lathe(side * (x + 14), y, [(0.5, WALL), (0.4, WALL + 5), (1.8, WALL + 6.4), (1.8, WALL + 7), (0, WALL + 7)], IRON, METAL, 7)
+                c.flame(side * (x + 14), y, WALL + 6.8, 5)
         # Stairs climb to the walk from within.
-        c.stairs(side * 84, -14, math.pi if side > 0 else 0, 7, 0, WALL, 42, RAMPART, 30)
+        for foot in (118, 236):
+            c.stairs(side * foot, -16, math.pi if side > 0 else 0, 8, 0, WALL, 62, RAMPART, 40)
 
 
 def gate(c):
@@ -220,23 +233,35 @@ def tooth(c, x, y, k):
         m = a + math.pi / sides
         c.window(*polar(r * 0.575, m, x, y), z + h + 8, m, 3.0, 9, color=FIRE, frame=0, out=0.5, glow=True)
     spike(c, x, y, z + h + 33, 6.5, 44, sides=6)
-    # A covered stair goes down along the ridge to the rampart.
-    foot = np.array((x * 0.98, -4.0))
-    top = np.array((x, y - 30))
-    for t in np.linspace(0, 1, 12):
+
+
+def curtain(c, x, y):
+    """A ring of wall with small towers holds the crown of the hill, and a covered stair goes down to the rampart."""
+    spots = [polar(50, a, x, y) for a in np.linspace(0, TAU, 49)]
+    level = CROWN + 1.0
+    c.wall(np.array(spots), level - 26, level + 9, 4, RAMPART, batter=0.1, merlons=4, tall=2.4, closed=True)
+    for k in range(9):
+        a = k * TAU / 9 + 0.2
+        q = polar(50, a, x, y)
+        c.prism(c.corners(*q, a, 9, 9), level - 34, level + 19, TOOTH, ASHLAR, taper=0.86)
+        for u, v in ((-3.2, -3.2), (3.2, -3.2), (-3.2, 3.2), (3.2, 3.2)):
+            spike(c, *polar(v, a + math.pi / 2, *polar(u, a, *q)), level + 18.6, 1.5, 9, sides=4)
+        c.window(*polar(4.2, a, *q), level + 7, a, 1.5, 5, color=FIRE if k % 3 == 0 else HOLE, frame=0, out=0.4, glow=k % 3 == 0)
+    top, foot = np.array((x, y - 48.0)), np.array((x * 0.97, -8.0))
+    for t in np.linspace(0, 1, 16):
         q = top + (foot - top) * t
-        c.box(*q, NORTH, 8.4, 9, c.at(*q) - 8, z + 2 + (WALL + 3 - z - 2) * t, RAMPART, ASHLAR)
+        c.box(*q, NORTH, 6.4, 11, c.at(*q) - 12, level + 7 + (WALL + 6 - level - 7) * t, RAMPART, ASHLAR)
 
 
 def burrows(c, x, y):
     """Caves and maggot-holes at the foot of a hill, with galleries of timber before some."""
     rng = c.rng
-    for ring, count in ((96, 26), (87, 22), (78, 18), (69, 12)):
+    for ring, count in ((124, 30), (114, 30), (104, 28), (94, 24), (84, 20), (74, 16)):
         for k in range(count):
             a = k * TAU / count + rng.uniform(-0.12, 0.12) + ring
             q = np.array(polar(ring, a, x, y))
             z = c.at(*q)
-            if q[1] < 16 or abs(q[0]) > 262 or z > CROWN - 10:
+            if q[1] < 16 or abs(q[0]) > 345 or z > CROWN - 10:
                 continue
             w, h = rng.uniform(2.4, 4.6), rng.uniform(3.4, 6)
             c.blob(*polar(ring - 4.5, a, x, y), z + 1.5, w * 1.7, (0.070, 0.067, 0.066), ROCK, 1.0, 0.18, 4, 9, base=-0.4)
@@ -268,8 +293,8 @@ def udun(c, road):
     """Behind the gate: barracks, forges and the camps of Udun."""
     rng = c.rng
     for row in range(9):
-        for k in range(-7, 8):
-            x, y = k * 44 + rng.normal(0, 4), -96 - 48 * row + rng.normal(0, 4)
+        for k in range(-9, 10):
+            x, y = k * 44 + rng.normal(0, 4), -120 - 48 * row + rng.normal(0, 4)
             if gap(x, y, road)[0] < 24 or c.at(x, y) > 14 or rng.random() < 0.15:
                 continue
             z = c.at(x, y)
@@ -282,7 +307,7 @@ def udun(c, road):
                     c.lathe(*q, [(r, z), (r * 0.15, z + r * 1.25), (0, z + r * 1.3)], c.tint(rng.choice([(0.12, 0.030, 0.022), (0.055, 0.050, 0.048), (0.115, 0.090, 0.066)]), 0.2), TIMBER, 8, flat=True)
             if rng.random() < 0.4:
                 c.blob(x + 18, y + 14, z + 0.5, 1.8, (0.85, 0.28, 0.05), GLOW, 1.2, 0.25, 3, 6, base=-0.2)
-    for x, y in ((-250, -330), (270, -400), (-120, -560)):
+    for x, y in ((-440, -330), (430, -420), (-330, -660)):
         z = c.at(x, y)
         c.lathe(x, y, [(17, z - 4), (13, z + 22), (9, z + 52), (11, z + 54), (8.6, z + 54)], IRON, BASALT, 9, flat=True)
         c.lathe(x, y, [(8.8, z + 53), (0, z + 53)], FIRE, GLOW, 9)

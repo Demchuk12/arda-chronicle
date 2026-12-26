@@ -69,6 +69,7 @@ Each milestone ends with a working deploy.
   - [x] Cuiviénen and Hildórien, where Elves and Men awoke: map, event, pages and 3D
   - [x] Weight and speed at phone size, documentation
   - [x] Trees with leaves, long grass, fire and smoke in every model; swells and thickets on the plains of the map
+  - [x] Audit against the text and well-known illustrations (2026-12-26): Isengard, Minas Tirith, Helm's Deep, the Black Gate, Angband and Erebor rebuilt to a larger scale
 
 ## M6 atlas progress
 
