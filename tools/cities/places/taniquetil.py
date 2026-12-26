@@ -301,23 +301,8 @@ def eagles(c):
         if z < c.at(x, y) + 90:
             z = c.at(x, y) + 120
         a, s, bank = b + math.pi / 2 + rng.uniform(-0.5, 0.5), rng.uniform(12, 19), rng.uniform(-0.5, 0.5)
-        d = np.array([math.cos(a), math.sin(a), 0.0])
-        side = np.array([-math.sin(a) * math.cos(bank), math.cos(a) * math.cos(bank), math.sin(bank)])
-        m = np.array([x, y, z])
         coat = c.tint((0.20, 0.145, 0.085), 0.2)
-        c.tube([m - d * s * 0.55, m, m + d * s * 0.42, m + d * s * 0.58], s * 0.10, coat, PLASTER, 6, s * 0.03)
-        lift = rng.uniform(0.05, 0.35)
-        for w in (-1, 1):
-            rows = []
-            for t, chord, back in ((0.05, 0.40, 0.0), (0.45, 0.42, -0.06), (0.8, 0.34, 0.06), (1.15, 0.12, 0.22)):
-                p = m + side * w * s * t + np.array([0, 0, s * lift * math.sin(t * 2.2)])
-                rows.append(np.stack([p + d * s * (0.18 - back), p - d * s * (chord - 0.18 + back)]))
-            g = np.stack(rows)
-            c.surface(g, coat, PLASTER)
-            c.surface(g[::-1], np.multiply(coat, 1.35), PLASTER)
-        tail = np.stack([np.stack([m - d * s * 0.45 - side * s * 0.06, m - d * s * 0.45 + side * s * 0.06]), np.stack([m - d * s * 0.95 - side * s * 0.2, m - d * s * 0.95 + side * s * 0.2])])
-        c.surface(tail, coat, PLASTER)
-        c.surface(tail[::-1], coat, PLASTER)
+        eagle(c, x, y, z, a, s, bank, rng.uniform(0.05, 0.35), coat)
 
 
 def ilmarin(c):

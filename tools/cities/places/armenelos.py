@@ -15,6 +15,7 @@ import numpy as np
 import arnor
 import elven
 from kit import *
+from lamps import beast, cart, crowd, eagle, fountain, guard, rider, stall
 
 STONE_ = (0.66, 0.64, 0.585)
 PALE_ = (0.71, 0.69, 0.635)
@@ -155,9 +156,115 @@ def build():
     ways = roads(c)
     wide = lambda x, y: not inside(x, y, RIM) and gap(x, y, RIM)[0] > 60 and noise(x, y, 150) > 0.12 and c.at(x, y) < 330 and min(gap(x, y, w)[0] for w in ways) > 9
     c.spread(1900, (-2000, 1300, -1200, 1300), wide, (4, 7.5), 0.25, color=(0.115, 0.17, 0.045), detail=-1, steep=0.9)
+    people(c, ways)
+    prayer(c)
     temple(c)
     c.reach = 18
     return c
+
+
+ROBES_ = ((0.62, 0.60, 0.55), (0.08, 0.17, 0.36), (0.44, 0.12, 0.08), (0.50, 0.36, 0.12), (0.14, 0.27, 0.22), (0.30, 0.20, 0.34), (0.36, 0.40, 0.46))
+CLOAK = (0.07, 0.12, 0.26)
+
+
+def people(c, ways):
+    """The city awake: folk on the avenue, a market under the first terrace, guards, carts and the eyrie on the King's tower."""
+    rng = np.random.default_rng(83)
+    spots = []
+    for x0, x1, s, n, z in TERRACES[:4]:
+        for _ in range(95):
+            x = rng.uniform(x0 + 8, x1 - 46 if z > 18 else x1 - 12)
+            a = rng.choice((0, math.pi)) + rng.normal(0, 0.4)
+            y = rng.uniform(-10, 10)
+            if math.dist((x, y), (-40, 0)) < 19:
+                continue
+            for k in range(rng.integers(1, 3)):
+                spots.append((x, y + 0.9 * k, a, z + 0.55))
+    for k in range(1, len(TERRACES)):
+        # Climbers on the royal stair.
+        x1, low, high = TERRACES[k][1], TERRACES[k - 1][4], TERRACES[k][4]
+        for _ in range(26):
+            t = rng.random()
+            spots.append((x1 + 40 - 37 * t, rng.uniform(-10, 10), rng.choice((0, math.pi)), low + (high - low) * t))
+    # Stalls line the way between the gate and the first stair.
+    z = TERRACES[0][4]
+    for i, x in enumerate(np.arange(336, 402, 11.0)):
+        for side in (-1, 1):
+            stall(c, x, side * 11.5, z + 0.45, math.pi / 2 - side * math.pi / 2, rng, ((0.10, 0.18, 0.36), (0.46, 0.12, 0.08), (0.52, 0.37, 0.12), (0.14, 0.28, 0.20))[(i + (side > 0)) % 4])
+            for _ in range(5):
+                spots.append((x + rng.uniform(-4, 4), side * rng.uniform(5.4, 8.4), side * math.pi / 2 + rng.normal(0, 0.6), z + 0.55))
+    # About Nimloth and before the doors of the King.
+    z = TERRACES[3][4]
+    for _ in range(46):
+        a = rng.uniform(0, TAU)
+        q = polar(rng.uniform(19, 31), a, -40, 0)
+        spots.append((*q, a + math.pi + rng.normal(0, 0.5), z + (0.65 if math.dist(q, (-40, 0)) < 23 else 0.5)))
+    top = TERRACES[4][4] + 0.55
+    for _ in range(40):
+        spots.append((rng.uniform(-108, -104), rng.uniform(-70, 70), rng.uniform(0, TAU), top) if rng.random() < 0.3 else (rng.uniform(-88, -20), rng.choice((-1, 1)) * rng.uniform(44, 49), rng.choice((0, math.pi)), z + 0.1))
+    for line in ways[:1]:
+        for _ in range(80):
+            k = int(rng.integers(12, min(len(line) - 1, 42)))
+            d = line[k + 1] - line[k]
+            a = math.atan2(d[1], d[0])
+            q = polar(rng.uniform(-4, 4), a + math.pi / 2, *(line[k] + d * rng.random()))
+            spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.2), c.at(*q) + 0.5))
+        for k, back in ((13, 0), (17, 1), (23, 0), (31, 1), (38, 0)):
+            d = line[k + 1] - line[k]
+            a = math.atan2(d[1], d[0]) + back * math.pi
+            q = polar(2.2, a - math.pi / 2, *line[k])
+            cart(c, *q, c.at(*q) + 0.45, a, rng)
+            beast(c, *polar(3.4, a, *q), c.at(*q) + 0.45, a, 1.55, "horse", rng, (0.26, 0.16, 0.09))
+        # A company of riders comes home from the havens.
+        for i in range(12):
+            k = 26 + i // 2
+            d = line[k + 1] - line[k]
+            a = math.atan2(d[1], d[0]) + math.pi
+            q = polar(2.0 + 2.2 * (i % 2), a - math.pi / 2, *line[k])
+            rider(c, *q, c.at(*q) + 0.45, a, 1.65, rng, c.tint((0.42, 0.36, 0.30), 0.3), CLOAK, h=1.95)
+    for k in range(3):
+        with c.spare(k > 0):
+            crowd(c, rng, spots[k::3], ROBES_, 1.95)
+    for side in (-1, 1):
+        for x in (432, 437):
+            guard(c, x, side * 8.6, TERRACES[0][4] + 0.1, 0, CLOAK)
+        for i in range(4):
+            guard(c, -89 + 4 * i, side * 11.2, TERRACES[3][4] + 0.2, 0, CLOAK)
+        for x0, x1, *_, z in TERRACES[1:5]:
+            guard(c, x1 - 3, side * 11, z + 0.45, 0, CLOAK)
+    for side in (-1, 1):
+        fountain(c, 218, side * 30, TERRACES[1][4] + 0.2, 6, PALE_)
+    # A pair of eagles had its eyrie in the tower of the King's palace until the days of Tar-Ancalimon.
+    tx, ty, z = -206.0, 104.0, TERRACES[4][4]
+    for a, r, up, bank in ((-1.0, 36, 92, 0.45), (1.1, 44, 112, 0.40)):
+        eagle(c, *polar(r, a, tx, ty), z + up, a + math.pi / 2, 6.5, bank, 0.25)
+
+
+def prayer(c):
+    """Erukyerme, the prayer of spring: the King leads a great throng in white up the Holy Mountain in silence."""
+    rng = np.random.default_rng(29)
+    way = MOUNTAIN_WAY
+    step = np.hypot(*np.diff(way, axis=0).T)
+    along = np.concatenate([[0], np.cumsum(step)])
+    robes = ((0.76, 0.75, 0.71), (0.72, 0.71, 0.68), (0.70, 0.69, 0.62))
+    spots = []
+    for s in np.arange(20, 1500, 2.1):
+        s = s + rng.uniform(-0.6, 0.6)
+        x, y = np.interp(s, along, way[:, 0]), np.interp(s, along, way[:, 1])
+        u, v = np.interp(s + 3, along, way[:, 0]), np.interp(s + 3, along, way[:, 1])
+        a = math.atan2(v - y, u - x)
+        for _ in range(2):
+            q = polar(rng.uniform(-4, 4), a + math.pi / 2, x, y)
+            spots.append((*q, a + rng.normal(0, 0.12)))
+    # The road was drawn from the ground; one sounding for all of them is much cheaper than one for each.
+    p = np.array(spots)
+    level = c.height(p[:, 0], p[:, 1]) + 1.3
+    spots = [(*q, float(z)) for q, z in zip(spots, level)]
+    crowd(c, rng, spots, robes, 1.95)
+    for a, r, up, bank in ((0.2, 150, 90, 0.4), (2.2, 210, 60, 0.35), (4.4, 180, 130, 0.45)):
+        # Three eagles, the Witnesses of Manwe, watch over the mountain.
+        x, y = polar(r, a, *MOUNT)
+        eagle(c, x, y, 612 + up, a + math.pi / 2, 15, bank, 0.22)
 
 
 def rotunda(c, x, y, z, r, h, cover=GOLD, stars=True):

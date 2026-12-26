@@ -15,6 +15,7 @@ import arnor
 import elven
 import harbour
 from kit import *
+from lamps import beast, cart, crowd, stall
 
 PALE_ = (0.64, 0.61, 0.54)
 SAND = (0.55, 0.50, 0.41)
@@ -117,12 +118,74 @@ def build():
     isle(c)
     yards(c)
     faithful(c)
+    people(c, streets)
     lone = lambda x, y: c.at(x, y) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed) and min(gap(x, y, s)[0] for s in streets) > 6
     c.spread(620, (-560, 100, -700, 700), lambda x, y: ok(x, y, 2) and lone(x, y), (2, 3.6), 0.1, color=(0.12, 0.175, 0.05), detail=0)
     wide = lambda x, y: c.at(x, y) > 7 and math.hypot(x - EYE[0], y - EYE[1]) > EDGE + 24 and noise(x, y, 170) > -0.12 and abs(y) > 24 and not (abs(x - YARD[0]) < 160 and -640 < y < 0)
     c.spread(5200, (-1700, 1500, -1150, 1150), wide, (4, 7.5), 0.4, color=(0.10, 0.155, 0.045), detail=-1)
     c.reach = 15
     return c
+
+
+def people(c, streets):
+    """Sailors, porters and buyers on the quay and the moles, shipwrights on the stagings."""
+    rng = np.random.default_rng(57)
+    robes = ((0.60, 0.57, 0.50), (0.09, 0.19, 0.34), (0.42, 0.14, 0.08), (0.46, 0.33, 0.14), (0.16, 0.26, 0.20), (0.26, 0.18, 0.11), (0.34, 0.36, 0.38))
+    at = lambda r, a: polar(r, math.pi + a, *EYE)
+    spots = []
+    for _ in range(330):
+        a = rng.uniform(-0.93, 0.93)
+        q = at(QUAY + rng.uniform(7, 25), a)
+        turn = rng.choice((0, math.pi / 2, math.pi, -math.pi / 2), p=(0.15, 0.35, 0.15, 0.35)) + math.pi + a + rng.normal(0, 0.4)
+        for k in range(rng.integers(1, 3)):
+            spots.append((q[0] + 0.9 * k, q[1] + 0.4 * k, turn, SHORE + 0.5))
+    cloths = ((0.46, 0.13, 0.08), (0.10, 0.20, 0.36), (0.52, 0.38, 0.13), (0.14, 0.27, 0.20))
+    for k, a in enumerate(np.arange(-0.86, 0.87, 0.072)):
+        # The market of the quay stands with its back to the storehouses.
+        if min(abs(a + math.pi - s) for s in SPOKES) < 0.03:
+            continue
+        q = at(QUAY + 27, a)
+        stall(c, *q, SHORE + 0.45, math.pi + a - math.pi / 2, rng, cloths[k % 4])
+        for _ in range(3):
+            q = at(QUAY + rng.uniform(20, 23), a + rng.normal(0, 0.012))
+            spots.append((*q, math.pi + a + rng.normal(0, 0.4), SHORE + 0.5))
+    for k in range(11):
+        a, back = rng.uniform(-0.85, 0.85), rng.choice((-1, 1))
+        q, turn = at(QUAY + rng.uniform(11, 16), a), math.pi + a + back * math.pi / 2
+        cart(c, *q, SHORE + 0.45, turn, rng)
+        beast(c, *polar(3.4, turn, *q), SHORE + 0.45, turn, 1.5, "ox" if k % 3 == 0 else "horse", rng, (0.24, 0.15, 0.09))
+    for turn, reach in MOLES:
+        x, y = polar(QUAY + 2, math.pi + turn, *EYE)
+        out = turn * 0.30
+        for _ in range(int(reach * 0.26)):
+            q = polar(rng.uniform(-4.6, 4.6), out + math.pi / 2, *polar(rng.uniform(6, reach - 9), out, x, y))
+            spots.append((*q, out + rng.choice((0, math.pi)) + rng.normal(0, 0.6), SHORE + 0.05))
+        for _ in range(16):
+            # At the heads of the moles they look after the ships that leave.
+            q = polar(rng.uniform(7.5, 10.4), out + rng.uniform(-1.3, 1.3), *polar(reach, out, x, y))
+            spots.append((*q, out + rng.normal(0, 0.4), SHORE + 0.42))
+    for line in streets[1:]:
+        p = dense(line, 6)
+        for _ in range(9):
+            k = rng.integers(0, len(p) - 1)
+            d = p[k + 1] - p[k]
+            a = math.atan2(d[1], d[0])
+            q = polar(rng.uniform(-2.6, 2.6), a + math.pi / 2, *(p[k] + d * rng.random()))
+            spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.3), c.at(*q) + 0.32))
+    x0, y0 = YARD
+    for dx in (-96, -32, 32, 96):
+        for side in (-1, 1):
+            for _ in range(5):
+                spots.append((x0 + dx + side * 17, y0 - 30 + rng.uniform(-26, 26), math.pi / 2 - side * -math.pi / 2, 12.8))
+        for _ in range(9):
+            x, y = x0 + dx + rng.uniform(-26, 26), y0 - 30 + rng.uniform(-36, 34)
+            spots.append((x, y, rng.uniform(0, TAU), c.at(x, y)))
+    for _ in range(30):
+        x, y = x0 + rng.uniform(-125, 125), y0 - rng.uniform(64, 96)
+        spots.append((x, y, rng.uniform(0, TAU), c.at(x, y)))
+    for k in range(3):
+        with c.spare(k > 0):
+            crowd(c, rng, spots[k::3], robes, 1.95)
 
 
 def guild(c):

@@ -13,6 +13,7 @@ import math
 import numpy as np
 
 from kit import *
+from lamps import beast, crowd, lying, person
 
 ROCK_ = (0.315, 0.285, 0.245)
 STREAM = [(-470, 560, 150), (-420, 470, 96), (-372, 400, 62), (-330, 330, 40), (-250, 236, 25), (-150, 150, 19), (-70, 52, 15.75), (-54, 40, 15.65)]
@@ -45,6 +46,8 @@ def build():
         wild = noise.broken(x, y, 330, 5)
         high = np.maximum(0, e)
         range_ = (620 - 160 * west) * (1 - np.exp(-high / (440 + 200 * west))) * (0.26 + 1.25 * wild) + 0.05 * high
+        # Behind the first slopes stand the great walls of the Mountains of the Wind.
+        range_ = range_ + 1250 * smooth(330, 1250, high) * (0.12 + 1.1 * noise.broken(x, y, 760, 5)) * smooth(-1000, -560, x)
         range_ = range_ * smooth(-1420, -940, x) * (1 - 0.9 * smooth(620, 800, coast)) + 24 * noise.soft(x, y, 120) * smooth(20, 200, e)
         z = floor + np.where(e > 0, np.maximum(0, range_), 0)
         # Outside the ring the land falls to a wide plain.
@@ -72,7 +75,7 @@ def build():
     far = np.concatenate([np.arange(400, 640, 14), np.arange(660, 1100, 30), np.arange(1150, 2300, 95)])
     xs = np.concatenate([np.arange(-2500, -1100, 95), np.arange(-1060, -520, 20), np.arange(-508, 420, 8), np.arange(428, 760, 11), np.arange(790, 2700, 150)])
     ys = np.concatenate([-far[::-1], np.arange(-392, 397, 8), far])
-    c.ground(xs, ys, height, c.land((0.105, 0.190, 0.045), ROCK_, extra=extra, snow=390, steep=(0.8, 1.25)))
+    c.ground(xs, ys, height, c.land((0.105, 0.190, 0.045), ROCK_, extra=extra, snow=820, steep=(0.8, 1.25)))
     c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     water = (0.036, 0.105, 0.118)
     c.sea(np.concatenate([np.arange(500, 901, 80), np.arange(1100, 2700, 260)]), np.concatenate([np.arange(-2200, -500, 210), np.arange(-480, 481, 80), np.arange(640, 2300, 210)]), 0.0, (0.030, 0.100, 0.122), step=9)
@@ -99,6 +102,7 @@ def build():
     woods(c, clear)
     meadow(c, clear)
     camp(c)
+    people(c, way)
     grass = lambda x, y: np.min([gap(x, y, line)[0] for line in (stream, outlet, way)], axis=0) > 9
     c.sward(36, -206, 95, 5200, grass, (0.25, 0.65), (0.125, 0.185, 0.050))
     c.sward(*CAMP, 90, 3200, lambda x, y: grass(x, y) & (np.hypot(x - CAMP[0], y - CAMP[1]) > 12), (0.25, 0.65), (0.125, 0.185, 0.050))
@@ -172,6 +176,54 @@ def meadow(c, clear):
         x, y = rng.uniform(-450, 480), rng.uniform(-360, 380)
         if clear(x, y):
             c.blob(x, y, c.at(x, y) + 0.1, rng.uniform(0.5, 1.4), c.tint((0.125, 0.170, 0.045), 0.3), LEAVES, 0.8, 0.35, 2, 6)
+
+
+def people(c, way):
+    """The Second-born: sleepers in the grass, folk who watch the first Sun, the first wanderers, an Elf at the fire."""
+    rng = np.random.default_rng(47)
+    hides = ((0.30, 0.20, 0.11), (0.38, 0.29, 0.17), (0.22, 0.15, 0.09), (0.42, 0.37, 0.27))
+    hair = ((0.06, 0.04, 0.03), (0.17, 0.10, 0.05), (0.45, 0.32, 0.13), (0.24, 0.09, 0.04))
+    look = lambda: dict(robe=c.tint(hides[rng.integers(4)], 0.15), hair=hair[rng.integers(4)])
+    spots = []
+    for u, v, r in GLADES:
+        for _ in range(int(1.5 * r)):
+            q = polar(r * 0.95 * math.sqrt(rng.random()), rng.uniform(0, TAU), u, v)
+            if rng.random() < 0.42:
+                lying(c, *q, c.at(*q) + 0.12, rng.uniform(0, TAU), 1.72, **look())
+            else:
+                # The opening eyes of Men were turned to the west.
+                a = math.pi + rng.normal(0, 0.28)
+                spots.append((*q, a))
+                if rng.random() < 0.5:
+                    spots.append((q[0] + rng.uniform(-0.5, 0.5), q[1] + 1.0, a))
+    for k in range(120):
+        # Some already follow the light through the pass.
+        i = int(rng.integers(0, len(way) * 0.55))
+        d = way[i + 1] - way[i]
+        a = math.atan2(d[1], d[0])
+        q = polar(rng.uniform(-3.5, 3.5), a + math.pi / 2, *(way[i] + d * rng.random()))
+        spots.append((*q, a + rng.normal(0, 0.25)))
+    for _ in range(40):
+        a = rng.uniform(2.4, 5.2)
+        q = polar(1.0, a, POOL[0], POOL[1])
+        q = (POOL[0] + (POOL[2] + rng.uniform(5, 12)) * math.cos(a), POOL[1] + (POOL[3] + rng.uniform(5, 12)) * math.sin(a))
+        spots.append((*q, a + math.pi + rng.normal(0, 0.5)))
+    x0, y0 = CAMP
+    for k in range(17):
+        a = 0.35 * k + rng.uniform(-0.1, 0.1)
+        if away(a, 1.0) > 0.35:
+            q = polar(rng.uniform(5.2, 7.4), a, x0, y0)
+            spots.append((*q, math.atan2(y0 - q[1], x0 - q[0])))
+    crowd(c, rng, spots, hides, 1.75)
+    for _ in range(26):
+        # Children run about in the meadow.
+        q = polar(rng.uniform(4, 30), rng.uniform(0, TAU), *GLADES[0][:2]) if rng.random() < 0.6 else polar(rng.uniform(7, 17), rng.uniform(0, TAU), x0, y0)
+        person(c, *q, c.at(*q), rng.uniform(0, TAU), rng.uniform(0.9, 1.25), **look())
+    # One of the Dark Elves teaches them to speak.
+    q = polar(3.3, 1.0, x0, y0)
+    person(c, *q, c.at(*q), 1.0 + math.pi, 2.05, (0.17, 0.25, 0.32), (0.05, 0.04, 0.035))
+    for x, y, a, sort, s in ((-124, 78, 0.4, "ox", 1.7), (-133, 70, 0.9, "ox", 1.6), (-118, 64, 5.8, "ox", 1.6), (-142, 82, 5.0, "ox", 1.6), (-128, 90, 2.0, "ox", 1.5), (92, 66, 3.6, "horse", 1.45), (100, 74, 3.0, "horse", 1.45), (108, 62, 2.4, "horse", 1.4), (-20, 92, 4.4, "elk", 1.4), (-10, 98, 4.0, "elk", 1.35), (-32, 100, 5.0, "elk", 1.3)):
+        beast(c, x, y, c.at(x, y), a, s, sort, rng, {"ox": (0.17, 0.10, 0.06), "horse": (0.33, 0.21, 0.11), "elk": (0.27, 0.18, 0.10)}[sort])
 
 
 def camp(c):
