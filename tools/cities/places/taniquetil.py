@@ -16,7 +16,7 @@ import numpy as np
 import elven
 from elven import GILT, arcade, finial, spire
 from kit import *
-from lamps import crowd, figure, fountain, mist, parterre, table
+from lamps import crowd, eagle, figure, fountain, mist, parterre, table
 from places.almaren import great_dome
 from places.valimar import GOLD_, MARBLE, PAVE, SILVER, bell_tower
 
