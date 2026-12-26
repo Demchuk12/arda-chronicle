@@ -14,6 +14,7 @@ import arnor
 import elven
 import harbour
 from kit import *
+from lamps import crowd, person, stall, table
 
 CHALK_ = (0.70, 0.68, 0.62)
 WARM = (0.66, 0.615, 0.53)
@@ -111,6 +112,7 @@ def build():
         placed.append((*q, 8))
     haven(c)
     lords(c)
+    people(c, lanes)
     far = lambda x, y: c.at(x, y) > 9 and all(math.hypot(x - u, y - v) > m + 1.5 for u, v, m in placed) and math.hypot(x - HOUSE[0], y - HOUSE[1]) > 74
     garden = lambda x, y: far(x, y) and any(s + 17 < math.hypot(x, y) < s + 36 for s in STEPS) and all(abs(math.atan2(y, x) - s) * math.hypot(x, y) > 6 for s in STAIRS) and abs(math.atan2(y, x)) < 1.75
     c.spread(4200, (-130, 430, -430, 430), garden, (1.4, 2.7), 0.3, color=(0.11, 0.17, 0.05), detail=0, steep=4)
@@ -139,6 +141,70 @@ def haven(c):
     harbour.ship(c, -560, 120, -0.1, 58, (0.70, 0.69, 0.65), (0.78, 0.77, 0.72), (0.55, 0.38, 0.10), furled=False, swan=True)
     for x, y, a in ((-60, 40, 1.0), (-20, -30, 2.2), (-92, -18, 0.3), (30, 84, 2.9)):
         c.boat(x, y, 0.4, a, 9, (0.46, 0.38, 0.26), prow=0.2)
+
+
+def people(c, lanes):
+    """The townsfolk on the lanes and stairs, and the Eldar who bring gifts out of the West."""
+    rng = np.random.default_rng(91)
+    robes = ((0.60, 0.58, 0.52), (0.10, 0.21, 0.34), (0.44, 0.15, 0.09), (0.48, 0.35, 0.14), (0.14, 0.27, 0.21), (0.32, 0.22, 0.32))
+    spots = []
+    deck = SHORE + 0.5
+    for _ in range(210):
+        a = rng.uniform(-1.65, 1.65)
+        q = polar(BAY + rng.uniform(8, 19), a)
+        turn = a + rng.choice((math.pi, math.pi / 2, -math.pi / 2)) + rng.normal(0, 0.4)
+        for k in range(rng.integers(1, 3)):
+            spots.append((q[0] + 0.9 * k, q[1] + 0.3 * k, turn, deck))
+    for line in lanes:
+        for _ in range(34):
+            k = rng.integers(0, len(line) - 1)
+            d = line[k + 1] - line[k]
+            a = math.atan2(d[1], d[0])
+            q = polar(rng.uniform(-2.2, 2.2), a + math.pi / 2, *(line[k] + d * rng.random()))
+            spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.4), c.at(*q) + 0.35))
+    for k, step in enumerate(STEPS):
+        for a in STAIRS:
+            if abs(a) < 1.62 - 0.045 * k:
+                for _ in range(3):
+                    t = rng.random()
+                    q = polar(rng.uniform(-2.6, 2.6), a + math.pi / 2, *polar(step - 21 + 22 * t, a))
+                    spots.append((*q, a + rng.choice((0, math.pi)), SHORE + RISE * (k + t) + 0.2))
+    for a, reach in ((-1.05, 62), (-0.52, 70), (0.70, 66), (1.25, 56)):
+        for _ in range(11):
+            q = polar(rng.uniform(-2.6, 2.6), a + math.pi / 2, *polar(BAY - rng.uniform(4, reach - 6), a))
+            spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.4), 5.0))
+    for a in (-1.5, -1.36, -0.86, -0.72, 0.36, 0.50, 0.96, 1.10, 1.46):
+        q = polar(BAY + 17.5, a)
+        stall(c, *q, deck - 0.05, a - math.pi / 2, rng, ((0.10, 0.24, 0.34), (0.48, 0.15, 0.09), (0.52, 0.38, 0.14))[int(a * 100) % 3])
+    # The Eldar come up the middle pier in two files and the people of the haven stand on both sides.
+    a = 0.12
+    put = lambda u, v: polar(v, a + math.pi / 2, *polar(u, a))
+    for k in range(13):
+        for side in (-1, 1):
+            q = put(BAY - 62 + 5.2 * k, side * 1.3)
+            person(c, *q, 5.0 if 5.2 * k < 63 else deck, a, 2.12, c.tint(((0.70, 0.69, 0.66), (0.42, 0.50, 0.58), (0.56, 0.47, 0.24))[k % 3], 0.08), ((0.50, 0.37, 0.14), (0.05, 0.04, 0.035), (0.52, 0.53, 0.54))[(k + (side > 0)) % 3])
+            # Flowers, herbs and caged song-birds are in their hands.
+            p = polar(0.42, a, *q)
+            z = 6.15 if 5.2 * k < 63 else deck + 1.15
+            if k % 3 == 1:
+                c.lathe(*p, [(0.16, z), (0.20, z + 0.30), (0.02, z + 0.52)], (0.60, 0.44, 0.15), METAL, 7)
+            else:
+                c.blob(*p, z, 0.24, (0.12, 0.24, 0.07), LEAVES, 1, 0.3, 3, 6)
+                for t in range(6):
+                    c.blob(*polar(0.17, t * TAU / 6, *p), z + 0.16, 0.075, ((0.74, 0.66, 0.28), (0.72, 0.70, 0.74), (0.62, 0.22, 0.34))[t % 3], PLASTER, 1, 0, 2, 5, base=-1)
+    for k in range(34):
+        side = 1 if k % 2 else -1
+        q = put(BAY + 6 + 0.9 * (k % 17), side * rng.uniform(3.6, 5.6))
+        if math.hypot(*q) < BAY + 21:
+            spots.append((*q, a - side * math.pi / 2 + rng.normal(0, 0.2), deck))
+    for k in range(3):
+        with c.spare(k > 0):
+            crowd(c, rng, spots[k::3], robes, 1.95)
+    # A feast is laid before the house of the lords.
+    x, y = HOUSE
+    for side in (-1, 1):
+        table(c, x - 43, y + side * 27, math.pi / 2, 15, CREST + 1.2, rng)
+        crowd(c, rng, [(x - 43 + s * 2.1, y + side * 27 + u, 0 if s < 0 else math.pi, CREST + 0.75) for s in (-1, 1) for u in np.arange(-6.5, 6.6, 1.65)], robes, 1.85)
 
 
 def lords(c):

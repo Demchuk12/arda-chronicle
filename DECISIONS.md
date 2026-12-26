@@ -515,5 +515,9 @@
   and Alqualondë are drawn from the same plans at 1.5 and 1.45 times the size. In Menegroth Lúthien dances in the hall, while in
   the book she dances under the open sky, and the caption says so. Guards, stalls, tables and carts live in `tools/cities/lamps.py`
   beside the people, so that every city can use them.
+- **Life at the two Awakenings and in the Second Age.** The cliff of Cuiviénen is 1.55 times as high as before; the mountains
+  behind it stay low enough for Menelmacar to rise over them. The book does not say how Oromë looked, only that Nahar was with him.
+  Armenelos shows the city of the good years, with the prayer of spring on the Meneltarma and the eagles of the King's tower, so its Temple still stands apart.
+  Annatar teaches openly in the court of the Mírdain, where the book gives no place. Markets, carts and clothes are ours in all of them.
 - **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
   enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.

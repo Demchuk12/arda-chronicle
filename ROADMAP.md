@@ -58,6 +58,7 @@ Each milestone ends with a working deploy.
         pits) and Armenelos (the Temple). Read again and left as they are: Dale, Osgiliath, Umbar, Menegroth,
         Nargothrond, Angband, Tirion, Alqualonde.
   - [x] People, guards and feasts in the cities of the First Age; Angband, Tirion and Alqualondë half as large again.
+  - [x] The first Elves and Men at the two Awakenings; people, markets, the prayer of spring and the forge of Annatar in the Second Age.
 
 - [x] **M11 — Global round of improvements.** Plan: https://claude.ai/artifact/313AKwd8os5ixCXoXcZJKW
   - [x] Names of the elder West on the map

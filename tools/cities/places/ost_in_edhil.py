@@ -14,6 +14,7 @@ import numpy as np
 import elven
 import harbour
 from kit import *
+from lamps import beast, cart, crowd, dwarf, guard, person, stall
 
 STONE_ = (0.60, 0.575, 0.51)
 COPPER = (0.35, 0.165, 0.075)
@@ -98,6 +99,8 @@ def build():
         c.road(line, 6, (0.48, 0.455, 0.39), lift=0.3)
     walls(c)
     taken = mirdain(c)
+    smiths(c)
+    taken += people(c, streets)
 
     def ok(x, y, half):
         if not inside(x, y, RIM) or gap(x, y, RIM)[0] < half + 9 or math.hypot(x - 10, y) < 104 + half:
@@ -140,10 +143,10 @@ def holly(c, x, y, r):
     z = c.at(x, y)
     c.tree(x, y, r, z, color=HOLLY, detail=1, tall=1.4)
     with c.marked(WHOLE):
-        for _ in range(6):
+        for _ in range(15):
             a, up = c.rng.uniform(0, TAU), c.rng.uniform(-0.2, 0.8)
             q = polar(r * 1.0 * math.cos(up * 1.2), a, x, y)
-            c.blob(*q, z + r * (1.95 + 0.8 * up), 0.16 * r, (0.42, 0.03, 0.02), LEAVES, rough=0.1, rings=2, sides=4, base=-1)
+            c.blob(*q, z + r * (1.95 + 0.8 * up), 0.075 * r, (0.42, 0.03, 0.02), LEAVES, rough=0.1, rings=2, sides=4, base=-1)
 
 
 def chimney(c, x, y, z, r, h, glow=True):
@@ -176,6 +179,119 @@ def walls(c):
     line = np.array([(x + 16 + 5 * k, 0) for k in range(9)])
     top = np.linspace(BASE + 0.2, c.at(x + 58, 0) + 0.4, 9)
     c.road(line, 13, STONE_, z=top)
+
+
+ROBES_ = ((0.58, 0.57, 0.53), (0.10, 0.20, 0.34), (0.40, 0.13, 0.08), (0.46, 0.32, 0.11), (0.10, 0.25, 0.18), (0.30, 0.34, 0.40), (0.26, 0.15, 0.30))
+CLOAK = (0.06, 0.17, 0.12)
+
+
+def people(c, streets):
+    """The Noldor in their streets, the market on the way to the gate, and the Dwarves of Khazad-dum on the holly road."""
+    rng = np.random.default_rng(73)
+    spots, taken, z = [], [], BASE + 0.5
+    for x in np.arange(140, 322, 11.5):
+        for side in (-1, 1):
+            if rng.random() < 0.75:
+                stall(c, x, side * 9.6, BASE + 0.1, math.pi / 2 - side * math.pi / 2, rng, ((0.40, 0.12, 0.07), (0.09, 0.24, 0.17), (0.50, 0.35, 0.11), (0.10, 0.18, 0.34))[rng.integers(4)])
+                taken.append((x, side * 9.6, 5))
+                for _ in range(3):
+                    spots.append((x + rng.uniform(-3, 3), side * rng.uniform(4.2, 6.4), side * math.pi / 2 + rng.normal(0, 0.5), z))
+    for k, line in enumerate(streets):
+        p = dense(line, 6)
+        for _ in range(70 if k < 2 else 13):
+            i = rng.integers(0, len(p) - 1)
+            d = p[i + 1] - p[i]
+            a = math.atan2(d[1], d[0])
+            q = polar(rng.uniform(-3.4, 3.4) if k < 2 else rng.uniform(-2, 2), a + math.pi / 2, *(p[i] + d * rng.random()))
+            spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.4), z))
+    for _ in range(80):
+        # The court about the steps.
+        a = rng.uniform(0, TAU)
+        spots.append((*polar(rng.uniform(100, 107) if min(away(a, 0), away(a, math.pi)) > 0.4 else rng.uniform(119, 124), a, 10, 0), rng.uniform(0, TAU), BASE + 0.1))
+    for a in (0.0, math.pi):
+        for _ in range(18):
+            t = rng.random()
+            q = polar(rng.uniform(-9, 9), a + math.pi / 2, *polar(118 - 36 * t, a, 10, 0))
+            spots.append((*q, a + rng.choice((0, math.pi)), BASE + (HEART - BASE) * t + 0.1))
+    d = np.gradient(ROAD, axis=0)
+    for i in range(9, 46):
+        a = math.atan2(d[i][1], d[i][0])
+        for _ in range(2):
+            q = polar(rng.uniform(-3.4, 3.4), a + math.pi / 2, *ROAD[i])
+            turn = a + rng.choice((0, math.pi)) + rng.normal(0, 0.2)
+            if rng.random() < 0.55:
+                dwarf(c, *q, c.at(*q) + 0.45, turn, rng)
+            else:
+                spots.append((*q, turn, c.at(*q) + 0.45))
+        if i % 5 == 0:
+            back = i % 2
+            q = polar(2.0 * (1 - 2 * back), a + math.pi / 2, *ROAD[i])
+            turn = a + back * math.pi
+            cart(c, *q, c.at(*q) + 0.45, turn, rng)
+            beast(c, *polar(3.2, turn, *q), c.at(*q) + 0.45, turn, 1.15, "horse", rng, (0.24, 0.15, 0.09))
+    for x in rng.uniform(150, 330, 26):
+        # Dwarves in the market as well.
+        dwarf(c, x, rng.uniform(-6, 6), z, rng.uniform(0, TAU), rng)
+    for k in range(3):
+        with c.spare(k > 0):
+            crowd(c, rng, spots[k::3], ROBES_, 2.0)
+    for side in (-1, 1):
+        for x in (346, 351):
+            guard(c, x, side * 6.6, BASE + 0.25, 0, CLOAK)
+        for q in ((125, 13), (-105, 13)):
+            guard(c, q[0], side * q[1], BASE + 0.1, 0 if q[0] > 0 else math.pi, CLOAK)
+    return taken
+
+
+def anvil(c, x, y, z, a):
+    c.lathe(x, y, [(0.42, z), (0.38, z + 0.55), (0, z + 0.55)], OAK, TIMBER, 9)
+    c.box(x, y, a, 0.5, 0.26, z + 0.55, z + 0.74, (0.09, 0.09, 0.10), METAL, taper=0.7)
+    c.box(x, y, a, 0.95, 0.30, z + 0.74, z + 0.92, (0.13, 0.13, 0.14), METAL)
+    c.tube([(*polar(0.45, a, x, y), z + 0.84), (*polar(0.85, a, x, y), z + 0.88)], 0.09, (0.13, 0.13, 0.14), METAL, 6, 0.02)
+
+
+def smiths(c):
+    """An open forge in the court, where Annatar teaches and Celebrimbor listens."""
+    rng = np.random.default_rng(61)
+    z = HEART + 0.05
+    for side in (-1, 1):
+        ox, oy = 10.0, side * 59.0
+        # A round hearth under a copper hood on six posts.
+        c.lathe(ox, oy, [(3.4, z), (3.1, z + 1.1), (2.6, z + 1.1), (2.5, z + 0.9)], STONE_, ASHLAR, 24)
+        c.lathe(ox, oy, [(2.6, z + 0.95), (0, z + 1.15)], (0.95, 0.30, 0.04), GLOW, 16)
+        c.flame(ox, oy, z + 0.9, 1.9, 5)
+        for k in range(6):
+            q = polar(3.9, k * TAU / 6, ox, oy)
+            c.lathe(*q, [(0.34, z), (0.20, z + 0.5), (0.17, z + 4.6), (0.36, z + 5.0)], (0.30, 0.17, 0.07), METAL, 8)
+        c.lathe(ox, oy, [(4.7, z + 4.9), (4.5, z + 5.2), (2.3, z + 7.0), (0.9, z + 9.2), (0.8, z + 13), (1.1, z + 13.2)], COPPER, METAL, 24)
+        for k in range(9):
+            a = k * TAU / 9 + 0.2
+            q = polar(8.6, a, ox, oy)
+            if side < 0 and away(a, -math.pi / 2) < 0.6:
+                continue
+            anvil(c, *q, z, a + math.pi / 2)
+            hot = polar(0.1, a + math.pi / 2, *q)
+            c.box(*hot, a + 0.4, 0.55, 0.07, z + 0.93, z + 0.98, (0.95, 0.42, 0.08), GLOW)
+            p = polar(9.7, a, ox, oy)
+            person(c, *p, z, a + math.pi, 1.98, c.tint((0.24, 0.14, 0.08), 0.2), ((0.05, 0.04, 0.035), (0.28, 0.13, 0.06))[k % 2])
+            c.tube([(*polar(-0.5, a, *polar(0.22, a + math.pi / 2, *p)), z + 1.1), (*polar(-0.75, a, *polar(0.25, a + math.pi / 2, *p)), z + 1.72)], 0.03, OAK, TIMBER, 4)
+            c.box(*polar(-0.76, a, *polar(0.25, a + math.pi / 2, *p)), a, 0.34, 0.15, z + 1.66, z + 1.82, (0.16, 0.16, 0.17), METAL)
+    # Annatar, the Lord of Gifts, stands fair and tall; Celebrimbor looks at the ring in his hand.
+    ox, oy = 10.0, -59.0 - 7.4
+    c.box(ox, oy - 1.4, 0, 3.4, 1.2, z, z + 0.96, (0.30, 0.20, 0.10), TIMBER)
+    c.box(ox, oy - 1.4, 0, 3.5, 0.7, z + 0.95, z + 0.99, CLOAK, PLASTER)
+    for k in range(9):
+        q = (ox - 1.4 + 0.35 * k, oy - 1.4 + 0.12 * (-1) ** k)
+        rim = np.linspace(0, TAU, 13)
+        c.tube(np.column_stack([q[0] + 0.085 * np.cos(rim), q[1] + 0 * rim, z + 1.09 + 0.085 * np.sin(rim)]), 0.02, (0.85, 0.62, 0.20), METAL, 5)
+        c.blob(*q, z + 1.19, 0.035, ((0.75, 0.05, 0.06), (0.85, 0.87, 0.92), (0.08, 0.20, 0.75))[k % 3], METAL, 1, 0, 3, 6, base=-1)
+    person(c, ox + 1.3, oy + 0.1, z, math.pi + 0.35, 2.3, (0.74, 0.70, 0.58), (0.62, 0.45, 0.16))
+    c.lathe(ox + 1.3, oy + 0.1, [(0.16, z + 2.20), (0.18, z + 2.27), (0.16, z + 2.31)], (0.80, 0.58, 0.20), METAL, 9)
+    c.lathe(ox + 1.3, oy + 0.1, [(0.40, z), (0.41, z + 0.12)], (0.70, 0.50, 0.16), METAL, 9)
+    person(c, ox - 0.9, oy + 0.1, z, -0.3, 2.08, (0.10, 0.13, 0.30), (0.05, 0.04, 0.035))
+    c.lathe(ox - 0.9, oy + 0.1, [(0.15, z + 1.96), (0.165, z + 2.02), (0.15, z + 2.05)], (0.60, 0.62, 0.66), METAL, 9)
+    for k, (dx, dy) in enumerate(((-3.0, 0.4), (-3.4, -1.2), (3.2, -0.2), (3.0, -1.6), (-2.2, -3.0), (0.0, -3.4), (1.9, -3.2))):
+        person(c, ox + dx, oy + dy, z, math.atan2(-0.6 - dy, -dx), 2.0, c.tint(ROBES_[k], 0.1), ((0.05, 0.04, 0.035), (0.28, 0.13, 0.06))[k % 2])
 
 
 def mirdain(c):
