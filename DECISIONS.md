@@ -523,5 +523,10 @@
   Hobbiton, the Council and the Ford at Rivendell, the Doors, the Chamber of Mazarbul and the Bridge in Moria. So the Company stands in several
   places at once, and each view names its chapter. Seats at the Council, the tables of the party and the order of the riders are ours.
   The Party Field is levelled below the Hill, because the tables would not stand on its slope. The figures live in `tools/cities/folk.py`.
+- **Hosts in arms.** `tools/cities/war.py` holds Orcs, spearmen, ladders, rams, Trolls and the winged beasts. Over ten thousand Orcs stand before
+  Helm's Deep, as many as the book gives; a far one costs 36 triangles, and the copy for phones keeps every third. The battle was fought by night, and the
+  caption says that we show it by day. At the Black Gate the parley, the rings on the hills, the Nazgûl and the Eagles are shown together. At Osgiliath the
+  four on the bridge (June 3018) and the crossing (March 3019) are nine months apart. Orders of battle, boats and places by the fires are ours.
+- **Furniture of the Elvenking's halls** was twice too large for its users; it is now drawn at 0.56 to 0.62 of the old size.
 - **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
   enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.

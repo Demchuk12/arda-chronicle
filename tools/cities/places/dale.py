@@ -10,7 +10,9 @@ import math
 
 import numpy as np
 
+from folk import FAIR, strewn
 from kit import *
+from lamps import cart, dwarf, person
 
 RIVER = spline([(96, 1010), (120, 840), (232, 600), (262, 420), (336, 250), (372, 80), (330, -70), (214, -146), (104, -150), (10, -204), (-110, -282), (-250, -268), (-318, -160), (-272, -44), (-226, 40), (-290, 130), (-420, 120), (-520, -40), (-480, -330), (-330, -640), (-220, -960), (-260, -1500)], 9)
 HALF = 19.0
@@ -131,6 +133,7 @@ def build():
     clear = lambda x, y: ok(x, y, 0) and min(gap(x, y, s)[0] for s in STREETS) > 5.5 and all(math.hypot(x - u, y - v) > m + 2.5 for u, v, m in placed)
     c.spread(700, (-310, 360, -270, 380), clear, (2, 3.8), 0.1, detail=1)
     c.spread(1900, (-1000, 1000, -900, 900), lambda x, y: outer(x, y) and gap(x, y, RIVER)[0] > 26 and c.at(x, y) < 210 and noise(x, y, 100) > 0.0 and min(gap(x, y, s)[0] for s in out) > 7, (3.4, 6), 0.6)
+    townsfolk(c, out)
     # The river issues from the Front Gate of the Mountain.
     c.box(94, 1050, 0, 90, 60, -12, 70, (0.30, 0.29, 0.27), ROCK, taper=0.82)
     c.arch(94, 1018, -math.pi / 2, 20, 30, 10, 34, 44, -4, (0.38, 0.36, 0.32), door=(0.012, 0.014, 0.016))
@@ -306,6 +309,44 @@ def square(c):
         q = polar(19, a, x, y)
         cloth = ((0.42, 0.09, 0.05), (0.52, 0.42, 0.18), (0.08, 0.17, 0.27), (0.10, 0.22, 0.10))[k % 4]
         c.house(*q, a + math.pi / 2, 4.2, 3.2, z, 2.4, 1.3, cloth, OAK, TIMBER, PLASTER, windows=False, door=False, chimney=0, sunk=0, eaves=0.4)
+
+
+def townsfolk(c, out):
+    """Men of Dale and Dwarves of the Mountain in the streets and the two markets."""
+    rng = np.random.default_rng(405)
+    robes = ((0.42, 0.10, 0.07), (0.10, 0.19, 0.36), (0.48, 0.35, 0.12), (0.13, 0.26, 0.11), (0.44, 0.40, 0.31), (0.30, 0.16, 0.30), (0.36, 0.23, 0.12))
+    spots = []
+    for line in STREETS[:12]:
+        run = np.hypot(*np.diff(line, axis=0).T).sum()
+        spots += [s for s in strewn(c, rng, line, int(run / 8), 2.2) if gap(*s[:2], CANAL)[0] > 11 and math.dist(s[:2], UPPER) > 19 and math.dist(s[:2], SQUARE) > 28]
+    for p, far, near, count in ((SQUARE, 27, (8.5, 16.5, 21.6), 85), (UPPER, 18.6, (7.2, 10.6, 15.4), 55)):
+        z = c.at(*p) + 0.32
+        for _ in range(count):
+            a = rng.uniform(0, TAU)
+            # Before the stalls or behind them.
+            r = rng.uniform(near[0], near[1]) if rng.random() < 0.6 else rng.uniform(near[2], far)
+            spots.append((*polar(r, a, *p), rng.uniform(0, TAU), z))
+    for p in QUAY[8:-8:7]:
+        q = p + (np.array(SQUARE) - p) / np.linalg.norm(np.array(SQUARE) - p) * 5 + rng.normal(0, 1.2, 2)
+        if gap(*q, CANAL)[0] > 11:
+            spots.append((*q, rng.uniform(0, TAU), c.at(*q) + 0.1))
+    for k, (x, y, a, z) in enumerate(spots):
+        with c.spare(k % 3 > 0):
+            if rng.random() < 0.2:
+                dwarf(c, x, y, z, a, rng)
+            else:
+                # Children run about the toy market.
+                child = rng.random() < (0.45 if math.dist((x, y), UPPER) < 20 else 0.12)
+                person(c, x, y, z, a, rng.uniform(1.0, 1.35) if child else rng.uniform(1.62, 1.88), c.tint(robes[int(rng.integers(7))], 0.15), FAIR if rng.random() < 0.3 else (0.10, 0.06, 0.035))
+    for line, start in ((out[1], 6), (out[0], 4)):
+        # Dwarves come down from Erebor with laden carts.
+        for k in range(start, start + 16, 4):
+            p, d = line[k], line[k + 1] - line[k]
+            a = math.atan2(d[1], d[0]) + (math.pi if line is out[1] else 0)
+            cart(c, *p, c.at(*p) + 0.4, a, rng)
+            for s in (-1, 1):
+                q = polar(s * 1.8, a + math.pi / 2, *polar(1.4, a, *p))
+                dwarf(c, *q, c.at(*q) + 0.3, a, rng)
 
 
 def king(c):

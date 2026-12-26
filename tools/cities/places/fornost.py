@@ -13,7 +13,10 @@ import math
 import numpy as np
 
 import arnor
+from folk import DARK, strewn
 from kit import *
+from lamps import person, rider
+from war import warrior
 
 # The wall round the crest, counter-clockwise from the great gate in the west.
 RIM = [(-352, -16), (-318, -70), (-215, -100), (-98, -88), (-60, -84), (36, -98), (112, -76), (134, -66), (212, -80), (286, -52), (322, 2), (292, 50), (206, 66), (134, 54), (112, 66), (26, 88), (-60, 76), (-98, 80), (-195, 98), (-300, 68), (-352, 16), (-352, -16)]
@@ -94,9 +97,41 @@ def build():
     clear = lambda x, y: min(gap(x, y, s)[0] for s in (*STREETS, APPROACH, SOUTH)) > 7 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed)
     c.spread(260, (-340, 110, -95, 95), lambda x, y: ok(x, y, 0) and clear(x, y), (2.2, 4), 0.25, detail=1)
     c.spread(1500, (-1200, 1200, -1000, 1000), lambda x, y: not inside(x, y, RIM) and gap(x, y, RIM)[0] > 95 and min(gap(x, y, d)[0] for d in DIKES) > 22 and clear(x, y) and noise(x, y, 130) > 0.12, (3.4, 6.2), 0.55)
+    garrison(c)
     deadmen(c, height, level)
     c.reach = 16
     return c
+
+
+def garrison(c):
+    """The last winter of the North-kingdom: guards on the walls, a company that marches out, folk in the wards."""
+    rng = np.random.default_rng(427)
+    grey, blue, steel = (0.24, 0.25, 0.25), (0.09, 0.14, 0.26), (0.46, 0.48, 0.52)
+    robes = (grey, blue, (0.27, 0.21, 0.14), (0.15, 0.19, 0.13), (0.34, 0.31, 0.26), (0.24, 0.10, 0.08))
+    spots = []
+    for line in STREETS:
+        run = np.hypot(*np.diff(line, axis=0).T).sum()
+        spots += [s for s in strewn(c, rng, line, int(run / 9), 2.0) if s[0] < 120]
+    for k, (x, y, a, z) in enumerate(spots):
+        with c.spare(k % 3 > 0):
+            person(c, x, y, z + 0.1, a, rng.uniform(1.7, 1.98), c.tint(robes[int(rng.integers(6))], 0.15), DARK if rng.random() < 0.75 else (0.40, 0.39, 0.37))
+    for at in (-368, STEPS[0] - 13, STEPS[1] - 12):
+        for s in (-1, 1):
+            for d in (6.5, 9.0):
+                q = (at, s * d)
+                warrior(c, *q, c.at(*q) + 0.2, math.pi, rng, blue, 1.96, helm=steel, face=(0.10, 0.12, 0.17))
+    # The king's riders go out by the western gate.
+    way = APPROACH[(np.hypot(APPROACH[:, 0] + 352, APPROACH[:, 1]) > 34)]
+    step = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(way, axis=0).T))])
+    for k in range(28):
+        s = 4 + 3.8 * (k // 2)
+        p = np.array([np.interp(s, step, way[:, i]) for i in (0, 1)])
+        d = np.array([np.interp(s + 2, step, way[:, i]) for i in (0, 1)]) - p
+        a = math.atan2(d[1], d[0])
+        q = polar(1.5 * (1 if k % 2 else -1), a + math.pi / 2, *p)
+        rider(c, *q, c.at(*q) + 0.45, a, 1.68, rng, ((0.30, 0.29, 0.27), (0.12, 0.08, 0.055), (0.20, 0.12, 0.07))[k % 3], blue if k < 2 else grey, steel, 1.98)
+        if k in (0, 13, 26):
+            c.banner(*polar(0.5, a - 1.5, *q), c.at(*q) + 1.2, 4.6, (0.09, 0.12, 0.20), a + math.pi, 2.4)
 
 
 def walls(c, level):

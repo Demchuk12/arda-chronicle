@@ -14,9 +14,12 @@ import math
 
 import numpy as np
 
+from folk import hobbit
 from kit import *
+from lamps import lying
 from places.angband import smoke
 from places.barad_dur import BASALT_, FIRE, IRON
+from war import fell_beast
 
 CAVE = (0.0, 5000.0)
 RIM = 3700
@@ -28,8 +31,39 @@ def build():
     c = City(3441)
     mountain(c)
     crack(c)
+    quest(c)
     c.reach = 70
     return c
+
+
+def gollum(c, x, y, z, a, up=0.0):
+    """A thin bowed creature on all fours, or rearing with its arms stretched out."""
+    skin = (0.27, 0.26, 0.21)
+    put = lambda u, v, q: (*polar(v, a + math.pi / 2, *polar(u, a, x, y)), z + q)
+    c.tube([put(-0.28, 0, 0.42), put(0.02, 0, 0.52 + 0.2 * up), put(0.26, 0, 0.50 + 0.45 * up)], 0.11, skin, PLASTER, 7, 0.09)
+    c.blob(*put(0.40, 0, 0.60 + 0.5 * up), 0.12, skin, PLASTER, 1.0, 0, 4, 8, base=-1)
+    for s in (-1, 1):
+        c.blob(*put(0.49, 0.05 * s, 0.63 + 0.5 * up), 0.022, (0.55, 0.62, 0.20), GLOW, 1, 0, 2, 5, base=-1)
+        c.tube([put(-0.26, 0.09 * s, 0.42), put(-0.06, 0.24 * s, 0.30), put(-0.26, 0.20 * s, 0.03)], 0.05, skin, PLASTER, 5, 0.035)
+        c.tube([put(0.22, 0.11 * s, 0.50 + 0.4 * up), put(0.34, 0.22 * s, 0.32 + 0.6 * up), put(0.52, 0.12 * s, 0.02 + 1.1 * up)], 0.042, skin, PLASTER, 5, 0.03)
+
+
+def quest(c):
+    """The end of the Quest: Frodo at the brink, Gollum behind him, Sam on the ground; and Nazgul in haste from the west."""
+    rng = np.random.default_rng(401)
+    ox, oy = CAVE
+    x, y = ox + 58.5, oy + 0.4
+    rags = (0.30, 0.17, 0.10)
+    hobbit(c, x, y, 0.35, 0.25, rng, rags, 1.08, (0.17, 0.09, 0.04))
+    # He holds up the Ring.
+    c.tube([(x, y - 0.15, 1.10), (x + 0.16, y - 0.18, 1.32), (x + 0.24, y - 0.16, 1.62)], 0.045, rags, PLASTER, 5, 0.03)
+    t = np.linspace(0, TAU, 11)
+    c.tube(np.column_stack([np.full(11, x + 0.25), y - 0.16 + 0.055 * np.cos(t), 1.72 + 0.055 * np.sin(t)]), 0.014, (0.95, 0.70, 0.20), GLOW, 5)
+    gollum(c, x - 2.6, y + 0.9, 0.35, -0.35, 1.0)
+    lying(c, x - 7.5, y - 2.4, 0.35, 2.7, 1.06, (0.20, 0.18, 0.12), (0.34, 0.21, 0.09))
+    # A wind of wings: the Nazgul come too late.
+    for u, v, h, a, bank in ((-620, -520, 1560, 0.75, 0.3), (-820, -330, 1640, 0.45, -0.2), (-560, 640, 1600, -0.8, 0.25), (-980, 160, 1700, -0.1, 0.1)):
+        fell_beast(c, u, v, h, a, 26, rng, bank)
 
 
 def mountain(c):

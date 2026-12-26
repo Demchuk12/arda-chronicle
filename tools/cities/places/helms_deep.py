@@ -12,7 +12,10 @@ import math
 
 import numpy as np
 
+from folk import FAIR, fellowship
 from kit import *
+from lamps import person
+from war import far_orc, host_of, ladder, orc, ram, ranks, warrior
 
 SCALE = 2.2
 # The Hornburg on its rock, against the sizes in which its parts are given.
@@ -23,6 +26,7 @@ UX, UY = math.cos(AXIS), math.sin(AXIS)
 HORN = (50 * SCALE, 38 * SCALE)
 STONE_ = (0.35, 0.325, 0.28)
 CAVE = (2600.0, 0.0)
+FOLK = ((0.38, 0.30, 0.17), (0.13, 0.25, 0.12), (0.30, 0.17, 0.09), (0.46, 0.42, 0.32), (0.36, 0.12, 0.07))
 
 
 def rim(a):
@@ -93,10 +97,11 @@ def build():
     c.river(np.column_stack([stream, np.minimum.accumulate(level)]), 6.2)
     deeping(c)
     with c.grown(*at(*HORN), ROCK_TOP, BURG):
-        hornburg(c)
+        way = hornburg(c)
     caves(c)
     aglarond(c)
     defences(c, dike, stream, road)
+    siege(c, way, stream, road)
 
     # Tents, wagons and folds of the Westfold folk in the gorge.
     for _ in range(460):
@@ -123,14 +128,18 @@ def build():
     return c
 
 
-def deeping(c):
-    path = [at(p * SCALE, q * SCALE) for p, q in ((40, 16), (36, 4), (32, -14), (32, -34), (36, -58))]
-    line = spline(path, 4)
-    c.wall(line, -4, 13.4, 8.5, STONE_, merlons=2.9, tall=1.5, batter=0.09, both=False)
-    # The parapet leans out over the smooth face like a sea-delved cliff.
+def deeping_line():
+    """The course of the Deeping Wall and, at every point, the way that its outer face looks."""
+    line = spline([at(p * SCALE, q * SCALE) for p, q in ((40, 16), (36, 4), (32, -14), (32, -34), (36, -58))], 4)
     side = np.gradient(line, axis=0)
     side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
-    side *= np.sign(side @ np.array((UX, UY)))[:, None]
+    return line, side * np.sign(side @ np.array((UX, UY)))[:, None]
+
+
+def deeping(c):
+    line, side = deeping_line()
+    c.wall(line, -4, 13.4, 8.5, STONE_, merlons=2.9, tall=1.5, batter=0.09, both=False)
+    # The parapet leans out over the smooth face like a sea-delved cliff.
     row = lambda out, h: np.column_stack([line + side * out, np.full(len(line), h)])
     lip = np.stack([row(4.1, 8.8), row(5.1, 10.9), row(5.5, 12.6), row(5.5, 14.4), row(4.6, 14.4)])
     c.surface(lip if (line[-1] - line[0])[1] < 0 else lip[:, ::-1], STONE_, ASHLAR, flat=True)
@@ -202,6 +211,101 @@ def hornburg(c):
     a = gate + 0.62
     c.window(*edge(a, 2.9), z, a, 1.8, 3.0, color=OAK, frame=0.35, out=1.0)
     c.wall(np.array([edge(gate + t, 6.2) for t in np.linspace(0.3, 0.72, 9)]), z - 14, z, 3.4, STONE_, merlons=0, batter=0.08)
+    # The causeway in true measures, for those who fight on it.
+    return np.array([x, y]) + (line - (x, y)) * BURG, z + (level - z) * BURG
+
+
+def siege(c, way, stream, road):
+    """The host of Isengard before the walls, and the men of the Westfold on them."""
+    rng = np.random.default_rng(373)
+    out = AXIS
+    line, side = deeping_line()
+    run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    along = lambda s, o: tuple(np.interp(s, run, line[:, k] + side[:, k] * o) for k in (0, 1))
+    greens = ((0.10, 0.20, 0.09), (0.28, 0.21, 0.11), (0.20, 0.17, 0.12), (0.14, 0.17, 0.20))
+    gold = (0.48, 0.39, 0.20)
+    # The rampart is held by men of all ages; archers stand between the spears.
+    for k, s in enumerate(np.arange(4, run[-1] - 6, 1.55)):
+        x, y = along(s, 2.6)
+        with c.spare(k % 3 == 1):
+            warrior(c, x, y, 13.4, out, rng, greens[k % 4], helm=gold if k % 3 else (0.40, 0.42, 0.45), bears=("spear", "bow", "spear", "sword")[k % 4])
+        if k % 3 == 0:
+            q = along(s + rng.uniform(-1, 1), -1.4)
+            warrior(c, *q, 13.4, out + rng.normal(0, 0.4), rng, greens[(k // 3) % 4], helm=gold, bears="bow")
+    mid = run[-1] * 0.45
+    fellowship(c, [(*along(mid, 0.6), out), None, (*along(mid + 3.4, 0.8), out), (*along(mid + 6.2, 0.5), out)], rng, 13.4)
+    warrior(c, *along(mid - 2.6, 0.7), 13.4, out, rng, (0.36, 0.33, 0.24), 1.95, helm=(0.60, 0.60, 0.56), bears="sword")
+    hx, hy = at(*HORN)
+    gate = AXIS - 0.42
+    for k, t in enumerate(np.linspace(-1.5, 1.9, 74)):
+        # On the wall of the Hornburg, over the gate road.
+        q = polar(float(rim(gate + t)) * BURG + 1.6, gate + t, hx, hy)
+        if abs(t) > 0.13:
+            with c.spare(k % 3 == 1):
+                warrior(c, *q, ROCK_TOP + 10.5 * BURG, gate + t, rng, greens[k % 4], helm=gold, bears=("bow", "spear")[k % 2])
+    # Ladders go up by the score, and most of them are cast down again.
+    for k, s in enumerate(np.linspace(9, run[-1] - 14, 15)):
+        if abs(s - run[-1] * 0.52) < 5:
+            continue
+        foot, top = along(s + rng.uniform(-1.5, 1.5), 13.5 + rng.uniform(-1, 1)), along(s, 5.8)
+        if k % 5 == 3:
+            # One lies broken before the wall.
+            q = along(s + 5, 17)
+            ladder(c, (*foot, c.at(*foot) + 0.4), (*q, c.at(*q) + 0.6), rng, 0)
+        else:
+            ladder(c, (*foot, c.at(*foot)), (*top, 15.4), rng, 5)
+    # Two great trunks go up the causeway to the gate under a roof of shields.
+    line_, level = way
+    length = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line_, axis=0).T))])
+    ram(c, line_, level, 7, 12, rng)
+    ram(c, line_, level, 24, 12, rng)
+    for s in np.arange(40, length[-1], 1.5):
+        x, y, z = (np.interp(s, length, v) for v in (line_[:, 0], line_[:, 1], level))
+        k = min(int(np.searchsorted(length, s)), len(line_) - 1)
+        a = math.atan2(*(line_[k - 1] - line_[k])[::-1])
+        for v in (-3.2, -1.6, 0, 1.6, 3.2):
+            if rng.random() < 0.8:
+                q = polar(v + rng.normal(0, 0.2), a + math.pi / 2, x, y)
+                with c.spare(rng.random() < 0.6):
+                    orc(c, *q, z, a, rng, "torch" if rng.random() < 0.05 else ("blade", "pike")[int(v > 0)])
+    # Regiment after regiment comes up the coomb from the Dike, and wild men of Dunland run between them.
+    steep = lambda x, y: math.hypot(c.at(x + 2, y) - c.at(x - 2, y), c.at(x, y + 2) - c.at(x, y - 2)) / 4
+    clear = lambda x, y: gap(x, y, stream)[0] > 9 and gap(x, y, line_)[0] > 7 and c.at(x, y) < 24 and steep(x, y) < 0.55
+    spots = []
+    for u, v, wide, deep, near in ((93, -44, 30, 17, 1), (95, -86, 24, 16, 1), (97, 12, 20, 16, 1), (126, -84, 26, 14, 1), (130, 30, 26, 16, 1), (126, -34, 24, 14, 1), (168, 66, 18, 10, 1)):
+        spots += [(*q, near) for q in ranks(rng, *at(u, v), out + math.pi, wide, deep, 1.55, 0.9, 0.4)]
+    for i, u in enumerate((172, 204, 236, 268, 300, 332)):
+        # Like a field of dark corn, tossed by a storm.
+        for v in np.arange(-190 + 13 * (i % 2), 230, 48):
+            x, y = at(u + rng.normal(0, 3), v + rng.normal(0, 3))
+            if i == 0 and v > 40 or c.at(x, y) > 24:
+                continue
+            spots += [(*q, 0) for q in ranks(rng, x, y, out + math.pi, 24, 13, 1.75, 0.94, 0.16)]
+            if rng.random() < 0.6:
+                q = polar(3, out + math.pi, x, y)
+                c.banner(*q, c.at(*q), 7.5, (0.030, 0.028, 0.030), 0.6, 3.6)
+                c.blob(*polar(1.6, 0.6, *q), c.at(*q) + 6.4, 0.42, (0.62, 0.61, 0.57), PLASTER, 1.2, 0, 3, 6, base=-1)
+    for u in (556, 600, 644, 700, 760):
+        x, y = at(u, float(np.interp(u, (530, 600, 800), (58, 62, 78))))
+        spots += [(*q, 0) for q in ranks(rng, x, y, out + math.pi, 7, 18, 1.75, 0.94, 0.16)]
+    spots = [p for p in spots if clear(*p[:2])]
+    def set_(k, x, y, a, near):
+        if near and rng.random() < 0.18:
+            person(c, x, y, c.at(x, y), a, 1.8, c.tint((0.22, 0.15, 0.09), 0.3), (0.05, 0.04, 0.03))
+        elif near or rng.random() < 0.03:
+            orc(c, x, y, c.at(x, y), a, rng, "torch" if rng.random() < (0.05 if near else 0.6) else "blade" if near and rng.random() < 0.6 else "pike")
+        else:
+            far_orc(c, x, y, c.at(x, y), a, rng)
+    host_of(c, spots, set_)
+    for p, q in ((380, -165), (420, -230), (400, 300), (440, 240), (640, -190), (660, 220)):
+        # Burning as they come, rick, cot and tree.
+        x, y = at(p, q)
+        z = c.at(x, y)
+        for _ in range(5):
+            f = (x + rng.uniform(-5, 5), y + rng.uniform(-3, 3))
+            c.flame(*f, z + 3.4, rng.uniform(2.6, 4.6), 3, 0.35)
+        t = np.linspace(0, 1, 9)
+        c.smoke(np.column_stack([x + 46 * t ** 1.5, y + 16 * t, z + 8 + 74 * t]), 3 + 12 * t, tone=(0.075, 0.068, 0.062), dense=0.35, each=4)
 
 
 def caves(c):
@@ -293,6 +397,7 @@ def aglarond(c):
     x0, y0 = CAVE
     rng, noise = c.rng, c.noise
     tones = ((0.60, 0.585, 0.55), (0.56, 0.47, 0.31), (0.57, 0.44, 0.40))
+    own = np.random.default_rng(377)
     shape = lambda a: 46 + 13 * np.cos(2 * a) + 5 * np.cos(3 * a + 0.8) + 3 * np.cos(5 * a)
     n, m = 120, 26
     a = np.linspace(0, TAU, n + 1)
@@ -386,3 +491,11 @@ def aglarond(c):
         z = ground(u, v)
         c.lathe(x0 + u, y0 + v, [(0.12, z - 0.5), (0.1, z + 2.4), (0.3, z + 2.6), (0, z + 2.6)], OAK, TIMBER, 6)
         c.blob(x0 + u, y0 + v, z + 3.0, 0.42, (0.95, 0.45, 0.10), GLOW, 1.5, 0.3, 3, 6, base=-0.4)
+        # Women, children and the old wait in rings about the light.
+        for k in range(9):
+            b = k * TAU / 9 + own.uniform(-0.2, 0.2)
+            p, q = polar(own.uniform(2.0, 4.6), b, u, v)
+            if free(p, q, 0.6):
+                child, seat = own.random() < 0.35, own.random() < 0.45
+                h = own.uniform(1.0, 1.3) if child else own.uniform(1.6, 1.78)
+                person(c, x0 + p, y0 + q, ground(p, q) - (0.55 if seat else 0.03), b + math.pi, h, c.tint(FOLK[int(own.integers(5))], 0.15), FAIR if own.random() < 0.7 else (0.42, 0.41, 0.39))

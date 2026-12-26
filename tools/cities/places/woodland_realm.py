@@ -15,7 +15,9 @@ import math
 import numpy as np
 
 import elven
+from folk import FAIR, hobbit
 from kit import *
+from lamps import dwarf, guard, person
 from places.menegroth import lantern
 
 STONE_ = (0.30, 0.31, 0.26)
@@ -78,6 +80,7 @@ def build():
     gates(c)
     water_gate(c)
     homes = village(c)
+    forest_folk(c)
     busy = [PATH, STREAM]
 
     def clear(x, y, own=0.0):
@@ -360,20 +363,32 @@ def hall(c):
             # Long tables for a feast.
             if k < 5:
                 m = (X + u + 6.8, Y + side * 15.2)
-                c.box(*m, 0, 8.6, 1.6, 1.35, 1.55, (0.26, 0.17, 0.09), TIMBER)
-                for d in (-3.5, 3.5):
-                    c.box(m[0] + d, m[1], 0, 0.4, 1.2, 0, 1.35, (0.22, 0.14, 0.075), TIMBER)
-                for v in (-1.7, 1.7):
-                    c.box(m[0], m[1] + v, 0, 8.2, 0.6, 0.7, 0.85, (0.24, 0.155, 0.08), TIMBER)
-                for _ in range(9):
-                    p = m[0] + rng.uniform(-3.9, 3.9), m[1] + rng.uniform(-0.6, 0.6)
-                    c.lathe(*p, [(0.10, 1.55), (0.05, 1.7), (0.16, 1.85), (0.18, 2.05), (0, 1.9)], elven.GILT, METAL, 8)
+                with c.grown(*m, 0, 0.56):
+                    c.box(*m, 0, 8.6, 1.6, 1.35, 1.55, (0.26, 0.17, 0.09), TIMBER)
+                    for d in (-3.5, 3.5):
+                        c.box(m[0] + d, m[1], 0, 0.4, 1.2, 0, 1.35, (0.22, 0.14, 0.075), TIMBER)
+                    for v in (-1.7, 1.7):
+                        c.box(m[0], m[1] + v, 0, 8.2, 0.6, 0.7, 0.85, (0.24, 0.155, 0.08), TIMBER)
+                    for _ in range(9):
+                        p = m[0] + rng.uniform(-3.9, 3.9), m[1] + rng.uniform(-0.6, 0.6)
+                        c.lathe(*p, [(0.10, 1.55), (0.05, 1.7), (0.16, 1.85), (0.18, 2.05), (0, 1.9)], elven.GILT, METAL, 8)
+                feast(c, rng, *m)
     c.window(X + l / 2, Y, 0, math.pi, 9, 14, color=(0.012, 0.012, 0.012), frame=0.25, out=0.2, pointed=True)
     elven.gate(c, X + l / 2 - 1.4, Y, 0, math.pi, 9.5, 14.5, 1.8, LIGHT)
     # The chair of carven wood on three steps, under a spread of antlers and red leaves.
     x = X - 37
     for k in range(4):
         c.lathe(x, Y, [(9.5 - 1.7 * k, 0), (9.5 - 1.7 * k, 0.42 * (k + 1)), (0, 0.42 * (k + 1))], np.asarray(LIGHT) * (1 - 0.05 * k), PLASTER, 28)
+    with c.grown(x, Y, 1.68, 0.62):
+        chair(c, x, Y)
+    for side in (-1, 1):
+        lantern(c, x + 5.4, Y + side * 6.2, 0.4, 5.6, 0.6, AMBER)
+    audience(c, x, Y)
+
+
+def chair(c, x, Y):
+    """The king's chair with its boughs, red leaves and staff of oak."""
+    rng = np.random.default_rng(9)
     z = 1.68
     wood = (0.30, 0.175, 0.075)
     c.box(x, Y, 0, 1.9, 2.2, z, z + 1.25, wood, TIMBER)
@@ -385,17 +400,74 @@ def hall(c):
         for t, dy, up in ((4.2, 1.2, 1.9), (5.6, 1.8, 1.5), (6.8, 1.4, 1.7)):
             v = np.interp(t, (3.4, 5.6, 8.4), (1.7, 3.2, 3.5))
             c.tube([(x - 1.08, Y + side * v, z + t), (x - 1.0, Y + side * (v + dy * 0.7), z + t + up * 0.4), (x - 1.0, Y + side * (v + dy), z + t + up)], 0.13, wood, TIMBER, 5, r1=0.03)
-        lantern(c, x + 5.4, Y + side * 6.2, 0.4, 5.6, 0.6, AMBER)
     for _ in range(40):
         q = rng.uniform(-3.6, 3.6)
         c.blob(x - 0.95, Y + q, z + 4.4 + 0.5 * abs(q) + rng.uniform(-0.5, 1.6), rng.uniform(0.12, 0.28), ((0.42, 0.05, 0.02), (0.45, 0.17, 0.03))[rng.integers(2)], LEAVES, 1, 0.3, 2, 5, base=-1)
-    # On the seat lie the crown of berries and leaves and the staff of oak.
-    c.lathe(x + 0.2, Y, [(0.42, z + 1.46), (0.47, z + 1.58), (0.42, z + 1.70), (0.37, z + 1.58), (0.42, z + 1.46)], (0.20, 0.13, 0.05), TIMBER, 14)
-    for k in range(14):
-        c.blob(*polar(0.45, k * TAU / 14, x + 0.2, Y), z + 1.68, 0.10, ((0.60, 0.05, 0.03), (0.45, 0.14, 0.03))[k % 2], LEAVES, 1.2, 0, 2, 5, base=-1)
     c.tube([(x + 1.15, Y + 1.75, z), (x + 0.55, Y + 1.5, z + 4.3)], 0.075, OAK, TIMBER, 6, 0.10)
     c.blob(x + 0.55, Y + 1.5, z + 4.4, 0.2, OAK, TIMBER, 1.3, 0.1, 3, 6, base=-1)
 
+
+
+def feast(c, rng, x, y):
+    """Elves on the benches of one table."""
+    own = np.random.default_rng(int(abs(x) * 7 + abs(y) * 11))
+    for v in (-1, 1):
+        for u in np.arange(-2.0, 2.1, 0.8):
+            if own.random() < 0.75:
+                person(c, x + u, y + v * 0.98, -0.42, -v * NORTH, own.uniform(1.8, 1.95), c.tint(ELVES[int(own.integers(6))], 0.15), FAIR if own.random() < 0.4 else (0.22, 0.12, 0.05))
+
+
+def audience(c, x, y):
+    """The Elvenking in his crown of berries and red leaves, and twelve Dwarves bound before him."""
+    rng = np.random.default_rng(407)
+    z = 1.68 + 1.45 * 0.62 - 0.92
+    person(c, x + 0.1, y, z, 0, 2.02, (0.10, 0.20, 0.08), (0.58, 0.43, 0.15))
+    t = np.linspace(0, TAU, 13)
+    c.tube(np.column_stack([x + 0.08 + 0.17 * np.cos(t), y + 0.17 * np.sin(t), np.full(13, z + 2.00)]), 0.03, (0.20, 0.13, 0.05), TIMBER, 5)
+    for k in range(12):
+        c.blob(*polar(0.19, k * TAU / 12, x + 0.08, y), z + 2.05, 0.055, ((0.60, 0.05, 0.03), (0.45, 0.14, 0.03))[k % 2], LEAVES, 1.2, 0, 2, 5, base=-1)
+    for k in range(12):
+        dwarf(c, x + 11.5 + 1.5 * (k // 4) + rng.normal(0, 0.15), y - 2.4 + 1.6 * (k % 4) + rng.normal(0, 0.15), 0.06, math.pi, rng)
+    for s in (-1, 1):
+        for u in (4.4, 11, 14, 17, 36, 48):
+            guard(c, x + u, y + s * (3.9 if u > 5 else 3.0), 0.06 if u > 9 else 1.26 if u < 4 else 0.86, -s * NORTH if u > 5 else 0, (0.12, 0.20, 0.07))
+    for u, s in ((7.6, -1), (8.4, 1), (9.4, -1)):
+        person(c, x + u, y + s * 4.2, 0.42, math.pi, 1.9, ELVES[int(rng.integers(6))], (0.22, 0.12, 0.05))
+
+
+ELVES = ((0.13, 0.21, 0.08), (0.24, 0.16, 0.08), (0.34, 0.20, 0.05), (0.32, 0.33, 0.27), (0.38, 0.13, 0.04), (0.16, 0.18, 0.13))
+
+
+def forest_folk(c):
+    """Guards at the doors, captives on the path, singers about the fire, and Bilbo on a floating barrel."""
+    rng = np.random.default_rng(409)
+    for s in (-1, 1):
+        for u, v in ((6.2, -30), (6.2, -36)):
+            guard(c, s * u, v, c.at(s * u, v) + 0.1, -NORTH, (0.12, 0.20, 0.07))
+    k = int(np.argmin(np.abs(PATH[:, 1] + 100)))
+    for n in range(13):
+        # Bound in a line, each with an Elf at his side.
+        m = k + n // 2
+        p = PATH[m] + (PATH[m + 1] - PATH[m]) * (0.5 * (n % 2))
+        a = math.atan2(*(PATH[m] - PATH[m + 1])[::-1])
+        dwarf(c, *p, c.at(*p) + 0.25, a, rng)
+        if n % 2 == 0:
+            q = polar(1.9 * (1 if n % 4 else -1), a + NORTH, *p)
+            guard(c, *q, c.at(*q) + 0.1, a, (0.12, 0.20, 0.07))
+    for k in range(15):
+        a = k * TAU / 15 + rng.normal(0, 0.1)
+        q = polar(rng.uniform(6.4, 8.4), a, -58, -146)
+        person(c, *q, c.at(*q), a + math.pi, rng.uniform(1.8, 1.95), c.tint(ELVES[k % 6], 0.15), FAIR if k % 3 == 0 else (0.22, 0.12, 0.05))
+    for _ in range(46):
+        x, y = rng.uniform(-160, 140), rng.uniform(-215, -104)
+        if c.at(x, y) > 0.5:
+            person(c, x, y, c.at(x, y), rng.uniform(0, TAU), rng.uniform(1.8, 1.95), c.tint(ELVES[int(rng.integers(6))], 0.15), FAIR if rng.random() < 0.35 else (0.22, 0.12, 0.05))
+    # He clings to his cask, wet through.
+    x, y = STREAM[int(len(STREAM) * 0.62)]
+    barrel(c, x, y, LEVEL + 0.12, 0.5, 1.15)
+    hobbit(c, x, y, LEVEL + 0.35, -0.9, rng, (0.36, 0.14, 0.07), 1.04, (0.17, 0.09, 0.04))
+    for u in (-6, -2, 3, 7):
+        person(c, 268 + u, RIVER[int(np.argmin(np.abs(RIVER[:, 0] - 268)))][1] + 18.5, LEVEL + 1.3, -NORTH + rng.normal(0, 0.4), 1.86, ELVES[int(rng.integers(6))], (0.22, 0.12, 0.05))
 
 def cellar(c):
     """The lowest cellar: rows of casks and the trap-doors over the stream."""
@@ -426,11 +498,36 @@ def cellar(c):
             barrel(c, X + u - 1.3 + 2.6 * k, Y + rng.normal(0, 0.3), 0.5, rng.uniform(0, 1), 1.1)
     # The table where the butler and the chief of the guards fell asleep over the wine of Dorwinion.
     x, y = X + 17, Y - 0.5
-    c.box(x, y, 0.2, 2.8, 1.8, 1.3, 1.5, (0.27, 0.175, 0.09), TIMBER)
-    c.box(x, y, 0.2, 0.5, 1.2, 0, 1.3, (0.22, 0.14, 0.075), TIMBER)
-    for d in (-1.0, 1.1):
-        c.lathe(*polar(1.9, 0.2 + (math.pi if d < 0 else 0), x, y), [(0.55, 0), (0.5, 0.8), (0, 0.85)], (0.24, 0.155, 0.08), TIMBER, 9)
-    c.lathe(x + 0.3, y + 0.2, [(0.2, 1.5), (0.27, 1.8), (0.12, 2.2), (0.16, 2.35), (0, 2.35)], (0.12, 0.19, 0.13), PLASTER, 9)
-    for q in ((-0.6, 0.3), (0.7, -0.4)):
-        c.lathe(x + q[0], y + q[1], [(0.12, 1.5), (0.05, 1.62), (0.14, 1.78), (0.16, 1.95), (0, 1.8)], elven.GILT, METAL, 8)
+    with c.grown(x, y, 0, 0.6):
+        c.box(x, y, 0.2, 2.8, 1.8, 1.3, 1.5, (0.27, 0.175, 0.09), TIMBER)
+        c.box(x, y, 0.2, 0.5, 1.2, 0, 1.3, (0.22, 0.14, 0.075), TIMBER)
+        for d in (-1.0, 1.1):
+            c.lathe(*polar(1.9, 0.2 + (math.pi if d < 0 else 0), x, y), [(0.55, 0), (0.5, 0.8), (0, 0.85)], (0.24, 0.155, 0.08), TIMBER, 9)
+        c.lathe(x + 0.3, y + 0.2, [(0.2, 1.5), (0.27, 1.8), (0.12, 2.2), (0.16, 2.35), (0, 2.35)], (0.12, 0.19, 0.13), PLASTER, 9)
+        for q in ((-0.6, 0.3), (0.7, -0.4)):
+            c.lathe(x + q[0], y + q[1], [(0.12, 1.5), (0.05, 1.62), (0.14, 1.78), (0.16, 1.95), (0, 1.8)], elven.GILT, METAL, 8)
+    escape(c, X, Y, x, y)
     c.window(X - l / 2, Y, 0, 0, 3.6, 5.6, color=(0.012, 0.012, 0.012), frame=0.25, out=0.2)
+
+
+def escape(c, X, Y, x, y):
+    """The butler and the chief of the guards sleep over the wine; Bilbo packs the Dwarves into casks."""
+    own = np.random.default_rng(411)
+    for d, robe in ((-1, (0.38, 0.13, 0.04)), (1, (0.12, 0.20, 0.07))):
+        a = 0.2 + (math.pi if d < 0 else 0)
+        q = polar(1.05, a, x, y)
+        # Bowed over the board, the head on the arms.
+        c.lathe(*q, [(0.30, 0.05), (0.24, 0.55), (0.26, 0.85)], robe, PLASTER, 8)
+        p = polar(0.52, a, x, y)
+        c.tube([(*q, 0.80), (*polar(0.75, a, x, y), 1.08), (*p, 1.02)], 0.20, robe, PLASTER, 7, 0.12)
+        c.blob(*polar(0.38, a, x, y), 1.03, 0.14, (0.30, 0.17, 0.06), PLASTER, 1.0, 0, 4, 7, base=-1)
+    for n, (u, v) in enumerate(((-3.6, 3.4), (-1.6, 3.7), (0.4, 3.5), (-4.6, -3.5), (-2.4, -3.6))):
+        barrel(c, X + u, Y + v, 0, 0, 0.85, up=True)
+        if n in (0, 1, 3):
+            # A hood and a beard look out over the rim.
+            hood = ((0.10, 0.16, 0.30), (0.42, 0.33, 0.08), (0.30, 0.10, 0.06))[n % 3]
+            c.blob(X + u, Y + v, 1.62, 0.20, hood, PLASTER, 1.2, 0, 4, 8, base=-1)
+            c.blob(X + u, Y + v - 0.12 * (1 if v > 0 else -1), 1.58, 0.13, (0.50, 0.36, 0.27), PLASTER, 1.0, 0, 3, 7, base=-1)
+    for u, v, a in ((1.7, 2.6, 2.4), (-1.2, -2.8, -2.2), (0.6, -3.6, 2.9), (2.6, 3.8, 3.4)):
+        dwarf(c, X + u, Y + v, 0.02, a, own)
+    hobbit(c, X - 0.7, Y + 2.5, 0.02, 1.9, own, (0.36, 0.14, 0.07), 1.04, (0.17, 0.09, 0.04))
