@@ -759,8 +759,8 @@ void main(){
     channel=mix(channel,mix(vec3(.36,.38,.30),vec3(.55,.52,.42),chips.y),
       gravel*(1.-smoothstep(.05,.4,deep))*.7);
     // Shoals show through where the stream spreads out, and the deep thread wanders between them.
-    float shoal=smoothstep(.45,.62,.7*texture2D(noiseMap,p/47.).g+.3*grit.r);
-    channel=mix(channel,vec3(.25,.35,.27),.62*shoal);
+    float shoal=smoothstep(.36,.66,.85*texture2D(noiseMap,p/71.).g+.15*grit.r);
+    channel=mix(channel,vec3(.23,.34,.28),.5*shoal);
     channel*=1.-.24*smoothstep(.55,.35,n.g)*(1.-shoal);
     // Current lines and a soft reflection of the sky.
     float current=texture2D(noiseMap,(p+3.*(grit.rg-.5)+vec2(0.,-time*.5))/vec2(9.,23.)).b;

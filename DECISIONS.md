@@ -534,3 +534,4 @@
   wears one seamless tile with the same river model as the mountains; the shader lays it twice, bent and turned, so that the repeat
   is not seen. It gives slopes and streambeds, trees follow the beds, and Gorgoroth gets ravines instead of cracks. The tile
   (330 KB) replaces six noise lookups with two, so a frame costs the same. These hills are ours and carry no names.
+  Emyn Muil has a height tile of its own (`muil`), low and bare, without snow.
