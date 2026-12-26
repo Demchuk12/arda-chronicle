@@ -23,15 +23,21 @@ SOUTH = -math.pi / 2
 ROCK_ = (0.075, 0.070, 0.070)
 ASH = (0.105, 0.092, 0.084)
 STEEL = (0.17, 0.165, 0.17)
-PEAKS = ((60, 1900, 3500, 1880), (-1520, 1760, 2550, 1480), (1500, 1840, 2900, 1560))
+# The land and the fortress are drawn small and grow this many times. Orcs keep their size, the peaks stay below Taniquetil.
+LAND = 1.7
+PEAKS = ((60, 1840, 2340, 1720), (-1480, 1700, 1880, 1480), (1460, 1780, 2080, 1520))
 # The gate and its walls are drawn small and grow this many times.
 WIDE = 1.5
-SEAT = (-900.0, 620.0)
+SEAT = (-856.0, 724.0)
+# The black citadel on the shelf over the gate: its middle and the rings of its walls.
+KEEP = (0.0, 330.0)
+RINGS = ((430, 215, 40, 13, 96), (285, 150, 52, 15, 132), (150, 92, 66, 18, 178))
 # The rock rears a thousand feet over the gate.
 BROW = 380.0
 # Black chasms open on both sides of the road through the dale.
 CHASMS = [spline(p, 9) for p in ([(-74, -150), (-88, -215), (-66, -300), (-92, -420), (-74, -540)], [(82, -165), (66, -250), (88, -350), (72, -470), (104, -610)], [(-150, -330), (-128, -420), (-168, -540), (-140, -660)])]
 HALL = (0.0, 4300.0)
+DEEP = 1.4
 PITS = ((-300, -250, 44), (250, -290, 52), (-250, -560, 40), (330, -130, 34), (-420, -1010, 62), (240, -800, 50), (560, -1080, 54), (-640, -1240, 50))
 CRACKS = [spline(p, 9) for p in ([(-1150, -1150), (-900, -1100), (-640, -1240), (-420, -1010)], [(330, -130), (296, -210), (250, -290)], [(240, -800), (380, -960), (560, -1080), (900, -1180)])]
 
@@ -41,7 +47,7 @@ def build():
     c.proud = 0.3
     noise, rng = c.noise, c.rng
 
-    def height(x, y):
+    def shape(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         wild = noise.broken(x, y, 210, 5)
         z = 0.0
@@ -56,8 +62,11 @@ def build():
         # The mass that holds the vaults, cut to a cliff where the gate stands.
         foot = smooth(1500, 760, np.abs(x)) * (BROW + 90 * noise(x, y, 190) + 110 * (wild - 0.4)) * (1 - np.exp(-np.maximum(0, y - 8 - 26 * noise(x, y, 70) * smooth(110, 190, np.abs(x))) / 26))
         z = np.maximum(z, foot)
+        # The shelf of the citadel is hewn nearly level.
+        far = np.hypot((x - KEEP[0]) / 470, (y - KEEP[1]) / 245)
+        z = z + (BROW + 34 * smooth(0.95, 0.2, far) - z) * smooth(1.18, 0.92, far) * smooth(70, 150, y)
         range_ = np.maximum(0, y - 2400 - 200 * noise(x, y, 500)) * 0.9
-        range_ = np.minimum(range_, 1100) * (0.45 + 0.9 * noise.broken(x, y, 520, 5))
+        range_ = np.minimum(range_, 560) * (0.45 + 0.9 * noise.broken(x, y, 520, 5))
         z = np.maximum(z, range_)
         z = z * smooth(-40, 34, y + 140 * smooth(300, 900, np.abs(x)))
         # On either hand the cliffs stand like embattled walls about a drear dale.
@@ -79,7 +88,10 @@ def build():
             z = z - 62 * smooth(wide, wide * 0.45, d)
         return z
 
+    height = lambda x, y: LAND * shape(np.asarray(x, float) / LAND, np.asarray(y, float) / LAND)
+
     def extra(x, y, z, slope):
+        x, y, z = x / LAND, y / LAND, z / LAND
         yield 0.75 * smooth(-0.2, 0.6, noise(x, y, 90)) * smooth(0.6, 0.25, slope), (0.15, 0.135, 0.12), GRASS
         for line in CHASMS:
             yield smooth(-9, -30, z) * smooth(40, 25, gap(x, y, line)[0]), (0.012, 0.011, 0.012), ROCK
@@ -94,12 +106,26 @@ def build():
     wide = np.concatenate([np.arange(-4600, -2700, 150), np.arange(-2700, -1000, 42), np.arange(-990, -625, 20)])
     xs = np.concatenate([wide, near, -wide[::-1]])
     ys = np.concatenate([np.arange(-3600, -1400, 110), np.arange(-1390, -700, 26), np.arange(-690, -270, 14), np.arange(-260, 150, 9.0), np.arange(160, 700, 20), np.arange(720, 3000, 38), np.arange(3020, 4900, 130)])
-    c.ground(xs, ys, height, c.land(ASH, ROCK_, extra=extra, steep=(0.5, 0.95)))
+    c.ground(xs * LAND, ys * LAND, height, c.land(ASH, ROCK_, extra=extra, steep=(0.5, 0.95)))
     c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
+    for px, py, top, _ in PEAKS:
+        px, py = px * LAND, py * LAND
+        smoke(c, px, py, c.at(px, py) + 90, 130 + top * 0.08, 2.2)
+    with c.grown(0, 0, 0, LAND):
+        land(c)
+    with c.grown(*HALL, 0, DEEP):
+        hall(c)
+    c.reach = 80
+    return c
+
+
+def land(c):
+    """All that stands in the open: pits, road, gate, citadel, host and beasts."""
+    rng = c.rng
     for line in CRACKS:
-        c.river(np.column_stack([line, np.convolve(np.pad(height(line[:, 0], line[:, 1]), 4, mode="edge"), np.ones(9) / 9, "valid") + 3]), 21, color=FIRE, kind=GLOW)
+        c.river(np.column_stack([line, np.convolve(np.pad(c.height(line[:, 0], line[:, 1]), 4, mode="edge"), np.ones(9) / 9, "valid") + 3]), 21, color=FIRE, kind=GLOW)
     for px, py, r in PITS:
-        z = float(height(px, py)) + 21
+        z = float(c.height(px, py)) + 21
         c.lathe(px, py, [(r, z), (0, z)], FIRE, GLOW, 18)
         for _ in range(12):
             u, v = polar(r * 0.8 * math.sqrt(rng.random()), rng.uniform(0, TAU), px, py)
@@ -108,8 +134,6 @@ def build():
         for k in range(4):
             u, v = polar(r * 1.5, k * TAU / 4 + r, px, py)
             chimney(c, u, v, c.at(u, v), rng.uniform(4, 6.5), rng.uniform(34, 62))
-    for px, py, top, _ in PEAKS:
-        smoke(c, px, py, c.at(px, py) + 90, 110 + top * 0.045, 2.0)
     for _ in range(620):
         x, y = rng.uniform(-1300, 1300), rng.uniform(-1900, 40)
         if abs(x) < 46 and y > -900 or min(math.hypot(x - u, y - v) - r for u, v, r in PITS) < 6 or min(gap(x, y, q)[0] for q in CHASMS) < 30 or c.at(x, y) > 40:
@@ -127,17 +151,15 @@ def build():
     c.road(c.path, 30, (0.085, 0.076, 0.070), lift=0.9)
     with c.grown(0, 0, 0, WIDE):
         gate(c)
+    citadel(c)
     ledges(c)
     host(c)
     glaurung(c)
-    carcharoth(c, 40, -156, SOUTH - 0.35, 19)
+    carcharoth(c, 40, -156, SOUTH - 0.35, 12.5)
     for side in (-1, 1):
-        demon(c, side * 96, -128, c.at(side * 96, -128), SOUTH, 34, np.random.default_rng(3 + side))
-    with c.grown(*SEAT, c.at(*SEAT), 1.5):
+        demon(c, side * 96, -128, c.at(side * 96, -128), SOUTH, 21, np.random.default_rng(3 + side))
+    with c.grown(*SEAT, c.at(*SEAT), 1.05):
         chair(c)
-    hall(c)
-    c.reach = 60
-    return c
 
 
 def smoke(c, x, y, z, r, reach=1.0):
@@ -239,6 +261,50 @@ def gate(c):
             spike(c, x + 4, y, z + 10, 1.6, 10)
 
 
+def citadel(c):
+    """The towers of Angband climb the shelf behind the gate in three rings about one great keep."""
+    rng = np.random.default_rng(17)
+    for n, (a, b, wall, r, tall) in enumerate(RINGS):
+        turn = np.linspace(0, TAU, 25 - 5 * n)[:-1] + 0.13 * n
+        ring = np.array([(KEEP[0] + a * (1 + 0.05 * math.sin(4 * t + n)) * math.cos(t), KEEP[1] + b * (1 + 0.05 * math.sin(3 * t + n)) * math.sin(t)) for t in turn])
+        line = dense(np.vstack([ring, ring[:1]]), 11)
+        ground = c.height(line[:, 0], line[:, 1])
+        level = float(np.median(ground))
+        c.wall(line, np.minimum(ground, level) - 40, np.full(len(line), level + wall), 9, ROCK_, BASALT, batter=0.10, merlons=8, tall=6, closed=True)
+        for k, (x, y) in enumerate(ring):
+            out = math.atan2(y - KEEP[1], x - KEEP[0])
+            high = tall * (1.45 if k % 4 == 0 else rng.uniform(0.85, 1.15))
+            bastion(c, x, y, out, level - 46, r * (1.25 if k % 4 == 0 else 1), high + 46, 6, 0.55)
+        # Halls, forges and stacks crowd between the rings.
+        inner = RINGS[n + 1][0] / a if n < 2 else 0.62
+        for _ in range((90, 46, 16)[n]):
+            t, u = rng.uniform(0, TAU), rng.uniform(inner + 0.10, 0.90)
+            x, y = KEEP[0] + a * u * math.cos(t), KEEP[1] + b * u * math.sin(t)
+            z, l, w, h = c.at(x, y), rng.uniform(16, 34), rng.uniform(11, 18), rng.uniform(16, 44)
+            c.box(x, y, t, l, w, z - 20, z + h, (IRON, ROCK_)[rng.integers(2)], BASALT, taper=0.9)
+            for q in c.corners(x, y, t, l * 0.84, w * 0.84):
+                spike(c, *q, z + h - 1, 1.5, rng.uniform(9, 20), sides=4)
+            for face, reach, span in ((t, l / 2, w), (t + math.pi, l / 2, w), (t - math.pi / 2, w / 2, l), (t + math.pi / 2, w / 2, l)):
+                if math.sin(face) < 0.3:
+                    for v in (-0.22, 0.22):
+                        c.window(*polar(v * span, face + math.pi / 2, *polar(reach * 0.97, face, x, y)), z + h * 0.35, face, 1.7, 7, color=FIRE if rng.random() < 0.6 else (0.008, 0.008, 0.009), frame=0, out=0.8, glow=True)
+            if rng.random() < 0.3:
+                chimney(c, *polar(l * 0.3, t, x, y), z + h, 3.4, rng.uniform(20, 46))
+    # The keep: a many-ribbed shaft with four lesser ones grown to its flanks.
+    x, y = KEEP
+    z = c.at(x, y) - 20
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        bastion(c, *polar(58, a, x, y), a, z, 21, 330 - 26 * (k % 3), 9, 0.6)
+        c.prism(c.corners(*polar(38, a, x, y), a, 30, 13), z, z + 230, IRON, BASALT, taper=0.6)
+    bastion(c, x, y, SOUTH, z, 42, 430, 12, 0.7)
+    c.lathe(x, y, [(35, z + 395), (30, z + 470), (38, z + 486), (38, z + 500), (24, z + 500), (17, z + 590), (0, z + 700)], IRON, BASALT, 8, flat=True, turn=math.pi / 8)
+    for k in range(8):
+        a = k * TAU / 8
+        horn(c, [(*polar(36, a, x, y), z + 484), (*polar(58, a, x, y), z + 520), (*polar(50, a, x, y), z + 576), (*polar(27, a, x, y), z + 622)], 4.6)
+        c.window(*polar(29.5, a, x, y), z + 420, a, 7, 34, color=FIRE, frame=0, out=2.6, pointed=True, glow=True)
+
+
 def ledges(c):
     """Forts and watch-towers along the brows of the dale."""
     for side in (-1, 1):
@@ -254,22 +320,29 @@ def ledges(c):
             bastion(c, x, y, 0 if side < 0 else math.pi, z - 50, c.rng.uniform(11, 16), tall + 34, 5, 0.5)
 
 
+def orc(c, x, y, rng):
+    """One of the host at his own size in the enlarged land."""
+    z = c.at(x, y)
+    with c.grown(x, y, z, 1 / LAND):
+        soldier(c, x, y, z, SOUTH, rng)
+
+
 def host(c):
     """The host goes out along the road, and more companies wait on both sides of it."""
     rng = np.random.default_rng(61)
     road = c.path
     line = road[(road[:, 1] < -215) & (road[:, 1] > -1500)]
     run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
-    for k, s in enumerate(np.arange(0, run[-1], 4.4)):
+    for k, s in enumerate(np.arange(0, run[-1], 4.4 / LAND)):
         # Gaps part the companies.
         if k % 22 > 18:
             if k % 22 == 20:
                 standard(c, np.interp(s, run, line[:, 0]), np.interp(s, run, line[:, 1]))
             continue
-        for u in np.arange(-3.5, 4) * 3.4:
+        for u in np.arange(-5.5, 6) * 2.2:
             x, y = np.interp(s, run, line[:, 0]) + u + rng.normal(0, 0.3), np.interp(s, run, line[:, 1]) + rng.normal(0, 0.4)
             with c.spare(k % 2 == 1):
-                soldier(c, x, y, c.at(x, y), SOUTH, rng)
+                orc(c, x, y, rng)
     free = lambda x, y, r: abs(x) > 34 + r and min(math.hypot(x - u, y - v) - 1.6 * q for u, v, q in PITS) > r and min(gap(x, y, q)[0] for q in CHASMS) > 24 + r and np.ptp([c.at(x + u, y + v) for u, v in ((r, 0), (-r, 0), (0, r), (0, -r))]) < 9
     for x in (-460, -380, -230, -160, 160, 190, 250, 340, 420, 480):
         for y in (-190, -390, -450, -520, -690, -760):
@@ -278,11 +351,11 @@ def host(c):
             if (x // 10 + y // 10) % 5 == 0:
                 engine(c, x, y, c.at(x, y), SOUTH)
                 continue
-            for i in range(11):
-                for j in range(6):
-                    u, v = x + (i - 5) * 3.8 + rng.normal(0, 0.35), y + (j - 2.5) * 4.0 + rng.normal(0, 0.35)
+            for i in range(16):
+                for j in range(8):
+                    u, v = x + (i - 7.5) * 2.6 + rng.normal(0, 0.3), y + (j - 3.5) * 2.8 + rng.normal(0, 0.35)
                     with c.spare(j % 2 == 1):
-                        soldier(c, u, v, c.at(u, v), SOUTH, rng)
+                        orc(c, u, v, rng)
             standard(c, x + 25, y - 10)
 
 
@@ -304,8 +377,8 @@ def glaurung(c):
     gold, belly = np.array((0.27, 0.155, 0.040)), (0.24, 0.16, 0.08)
     n = len(WORM)
     t = np.linspace(0, 1, n)
-    r = 15.5 * np.interp(t, (0, 0.18, 0.45, 0.66, 0.82, 1), (0.03, 0.30, 0.92, 1.0, 0.56, 0.42))
-    high = np.array([c.at(*p) for p in WORM]) + r * 0.72 + 34 * smooth(0.80, 1.0, t)
+    r = 11.5 * np.interp(t, (0, 0.18, 0.45, 0.66, 0.82, 1), (0.03, 0.30, 0.92, 1.0, 0.56, 0.42))
+    high = np.array([c.at(*p) for p in WORM]) + r * 0.72 + 26 * smooth(0.80, 1.0, t)
     line = np.column_stack([WORM, high])
     for k in range(n - 1):
         c.tube(line[k : k + 2], r[k], c.tint(gold, 0.12), BASALT, 13, r[k + 1])
@@ -326,16 +399,16 @@ def glaurung(c):
         a = math.atan2(d[1], d[0])
         for s in (-1, 1):
             hip = np.array([*polar(s * r[k] * 0.8, a + math.pi / 2, *line[k, :2]), line[k, 2]])
-            knee = np.array([*polar(6 * s, a, *polar(s * 14, a + math.pi / 2, *hip[:2])), hip[2] + 5])
+            knee = np.array([*polar(6 * s, a, *polar(s * 10, a + math.pi / 2, *hip[:2])), hip[2] + 5])
             foot = polar(9, a, *polar(s * 5, a + math.pi / 2, *knee[:2]))
             foot = np.array([*foot, c.at(*foot) + 1.5])
-            c.tube([hip, knee], 6.5, gold, BASALT, 8, 4.4)
-            c.tube([knee, foot], 4.4, gold, BASALT, 8, 2.6)
+            c.tube([hip, knee], 4.9, gold, BASALT, 8, 3.4)
+            c.tube([knee, foot], 3.4, gold, BASALT, 8, 2.0)
             for b in (-0.5, 0, 0.5):
-                c.tube([foot, (*polar(8, a + b, *foot[:2]), foot[2] - 1.8)], 1.7, IRON, BASALT, 5, 0.1, flat=True)
+                c.tube([foot, (*polar(6, a + b, *foot[:2]), foot[2] - 1.4)], 1.3, IRON, BASALT, 5, 0.1, flat=True)
     # The head is raised and turned to the plain.
     x, y, z = line[-1]
-    a, s = SOUTH + 0.25, 27.0
+    a, s = SOUTH + 0.25, 20.0
     put = lambda u, v, h: (*polar(u * s, a, *polar(v * s, a + math.pi / 2, x, y)), z + h * s)
     loft(c, x, y, z, a, s, [(-0.30, 0.02, 0.10, 0.12), (-0.10, 0.10, 0.25, 0.25), (0.15, 0.14, 0.27, 0.22), (0.42, 0.10, 0.18, 0.14), (0.75, 0.05, 0.13, 0.09), (0.92, 0.03, 0.06, 0.05)], gold, 12)
     loft(c, x, y, z, a, s, [(0.0, -0.10, 0.12, 0.08), (0.20, -0.16, 0.19, 0.07), (0.50, -0.23, 0.13, 0.05), (0.80, -0.28, 0.07, 0.03)], belly, 10)
@@ -387,7 +460,7 @@ def chained(c, x, y):
 def chair(c):
     """The chair of stone upon a high place, whence Hurin looked over the west and south."""
     x, y = SEAT
-    z = c.at(x, y) + 9
+    z = max(c.at(*polar(r, a, x, y)) for r in (0, 14) for a in np.arange(8) * TAU / 8) + 7
     a = SOUTH - 0.45
     c.prism([polar(r, t, x, y) for t, r in zip(np.arange(9) * TAU / 9, (20, 17, 21, 16, 19, 22, 17, 20, 16))], z - 60, z, ROCK_, BASALT, top_color=(0.10, 0.092, 0.088), top_kind=ROCK)
     stone = (0.20, 0.19, 0.185)

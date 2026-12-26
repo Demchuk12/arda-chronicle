@@ -30,8 +30,10 @@ SQUARE = (-100.0, 92.0)
 POOLS = [(-52 + 47 * k, -6 + 5 * math.sin(k * 0.9), 86 - 10.6 * k) for k in range(8)]
 WHITE_STAIR = (0.72, 0.705, 0.66)
 # The hill and the city are drawn small and grow this many times, the people do not.
-WIDE = 1.5
+WIDE = 2.1
 FOLK = 1.95 / WIDE
+# Houses, trees and stalls grow less than the hill, so that there are more of them.
+HOME = 0.72
 
 
 def beside(off):
@@ -113,7 +115,7 @@ def city(c):
     crown(c)
     placed = [(*SQUARE, 57)]
     # Slender towers crowd towards the crown, domes stand between them.
-    for k, s in enumerate(np.linspace(0.05, 0.96, 15)):
+    for k, s in enumerate(np.linspace(0.04, 0.97, 21)):
         x, y, z = CREST[int(s * (len(CREST) - 1))]
         for off in ((-41, 14) if k % 2 else (41, -14)):
             i = int(s * (len(CREST) - 1))
@@ -121,12 +123,12 @@ def city(c):
             if math.dist((qx, qy), SQUARE) < 66:
                 continue
             if (k + (off > 0)) % 3:
-                r = 3.8 + 0.8 * (k % 3)
+                r = 3.1 + 0.75 * (k % 3)
                 elven.tower(c, qx, qy, c.at(qx, qy), r, 26 + 0.22 * z + 8 * (k % 3), WHITE_, ROOFS[k % 4], levels=3)
                 placed.append((qx, qy, r * 2.1 + 2))
             else:
-                elven.dome(c, qx, qy, c.at(qx, qy), 6.2, 9, WHITE_, ROOFS[(k + 1) % 4], bays=8)
-                placed.append((qx, qy, 10))
+                elven.dome(c, qx, qy, c.at(qx, qy), 5.6, 8.2, WHITE_, ROOFS[(k + 1) % 4], bays=8)
+                placed.append((qx, qy, 8.5))
     # The hall of Finwe closes the head of the hollow under the square.
     elven.hall(c, -150, -14, 1.5, 58, 17, c.at(-150, -14), 16, SILVER, WHITE_, rise=20, porch=3, bay=4.6)
     placed += [(-150 + 0.07 * t, -14 + t, 17) for t in (-22, 0, 22)]
@@ -138,14 +140,14 @@ def city(c):
     def home(x, y, a, l, w):
         z = max(c.at(*p) for p in c.corners(x, y, a, l, w))
         c.box(x, y, a, l + 1, w + 1, z - 5, z + 0.5, PAVE, ASHLAR)
-        elven.house(c, x, y, a, l, w, z + 0.5, rng.uniform(6.5, 12), ROOFS[rng.integers(3) if rng.random() < 0.85 else 3], WHITE_)
+        elven.house(c, x, y, a, l, w, z + 0.5, HOME * rng.uniform(7.5, 14), ROOFS[rng.integers(3) if rng.random() < 0.85 else 3], WHITE_)
 
-    c.settle(streets, ok, home, size=(12, 18), aspect=(0.55, 0.7), setback=3.4, spacing=(1, 4.5), skip=0.05, placed=placed)
+    c.settle(streets, ok, home, size=(8.6, 13.5), aspect=(0.55, 0.75), setback=3.0, spacing=(0.5, 2.6), skip=0.03, placed=placed)
     clear = lambda x, y: ok(x, y, 2) and min(gap(x, y, s)[0] for s in streets) > 4.4 and all(math.hypot(x - u, y - v) > m + 2 for u, v, m in placed)
-    c.spread(480, (-220, 320, -260, 240), clear, (1.8, 3.2), 0.0, color=(0.11, 0.18, 0.05), detail=1)
+    c.spread(620, (-220, 320, -260, 240), clear, (1.4, 2.5), 0.0, color=(0.11, 0.18, 0.05), detail=1)
     green = lambda x, y: gap(x, y, RIDGE)[0] > STEPS[1] + 6 and min(math.hypot(x - u, (y - v) * 0.8) for u, v, _ in POOLS) > 27 and abs(y) > 17
-    c.spread(520, (-420, 420, -420, 420), lambda x, y: green(x, y) and noise(x, y, 80) > 0.05, (3, 5), 0.0, color=(0.13, 0.19, 0.05), detail=0, steep=1.4)
-    c.spread(2200, (-1800, 900, -900, 900), lambda x, y: math.hypot(x, y) > 430 and 5 < c.at(x, y) < 260 and noise(x, y, 170) > 0.0 and not abs(y - 60 * math.sin(x / 520)) < 26, (5, 9), 0.35, color=(0.11, 0.17, 0.045), detail=-1, steep=1.0)
+    c.spread(800, (-420, 420, -420, 420), lambda x, y: green(x, y) and noise(x, y, 80) > 0.05, (2.3, 4), 0.0, color=(0.13, 0.19, 0.05), detail=0, steep=1.4)
+    c.spread(2900, (-1800, 900, -900, 900), lambda x, y: math.hypot(x, y) > 430 and 5 < c.at(x, y) < 260 and noise(x, y, 170) > 0.0 and not abs(y - 60 * math.sin(x / 520)) < 26, (4, 7), 0.35, color=(0.11, 0.17, 0.045), detail=-1, steep=1.0)
     c.road(spline([(352, -2), (440, 10), (520, -10), (590, 0)], 8), 9, (0.66, 0.64, 0.58), lift=0.4)
     c.road(spline([(-310, 20), (-400, 20), (-640, -40), (-1100, -60), (-1900, 20)], 9), 8, (0.62, 0.60, 0.52), lift=0.5)
     life(c, streets)
@@ -210,7 +212,7 @@ def life(c, streets):
     """The Noldor in their streets, gardens beside the falling water, tables of gems and white horses."""
     rng = np.random.default_rng(71)
     spots = []
-    for line, count in zip(streets, (150, 60, 60)):
+    for line, count in zip(streets, (260, 110, 110)):
         for _ in range(count):
             k = rng.integers(0, len(line) - 1)
             d = line[k + 1] - line[k]
@@ -221,19 +223,19 @@ def life(c, streets):
     turn = -0.65
     put = lambda u, v: polar(v, turn + math.pi / 2, *polar(u, turn, *SQUARE))
     z = 128.4
-    for _ in range(150):
+    for _ in range(230):
         # Groups stand and talk about the great square.
         q = polar(rng.uniform(26, 50), turn + rng.uniform(-1.5, 1.5), *SQUARE)
         if math.dist(q, put(29, 0)) < 11 or math.dist(q, put(-14, 0)) < 23:
             continue
         a = rng.uniform(0, TAU)
         for k in range(rng.integers(1, 4)):
-            spots.append((*polar(1.1, a + k * 2.1, *q), a + k * 2.1 + math.pi, z))
+            spots.append((*polar(0.8, a + k * 2.1, *q), a + k * 2.1 + math.pi, z))
     for x, y, high in POOLS[:-1]:
         for side in (-1, 1):
-            for _ in range(5):
+            for _ in range(10):
                 spots.append((x + rng.uniform(-10, 8), side * (24 + rng.uniform(-3.4, 3.4)), rng.choice((0, math.pi)), high + 0.45))
-    for _ in range(26):
+    for _ in range(60):
         x = rng.uniform(300, 420)
         spots.append((x, -2 + 0.1 * (x - 352) + rng.uniform(-3, 3), rng.choice((0, math.pi)), c.at(x, 0) + 0.5))
     robes = ((0.66, 0.65, 0.62), (0.08, 0.16, 0.42), (0.46, 0.08, 0.07), (0.56, 0.40, 0.12), (0.14, 0.26, 0.20), (0.34, 0.38, 0.46), (0.28, 0.13, 0.34))
@@ -249,11 +251,11 @@ def life(c, streets):
     # Craftsmen show their work at the edge of the square.
     for k, a in enumerate((-1.42, -1.18, -0.94, 0.94, 1.18, 1.42)):
         q = polar(45, turn + a, *SQUARE)
-        with c.grown(*q, z, 0.9):
+        with c.grown(*q, z, 0.64):
             stall(c, *q, z, turn + a + math.pi / 2, rng, ((0.09, 0.16, 0.40), (0.42, 0.08, 0.07), (0.50, 0.36, 0.10))[k % 3])
         for _ in range(26):
-            u = polar(rng.uniform(-2, 2), turn + a + math.pi / 2, *polar(41.6 + rng.normal(0, 0.5), turn + a, *SQUARE))
-            r = rng.uniform(0.08, 0.2)
+            u = polar(rng.uniform(-2, 2), turn + a + math.pi / 2, *polar(42.6 + rng.normal(0, 0.5), turn + a, *SQUARE))
+            r = rng.uniform(0.06, 0.15)
             c.lathe(*u, [(r * 0.5, z), (r, z + r * 0.8), (0, z + r * 1.9)], ((0.75, 0.10, 0.12), (0.10, 0.45, 0.25), (0.12, 0.24, 0.70), (0.80, 0.82, 0.85), (0.80, 0.55, 0.12))[rng.integers(5)], METAL, 5, flat=True)
     for x, y, a in ((372, 6, 0.2), (380, -9, 0.1), (392, 10, 0.3), (366, -16, 2.6), (408, -4, 3.0), (330, 26, 1.2), (322, -30, 5.0), (338, -40, 4.0)):
         beast(c, x, y, c.at(x, y), a, 1.65 / WIDE * 1.15, "horse", rng, c.tint((0.62, 0.60, 0.56), 0.1))
