@@ -51,6 +51,7 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'angband',
   'annuminas',
   'armenelos',
+  'barad-dur',
   'bree',
   'dale',
   'dol-guldur',

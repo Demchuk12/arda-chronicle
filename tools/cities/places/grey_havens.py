@@ -3,7 +3,7 @@
 The Return of the King, book VI, chapter 9: the gates, the grey firth and the white ship at the
 quay with a high tower's lamp beyond. The books describe almost nothing of the town, so its
 halls, quays and shipyards are a reconstruction in the spirit of Cirdan's shipwrights. The map of the
-book writes Mithlond on both shores of the firth, so a second haven faces the first from the south.
+book writes Mithlond on both shores of the firth, so two more havens face each other below its head.
 The Prologue tells of three white towers of immemorial age on the Tower Hills, the tallest furthest away
 and alone on a green mound; "Of the Rings of Power" names it Elostirion, where the Stone of Elendil lay.
 """
@@ -19,12 +19,15 @@ S = 1.25
 PORT = svg("M-141-169Q-2-231 122-150L194-71 198 74Q165 174 56 190L-96 179-156 133-34 71 11 1-32-91Z", S)[0]
 BASIN = svg("M-1600-900L-184-900-184-145-118-143-28-90 18-9-24 90-100 143-185 145-185 900-1600 900Z", S)[0]
 QUAY = svg("M-184-145L-118-143-28-90 18-9-24 90-100 143-185 145", S)[0]
-STREETS = [svg(d, S)[0] for d in ("M15 0Q95-33 230-74", "M43-10Q86-76 74-151", "M37 1Q44 107 91 164", "M-65 139L60 113 174 58", "M87-30Q148-6 140 66")]
+STREETS = [svg(d, S)[0] for d in ("M15 0Q95-33 230-74", "M43-10Q86-76 74-151", "M37 1Q44 107 91 164", "M-65 139L60 113 174 58", "M87-30Q148-6 140 66", "M74-151Q20-186-48-172", "M91 164Q42 188-50 170", "M174 58Q206 0 196-60", "M15 0Q60 30 60 113")]
 WHITE_ = (0.68, 0.665, 0.62)
 GREY_ = (0.56, 0.56, 0.53)
 # The southern haven: its quay runs straight along the firth.
 SOUTH = (-900, -250)
-LANES = [spline(q, 5) for q in ([(-1050, -272), (-900, -274), (-750, -272)], [(-1010, -330), (-900, -322), (-790, -332)], [(-960, -392), (-890, -384), (-830, -392)], [(-900, -274), (-900, -322), (-890, -384), (-870, -470), (-700, -640), (-420, -760)], [(-1010, -330), (-1000, -300), (-1010, -272)], [(-790, -332), (-800, -300), (-790, -272)])]
+# The northern one is the same haven turned about the middle of the firth.
+FIRTH = (-790, 0)
+NORTH = (2 * FIRTH[0] - SOUTH[0], -SOUTH[1])
+LANES = [spline(q, 5) for q in ([(-1096, -272), (-900, -274), (-704, -272)], [(-1080, -334), (-1010, -330), (-900, -322), (-790, -332), (-722, -336)], [(-1056, -396), (-960, -392), (-890, -384), (-830, -392), (-750, -398)], [(-900, -274), (-900, -322), (-890, -384), (-870, -470), (-700, -640), (-420, -760)], [(-1010, -330), (-1000, -300), (-1010, -272)], [(-790, -332), (-800, -300), (-790, -272)], [(-1040, -272), (-1050, -330), (-1030, -394)], [(-748, -272), (-744, -332), (-764, -396)])]
 HILLS = (-400.0, 3250.0)
 ROOFS = ((0.12, 0.20, 0.25), (0.17, 0.25, 0.29), (0.10, 0.185, 0.21))
 
@@ -43,8 +46,8 @@ def build():
         shore = np.minimum(np.abs(y) - 176 + 22 * noise(x, y, 60) - 0.10 * np.maximum(0, -x - 230), 60 + 0 * x)
         gulf = (x < -120) & (r > 235)
         # Hewn stone replaces the shore of the southern haven, and terraces rise behind it.
-        band = smooth(176, 150, np.abs(x - SOUTH[0])) * (y < 0)
-        back = SOUTH[1] - y
+        band = np.maximum(smooth(236, 208, np.abs(x - SOUTH[0])) * (y < 0), smooth(236, 208, np.abs(x - NORTH[0])) * (y > 0))
+        back = np.abs(y) + SOUTH[1]
         shore = shore * (1 - band) + (back + 3) * 5 * band
         wet = np.where(gulf, smooth(12, -10, shore), 0)
         stepped = 7 + 20 * smooth(38, 190, back) + 2 * noise.soft(x, y, 60) * smooth(60, 110, back) + 0.3 * np.maximum(0, back - 260)
@@ -57,13 +60,13 @@ def build():
     def extra(x, y, z, slope):
         yield smooth(3, 0.5, z) * smooth(-6, -1, z), (0.38, 0.34, 0.26), GRASS
         d, _ = gap(x, y, QUAY)
-        yield 0.75 * smooth(46, 22, SOUTH[1] - y + 14 * noise(x, y, 30)) * (z > 2) * (np.abs(x - SOUTH[0]) < 160) * (y < 0), (0.42, 0.40, 0.35), PAVING
+        yield 0.75 * smooth(46, 22, np.abs(y) + SOUTH[1] + 14 * noise(x, y, 30)) * (z > 2) * (np.abs(x - np.where(y < 0, SOUTH[0], NORTH[0])) < 210), (0.42, 0.40, 0.35), PAVING
         yield 0.75 * smooth(60, 24, d + 16 * noise(x, y, 30)) * (z > 2), (0.42, 0.40, 0.35), PAVING
 
     far = np.arange(-1900, -320, 56)
     grid = np.concatenate([far, np.arange(-320, 321, 7.5), -far[::-1]])
-    xs = np.concatenate([np.arange(-1900, -1100, 56), np.arange(-1096, -700, 8), np.arange(-690, -330, 44), np.arange(-320, 321, 7.5), -far[::-1]])
-    ys = np.concatenate([np.arange(-1900, -500, 56), np.arange(-496, -322, 8), np.arange(-320, 321, 7.5), -far[::-1]])
+    xs = np.concatenate([np.arange(-1900, -1150, 56), np.arange(-1144, -428, 9), np.arange(-420, -330, 20), np.arange(-320, 321, 7.5), -far[::-1]])
+    ys = np.concatenate([np.arange(-1900, -500, 56), np.arange(-496, -322, 9), np.arange(-320, 321, 7.5), np.arange(329, 497, 9), np.arange(520, 1901, 56)])
     c.ground(xs, ys, height, c.land((0.13, 0.165, 0.065), (0.29, 0.285, 0.27), snow=700, extra=extra))
     wx, wy = np.arange(-1900, 121, 101), np.arange(-1500, 1501, 100)
     c.sea(wx, wy, 0.0, (0.045, 0.085, 0.092))
@@ -85,10 +88,12 @@ def build():
     gates(c)
     for side in (-1, 1):
         mole(c, side)
-    south(c)
+    for turn in (False, True):
+        with c.turned(*FIRTH, turn):
+            south(c, turn)
     clear = lambda x, y: c.at(x, y) > 5 and gap(x, y, QUAY)[0] > 26 and min(gap(x, y, s)[0] for s in STREETS) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in c.placed)
-    c.spread(420, (-160, 270, -270, 270), clear, (2.6, 4.6), 0.12, color=(0.09, 0.14, 0.05), detail=1)
-    c.spread(1900, (-1300, 1000, -1100, 1100), lambda x, y: math.hypot(x, y) > 270 and c.at(x, y) > 8 and noise(x, y, 120) > -0.1 and not (abs(x - SOUTH[0]) < 175 and -480 < y < 0) and gap(x, y, LANES[3])[0] > 8 and not (x > 280 and gap(x, y, [(287, 92), (420, 150), (700, 120)])[0] < 9), (3.6, 6.4), 0.5)
+    c.spread(300, (-160, 270, -270, 270), clear, (2.6, 4.6), 0.12, color=(0.09, 0.14, 0.05), detail=1)
+    c.spread(1900, (-1300, 1000, -1100, 1100), lambda x, y: math.hypot(x, y) > 270 and c.at(x, y) > 8 and noise(x, y, 120) > -0.1 and not (abs(x - (SOUTH if y < 0 else NORTH)[0]) < 235 and abs(y) < 480) and min(gap(x, y, LANES[3])[0], gap(2 * FIRTH[0] - x, -y, LANES[3])[0]) > 8 and not (x > 280 and gap(x, y, [(287, 92), (420, 150), (700, 120)])[0] < 9), (3.6, 6.4), 0.5)
     tower_hills(c)
     c.reach = 15
     return c
@@ -119,6 +124,8 @@ def ships(c):
     c.ship(-168, 60, 0.6, 2.75, 60, WHITE_, swan=True)
     c.ship(-330, -40, 0.6, 3.0, 54, WHITE_, swan=True)
     c.ship(-560, 40, 0.6, 3.2, 54, WHITE_, swan=True)
+    for x, y, a, l in ((-470, -70, 3.3, 48), (-760, 40, 3.05, 58), (-1010, -50, 3.2, 52), (-1230, 60, 3.1, 58), (-600, -120, 2.95, 44)):
+        c.ship(x, y, 0.6, a, l, WHITE_, swan=True)
     for x, y, a in ((-60, 10, 1.0), (-90, -40, 2.0), (-30, -12, 0.2)):
         c.boat(x, y, 0.4, a, 9, (0.5, 0.46, 0.38), prow=0.2)
 
@@ -156,7 +163,7 @@ def halls(c):
             return
         elven.house(c, x, y, a, l, w, z, h, tiles, WHITE_)
 
-    c.settle([*STREETS, dense(QUAY, 8) + (22, 0)], ok, home, size=(11, 17), aspect=(0.58, 0.72), setback=4, spacing=(1.5, 7), skip=0.12, placed=c.placed)
+    c.settle([*STREETS, dense(QUAY, 8) + (22, 0)], ok, home, size=(11, 17), aspect=(0.58, 0.72), setback=4, spacing=(1, 4), skip=0.05, placed=c.placed)
     # Shipwrights' slips under open roofs, with keels laid.
     for x, y, a in ((-92, 122, -0.56), (-86, -126, 0.56)):
         x, y = x * S, y * S
@@ -202,22 +209,22 @@ def mole(c, side):
     elven.tower(c, x, y, 7.8, 6.4, 46, WHITE_, ROOFS[0], sides=16, lamp=True, levels=4, foot=1)
 
 
-def south(c):
-    """The haven on the southern shore: a long quay with stairs to the water, halls on terraces and a grove."""
+def south(c, turn):
+    """The haven on the southern shore, and its fellow across the firth: a long quay with stairs to the water, halls on terraces and a grove."""
     rng = c.rng
     x0, y0 = SOUTH
-    quay = dense(np.array([(x0 - 158.0, y0), (x0 + 158.0, y0)]), 6)
+    quay = dense(np.array([(x0 - 208.0, y0), (x0 + 208.0, y0)]), 6)
     c.wall(quay[::-1], -8, np.full(len(quay), 7.2), 7, GREY_, batter=0.03, merlons=0, course=True)
     for p, q in zip(quay[::2], quay[1::2]):
         c.window(*polar(3.5, math.pi / 2, *((p + q) / 2)), 0.6, math.pi / 2, 4.2, 5.4, color=(0.30, 0.31, 0.30), frame=0.17, out=0.42, pointed=True)
     for s in (-1, 1):
         # Round bastions with lamps close the quay.
-        x = x0 + s * 160
+        x = x0 + s * 210
         c.lathe(x, y0 - 4, [(15, -9), (14, 7), (13, 7.8), (0, 7.8)], GREY_, ASHLAR, 24)
         elven.rail(c, [polar(12.4, a, x, y0 - 4) for a in np.linspace(0, TAU, 17)], 7.8, WHITE_)
         elven.tower(c, x, y0 - 4, 7.8, 5, 38, WHITE_, ROOFS[1], sides=16, lamp=True, levels=3, foot=1)
         c.stairs(x0 + s * 30, y0 + 9, s * 0.0 + (0 if s > 0 else math.pi), 5, -1.5, 6.8, 17, GREY_, 20)
-    for k, x in enumerate((x0 - 88, x0 + 88)):
+    for k, x in enumerate((x0 - 160, x0 - 88, x0 + 88, x0 + 160)):
         c.box(x, y0 + 38, 0, 7.5, 78, 4.8, 6.6, (0.33, 0.26, 0.17), TIMBER)
         for v in np.arange(8, 78, 10):
             for s in (-3.6, 3.6):
@@ -225,29 +232,31 @@ def south(c):
         c.lathe(x, y0 + 74, [(0.3, 6.5), (0.18, 13)], WHITE_, METAL, 6)
         c.blob(x, y0 + 74, 13.5, 0.7, (0.70, 0.32, 0.08), GLOW, rough=0, rings=3, sides=6, base=-1)
         c.ship(x + 12, y0 + 40, 0.5, math.pi / 2, 40, WHITE_, swan=True, furled=True)
-        if k:
+        if k % 2 != turn:
             c.ship(x - 11, y0 + 34, 0.4, math.pi / 2, 28, (0.42, 0.33, 0.21), swan=True, furled=True)
     c.ship(x0 + 60, y0 + 150, 0.6, 2.9, 56, WHITE_, swan=True)
-    for line in LANES:
-        c.road(dense(line, 5), 6, (0.50, 0.485, 0.43), lift=0.3)
+    for k, line in enumerate(LANES):
+        c.road(dense(line, 5), 6, (0.50, 0.485, 0.43), lift=1.3 if k == 3 else 0.3)
     placed = []
     level = lambda x, y, a, l, w: max(c.at(*p) for p in c.corners(x, y, a, l, w))
-    for x, y, a, l, w, h, k in ((x0, y0 - 104, 0, 44, 17, 13, 0), (x0 - 78, y0 - 104, 0.05, 26, 12, 9, 2), (x0 + 84, y0 - 106, -0.05, 26, 12, 9, 2)):
+    for x, y, a, l, w, h, k in ((x0, y0 - 104, 0, 44, 17, 13, 0), (x0 - 78, y0 - 104, 0.05, 26, 12, 9, 2), (x0 + 84, y0 - 106, -0.05, 26, 12, 9, 2), (x0 - 150, y0 - 112, 0.1, 30, 13, 10, 1), (x0 + 156, y0 - 114, -0.1, 30, 13, 10, 0)):
         elven.hall(c, x, y, a, l, w, level(x, y, a, l, w), h, color=WHITE_, tiles=ROOFS[k], rise=h + 3)
         placed.append((x, y, l * 0.62))
-    for x, y, r, h in ((x0 - 34, y0 - 114, 4.6, 48), (x0 + 34, y0 - 114, 4, 36), (x0 - 120, y0 - 70, 3.6, 30), (x0 + 124, y0 - 64, 3.6, 32)):
+    for x, y, r, h in ((x0 - 34, y0 - 114, 4.6, 48), (x0 + 34, y0 - 114, 4, 36), (x0 - 120, y0 - 70, 3.6, 30), (x0 + 124, y0 - 64, 3.6, 32), (x0 - 178, y0 - 104, 4, 44), (x0 + 186, y0 - 108, 4.4, 52), (x0 + (60 if turn else -64), y0 - 168, 5, 58)):
         elven.tower(c, x, y, level(x, y, 0, 2 * r, 2 * r), r, h, WHITE_, ROOFS[int(h) % 3], levels=3)
         placed.append((x, y, 11))
 
     def home(x, y, a, l, w):
         z = level(x, y, a, l, w)
-        c.box(x, y, a, l + 1, w + 1, z - 5, z + 0.6, GREY_, ASHLAR)
-        elven.house(c, x, y, a, l, w, z + 0.6, rng.uniform(5.4, 7.6), ROOFS[rng.integers(3)], WHITE_)
+        # The back rows are thinner in the copy for phones.
+        with c.spare(y < y0 - 60 and rng.random() < 0.45):
+            c.box(x, y, a, l + 1, w + 1, z - 5, z + 0.6, GREY_, ASHLAR)
+            elven.house(c, x, y, a, l, w, z + 0.6, rng.uniform(5.4, 7.6), ROOFS[rng.integers(3)], WHITE_)
 
-    ok = lambda x, y, half: abs(x - x0) < 150 - half and y < y0 - 13 - half and y > y0 - 222
-    c.settle(LANES, ok, home, size=(11, 16), aspect=(0.58, 0.72), setback=4, spacing=(2, 9), skip=0.12, placed=placed)
-    clear = lambda x, y: abs(x - x0) < 170 and y0 - 230 < y < y0 - 28 and min(gap(x, y, s)[0] for s in LANES) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed)
-    c.spread(190, (x0 - 170, x0 + 170, y0 - 230, y0 - 28), clear, (2.6, 4.6), 0.1, color=(0.09, 0.14, 0.05), detail=0)
+    ok = lambda x, y, half: abs(x - x0) < 206 - half and y < y0 - 13 - half and y > y0 - 222
+    c.settle(LANES, ok, home, size=(11, 16), aspect=(0.58, 0.72), setback=4, spacing=(1.5, 5), skip=0.07, placed=placed)
+    clear = lambda x, y: abs(x - x0) < 224 and y0 - 230 < y < y0 - 28 and min(gap(x, y, s)[0] for s in LANES) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed)
+    c.spread(170, (x0 - 224, x0 + 224, y0 - 230, y0 - 28), clear, (2.6, 4.6), 0.1, color=(0.09, 0.14, 0.05), detail=0)
 
 
 def tower_hills(c):

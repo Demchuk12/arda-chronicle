@@ -100,7 +100,7 @@ def ivy(c, x, y, z, a, wide, tall, color=(0.055, 0.095, 0.03)):
         c.blob(*polar(u, a + math.pi / 2, x, y), z + v, c.rng.uniform(0.5, 1.1), c.tint(color, 0.25), LEAVES, 1.3, 0.3, 2, 6)
 
 
-def shell(c, x, y, a, l, w, z, h, color=STONE, storey=4.2, thick=0.9, heaps=1.0, gable=0.35, green=0.25, cross=0.5):
+def shell(c, x, y, a, l, w, z, h, color=STONE, storey=4.2, thick=0.9, heaps=1.0, gable=0.35, green=0.25, cross=0.5, step=1.5, bay=3.4):
     """A stone house open to the sky: four torn walls, sometimes with a gable that still stands."""
     p = c.corners(x, y, a, l, w)
     tone = c.tint(color, 0.13)
@@ -113,7 +113,7 @@ def shell(c, x, y, a, l, w, z, h, color=STONE, storey=4.2, thick=0.9, heaps=1.0,
             top = lambda s, run=run: h + rise * (1 - np.abs(2 * np.asarray(s) / run - 1))
         else:
             top = torn
-        wall(c, [q, r], z, top, thick, tone, storey=storey)
+        wall(c, [q, r], z, top, thick, tone, storey=storey, step=step, bay=bay)
         d = math.atan2(*(r - q)[::-1])
         for _ in range(c.rng.poisson(heaps * run / 14)):
             m = q + (r - q) * c.rng.uniform(0.1, 0.9)

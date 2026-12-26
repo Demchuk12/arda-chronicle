@@ -254,6 +254,26 @@ class City:
             # Leaves and flames keep the size of their squares in the UV and the marks.
             self.parts[k] = (middle + (p - middle) * times, n, uv if marks.flat[0] == LEAVES else uv * times, color, marks)
 
+    @contextlib.contextmanager
+    def turned(self, x, y, when=True):
+        """Everything built inside is turned half round about one point."""
+        if not when:
+            yield
+            return
+        first, own_height, own_at = len(self.parts), self.height, self.__dict__.get("at")
+        look = self.at
+        self.height = lambda u, v: own_height(2 * x - np.asarray(u), 2 * y - np.asarray(v))
+        self.at = lambda u, v: look(2 * x - u, 2 * y - v)
+        yield
+        self.height = own_height
+        if own_at:
+            self.at = own_at
+        else:
+            del self.at
+        for k in range(first, len(self.parts)):
+            p, n, uv, color, marks = self.parts[k]
+            self.parts[k] = (np.array([2 * x, 2 * y, 0]) + p * (-1, -1, 1), n * (-1, -1, 1), uv, color, marks)
+
     def tint(self, color, vary=0.1):
         return tuple(np.asarray(color) * self.rng.uniform(1 - vary, 1 + vary) * self.rng.uniform(1 - vary / 4, 1 + vary / 4, 3))
 

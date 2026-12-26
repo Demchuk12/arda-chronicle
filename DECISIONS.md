@@ -476,3 +476,12 @@
   picture.
 - **`grown` in the city kit.** It enlarges everything built inside it about one point, while courses of stone keep
   their size, so that a bigger tower does not get bigger bricks.
+- **The second half of the audit against the text.** Barad-dûr is "immeasurably strong" and gets no measure in the book;
+  the model now rises some 1200 m, our own guess, over a chasm widened with it. Osgiliath, once the chief city of
+  Gondor, runs for 1.3 km along both banks; its outer wards are low walls, since they were left first and since full
+  houses there would double the cost of a frame. Mithlond has havens on both shores of the firth, one of them the
+  other turned half round (`turned` in the city kit). Edoras has the dike, the mighty wall and the thorny fence of
+  The Two Towers. The Doors of Felagund are an arch cut in the rock under a harp and a torch, the device
+  Tolkien drew for Finrod, redrawn as our own carving; before, they looked like Menegroth. Rómenna, the great eastern haven of Númenor, grew by three rings of streets.
+- **Trees stand on the drawn ground.** The far ground of a model is a coarse grid, so a tree placed by the exact
+  height could hang over a ridge. `annuminas.py` and `romenna.py` read the height from the grid, as other places do.

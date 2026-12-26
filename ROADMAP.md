@@ -70,6 +70,7 @@ Each milestone ends with a working deploy.
   - [x] Weight and speed at phone size, documentation
   - [x] Trees with leaves, long grass, fire and smoke in every model; swells and thickets on the plains of the map
   - [x] Audit against the text and well-known illustrations (2026-12-26): Isengard, Minas Tirith, Helm's Deep, the Black Gate, Angband and Erebor rebuilt to a larger scale
+  - [x] Second part of that audit (2026-12-26): Barad-dûr, Osgiliath, the Grey Havens, Edoras, Nargothrond, the Great Gates of Moria, Rómenna and Dale enlarged or filled in
 
 ## M6 atlas progress
 
