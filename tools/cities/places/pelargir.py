@@ -11,7 +11,10 @@ import math
 
 import numpy as np
 
+from folk import DARK, FAIR, strewn
 from kit import *
+from lamps import person, rider
+from war import host_of, ranks
 
 S = 1.35
 WALL = svg("M-168-150L-60-196 80-186 176-104 200 12 158 128 44 192-86 184-176 138", S)[0]
@@ -96,6 +99,8 @@ def build():
     c.spread(1200, (-220, 1200, -1200, 1200), lambda x, y: c.at(x, y) > 4 and not inside(x, y, RING) and gap(x, y, RING)[0] > 16 and noise(x, y, 110) > 0.02 and gap(x, y, SIRITH)[0] > 46 and gap(x, y, [(266, -16), (340, -30), (620, 40), (1400, 0)])[0] > 12, (3, 5.6), 0.12)
     fleet(c)
     corsairs(c)
+    townsfolk(c)
+    grey_company(c)
     c.reach = 14
     return c
 
@@ -215,6 +220,56 @@ def fleet(c):
         x, y = c.rng.uniform(-300, -20), c.rng.uniform(-150, 150)
         if float(water(x, y)) < -9 and math.hypot(x - POOL[0], y) > 18:
             c.boat(x, y, 0.3, c.rng.uniform(0, 3), c.rng.uniform(5, 9), np.asarray(OAK) * c.rng.uniform(1.4, 2.6), prow=0.12)
+
+
+def townsfolk(c):
+    """Sailors, porters and townspeople along the docks and in the streets."""
+    rng = np.random.default_rng(421)
+    robes = ((0.10, 0.16, 0.30), (0.60, 0.58, 0.52), (0.40, 0.12, 0.08), (0.30, 0.24, 0.14), (0.14, 0.22, 0.13), (0.42, 0.33, 0.17))
+    spots = []
+    for line in STREETS:
+        spots += strewn(c, rng, dense(line, 5), 34, 2.6)
+    for y in (-118, -50, 50, 122):
+        spots += strewn(c, rng, np.array([(-160 * S, y * S), (-20 * S, y * S)]), 16, 2.2)
+    for _ in range(900):
+        x, y = rng.uniform(-172, 60) * S, rng.uniform(-150, 150) * S
+        if 5.5 < float(water(x, y)) < 9 and len(spots) < 420:
+            spots.append((x, y, rng.uniform(0, TAU), max(c.at(x, y), QUAY - 0.1)))
+    for k, (x, y, a, z) in enumerate(spots):
+        with c.spare(k % 3 > 0):
+            person(c, x, y, z, a, rng.uniform(1.62, 1.88), c.tint(robes[int(rng.integers(6))], 0.15), DARK if rng.random() < 0.8 else FAIR)
+
+
+def grey_company(c):
+    """Aragorn with the Grey Company on the shore, and the Dead sweeping over the water to the black ships."""
+    rng = np.random.default_rng(423)
+    ghost = np.array((0.42, 0.50, 0.50))
+    to = lambda p, q: math.atan2(q[1] - p[1], q[0] - p[0])
+    start = np.array((-262.0, -470.0))
+    a = to(start, CORSAIRS)
+    spots = []
+    for k in range(11):
+        # They come like a grey tide, thickest in front.
+        m = polar(rng.normal(0, 26), a + math.pi / 2, *(start + (np.array(CORSAIRS) - start) * (0.05 + 0.085 * k)))
+        spots += ranks(rng, *m, a, 13, 7, 2.6, 0.75, 0.9)
+    def dead(k, x, y, b):
+        h = rng.uniform(1.8, 2.1)
+        tone = ghost * rng.uniform(0.75, 1.2)
+        c.lathe(x, y, [(0.10, 0.5), (0.22, 1.0), (0.24, 0.5 + 0.74 * h), (0.07, 0.5 + 0.86 * h)], tone, PLASTER, 6)
+        c.lathe(x, y, [(0.13, 0.5 + 0.84 * h), (0.14, 0.5 + 0.95 * h), (0, 0.5 + 1.08 * h)], tone, PLASTER, 6)
+        q = polar(0.34, b - 0.9, x, y)
+        c.tube([(*q, 0.6), (*polar(0.9, b, *q), 3.4)], 0.03, tone, PLASTER, 3, 0.012)
+        if k % 23 == 0:
+            c.banner(x, y, 0.5, 5.5, tone * 0.8, b + 2.6, 2.8)
+    host_of(c, [p for p in spots if c.at(*p[:2]) < 0], dead)
+    line = np.array([(x, -470.0) for x in np.arange(-330, -100, 2.0)])
+    shore = next((p for p in line if c.at(*p) > 1.2), line[-1])
+    for k in range(31):
+        q = shore + (5 + 3.4 * (k // 6) + rng.normal(0, 0.4), 3.2 * (k % 6 - 2.5) + rng.normal(0, 0.5))
+        lead = k == 2
+        rider(c, *q, c.at(*q) + 0.05, a + rng.normal(0, 0.12), 1.62, rng, ((0.20, 0.12, 0.07), (0.09, 0.06, 0.045), (0.28, 0.27, 0.25))[k % 3], (0.12, 0.15, 0.10) if lead else (0.17, 0.18, 0.17), DARK)
+    q = shore + (6, -5)
+    c.banner(*q, c.at(*q), 7.5, (0.03, 0.032, 0.045), a + 2.6, 4.2)
 
 
 def corsairs(c):

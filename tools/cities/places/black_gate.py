@@ -17,6 +17,9 @@ import numpy as np
 from kit import *
 from places.angband import smoke
 from places.barad_dur import BASALT_, FIRE, IRON, spike
+from folk import FAIR, fellowship, wizard
+from lamps import eagle, rider
+from war import far_orc, fell_beast, host_of, orc, ranks, troll, warrior
 
 RAMPART = (0.105, 0.098, 0.094)
 TOOTH = (0.150, 0.142, 0.134)
@@ -117,6 +120,8 @@ def build():
         burrows(c, x, y)
     host(c)
     udun(c, roads[3])
+    captains(c)
+    mordor(c, roads[3])
     for _ in range(420):
         x, y = rng.uniform(-900, 900), rng.uniform(-300, 1300)
         if min(gap(x, y, q)[0] for q in roads) > 16 and c.at(x, y) < 60 and abs(y) > 36:
@@ -287,6 +292,78 @@ def host(c):
             q = (hx + 74 * q[0], hy + 58 * q[1])
             z = c.at(*q)
             c.box(*q, a, 0.25, 1.1, z, z + 1.7, c.tint((0.20, 0.19, 0.18), 0.3), TIMBER)
+
+
+def captains(c):
+    """The last host of the West in rings about its two hills, and the parley before the Gate."""
+    rng = np.random.default_rng(391)
+    sable, blue, green, grey = (0.035, 0.037, 0.045), (0.09, 0.15, 0.30), (0.09, 0.19, 0.08), (0.17, 0.18, 0.16)
+    gold = (0.48, 0.39, 0.20)
+    spots = []
+    for n, (hx, hy) in enumerate(HOSTS):
+        for ring, share in ((1.0, 1.7), (0.965, 1.7), (0.93, 1.7), (0.72, 1.9), (0.69, 1.9)):
+            count = int(TAU * 66 * ring / share)
+            for k in range(count):
+                a = (k + rng.uniform(-0.2, 0.2)) * TAU / count
+                x, y = hx + 70 * ring * math.cos(a), hy + 54 * ring * math.sin(a)
+                # Each people holds its own part of the ring.
+                kin = int(a / TAU * 5 + n) % 5
+                spots.append((x, y, math.atan2(math.sin(a) / 54, math.cos(a) / 70), (sable, green, sable, blue, grey)[kin], gold if kin == 1 else (0.42, 0.44, 0.47), "bow" if ring in (0.93, 0.69) and k % 3 == 0 else "spear"))
+    host_of(c, spots, lambda k, x, y, a, coat, helm, arm: warrior(c, x, y, c.at(x, y), a, rng, coat, helm=helm, bears=arm))
+    x, y = HOSTS[0]
+    top = lambda u, v: (x + u, y + v)
+    fellowship(c, [(*top(2.4, -3.2), SOUTH), None, (*top(-1.2, -3.4), SOUTH), (*top(-3.2, -2.6), SOUTH)], rng)
+    q = top(4.6, -2.4)
+    wizard(c, *q, c.at(*q), SOUTH, (0.66, 0.66, 0.65), hat=False)
+    for u, v, coat, helm in ((7.2, -1.6, green, gold), (9.2, -0.4, blue, (0.62, 0.64, 0.68)), (-5.6, -1.6, grey, (0.5, 0.5, 0.5)), (-7.0, -0.9, grey, (0.5, 0.5, 0.5))):
+        q = top(u, v)
+        warrior(c, *q, c.at(*q), SOUTH, rng, coat, 1.95, helm=helm, bears="sword")
+    # The Captains ride up to the Gate, and the Mouth of Sauron comes out to them.
+    coats = ((0.30, 0.29, 0.27), (0.10, 0.06, 0.04), (0.17, 0.09, 0.05))
+    at = lambda u, v: (u, 74 + v)
+    for k, (u, v, robe, hair, coat) in enumerate(((-1.4, 9, (0.12, 0.15, 0.10), (0.06, 0.045, 0.035), coats[1]), (1.8, 9.4, (0.68, 0.68, 0.67), (0.62, 0.62, 0.61), (0.64, 0.64, 0.62)), (5.0, 11, green, FAIR, coats[0]), (-4.6, 11, blue, (0.06, 0.045, 0.035), coats[0]), (-7.4, 13, grey, (0.05, 0.04, 0.035), coats[2]), (-9.6, 14, grey, (0.05, 0.04, 0.035), coats[2]), (8.0, 13, (0.14, 0.26, 0.10), (0.30, 0.20, 0.08), coats[0]))):
+        q = at(u, v)
+        rider(c, *q, c.at(*q) + 0.75, SOUTH + rng.normal(0, 0.1), 1.65, rng, coat, robe, hair)
+    q = at(-3.4, 15.5)
+    c.banner(*q, c.at(*q), 7.5, (0.03, 0.032, 0.045), 0.5, 4.2)
+    black = (0.020, 0.018, 0.020)
+    q = at(0, -1)
+    rider(c, *q, c.at(*q) + 0.75, NORTH, 1.95, rng, (0.030, 0.028, 0.030), black, black, 2.25)
+    c.lathe(*q, [(0.17, c.at(*q) + 3.72), (0.19, c.at(*q) + 3.95), (0.30, c.at(*q) + 4.25), (0, c.at(*q) + 4.35)], (0.10, 0.10, 0.11), METAL, 7)
+    for u in range(-5, 6):
+        for v in (-5.0, -6.8):
+            q = at(u * 1.5, v)
+            orc(c, *q, c.at(*q) + 0.7, NORTH, rng, "pike", badge=(0.48, 0.07, 0.04))
+    q = at(6, -8)
+    c.banner(*q, c.at(*q), 9, black, 0.5, 4.6)
+    c.blob(*polar(2.0, 0.5, *q), c.at(*q) + 7.7, 0.42, (0.55, 0.07, 0.03), PLASTER, 0.7, 0, 3, 7, base=-1)
+    # Eagles come out of the North.
+    for u, v, h, s, bank in ((-110, 800, 210, 17, 0.12), (10, 860, 235, 15, -0.10), (95, 905, 215, 15, 0.05), (-230, 930, 250, 13, 0.15), (200, 1000, 255, 13, -0.12)):
+        eagle(c, u, v, h, SOUTH + rng.normal(0, 0.08), s, bank, rng.uniform(0.08, 0.3), (0.21, 0.14, 0.075))
+
+
+def mordor(c, road):
+    """Hosts that wait behind the Gate, sentinels on the rampart, and the Nazgul over the Teeth."""
+    rng = np.random.default_rng(393)
+    for side in (-1, 1):
+        for x in np.arange(56, 330, 3.6):
+            if rng.random() < 0.8:
+                y = float(np.interp(x, (170, 280, 430), (0, -8, -14)))
+                orc(c, side * (x + rng.uniform(-0.8, 0.8)), y + 6.2, WALL, NORTH, rng, "pike", badge=(0.48, 0.07, 0.04))
+    spots = []
+    for k, y in enumerate((-52, -84, -116, -148, -180, -214, -250, -288)):
+        for u in ((-58, -30, 0, 30, 58) if k < 3 else (-28, 0, 28) if k < 6 else (0,)):
+            m = float(np.interp(-y, -road[::1, 1], road[:, 0])) if k > 2 else 0
+            if c.at(u + m, y) < 8:
+                spots += ranks(rng, u + m, y, NORTH, 15, 13, 1.75, 0.94, 0.18)
+                if rng.random() < 0.5:
+                    q = (u + m + 6, y + 1)
+                    c.banner(*q, c.at(*q), 9, (0.020, 0.018, 0.020), 0.5, 4.4)
+    host_of(c, spots, lambda k, x, y, a: far_orc(c, x, y, c.at(x, y) + 0.5, a, rng))
+    for u, v in ((-20, -44), (-7, -41), (7, -41), (20, -44), (-44, -46), (44, -46)):
+        troll(c, u, v, c.at(u, v) + 0.4, NORTH, rng.uniform(4.0, 4.8), rng, (0.10, 0.105, 0.10))
+    for x, y, h, a, bank in ((-262, 210, 285, 0.4, 0.25), (-60, 170, 250, 1.9, -0.2), (150, 260, 270, 2.6, 0.3), (330, 150, 300, 3.4, -0.25), (40, -60, 330, 1.4, 0.1)):
+        fell_beast(c, x, y, h, a, 13, rng, bank)
 
 
 def udun(c, road):

@@ -13,7 +13,9 @@ import math
 import numpy as np
 
 import elven
+from folk import FAIR, fellowship, hobbit, strewn, thinned
 from kit import *
+from lamps import guard, person
 
 GATE = math.radians(-118)
 CERIN = (3000.0, 0.0)
@@ -96,6 +98,7 @@ def build():
         if c.rng.random() < 0.42 + 0.5 * noise(x, y, 90):
             h = c.rng.uniform(5.5, 9.5)
             c.tree(x, y, h, color=np.asarray(LEAVES_) * c.rng.uniform(0.7, 1.05), trunk=BARK, tall=1.35, detail=-1 if e > 160 else 0)
+    people(c, paths, ring)
     cerin_amroth(c)
     c.reach = 24
     return c
@@ -237,6 +240,49 @@ def mirror(c, white):
         c.blob(*q, c.at(*q) + 1.6, 3.2, (0.075, 0.13, 0.04), rings=3, sides=6)
 
 
+ROBES = ((0.42, 0.45, 0.43), (0.62, 0.61, 0.56), (0.20, 0.30, 0.22), (0.34, 0.36, 0.30), (0.50, 0.40, 0.16), (0.28, 0.36, 0.44))
+
+
+def people(c, paths, ring):
+    """The Galadhrim on the stairs and lawns, the pavilion of the Company, and the Lady at her Mirror."""
+    rng = np.random.default_rng(311)
+    spots = strewn(c, rng, paths[0], 70, 2.2, 0.35) + strewn(c, rng, ring, 60, 3.2)
+    for line in paths[1:]:
+        spots += strewn(c, rng, line, 16, 1.1)
+    spots += strewn(c, rng, [polar(q, GATE) for q in range(280, 420, 9)], 22, 3.2)
+    for _ in range(34):
+        a = rng.uniform(0, TAU)
+        if away(a, 0.9) > 0.5:
+            spots.append((*polar(rng.uniform(12.6, 21), a), a + math.pi + rng.normal(0, 0.8), 39.36))
+    thinned(c, rng, spots, ROBES, 1.98)
+    g = polar(rim(GATE) - 1, GATE)
+    z = c.at(*polar(rim(GATE) - 8, GATE))
+    for side in (-1, 1):
+        for d in (5, 9):
+            q = polar(side * 5.4, GATE + math.pi / 2, *polar(d - 12, GATE, *g))
+            guard(c, *q, c.at(*q), GATE, (0.32, 0.35, 0.32))
+    # The Company rests in a pavilion on the lawn beside the fountain.
+    x, y = polar(16.4, 0.9)
+    cloth = (0.62, 0.62, 0.58)
+    c.lathe(x, y, [(3.1, 41.1), (2.4, 41.9), (0.6, 43.6), (0, 44.6)], cloth, PLASTER, 12)
+    for k in range(9):
+        q = polar(2.9, 0.9 + math.pi + (k + 0.5) * TAU / 9, x, y)
+        c.tube([(*q, 39.3), (*q, 41.2)], 0.05, PALEWOOD, TIMBER, 4)
+    c.lathe(x, y, [(2.95, 41.12), (2.95, 40.75)], (0.20, 0.33, 0.24), PLASTER, 12)
+    turn = 0.9 + math.pi
+    fellowship(c, [(*polar(4.6, turn + 0.5, x, y), turn, 39.36), (*polar(4.8, turn - 0.6, x, y), turn - 0.5, 39.36), (*polar(6, turn, x, y), 0.9, 39.36), (*polar(5.6, turn - 0.25, x, y), 1.2, 39.36), None, None, (*polar(1.2, 0.2, x, y), turn, 39.36), (*polar(1.2, 2.2, x, y), turn, 39.36)], rng)
+    # Galadriel stands across the basin; Frodo looks into the water and Sam waits behind him.
+    x, y = 65, -156
+    z = c.at(x, y)
+    a = 2.75
+    person(c, *polar(2.5, a, x, y), z, a + math.pi, 2.02, (0.74, 0.74, 0.70), (0.62, 0.47, 0.17))
+    c.blob(*polar(2.05, a - 0.12, x, y), z + 1.32, 0.05, (0.75, 0.88, 1.0), GLOW, 1, 0, 3, 6, base=-1)
+    q = polar(1.95, a + math.pi, x, y)
+    c.box(*q, a, 0.9, 1.4, z - 0.3, z + 0.55, (0.62, 0.61, 0.56), ASHLAR)
+    hobbit(c, *q, z + 0.55, a, rng, (0.16, 0.22, 0.13))
+    hobbit(c, *polar(3.6, a + math.pi + 0.35, x, y), z, a, rng, (0.30, 0.20, 0.10))
+
+
 def cerin_amroth(c):
     """The mound where Amroth's house once stood."""
     noise, rng = c.noise, c.rng
@@ -262,6 +308,12 @@ def cerin_amroth(c):
     for k in range(9):
         a = k * TAU / 9 + rng.uniform(-0.08, 0.08)
         mallorn(c, *polar(31, a, ox, oy), rng.uniform(12, 15), rng.uniform(42, 50))
+    # Aragorn holds a bloom of elanor and remembers; Frodo comes up the path to him.
+    foot = polar(19, -1.75, ox, oy)
+    fellowship(c, [(*foot, -1.75), None, None, None, (*polar(24, -1.62, ox, oy), 1.5)], np.random.default_rng(313))
+    c.blob(*polar(0.4, -1.75, *foot), c.at(*foot) + 1.02, 0.07, (0.85, 0.60, 0.08), PLASTER, 1, 0, 3, 5, base=-1)
+    for k in range(5):
+        person(c, *polar(6.6, -2.4 + 0.5 * k, ox, oy), level, -2.4 + 0.5 * k, 1.95, ROBES[k], FAIR)
     bark = (0.72, 0.72, 0.69)
     for k in range(22):
         # Trees of the outer ring, white and bare but lovely in their shape.

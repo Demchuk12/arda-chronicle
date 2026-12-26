@@ -12,7 +12,10 @@ import math
 import numpy as np
 
 import ruins
+from folk import strewn
 from kit import *
+from lamps import person
+from war import fell_beast, orc, warrior
 
 TURN = math.radians(37)
 STONE_ = (0.36, 0.34, 0.285)
@@ -139,6 +142,7 @@ def build():
     bridge(c)
     clear = lambda x, y: not any(inside(x, y, b) for b in BANKS) and gap(x, y, RIVER)[0] > HALF + 22
     country(c, clear)
+    outposts(c)
     c.spread(700, (-700, 700, -700, 700), lambda x, y: within(x, y, 8) and noise(x, y, 40) > 0.1 and all(math.hypot(x - u, y - v) > m * 0.8 for u, v, m in placed), (2, 4), 0.0)
     c.reach = 15
     return c
@@ -150,6 +154,55 @@ ROADS = [np.array([local(*GATES[0]), local(-560, -10), local(-760, 60), local(-1
 def rng_tone(rng):
     """Most houses are of grey stone, some of white, and some still black from the fires."""
     return (STONE_, PALE_, BURNT)[rng.choice(3, p=(0.55, 0.30, 0.15))]
+
+
+def outposts(c):
+    """Faramir's rangers in the western ruins, four men on the broken bridge, and the Orcs who hold the eastern shore."""
+    rng = np.random.default_rng(403)
+    east = TURN
+    green, sable = (0.10, 0.15, 0.06), (0.035, 0.037, 0.045)
+    # Boromir and Faramir stand with two others at the end of the bridge.
+    for u, v, coat, arm in ((58.5, -2.2, (0.30, 0.10, 0.07), "sword"), (58.0, 1.6, green, "bow"), (55.0, -5.0, sable, "sword"), (54.6, 4.4, sable, "spear")):
+        warrior(c, *local(u, v), DECK, east, rng, coat, 1.92, bears=arm)
+    for u in np.arange(94, 107, 1.7):
+        for v in np.arange(-6, 6.1, 1.7):
+            if rng.random() < 0.85:
+                orc(c, *local(u + rng.normal(0, 0.2), v + rng.normal(0, 0.2)), DECK, east + math.pi, rng, ("blade", "pike", "blade", "torch")[int(rng.integers(4)) if rng.random() < 0.4 else 0], badge=(0.48, 0.07, 0.04))
+    # Bowmen watch the river from behind the fallen quay.
+    for v in np.concatenate([np.arange(-250, -20, 9), np.arange(24, 300, 9)]):
+        q = local(-113 + rng.normal(0, 1.2), v + rng.normal(0, 2.5))
+        with c.spare(rng.random() < 0.4):
+            warrior(c, *q, c.at(*q) + 0.25, east + rng.normal(0, 0.3), rng, green if rng.random() < 0.7 else sable, helm=green if rng.random() < 0.6 else (0.42, 0.44, 0.47), bears="bow")
+    robes = (green, sable, (0.16, 0.15, 0.11), (0.20, 0.18, 0.13))
+    for line in STREETS[1:9:2]:
+        for x, y, a, z in strewn(c, rng, line, 12, 1.8):
+            if local(-1, 0) @ (x, y) > 60:
+                warrior(c, x, y, z, a, rng, robes[int(rng.integers(4))], helm=green, bears="spear" if rng.random() < 0.5 else "bow")
+    for u, v in ((-206, 74), (-206, 40), (-232, -128), (-150, -150), (-300, 6)):
+        # Small fires without smoke, and men who rest about them.
+        q = local(u, v)
+        z = c.at(*q) + (2.5 if abs(u + 206) < 5 else 0.3)
+        c.flame(*q, z, 1.1, 3, 0.4)
+        for k in range(6):
+            p = polar(2.3, k * TAU / 6 + rng.normal(0, 0.15), *q)
+            person(c, *p, z - (0.55 if k % 3 else 0), math.atan2(q[1] - p[1], q[0] - p[0]), 1.82, c.tint(robes[k % 4], 0.15), (0.07, 0.05, 0.04))
+    # The enemy crowds down to the water with boats and rafts.
+    for v in np.arange(-300, 330, 42):
+        if abs(v) < 24:
+            continue
+        for i in range(7):
+            for j in range(4):
+                q = local(116 + 1.7 * j + rng.normal(0, 0.25), v + 1.8 * i + rng.normal(0, 0.3))
+                with c.spare((i + j) % 3 > 0):
+                    orc(c, *q, c.at(*q) + 0.25, east + math.pi, rng, "pike" if rng.random() < 0.7 else "torch" if rng.random() < 0.3 else "blade", badge=(0.48, 0.07, 0.04))
+    for u, v in ((60, -150), (30, -118), (66, -92), (12, -190), (48, 128), (70, 170), (20, 152), (74, 214)):
+        x, y = local(u, v)
+        c.boat(x, y, -0.8, east + math.pi, 11, np.asarray(OAK) * 0.9, prow=0.08)
+        for t in np.arange(-3.4, 3.5, 1.1):
+            for s in (-0.55, 0.55):
+                orc(c, *polar(s, east + math.pi / 2, *polar(t, east, x, y)), -0.5, east + math.pi, rng, "blade", badge=(0.48, 0.07, 0.04))
+    for u, v, h, a, bank in ((40, -60, 92, 2.9, 0.3), (190, 90, 120, 3.6, -0.25)):
+        fell_beast(c, *local(u, v), h, a, 12, rng, bank)
 
 
 def country(c, clear):

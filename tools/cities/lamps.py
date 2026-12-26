@@ -258,6 +258,57 @@ def crowd(c, rng, spots, robes=ROBES, h=1.8):
         person(c, x, y, p[3] if len(p) > 3 else c.at(x, y), a, h * rng.uniform(0.92, 1.08), c.tint(robes[int(rng.integers(0, len(robes)))], 0.15), (0.46, 0.33, 0.12) if fair else (0.07, 0.05, 0.04))
 
 
+def lying(c, x, y, z, a, h, robe, hair=(0.16, 0.10, 0.06), skin=(0.50, 0.36, 0.27)):
+    """Someone asleep on the ground, the head towards `a`."""
+    at = lambda u, v, up: (*polar(v * h, a + math.pi / 2, *polar(u * h, a, x, y)), z + up * h)
+    c.tube([at(-0.50, 0, 0.05), at(-0.22, 0.02, 0.09), at(0.08, 0, 0.09), at(0.30, 0, 0.08)], 0.10 * h, robe, PLASTER, 6, 0.09 * h)
+    c.blob(*at(0.42, 0, 0.08), 0.075 * h, skin, PLASTER, 1.1, 0, 3, 6, base=-1)
+    c.blob(*at(0.46, 0, 0.07), 0.088 * h, hair, PLASTER, 0.9, 0, 3, 6, base=-1)
+    c.tube([at(0.24, 0.10, 0.08), at(0.10, 0.17, 0.05), at(0.16, 0.05, 0.17)], 0.03 * h, robe, PLASTER, 4, 0.02 * h)
+
+
+def dwarf(c, x, y, z, a, rng, h=1.35):
+    """A Dwarf in a hood, with a long beard."""
+    robe = c.tint(((0.30, 0.10, 0.06), (0.10, 0.16, 0.30), (0.32, 0.24, 0.09), (0.12, 0.20, 0.12))[int(rng.integers(4))], 0.15)
+    person(c, x, y, z, a, h, robe, robe)
+    c.lathe(x, y, [(0.25 * h, z), (0.20 * h, z + 0.45 * h), (0.19 * h, z + 0.74 * h), (0.06 * h, z + 0.84 * h)], robe, PLASTER, 8)
+    q = polar(0.11 * h, a, x, y)
+    c.lathe(*q, [(0.015 * h, z + 0.46 * h), (0.09 * h, z + 0.72 * h), (0.07 * h, z + 0.88 * h), (0, z + 0.90 * h)], c.tint(((0.32, 0.16, 0.06), (0.09, 0.06, 0.04), (0.52, 0.50, 0.47))[int(rng.integers(3))], 0.1), PLASTER, 6)
+
+
+def rider(c, x, y, z, a, s, rng, coat, robe, hair=(0.16, 0.10, 0.06), h=None):
+    """A horse `s` metres high at the shoulder with someone in the saddle."""
+    beast(c, x, y, z, a, s, "horse", rng, coat, graze=False)
+    # A riding horse has a deeper chest and heavier quarters than the wild ones.
+    loft(c, x, y, z, a, s, [(-0.55, 0.82, 0.02, 0.02), (-0.46, 0.82, 0.13, 0.17), (-0.24, 0.80, 0.15, 0.18), (0.08, 0.78, 0.155, 0.19), (0.30, 0.82, 0.145, 0.20), (0.44, 0.90, 0.08, 0.13)], coat)
+    h = h or s * 1.18
+    q = polar(-0.02 * s, a, x, y)
+    c.box(*q, a, 0.42 * s, 0.34 * s, z + 0.80 * s, z + 0.985 * s, np.multiply(robe, 0.6), PLASTER)
+    person(c, *q, z + 0.96 * s - 0.30 * h, a, h, robe, hair)
+    for v in (-1, 1):
+        p = polar(v * 0.17 * s, a + math.pi / 2, *q)
+        c.tube([(*p, z + 0.94 * s), (*polar(0.16 * s, a, *polar(v * 0.03 * s, a + math.pi / 2, *p)), z + 0.72 * s), (*polar(0.10 * s, a, *p), z + 0.45 * s)], 0.055 * s, np.multiply(robe, 0.7), PLASTER, 5, 0.035 * s)
+
+
+def eagle(c, x, y, z, a, s, bank, lift, coat=(0.20, 0.145, 0.085)):
+    """An eagle on the wing; one wing is `1.15 * s` long."""
+    d = np.array([math.cos(a), math.sin(a), 0.0])
+    side = np.array([-math.sin(a) * math.cos(bank), math.cos(a) * math.cos(bank), math.sin(bank)])
+    m = np.array([x, y, z])
+    c.tube([m - d * s * 0.55, m, m + d * s * 0.42, m + d * s * 0.58], s * 0.10, coat, PLASTER, 6, s * 0.03)
+    for w in (-1, 1):
+        rows = []
+        for t, chord, back in ((0.05, 0.40, 0.0), (0.45, 0.42, -0.06), (0.8, 0.34, 0.06), (1.15, 0.12, 0.22)):
+            p = m + side * w * s * t + np.array([0, 0, s * lift * math.sin(t * 2.2)])
+            rows.append(np.stack([p + d * s * (0.18 - back), p - d * s * (chord - 0.18 + back)]))
+        g = np.stack(rows)
+        c.surface(g, coat, PLASTER)
+        c.surface(g[::-1], np.multiply(coat, 1.35), PLASTER)
+    tail = np.stack([np.stack([m - d * s * 0.45 - side * s * 0.06, m - d * s * 0.45 + side * s * 0.06]), np.stack([m - d * s * 0.95 - side * s * 0.2, m - d * s * 0.95 + side * s * 0.2])])
+    c.surface(tail, coat, PLASTER)
+    c.surface(tail[::-1], coat, PLASTER)
+
+
 def table(c, x, y, a, l, z, rng, cloth=(0.66, 0.63, 0.55), trim=(0.52, 0.36, 0.09), seats=True):
     """A long table under a cloth, laid with dishes, cups, fruit and lights, with benches."""
     put = lambda u, v: polar(v, a + math.pi / 2, *polar(u, a, x, y))
@@ -417,11 +468,11 @@ def loft(c, x, y, z, a, s, rows, color, sides=8):
     c.surface(g, color, PLASTER, True)
 
 
-def beast(c, x, y, z, a, s, sort, rng, coat):
+def beast(c, x, y, z, a, s, sort, rng, coat, graze=True):
     """One of the first beasts, `s` metres high at the shoulder: an elk, a horse, a wild ox or an elephant."""
     put = lambda u, v, h: (*polar(u * s, a, *polar(v * s, a + math.pi / 2, x, y)), z + h * s)
     coat = np.asarray(coat)
-    grazing = sort != "elephant" and rng.random() < 0.4
+    grazing = graze and sort != "elephant" and rng.random() < 0.4
     if sort == "elephant":
         loft(c, x, y, z, a, s, [(-0.72, 0.66, 0.02, 0.02), (-0.66, 0.68, 0.17, 0.22), (-0.35, 0.72, 0.26, 0.31), (0.05, 0.72, 0.28, 0.32), (0.38, 0.75, 0.24, 0.27), (0.55, 0.82, 0.16, 0.20)], coat)
         loft(c, x, y, z, a, s, [(0.42, 0.86, 0.10, 0.14), (0.58, 0.95, 0.16, 0.19), (0.74, 0.93, 0.14, 0.17), (0.84, 0.82, 0.08, 0.10), (0.90, 0.60, 0.055, 0.055), (0.90, 0.36, 0.042, 0.042), (0.95, 0.14, 0.032, 0.032), (1.05, 0.08, 0.022, 0.022)], coat)

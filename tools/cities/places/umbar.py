@@ -11,7 +11,10 @@ import math
 import numpy as np
 
 from harbour import ship
+from folk import DARK, strewn
 from kit import *
+from lamps import beast, person
+from war import warrior
 
 # The shore from west to east, the sea lying north of it, with the headland on the right.
 SHORE = spline([(-1700, 330), (-900, 300), (-560, 240), (-410, 190), (-320, 110), (-245, 20), (-150, -48), (-20, -78),
@@ -117,7 +120,7 @@ def build():
     for x, y, r in ((-318, 10, 11), (196, -100, 12)):
         domed(c, x, y, r)
     for _ in range(26):
-        x, y = polar(rng.uniform(3, 20), rng.uniform(0, TAU), *market)
+        x, y = polar(rng.uniform(9.5, 21), rng.uniform(0, TAU), *market)
         cloth = ((0.45, 0.10, 0.06), (0.10, 0.12, 0.17), (0.58, 0.42, 0.14), (0.62, 0.56, 0.44))[rng.integers(4)]
         z, a = c.at(x, y), rng.uniform(0, 3)
         c.box(x, y, a, 3.6, 2.6, z + 2.6, z + 2.8, cloth, PLASTER)
@@ -142,6 +145,7 @@ def build():
             else:
                 c.blob(x, y, z + 1, rng.uniform(1.6, 3.2), c.tint((0.12, 0.14, 0.055), 0.3), LEAVES, 0.8, rings=3, sides=6)
     fleet(c)
+    townsfolk(c, market)
     c.reach = 14
     return c
 
@@ -217,6 +221,37 @@ def flat_house(c, x, y, a, l, w):
         c.quads(f[::-1], np.asarray(cloth) * 0.6, PLASTER)
     elif pick < 0.7:
         c.box(*polar(l * 0.26, a, x, y), a, l * 0.36, w * 0.8, z + h, z + h + 2.8, tone, PLASTER)
+
+
+def townsfolk(c, market):
+    """Traders and horses at the market, crews and guards on the piers."""
+    rng = np.random.default_rng(425)
+    robes = ((0.55, 0.12, 0.06), (0.62, 0.55, 0.42), (0.50, 0.33, 0.10), (0.10, 0.12, 0.17), (0.34, 0.18, 0.09), (0.70, 0.66, 0.56))
+    skins = ((0.30, 0.19, 0.12), (0.22, 0.135, 0.085), (0.38, 0.25, 0.17))
+    spots = []
+    for line in STREETS:
+        run = np.hypot(*np.diff(line, axis=0).T).sum()
+        spots += [s for s in strewn(c, rng, line, int(run / 9), 2.4) if inside(*s[:2], TOWN)]
+    for line in LANES:
+        spots += [s for s in strewn(c, rng, line, 8, 1.6) if inside(*s[:2], TOWN)]
+    for _ in range(90):
+        q = polar(rng.uniform(7.4, 21), rng.uniform(0, TAU), *market)
+        spots.append((*q, rng.uniform(0, TAU), c.at(*q) + (0.82 if math.dist(q, market) < 15 else 0.05)))
+    for k in PIERS:
+        p, a = pier(k)
+        for _ in range(13):
+            q = polar(rng.uniform(-2.8, 2.8), a + math.pi / 2, *polar(rng.uniform(3, 62), a, *p))
+            spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.4), 6.42))
+    for k, (x, y, a, z) in enumerate(spots):
+        with c.spare(k % 3 > 0):
+            person(c, x, y, z, a, rng.uniform(1.6, 1.88), c.tint(robes[int(rng.integers(6))], 0.15), robes[int(rng.integers(6))] if rng.random() < 0.5 else DARK, skins[int(rng.integers(3))])
+    for k in PIERS:
+        p, a = pier(k)
+        for s in (-1, 1):
+            warrior(c, *polar(s * 5.2, a + math.pi / 2, *polar(-2.5, a, *p)), 7.05, a + math.pi, rng, (0.10, 0.03, 0.025), helm=(0.45, 0.36, 0.16), face=(0.05, 0.045, 0.045))
+    for u, v, a in ((17, 9, 0.4), (19, 4, 0.8), (-18, -8, 2.0), (-20, -3, 1.6)):
+        q = (market[0] + u, market[1] + v)
+        beast(c, *q, c.at(*q) + 0.1, a, 1.5, "horse", rng, ((0.30, 0.19, 0.10), (0.12, 0.075, 0.05))[int(rng.integers(2))], graze=False)
 
 
 def pier(k):

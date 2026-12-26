@@ -515,5 +515,18 @@
   and Alqualondë are drawn from the same plans at 1.5 and 1.45 times the size. In Menegroth Lúthien dances in the hall, while in
   the book she dances under the open sky, and the caption says so. Guards, stalls, tables and carts live in `tools/cities/lamps.py`
   beside the people, so that every city can use them.
+- **Life at the two Awakenings and in the Second Age.** The cliff of Cuiviénen is 1.55 times as high as before; the mountains
+  behind it stay low enough for Menelmacar to rise over them. The book does not say how Oromë looked, only that Nahar was with him.
+  Armenelos shows the city of the good years, with the prayer of spring on the Meneltarma and the eagles of the King's tower, so its Temple still stands apart.
+  Annatar teaches openly in the court of the Mírdain, where the book gives no place. Markets, carts and clothes are ours in all of them.
+- **Moments of the story in the Third Age models.** One model shows scenes that lie days or years apart: Bilbo's party and Gandalf's cart in
+  Hobbiton, the Council and the Ford at Rivendell, the Doors, the Chamber of Mazarbul and the Bridge in Moria. So the Company stands in several
+  places at once, and each view names its chapter. Seats at the Council, the tables of the party and the order of the riders are ours.
+  The Party Field is levelled below the Hill, because the tables would not stand on its slope. The figures live in `tools/cities/folk.py`.
+- **Hosts in arms.** `tools/cities/war.py` holds Orcs, spearmen, ladders, rams, Trolls and the winged beasts. Over ten thousand Orcs stand before
+  Helm's Deep, as many as the book gives; a far one costs 36 triangles, and the copy for phones keeps every third. The battle was fought by night, and the
+  caption says that we show it by day. At the Black Gate the parley, the rings on the hills, the Nazgûl and the Eagles are shown together. At Osgiliath the
+  four on the bridge (June 3018) and the crossing (March 3019) are nine months apart. Orders of battle, boats and places by the fires are ours.
+- **Furniture of the Elvenking's halls** was twice too large for its users; it is now drawn at 0.56 to 0.62 of the old size.
 - **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
   enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.

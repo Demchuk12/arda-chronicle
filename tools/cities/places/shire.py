@@ -13,7 +13,9 @@ import math
 
 import numpy as np
 
+from folk import hobbit, strewn, wizard
 from kit import *
+from lamps import beast, cart, table
 from places.bree import smial
 
 S = 1.0
@@ -43,6 +45,8 @@ def build():
         x, y = np.asarray(x, float), np.asarray(y, float)
         d = np.hypot((x - HILL[0]) / 1.35, y - HILL[1]) + 9 * noise(x, y, 60)
         z = 48 * smooth(98, 6, d) + 3.0 * noise.soft(x, y, 110) + 22 * smooth(330, 760, np.hypot(x, y)) * (0.4 + noise.soft(x, y, 260))
+        # The Party Field lies level below the Hill.
+        z = z + (6.0 - z) * smooth(60, 39, np.hypot((x + 62) / 1.1, y - 172))
         shelf = smooth(35, 24, np.abs(x - 30)) * smooth(150, 167, y) * smooth(191, 183, y)
         z = z * (1 - shelf) + BAG_END * shelf
         river = water(x, y)
@@ -80,6 +84,7 @@ def build():
     mill(c)
     placed = [(HILL[0], HILL[1], 92), (-56, 168, 34), (16, 100, 20), (-46, -18, 24), (56, 14, 19), (478, 20, 24), (640, 90, 70), (300, -84, 18), (660, -196, 46), (740, 0, 14)]
     bywater(c)
+    people(c, lanes)
     # The Grange and the inn on the green.
     c.house(-46, -18, -0.24, 30, 11, c.at(-46, -18), 3.6, 6.2, ROOFS[0], (0.50, 0.45, 0.34), PLASTER, THATCH, arched=False, chimney=0, eaves=0.9)
     c.house(-60, -31, 1.33, 17, 8.4, c.at(-60, -31), 3.2, 4.8, ROOFS[0], (0.20, 0.13, 0.07), TIMBER, THATCH, arched=False, chimney=0, eaves=0.8)
@@ -330,6 +335,102 @@ def party(c):
             c.box(*polar(side * 1.2, a + math.pi / 2, *q), a, 5, 0.4, h, h + 0.45, np.asarray(OAK) * 1.6, TIMBER)
     q = polar(30, -2.7, x, y)
     c.lathe(*q, [(5, c.at(*q) - 0.5), (5, c.at(*q) + 2.6), (2.6, c.at(*q) + 4.6), (0, c.at(*q) + 7.6)], (0.62, 0.56, 0.42), PLASTER, 14)
+
+
+def people(c, lanes):
+    """Hobbits everywhere: the hundred and forty-four guests, neighbours in the lanes, and Gandalf at the gate with his cart."""
+    rng = np.random.default_rng(341)
+    at = lambda x, y: c.at(x, y)
+    def some(spots):
+        for k, (x, y, a, z) in enumerate(spots):
+            with c.spare(k % 3 > 0):
+                hobbit(c, x, y, z, a, rng)
+    x, y = -56, 168
+    level = lambda q: abs(at(q[0] + 3, q[1]) - at(q[0] - 3, q[1])) + abs(at(q[0], q[1] + 3) - at(q[0], q[1] - 3)) < 1.9 and at(*q) > 3
+    seats, tables = [], 0
+    for r in (17, 25.5, 34):
+        n = int(r * TAU / 9.6)
+        for k in range(n):
+            a = k * TAU / n + 0.3 * r
+            q = polar(r, a, x, y)
+            if not level(q) or min(gap(*q, s)[0] for s in lanes) < 5 or away(a, -1.4) < 0.24 or r > 20 and away(a, -2.7) < 0.35 or r > 20 and away(a, -0.9) < 1.25 and 22 < r < 28:
+                continue
+            tables += 1
+            turn, z = a + math.pi / 2, at(*q)
+            with c.grown(*q, z, 0.72):
+                table(c, *q, turn, 8.4, z, rng, cloth=(0.70, 0.68, 0.61), trim=((0.46, 0.13, 0.08), (0.13, 0.27, 0.10), (0.52, 0.38, 0.12))[tables % 3])
+            for u in np.arange(-2.4, 2.5, 0.95):
+                for s in (-1, 1):
+                    if rng.random() < 0.85:
+                        p = polar(s * 1.14, turn + math.pi / 2, *polar(u, turn, *q))
+                        seats.append((*p, turn - s * math.pi / 2, z + 0.02))
+    for _ in range(46):
+        # The young ones dance and run among the tables.
+        q = polar(rng.uniform(9, 40), rng.uniform(0, TAU), x, y)
+        if level(q):
+            a = rng.uniform(0, TAU)
+            seats += [(*q, a, at(*q)), (q[0] + 0.7, q[1] + 0.3, a + math.pi, at(q[0] + 0.7, q[1] + 0.3))]
+    some(seats)
+    # Bilbo stands on a chair under the tree, between two lanterns.
+    q = polar(5.6, -1.25, x, y)
+    z = at(*q)
+    c.box(*q, -1.25, 0.6, 0.6, z, z + 0.62, np.asarray(OAK) * 2, TIMBER)
+    hobbit(c, *q, z + 0.62, -1.25, rng, (0.46, 0.33, 0.08), 1.08, (0.30, 0.19, 0.09))
+    tones = ((0.95, 0.55, 0.14), (0.90, 0.26, 0.10), (0.40, 0.75, 0.24), (0.95, 0.72, 0.25))
+    posts = [polar(13, k * TAU / 9, x, y) for k in range(9)] + [polar(30, k * TAU / 14, x, y) for k in range(14)]
+    for k, q in enumerate(posts):
+        if not level(q):
+            continue
+        z = at(*q)
+        c.tube([(*q, z - 0.3), (*q, z + 3.2)], 0.07, np.asarray(OAK) * 1.7, TIMBER, 4)
+        c.blob(*q, z + 3.4, 0.26, tones[k % 4], GLOW, 1.2, 0, 3, 7, base=-1)
+        end = posts[(k + 1) % 9] if k < 9 else posts[9 + (k - 8) % 14]
+        if level(end) and math.dist(q, end) < 16:
+            for t in np.linspace(0, 1, 7)[1:-1]:
+                p = np.array(q) + (np.array(end) - q) * t
+                c.blob(*p, z + (at(*end) - z) * t + 3.15 - 2.6 * t * (1 - t), 0.15, tones[int(t * 6 + k) % 4], GLOW, 1.2, 0, 2, 6, base=-1)
+    for k, (r, a) in enumerate(((44, -2.9), (43, 1.75), (43, 2.7))):
+        # Striped tents for the kitchens and the rain.
+        q = polar(r, a, x, y)
+        if min(gap(*q, s)[0] for s in lanes) < 7 or at(*q) < 2.5:
+            continue
+        z = min(at(*polar(4.6, b, *q)) for b in np.arange(6))
+        for i in range(16):
+            b0, b1 = i * TAU / 16, (i + 1) * TAU / 16
+            tone = (0.66, 0.62, 0.52) if i % 2 else ((0.46, 0.13, 0.08), (0.13, 0.27, 0.10), (0.52, 0.38, 0.12))[k]
+            c.quads([(*polar(4.6, b0, *q), z - 0.4), (*polar(4.6, b1, *q), z - 0.4), (*polar(4.8, b1, *q), z + 2.6), (*polar(4.8, b0, *q), z + 2.6)], tone, PLASTER)
+            c.face([(*polar(5.1, b0, *q), z + 2.5), (*polar(5.1, b1, *q), z + 2.5), (*q, z + 6.4)], tone, PLASTER)
+        c.banner(*q, z + 6, 2.6, (0.52, 0.38, 0.12), 0.4, 1.5)
+    # Gandalf has come with a cart of fireworks, and Bilbo's neighbours look over the hedge.
+    x, y = 30, 157.2
+    wizard(c, x + 0.4, y - 0.2, at(x, y) + 0.25, math.pi / 2, light=False)
+    q = (x + 7.5, y + 2.9)
+    with c.grown(*q, at(*q), 0.8):
+        cart(c, *q, at(*q) + 0.25, math.pi, rng)
+        beast(c, *polar(3.5, math.pi, *q), at(*q) + 0.25, math.pi, 1.5, "horse", rng, (0.34, 0.25, 0.17), graze=False)
+    for k in range(7):
+        p = (q[0] + rng.uniform(-1, 1), q[1] + rng.uniform(-0.4, 0.4))
+        c.tube([(*p, at(*q) + 1.2), (p[0] + rng.uniform(-0.2, 0.2), p[1], at(*q) + 2.3)], 0.07, tones[k % 4], PLASTER, 5)
+    some([(x + u, y + v, a, at(x + u, y + v) + 0.2) for u, v, a in ((-3.2, 1.6, 0.3), (-4.0, 0.7, 0.4), (-3.7, 2.4, 0.0), (11.4, 1.2, 2.8), (12.3, 2.6, 3.0), (-2.6, -0.7, 0.5))])
+    # Sam and the Gaffer look after the garden of Bag End.
+    for u, v, a in ((7.4, 171.5, 2.0), (-8.2, 168.9, 1.2)):
+        hobbit(c, 30 + u, v, BAG_END + 0.05, a, rng, (0.30, 0.20, 0.10) if u > 0 else (0.36, 0.30, 0.22), hair=(0.34, 0.21, 0.09) if u > 0 else (0.52, 0.50, 0.47))
+    spots = []
+    for line, count in ((MAIN, 60), *((s, 14) for s in LANES), *((s, 14) for s in BYWATER)):
+        p = np.array([q for q in dense(line, 4) if -260 < q[0] < 840 and -260 < q[1] < 260])
+        if len(p) > 3:
+            spots += [q for q in strewn(c, rng, p, count, 1.4, 0.22) if q[3] > 0.6]
+    # Drinkers before the Green Dragon.
+    for k in range(4):
+        q = polar((k - 1.5) * 5, 1.15, *polar(-8.6, 1.15 + math.pi / 2, 478, 20))
+        for u in (-0.8, 0.1, 0.9):
+            for s in (-1, 1):
+                p = polar(s * 0.95, 1.15 + math.pi / 2, *polar(u, 1.15, *q))
+                spots.append((*p, 1.15 - s * math.pi / 2, at(*p) + 0.05))
+    some(spots)
+    for x, y, a, kind in ((-92, -14, 0.5, "ox"), (-100, -22, 2.2, "ox"), (-84, -26, 1.1, "ox"), (96, 40, 0.4, "horse"), (104, 48, 3.0, "horse"), (640, -160, 0.3, "ox"), (650, -152, 2.4, "ox"), (630, -148, 1.0, "horse"), (566, -60, 0.6, "horse")):
+        if water(x, y) > 14:
+            beast(c, x, y, at(x, y), a, 1.2, kind, rng, {"ox": (0.33, 0.17, 0.08), "horse": (0.27, 0.17, 0.09)}[kind])
 
 
 def mill(c):

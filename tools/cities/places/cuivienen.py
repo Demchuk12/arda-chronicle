@@ -13,13 +13,17 @@ import math
 import numpy as np
 
 from kit import *
+from lamps import beast, crowd, lying, person, rider
 
 RED_ROCK = (0.300, 0.190, 0.150)
 DELLS = ((-60, 268, 20, 6), (24, 356, 36, 9), (-150, 440, 58, 13))
-SPRING = [(980, 60, 128), (760, 96, 106), (560, 40, 92), (400, 62, 82), (300, 22, 76.5), (236, 14, 75)]
-FALLS_ = ((14, 11.0, 13.0), (88, 4.2, 5.0), (-64, 5.0, 6.0), (-122, 2.6, 3.4))
+# The cliff and the mountains are higher than the first model had them: the tale opens the world.
+HIGH = 1.55
+SPRING = [(x, y, z * HIGH) for x, y, z in ((980, 60, 128), (760, 96, 106), (560, 40, 92), (400, 62, 82), (300, 22, 76.5), (236, 14, 75))]
+FALLS_ = ((14, 13.0, 17.0), (88, 5.2, 6.6), (-64, 6.0, 8.0), (-122, 3.4, 4.6))
 BROOK = [(700, 640), (520, 560), (380, 470), (270, 400), (206, 330), (160, 262), (112, 196), (84, 160)]
 FIRST_HOMES = (-196, 236)
+OROME = (-191, 279)
 
 
 def build():
@@ -37,7 +41,7 @@ def build():
     side = []
     for y, _, _ in FALLS_[1:]:
         x = float(cliff_at(np.float64(y))) + 22
-        side.append(spline([(620, y * 3.4, 98), (430, y * 2.0, 86), (300, y * 1.2, 77), (x + 14, y, 74), (x, y, 73)], 6))
+        side.append(spline([(620, y * 3.4, 98 * HIGH), (430, y * 2.0, 86 * HIGH), (300, y * 1.2, 77 * HIGH), (x + 14, y, 74 * HIGH), (x, y, 73 * HIGH)], 6))
 
     def land_at(x, y):
         """Distance from the water, about in metres, less than zero in it."""
@@ -58,14 +62,14 @@ def build():
         cx = cliff_at(y)
         sheer = smooth(214, 150, np.abs(y - 4))
         rock = noise.broken(x, y, 52, 4)
-        brow = 70 + 16 * noise(x * 0.4, y, 95)
-        wall = brow * smooth(0, 15 + 230 * (1 - sheer), x - cx + 16 * (rock - 0.5) + 5 * noise(y, 0 * y, 11))
-        ledge = 5 * np.maximum(0, np.sin(0.23 * wall)) * sheer * smooth(74, 50, wall)
+        brow = 70 * HIGH + 16 * noise(x * 0.4, y, 95)
+        wall = brow * smooth(0, 15 + 400 * (1 - sheer), x - cx + 16 * (rock - 0.5) + 5 * noise(y, 0 * y, 11))
+        ledge = 6 * np.maximum(0, np.sin(0.17 * wall)) * sheer * smooth(74 * HIGH, 50 * HIGH, wall)
         plateau = 0.055 * np.maximum(0, x - cx) + 9 * noise.soft(x, y, 150) * smooth(40, 200, x - cx)
         z = np.maximum(z, np.where(x > cx - 24, wall - ledge + plateau * smooth(20, 90, x - cx), -99))
         # The Red Mountains.
         up = smooth(860, 2300, x + 0.10 * np.abs(y))
-        z = z + 760 * up * (0.22 + 1.0 * noise.broken(x, y, 900, 4)) * (0.75 + 0.35 * noise(x, y, 1500))
+        z = z + 980 * up * (0.22 + 1.0 * noise.broken(x, y, 900, 4)) * (0.75 + 0.35 * noise(x, y, 1500))
         return z
 
     # The brook follows the slope and goes down in steps, so that it sings.
@@ -106,7 +110,7 @@ def build():
     xs = np.concatenate([left, np.arange(-408, 118, 7), np.arange(120, 262, 3.2), np.arange(266, 430, 5.4), np.arange(436, 560, 12), np.arange(580, 1000, 26), np.arange(1040, 3300, 62)])
     out = np.concatenate([np.arange(240, 640, 12), np.arange(660, 1000, 26), np.arange(1040, 2700, 78)])
     ys = np.concatenate([-out[::-1], np.arange(-234, 235, 5.4), np.arange(240, 480, 6), out[out > 482]])
-    c.ground(xs, ys, height, c.land((0.085, 0.120, 0.055), RED_ROCK, extra=extra, snow=560, steep=(0.75, 1.2)))
+    c.ground(xs, ys, height, c.land((0.085, 0.120, 0.055), RED_ROCK, extra=extra, snow=700, steep=(0.75, 1.2)))
     c.sea(np.concatenate([np.arange(-2650, -500, 215), np.arange(-500, 301, 80)]), np.concatenate([np.arange(-2600, -400, 220), np.arange(-400, 401, 80), np.arange(620, 2700, 220)]), 0.0, (0.020, 0.036, 0.052), step=8)
 
     water = (0.028, 0.045, 0.058)
@@ -136,6 +140,7 @@ def build():
     forest(c, clear, brook, land_at)
     flowers(c, clear)
     dwelling(c)
+    people(c)
     for _ in range(420):
         # Bushes hang on the brow and the ledges of the cliff.
         y = rng.uniform(-190, 190)
@@ -228,7 +233,7 @@ def flowers(c, clear):
             bloom(*q, 0.8)
         for k in range(pairs):
             # Beds pressed in the long grass, side by side.
-            a = k * TAU / pairs + rng.uniform(-0.12, 0.12)
+            a = k * TAU / pairs + 0.12 * math.sin(7 * k + r)
             m = polar(r * (0.55 if pairs < 9 or k % 2 else 0.72), a, u, v)
             turn = a + 0.2
             for s in (-0.75, 0.75):
@@ -243,6 +248,60 @@ def flowers(c, clear):
         x, y = rng.uniform(-300, 200), rng.uniform(180, 520)
         if (clear(x, y) or 12 < math.dist((x, y), FIRST_HOMES) < 46) and c.noise(x, y, 45) > -0.05:
             bloom(x, y, 1.4)
+
+
+def people(c):
+    """The Quendi: pairs in the dells, singers on the shore, and Orome on Nahar before the first dwelling."""
+    rng = np.random.default_rng(31)
+    robes = ((0.46, 0.46, 0.44), (0.30, 0.36, 0.40), (0.26, 0.32, 0.22), (0.40, 0.35, 0.27))
+    hair = ((0.05, 0.04, 0.035), (0.05, 0.04, 0.035), (0.44, 0.33, 0.13), (0.50, 0.50, 0.50))
+    look = lambda: dict(robe=c.tint(robes[rng.integers(4)], 0.12), hair=hair[rng.integers(4)])
+    for n, ((u, v, r, _), pairs) in enumerate(zip(DELLS, (3, 6, 9))):
+        for k in range(pairs):
+            # The beds of the pairs lie as `flowers` pressed them.
+            a = k * TAU / pairs + 0.12 * math.sin(7 * k + r)
+            m = polar(r * (0.55 if pairs < 9 or k % 2 else 0.72), a, u, v)
+            wake = n == 0 or n == 2 and k % 3 == 0
+            for s in (-0.75, 0.75):
+                q = polar(s, a + 0.2 + math.pi / 2, *m)
+                if s < 0 or not wake:
+                    lying(c, *q, c.at(*q) + 0.16, a + 0.2, 1.9, **look())
+                else:
+                    # The first Elf woke beside his wife who was still asleep.
+                    q = polar(1.6, a + 0.2 + math.pi / 2, *m)
+                    person(c, *q, c.at(*q), a + 0.2 - math.pi / 2 if n == 0 else rng.uniform(-0.4, 0.4), 1.95, **look())
+    spots = []
+    x0, y0 = FIRST_HOMES
+    for k in range(22):
+        r, a = (rng.uniform(5.4, 7.2), rng.uniform(0, TAU)) if k < 13 else (rng.uniform(9, 26), rng.uniform(0, TAU))
+        q = polar(r, a, x0, y0)
+        spots.append((*q, a + math.pi + rng.normal(0, 0.3)))
+    # They stand by the water and look up at the stars over the cliff.
+    shore = [(x, y) for x, y in rng.uniform((-250, 120), (-40, 235), (4000, 2)) if 0.5 < c.at(x, y) < 3.0]
+    for x, y in shore[:46]:
+        a = rng.normal(-0.3, 0.35)
+        for k in range(rng.integers(1, 4)):
+            spots.append((x + 1.1 * k, y + rng.uniform(-0.8, 0.8), a))
+    # A path of folk among the birches.
+    for _ in range(24):
+        x, y = rng.uniform((196, 326), (250, 392))
+        spots.append((x, y, rng.uniform(0, TAU)))
+    # Orome found them by chance; some hid, and the noblest saw that he was no dark rider.
+    ox, oy = OROME
+    away_ = math.atan2(y0 - oy, x0 - ox)
+    for k in range(20):
+        q = polar(rng.uniform(7, 15), away_ + rng.uniform(-0.75, 0.75), ox, oy)
+        spots.append((*q, math.atan2(oy - q[1], ox - q[0])))
+    crowd(c, rng, spots, robes, 1.95)
+    z = c.at(ox, oy)
+    with c.marked(0):
+        rider(c, ox, oy, z, away_, 2.9, rng, (0.66, 0.68, 0.72), (0.10, 0.26, 0.12), (0.40, 0.26, 0.09), 3.6)
+        # The Valaroma, his great horn, hangs at his side.
+        h = [(*polar(0.62 + 0.1 * t, away_ + 1.4, *polar(-0.75 + 1.15 * t, away_, ox, oy)), z + 2.75 + 0.8 * t * t) for t in np.linspace(0, 1, 7)]
+        c.tube(h, 0.06, (0.72, 0.68, 0.58), PLASTER, 7, 0.26)
+        c.lathe(*polar(-0.05, away_, ox, oy), [(0.27, z + 5.18), (0.31, z + 5.30), (0.28, z + 5.38)], (0.70, 0.52, 0.18), METAL, 9)
+    for x, y, a in ((-250, 330, 1.0), (-262, 338, 0.4), (-120, 330, 2.2), (120, 300, 3.0), (132, 308, 2.4)):
+        beast(c, x, y, c.at(x, y), a, 1.5, "elk", rng, (0.24, 0.17, 0.11))
 
 
 def dwelling(c):

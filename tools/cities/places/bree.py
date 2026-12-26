@@ -12,7 +12,9 @@ import math
 
 import numpy as np
 
+from folk import DARK, hobbit, strewn
 from kit import *
+from lamps import beast, cart, dwarf, person
 
 S = 1.15
 # The hill closes the ring that dike and hedge leave open.
@@ -101,6 +103,8 @@ def build():
     c.spread(120, (-220, 220, -230, 200), lambda x, y: clear(x, y) and inside(x, y, HEDGE), (2.2, 4), 0.05, detail=1)
     c.spread(1100, (-900, 900, -900, 900), lambda x, y: clear(x, y) and not inside(x, y, HEDGE) and (noise(x, y, 130) > 0.12 or math.hypot(x, y) > 640), (3.5, 6), 0.25)
     common_room(c)
+    guests(c)
+    street(c)
     c.reach = 11
     return c
 
@@ -179,6 +183,76 @@ def smial(c, x, y, a, r, door=None):
     c.box(*polar(-r * 0.2, a, *polar(r * 0.35, a + 1.57, x, y)), a, 0.8, 0.8, z, z + r * 0.62 + 1.4, (0.32, 0.16, 0.10), ASHLAR)
     for k in range(5):
         c.blob(*polar((k - 2) * 1.4 + (0.9 if k > 2 else -0.9 if k < 2 else 9), a + math.pi / 2, *polar(r * 1.18 + 1.1, a, x, y)), base + 0.1, 0.55, ((0.35, 0.12, 0.10), (0.35, 0.28, 0.06), (0.12, 0.17, 0.05))[k % 3], rings=2, sides=5, base=0)
+
+
+def street(c):
+    """Big Folk and Little Folk in the lanes, ponies in the yard of the inn and a keeper at the gate."""
+    rng = np.random.default_rng(397)
+    robes = ((0.30, 0.21, 0.12), (0.17, 0.20, 0.11), (0.36, 0.30, 0.20), (0.21, 0.16, 0.13), (0.36, 0.14, 0.08), (0.15, 0.18, 0.25))
+    spots = strewn(c, rng, np.array([p for p in dense(MAIN[0], 3) if inside(*p, HEDGE)]), 34, 2.4) + strewn(c, rng, np.array([p for p in dense(MAIN[1], 3) if inside(*p, HEDGE)]), 26, 2.4)
+    for lane in LANES:
+        spots += strewn(c, rng, dense(lane, 3), 7, 1.2)
+    for k, (x, y, a, z) in enumerate(spots):
+        with c.spare(k % 3 > 0):
+            if rng.random() < 0.34:
+                hobbit(c, x, y, z, a, rng)
+            else:
+                person(c, x, y, z, a, rng.uniform(1.6, 1.85), c.tint(robes[int(rng.integers(6))], 0.15), (0.13, 0.075, 0.04))
+    x, y = INN
+    put = lambda u, v: polar(v, 0.05 + math.pi / 2, *polar(u, 0.05, x, y))
+    for u, v, a, s in ((-6, 24, 0.4, 1.15), (-3, 25, 0.2, 1.2), (3, 27, 2.9, 1.1), (6, 24, 2.6, 1.15), (0, 29.5, 1.6, 1.5)):
+        q = put(u, v)
+        beast(c, *q, c.at(*q) + 0.1, a, s, "horse", rng, ((0.17, 0.10, 0.06), (0.30, 0.22, 0.14), (0.12, 0.08, 0.06))[int(rng.integers(3))])
+    for u, v, a in ((-1, 23, 2.8), (8.4, 25, 2.2)):
+        q = put(u, v)
+        hobbit(c, *q, c.at(*q) + 0.1, a, rng)
+    q = put(17, -11)
+    cart(c, *q, c.at(*q) + 0.2, 0.2, rng)
+    for p in c.gates:
+        # The keeper and a neighbour talk beside the lodge.
+        for d, a in ((6.8, -0.6), (8.2, 2.4)):
+            q = polar(d, 0.9, *p)
+            person(c, *q, c.at(*q) + 0.1, a, 1.74, c.tint(robes[int(rng.integers(6))], 0.15), (0.42, 0.40, 0.37))
+
+
+def guests(c):
+    """The evening of the twenty-ninth of September: Frodo on the table, and Strider in his corner."""
+    rng = np.random.default_rng(399)
+    x, y = 2600.0, 0.0
+    drab = ((0.30, 0.21, 0.12), (0.17, 0.20, 0.11), (0.36, 0.30, 0.20), (0.21, 0.16, 0.13), (0.30, 0.12, 0.07))
+    def sit(u, v, a, who):
+        if who == "hobbit":
+            hobbit(c, x + u, y + v, 0.05, a, rng)
+        elif who == "dwarf":
+            dwarf(c, x + u, y + v, -0.10, a, rng)
+        else:
+            person(c, x + u, y + v, -0.34, a, rng.uniform(1.68, 1.82), c.tint(drab[int(rng.integers(5))], 0.2), DARK if rng.random() < 0.6 else (0.20, 0.12, 0.06))
+    for u, v, l, who in ((-3.4, 1.5, 4.6, "man"), (2.6, 2.5, 3.8, "hobbit"), (1.8, -1.7, 3.6, "hobbit"), (-4.6, -1.6, 3.2, "dwarf")):
+        for s in (-1, 1):
+            for d in np.arange(-l / 2 + 0.45, l / 2 - 0.3, 0.72):
+                if rng.random() < 0.8:
+                    sit(u + d, v + s * 0.83, -s * math.pi / 2, who if rng.random() < 0.85 else "man")
+    # The song about the inn and the Moon: he is about to leap too high.
+    hobbit(c, x + 1.5, y - 1.7, 0.80, 1.9, rng, (0.16, 0.22, 0.13), 1.08, (0.17, 0.09, 0.04))
+    # Barliman hurries with a tray.
+    person(c, x - 0.4, y + 3.2, 0.02, -1.2, 1.66, (0.34, 0.25, 0.16), (0.24, 0.14, 0.08))
+    c.lathe(x - 0.4, y + 3.2, [(0.24, 0.5), (0.36, 0.85), (0.30, 1.2), (0.08, 1.38)], (0.62, 0.59, 0.50), PLASTER, 10)
+    c.lathe(x - 0.15, y + 2.75, [(0.26, 1.05), (0.27, 1.08), (0, 1.08)], np.asarray(OAK) * 2, TIMBER, 10)
+    for d in (-0.1, 0.1):
+        c.lathe(x - 0.15 + d, y + 2.75, [(0.055, 1.08), (0.06, 1.24), (0, 1.22)], (0.30, 0.18, 0.09), TIMBER, 7)
+    # Strider sits hooded with his legs stretched out.
+    u, v = x - 7.2, y - 5.5 + 0.42
+    person(c, u, v, -0.36, math.pi / 2, 1.98, (0.075, 0.09, 0.055), (0.075, 0.09, 0.055))
+    c.lathe(u, v - 0.03, [(0.30, 0.95), (0.23, 1.25), (0.20, 1.45), (0.15, 1.66), (0, 1.72)], (0.075, 0.09, 0.055), PLASTER, 9)
+    c.blob(u, v + 0.11, 1.45, 0.105, (0.20, 0.14, 0.10), PLASTER, 1.25, 0, 6, 10, base=-1)
+    for s in (-1, 1):
+        c.tube([(u + 0.14 * s, v + 0.1, 0.55), (u + 0.17 * s, v + 0.55, 0.50), (u + 0.22 * s, v + 1.1, 0.08)], 0.09, (0.09, 0.07, 0.05), PLASTER, 6, 0.07)
+    # Bill Ferny and the squint-eyed southerner whisper by the door.
+    person(c, x - 7.3, y + 2.1, 0.02, -0.5, 1.72, (0.22, 0.17, 0.11), DARK)
+    person(c, x - 6.8, y + 2.7, 0.02, -2.2, 1.70, (0.15, 0.13, 0.11), DARK, (0.42, 0.31, 0.20))
+    # Two of the locals lean on the bar.
+    for u, a in ((-4.4, 1.4), (-3.5, 1.8)):
+        person(c, x + u, y + 3.55, 0.02, a, 1.76, c.tint(drab[int(rng.integers(5))], 0.2), (0.20, 0.12, 0.06))
 
 
 def common_room(c):

@@ -58,6 +58,10 @@ Each milestone ends with a working deploy.
         pits) and Armenelos (the Temple). Read again and left as they are: Dale, Osgiliath, Umbar, Menegroth,
         Nargothrond, Angband, Tirion, Alqualonde.
   - [x] People, guards and feasts in the cities of the First Age; Angband, Tirion and Alqualondë half as large again.
+  - [x] The first Elves and Men at the two Awakenings; people, markets, the prayer of spring and the forge of Annatar in the Second Age.
+  - [x] The story in six places of the Third Age: Hobbiton, Rivendell, Moria, Lothlórien, Edoras, the Grey Havens.
+  - [x] Seven more: the siege of Helm's Deep, the host at the Black Gate, the Prancing Pony, Dale, Osgiliath, the Elvenking's halls, the Crack of Doom.
+  - [x] People in Pelargir, with the Dead crossing to the black ships, in Umbar and in Fornost.
 
 - [x] **M11 — Global round of improvements.** Plan: https://claude.ai/artifact/313AKwd8os5ixCXoXcZJKW
   - [x] Names of the elder West on the map
