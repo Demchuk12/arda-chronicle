@@ -15,6 +15,7 @@ import numpy as np
 
 import elven
 from kit import *
+from lamps import beast, cart, crowd, guard
 
 BROW = spline([(-600, -60), (-588, -190), (-476, -300), (-330, -392), (-150, -430), (0, -458), (150, -462), (290, -404), (420, -310), (545, -250), (640, -110), (655, 60), (590, 220), (470, 330), (330, 385), (190, 350), (60, 318), (-60, 330), (-190, 372), (-330, 385), (-455, 318), (-552, 215), (-612, 80)], 9, closed=True)
 GATE = (-600.0, -60.0)
@@ -293,8 +294,61 @@ def build():
                 c.boulder(x, y, rng.uniform(1.4, 4.2), color=(0.42, 0.42, 0.40))
         for k in range(2):
             c.tree(*polar(m * 1.9, rng.uniform(0, TAU), u, v), rng.uniform(4.5, 7), detail=0)
+    life(c)
     c.reach = 14
     return c
+
+
+def life(c):
+    """The people of Gondolin in the streets and squares, guards at the gates and flocks on the plain."""
+    rng = np.random.default_rng(73)
+    spots = []
+    def about(x, y, r0, r1, z, count):
+        """Small groups talk in a ring round the middle of a square."""
+        for _ in range(count):
+            q, a = polar(rng.uniform(r0, r1), rng.uniform(0, TAU), x, y), rng.uniform(0, TAU)
+            for k in range(rng.integers(1, 4)):
+                b = a + k * 2.1
+                spots.append((*polar(0.9, b, *q), b + math.pi, z))
+    for name, r0, r1, count in (("market", 10, 44, 90), ("lesser", 5, 25, 40), ("well", 10, 24, 34), ("south", 10, 30, 30), ("gate", 4, 30, 30), ("stair", 4, 28, 34), ("roses", 7, 15, 16)):
+        x, y, _, z = SQUARES[name]
+        about(x, y, r0, r1, z + 0.5, count)
+    court = COURT + 0.6
+    for _ in range(90):
+        x, y = CRAG[0] - rng.uniform(18, 96), CRAG[1] + rng.uniform(-18, 18)
+        if math.dist((x, y), (CRAG[0] - 46, CRAG[1])) > 18 and min(math.dist((x, y), (CRAG[0] - 14, CRAG[1] + s * 20)) for s in (-1, 1)) > 9:
+            about(x, y, 0, 1, court, 1)
+    about(*AINION, 28, 32, HOLY + 0.8, 12)
+    for line, count in ((AVENUE, 90), (ARCHES, 40), (NORTH, 30), (WATERS, 50), (EAST, 50), (ROSES, 24), (RAMP, 24)):
+        for _ in range(count):
+            k = rng.integers(0, len(line) - 1)
+            d = line[k + 1] - line[k]
+            a = math.atan2(d[1], d[0])
+            q = polar(rng.uniform(-3, 3), a + math.pi / 2, *(line[k] + d * rng.random())[:2])
+            spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.3), c.at(*q) + 0.55))
+    robes = ((0.66, 0.65, 0.62), (0.10, 0.20, 0.42), (0.44, 0.09, 0.08), (0.58, 0.42, 0.12), (0.12, 0.28, 0.14), (0.36, 0.42, 0.50), (0.32, 0.16, 0.36))
+    for k in range(4):
+        with c.spare(k > 0):
+            crowd(c, rng, spots[k::4], robes, 1.95)
+    # Guards in white and blue at the gates and before the King's house.
+    blue = (0.10, 0.18, 0.36)
+    for k in range(7):
+        for s in (-1, 1):
+            guard(c, CRAG[0] - 60 - 5.5 * k, CRAG[1] + s * 19.6, court, -s * math.pi / 2, blue)
+            guard(c, -566 + 6 * k, -62 + s * 6.4, LOW + 1, -s * math.pi / 2, blue)
+    a = math.atan2(RAVINE[1][1] - LAST_GATE[1], RAVINE[1][0] - LAST_GATE[0])
+    for k in range(5):
+        for s in (-1, 1):
+            for way in (-1, 1):
+                q = polar(s * (9 + 4 * k), a + math.pi / 2, *polar(way * 16, a, *LAST_GATE[:2]))
+                guard(c, *q, c.at(*q), a + (0 if way > 0 else math.pi), (0.42, 0.44, 0.48))
+    for x, y, s in ((352, 44, 1), (330, 96, 2), (-112, -170, 3)):
+        cart(c, x, y, SQUARES["market" if x > 0 else "lesser"][3] + 0.5, s, rng)
+    for x, y in ((-560, -420), (-820, 60), (-700, -640), (-480, 560), (120, -640), (420, 640)):
+        for _ in range(9):
+            q = (x + rng.normal(0, 26), y + rng.normal(0, 22))
+            if c.at(*q) > -0.3 and gap(*q, BROW)[0] > 150:
+                beast(c, *q, c.at(*q), rng.uniform(0, TAU), 1.7, "horse", rng, c.tint(((0.58, 0.55, 0.50), (0.16, 0.10, 0.06), (0.30, 0.20, 0.12))[rng.integers(3)], 0.15))
 
 
 def pave(c):

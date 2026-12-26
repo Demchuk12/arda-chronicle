@@ -3,7 +3,8 @@
 The Silmarillion, chapters 10, 19 and 22. A rocky hill between the woods of Neldoreth and Region
 with the river at its feet; gates that only a bridge of stone reaches; pillars hewn in the likeness
 of beeches, stock, bough and leaf, with lanterns of gold; fountains of silver, basins of marble,
-floors of many-coloured stones, carven beasts and birds, woven hangings. Hirilorn, a beech with
+floors of many-coloured stones, carven beasts and birds, woven hangings; Thingol and Melian on their
+thrones, Daeron's music and the dance of Luthien. Hirilorn, a beech with
 three trunks, stands in the wood near the gates with a wooden house high among its boughs. The front
 in the cliff, the balconies and the plan of the hall are ours. The hall stands apart, without its roof.
 """
@@ -14,6 +15,7 @@ import numpy as np
 
 import elven
 from kit import *
+from lamps import beast, crowd, guard, person, table
 
 NORTH = math.pi / 2
 WATER_ = -9.0
@@ -92,6 +94,8 @@ def build():
         if abs(x) > 14:
             c.boulder(x, y, rng.uniform(0.8, 3), WATER_ - 0.4, (0.27, 0.265, 0.24))
     hall(c)
+    life(c)
+    feast(c)
     c.reach = 18
     return c
 
@@ -128,6 +132,69 @@ def gates(c):
             lantern(c, side * 5.0, y, h, 3.4)
         elven.tower(c, side * 9, 83, 0.4, 2.9, 17, STONE_, MOSS, levels=1, lamp=True, foot=7)
     elven.gate(c, 0, 83, 0.4, NORTH, 8, 12, 2, STONE_)
+
+
+ROBES = ((0.44, 0.46, 0.44), (0.14, 0.24, 0.12), (0.26, 0.30, 0.33), (0.36, 0.28, 0.14), (0.12, 0.20, 0.30), (0.52, 0.50, 0.44))
+
+
+def life(c):
+    """Grey-elves on the bridge and the terrace, guards by the gate, deer in the glades."""
+    rng = np.random.default_rng(74)
+    spots = [(rng.uniform(-40, 40), rng.uniform(9, 26), rng.uniform(0, TAU), 0.2) for _ in range(34)]
+    for _ in range(10):
+        t = rng.random()
+        spots.append((rng.uniform(-3, 3), 29 + 50 * t, rng.choice((-1, 1)) * NORTH, 0.35 + 0.2 * t + 2.4 * math.sin(math.pi * t)))
+    for _ in range(22):
+        k = rng.integers(3, len(ROAD) - 12)
+        q = ROAD[k] + rng.uniform(-2.5, 2.5, 2)
+        spots.append((*q, rng.choice((-1, 1)) * NORTH, c.at(*q) + 0.3))
+    crowd(c, rng, [p for p in spots if abs(abs(p[0]) - 19) > 3.4], ROBES, 1.95)
+    for s in (-1, 1):
+        for k in range(4):
+            guard(c, s * (6.4 + 3.2 * k), 5.5, 0.2, NORTH, (0.10, 0.17, 0.11))
+        for k in range(3):
+            guard(c, s * 6.6, 87 + 5 * k, c.at(s * 6.6, 87 + 5 * k), NORTH, (0.10, 0.17, 0.11))
+    for x, y, a in ((46, 92, 2.6), (52, 97, 2.2), (41, 98, 3.3), (-62, 84, 0.4), (-70, 90, 5.6), (-58, 93, 1.2), (72, 88, 0.6), (30, 122, 4.0)):
+        if gap(x, y, RIVER)[0] > 16:
+            beast(c, x, y, c.at(x, y), a, 1.5, "elk", rng, c.tint((0.26, 0.15, 0.07), 0.15))
+    for x, y in ((17, 100), (20, 104)):
+        beast(c, x, y, c.at(x, y), 2.4, 1.65, "horse", rng, (0.50, 0.48, 0.44))
+
+
+def feast(c):
+    """The people of Doriath at long tables between the stone beeches, and the dance before the thrones."""
+    X, Y = HALL
+    rng = np.random.default_rng(75)
+    spots = []
+    for s in (-1, 1):
+        for k, u in enumerate((-41.5, -20.5, 0, 20.5, 41.5)):
+            x, y = X + u, Y + s * 15.5
+            table(c, x, y, 0, 13, 0.06, rng, ((0.50, 0.49, 0.43), (0.16, 0.25, 0.17))[k % 2])
+            for v in (-1, 1):
+                for m in np.linspace(-5.4, 5.4, 6):
+                    if rng.random() < 0.8:
+                        spots.append((x + m, y + v * 1.75, -v * NORTH, -0.42))
+    for _ in range(46):
+        # Others stand along the walls and round the great fountain.
+        s = rng.choice((-1, 1))
+        spots.append((X + rng.uniform(-40, 58), Y + s * rng.uniform(9.6, 12.2), rng.uniform(0, TAU), 0.08))
+    for k in range(11):
+        a = k * TAU / 11
+        spots.append((*polar(6.2, a, X - 33, Y), a + math.pi / 2, 0.3))
+    crowd(c, rng, spots, ROBES, 1.95)
+    # Luthien in blue with dark hair dances in the ring, and Daeron plays beside the steps.
+    person(c, X - 33, Y, 0.3, 0.3, 2.0, (0.06, 0.12, 0.42), (0.012, 0.010, 0.012))
+    person(c, X - 45, Y - 7.4, 0.06, 0.5, 1.95, (0.12, 0.26, 0.16), (0.06, 0.04, 0.03))
+    c.tube([(X - 44.75, Y - 7.3, 1.62), (X - 44.35, Y - 7.05, 1.48)], 0.035, elven.GILT, METAL, 5)
+    # Thingol the tall, with silver hair, and Melian beside him.
+    x = X - 66 + 6.5
+    person(c, x, Y - 3.2, 3.5, 0, 3.0, (0.30, 0.32, 0.34), (0.55, 0.56, 0.56))
+    person(c, x, Y + 3.2, 3.5, 0, 2.7, (0.12, 0.24, 0.17), (0.05, 0.04, 0.035))
+    for v, h in ((-3.2, 3.0), (3.2, 2.7)):
+        c.lathe(x, Y + v, [(0.105 * h, 3.5 + 0.955 * h), (0.115 * h, 3.5 + 1.01 * h)], (0.70, 0.72, 0.74), METAL, 9)
+    for s in (-1, 1):
+        for k in range(3):
+            guard(c, X - 49 - 2.6 * k, Y + s * (12.8 + 0.6 * k), 0.06, 0, (0.10, 0.17, 0.11))
 
 
 FLAME = (0.95, 0.56, 0.16)
