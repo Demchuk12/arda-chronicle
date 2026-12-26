@@ -16,7 +16,8 @@ import numpy as np
 from kit import *
 
 RADII = (400, 344, 291, 240, 191, 144, 100)
-FLOOR = [6 + 30 * k for k in range(7)]
+# The citadel looks over the plain from seven hundred feet.
+FLOOR = [6 + 34.5 * k for k in range(7)]
 SHIFT = [-13 * k for k in range(7)]
 # The Great Gate looks east, the second south-east, the third north-east and so on.
 GATES = [0.0, -0.75, 0.75, -0.8, 0.85, -0.95, 0.42]
@@ -58,12 +59,12 @@ def build():
         mountain = slope * (0.72 + 0.5 * wild) + 60 * wild * smooth(0, 160, slope)
         mountain = mountain * (1 - 0.30 * smooth(500, 1500, np.abs(y - 60))) - 1.35 * np.maximum(0, -x - 1950)
         ridge = smooth(135, 30, np.abs(y + 14) + 26 * noise(x, y, 70)) * smooth(-150, -235, x)
-        shoulder = ridge * (150 + 46 * noise.broken(x, y, 90, 4) + 0.25 * np.maximum(0, -x - 330))
-        flank = smooth(330, 200, np.abs(y)) * smooth(-215, -345, x) * (74 + 62 * wild)
+        shoulder = ridge * (172 + 48 * noise.broken(x, y, 90, 4) + 0.25 * np.maximum(0, -x - 330))
+        flank = smooth(330, 200, np.abs(y)) * smooth(-215, -345, x) * (84 + 66 * wild)
         z = plain + np.maximum(np.maximum(mountain, shoulder), flank)
         # A narrow ledge under the shadow of the mountain holds the street of tombs.
         d, t = gap(x, y, SILENT)
-        ledge = 153 - 13 * smooth(0, 0.42, t)
+        ledge = 176 - 14 * smooth(0, 0.42, t)
         return z + (ledge - z) * smooth(46, 27, d) * smooth(-196, -206, x)
 
     fields = [(c.rng.uniform(-150, 900), c.rng.uniform(-900, 900)) for _ in range(300)]
@@ -213,10 +214,15 @@ def gates(c):
     # The Great Gate: towers of the same black stone and doors of iron and steel.
     black = (0.05, 0.05, 0.056)
     for side in (-1, 1):
-        c.tower(402, side * 19, -6, 12, 46, black, BASALT, sides=20, windows=0)
+        c.tower(402, side * 19, -6, 12, 58, black, BASALT, sides=20, windows=0)
+        # A bastion stands forward on either hand, and black ribs bind the towers.
+        c.tower(418, side * 44, -6, 9, 34, black, BASALT, sides=16, windows=0)
+        c.wall([(406, side * 30), (418, side * 44), (398, side * 62)][::side], -6, 20, 5, black, BASALT, merlons=3.4, tall=1.7, batter=0.08)
+        for a in np.linspace(-1.2, 1.2, 5):
+            c.prism(c.corners(*polar(12.4, a, 402, side * 19), a, 3.2, 2.2), -6, 44, black, BASALT, taper=0.7)
         c.box(394, side * 9.5, 0, 16, 7, -4, 32, (0.60, 0.58, 0.53))
     c.arch(397, 0, 0, 10, 17, 13, 26, 27, -0.5, (0.60, 0.58, 0.53), door=(0.09, 0.09, 0.10))
-    c.wall([(403.5, -13), (403.5, 13)], 24, 27, 2, (0.60, 0.58, 0.53), merlons=2.6, tall=1.6)
+    c.wall([(403.5, -13), (403.5, 13)], 24, 30, 2, (0.60, 0.58, 0.53), merlons=2.6, tall=1.6)
     for way in ROADS.values():
         c.road(way, 11, (0.36, 0.31, 0.23), lift=0.35)
     for k in range(1, 7):
@@ -309,11 +315,12 @@ def circle(c, k, blocked):
             else:
                 c.house(x, y, turn, length, wide, z, tall, rise=wide * rng.uniform(0.34, 0.5), roof=roof, color=color, hip=0.9 if rng.random() < 0.35 else 0, sunk=1, sides=(0, 2) if rng.random() < 0.6 else (0, 1, 2, 3))
     # Great houses with courts and tall gates stand among the rest.
-    for m in np.linspace(-1.9, 1.9, max(3, 8 - k)) + rng.uniform(-0.05, 0.05):
+    for m in np.linspace(-1.9, 1.9, 19 - 2 * k) + rng.uniform(-0.03, 0.03, 19 - 2 * k):
         x, y = polar(r - 22, m, cx)
         if blocked(x, y, k, 16) or away(m, GATES[k]) * r < 24:
             continue
-        c.tower(x, y, z - 1, 3.3, 22 + 5 * rng.random(), PALE, top="spire" if rng.random() < 0.5 else "dome", roof=SLATE, sides=12)
+        # Many towers, slender and stout, rise over the roofs.
+        c.tower(x, y, z - 1, rng.uniform(2.6, 4.0), rng.uniform(20, 33), PALE, top="spire" if rng.random() < 0.65 else "dome", roof=SLATE, sides=12)
 
 
 def citadel(c):

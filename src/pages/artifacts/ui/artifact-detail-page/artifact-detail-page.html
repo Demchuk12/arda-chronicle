@@ -10,10 +10,7 @@
         @if (a.name.aliases?.length) {
           —
           @for (alias of a.name.aliases; track alias.uk; let last = $last) {
-            <span [title]="alias.original">{{ alias.uk }}</span>
-            @if (!last) {
-              ,
-            }
+            <span [title]="alias.original">{{ alias.uk }}{{ last ? '' : ',' }}</span>
           }
         }
       </p>
@@ -62,7 +59,7 @@
           <h2 class="small-caps">Історія</h2>
           <p class="ac-prose"><ac-chronicle-text [text]="a.retelling" /></p>
           @if (a.note) {
-            <p class="ac-note">{{ a.note }}</p>
+            <p class="ac-note"><ac-chronicle-text [text]="a.note" /></p>
           }
         </section>
 

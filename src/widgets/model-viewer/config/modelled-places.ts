@@ -27,6 +27,16 @@ const MODELLED_PLACES = [
   'tirion',
   'alqualonde',
   'armenelos',
+  'romenna',
+  'andunie',
+  'annuminas',
+  'ost-in-edhil',
+  'orodruin',
+  'black-gate',
+  'weathertop',
+  'woodland-realm',
+  'cuivienen',
+  'hildorien',
 ] as const;
 
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];
@@ -37,13 +47,16 @@ export const hasModel = (slug: string): boolean =>
 /** Heavy models with a lighter copy for phones, made by tools/cities/lighten.mjs. */
 const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'alqualonde',
+  'andunie',
+  'angband',
+  'annuminas',
   'armenelos',
-  'barad-dur',
   'bree',
   'dale',
   'dol-guldur',
   'edoras',
   'erebor',
+  'esgaroth',
   'fornost',
   'gondolin',
   'grey-havens',
@@ -56,11 +69,17 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'moria',
   'nargothrond',
   'osgiliath',
+  'ost-in-edhil',
   'pelargir',
   'rivendell',
+  'romenna',
   'shire',
   'tirion',
   'umbar',
+  'weathertop',
+  'woodland-realm',
+  'cuivienen',
+  'hildorien',
 ] as const);
 
 export const modelFile = (slug: ModelledPlace, phone: boolean): string =>

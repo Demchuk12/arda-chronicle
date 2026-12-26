@@ -17,6 +17,7 @@ import {
   BELERIAND_RIVERS,
   BELERIAND_SHORE,
 } from './beleriand';
+import { LAND_LABELS } from './lands';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
 
@@ -601,6 +602,16 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     ...WEST_FORESTS,
     {
+      id: 'hildorien-woods',
+      points: [
+        [2332, 868],
+        [2341, 848],
+        [2350, 862],
+        [2344, 906],
+        [2356, 912],
+      ],
+    },
+    {
       id: 'ithilien',
       points: [
         [1326, 893],
@@ -736,7 +747,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       ],
     },
     {
+      // Its eaves stop short of Isengard and the Fords of Isen.
       id: 'fangorn',
+      reach: 9,
       points: [
         [926, 773],
         [949, 768],
@@ -765,21 +778,23 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       ],
     },
     {
+      // Between the Brandywine and the Barrow-downs, south of the East Road.
       id: 'old-forest',
+      reach: 6,
       points: [
-        [601, 548],
-        [626, 556],
-        [618, 579],
-        [643, 573],
-        [640, 601],
-        [665, 591],
-        [659, 617],
+        [619, 546],
+        [630, 551],
+        [617, 559],
+        [629, 565],
+        [620, 573],
+        [628, 581],
       ],
     },
   ],
   labels: [
     ...WORLD_LABELS,
     ...BELERIAND_LABELS,
+    ...LAND_LABELS,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
     {
@@ -824,17 +839,6 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     { id: 'sea-of-rhun', text: 'Море Рун', x: 1831, y: 576, kind: 'detail' },
     { id: 'dorwinion', text: 'Дорвініон', x: 1742, y: 604, kind: 'local' },
     { id: 'evendim-label', text: 'Озеро Евендім', x: 588, y: 292, kind: 'local' },
-    {
-      id: 'annuminas-label',
-      text: 'Аннумінас',
-      x: 590,
-      y: 362,
-      kind: 'local',
-      exists: [
-        { from: { era: 'SA', year: 3320 }, to: { era: 'TA', year: 861 } },
-        { from: { era: 'FO', year: 15 } },
-      ],
-    },
     {
       id: 'angmar-label',
       text: 'Анґмар',

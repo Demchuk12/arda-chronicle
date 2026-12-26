@@ -20,11 +20,15 @@ SOUTH = -math.pi / 2
 ROCK_ = (0.075, 0.070, 0.070)
 ASH = (0.105, 0.092, 0.084)
 STEEL = (0.17, 0.165, 0.17)
-PEAKS = ((0, 1010, 1240, 1010), (-800, 860, 960, 800), (790, 900, 1040, 850))
-SEAT = (-560.0, 560.0)
+PEAKS = ((60, 1700, 2750, 1680), (-1420, 1560, 2050, 1330), (1380, 1640, 2300, 1420))
+SEAT = (-900.0, 620.0)
+# The rock rears a thousand feet over the gate.
+BROW = 320.0
+# Black chasms open on both sides of the road through the dale.
+CHASMS = [spline(p, 9) for p in ([(-62, -96), (-84, -190), (-66, -300), (-92, -420), (-74, -540)], [(70, -110), (58, -230), (88, -350), (72, -470), (104, -610)], [(-150, -330), (-128, -420), (-168, -540), (-140, -660)])]
 HALL = (0.0, 4300.0)
-PITS = ((-330, -240, 46), (270, -330, 58), (-150, -520, 40), (430, -130, 38), (-560, -430, 62), (110, -760, 50), (620, -560, 54), (-420, -820, 44))
-CRACKS = [spline(p, 9) for p in ([(-900, -60), (-640, -150), (-470, -120), (-330, -240)], [(820, 40), (600, -40), (430, -130), (330, -230), (270, -330)], [(-150, -520), (-60, -640), (110, -760), (300, -900)])]
+PITS = ((-300, -250, 44), (250, -290, 52), (-250, -560, 40), (330, -130, 34), (-420, -1010, 62), (240, -800, 50), (560, -1080, 54), (-640, -1240, 50))
+CRACKS = [spline(p, 9) for p in ([(-1150, -1150), (-900, -1100), (-640, -1240), (-420, -1010)], [(330, -130), (296, -210), (250, -290)], [(240, -800), (380, -960), (560, -1080), (900, -1180)])]
 
 
 def build():
@@ -42,15 +46,20 @@ def build():
             t = np.clip(1 - (r + 60 * noise(x, y, 260)) / reach, 0, 1)
             # Slag slides down in long ribs from a broken crater.
             rib = np.abs(np.sin(5 * a + 1.6 * noise(x, y, 420) + px)) - 0.5
-            body = top * (0.42 * t + 0.58 * t**2.5) + (120 * rib + 210 * (wild - 0.42)) * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.8
-            z = np.maximum(z, body - 90 * smooth(46, 14, r))
+            body = top * (0.42 * t + 0.58 * t**2.5) + (230 * rib + 420 * (noise.broken(x, y, 330, 6) - 0.42)) * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.8
+            z = np.maximum(z, body - 130 * smooth(70, 22, r))
         # The mass that holds the vaults, cut to a cliff where the gate stands.
-        foot = smooth(980, 520, np.abs(x)) * (150 + 70 * noise(x, y, 180) + 70 * (wild - 0.4)) * (1 - np.exp(-np.maximum(0, y - 8 - 20 * noise(x, y, 70) * smooth(110, 190, np.abs(x))) / 22))
+        foot = smooth(1500, 760, np.abs(x)) * (BROW + 90 * noise(x, y, 190) + 110 * (wild - 0.4)) * (1 - np.exp(-np.maximum(0, y - 8 - 26 * noise(x, y, 70) * smooth(110, 190, np.abs(x))) / 26))
         z = np.maximum(z, foot)
-        range_ = np.maximum(0, y - 1500 - 200 * noise(x, y, 500)) * 0.9
-        range_ = np.minimum(range_, 760) * (0.45 + 0.9 * noise.broken(x, y, 520, 5))
+        range_ = np.maximum(0, y - 2400 - 200 * noise(x, y, 500)) * 0.9
+        range_ = np.minimum(range_, 1100) * (0.45 + 0.9 * noise.broken(x, y, 520, 5))
         z = np.maximum(z, range_)
         z = z * smooth(-40, 34, y + 140 * smooth(300, 900, np.abs(x)))
+        # On either hand the cliffs stand like embattled walls about a drear dale.
+        side = np.abs(x) - 395 - 0.42 * np.maximum(0, -y - 60) - 46 * noise(x, y, 130) - 16 * noise(x, y, 40)
+        teeth = 0.72 + 0.4 * wild + 0.16 * smooth(-0.1, 0.25, np.sin(y / 27 + 3 * noise(x, y, 90)))
+        walls = 215 * smooth(0, 46, side) * teeth * smooth(-1050, -640, y + 90 * noise(x, y, 160)) * smooth(760, 330, side + 60 * noise(x, y, 120))
+        z = np.maximum(z, walls * smooth(260, 60, y))
         plain = 5 * noise.soft(x, y, 170) + 16 * np.maximum(0, wild - 0.6)
         z = z + plain * smooth(60, 190, np.hypot(x, y + 40))
         for px, py, r in PITS:
@@ -59,21 +68,29 @@ def build():
         for line in CRACKS:
             d, _ = gap(x, y, line)
             z = z - 13 * smooth(30, 15, d)
+        for line in CHASMS:
+            d, t = gap(x, y, line)
+            wide = 20 * np.sin(np.pi * np.clip(t, 0.04, 0.96)) ** 0.5 + 4 * noise(x, y, 24)
+            z = z - 62 * smooth(wide, wide * 0.45, d)
         return z
 
     def extra(x, y, z, slope):
         yield 0.75 * smooth(-0.2, 0.6, noise(x, y, 90)) * smooth(0.6, 0.25, slope), (0.15, 0.135, 0.12), GRASS
+        for line in CHASMS:
+            yield smooth(-9, -30, z) * smooth(40, 25, gap(x, y, line)[0]), (0.012, 0.011, 0.012), ROCK
         yield 0.85 * smooth(30, 190, z), (0.030, 0.028, 0.030), ROCK
         yield 0.8 * smooth(0.66, 0.85, noise.broken(x, y, 120, 3)) * smooth(60, 160, z), (0.036, 0.031, 0.031), ROCK
         for px, py, top, _ in PEAKS:
             # The craters glow, and fire runs a little way down the gullies.
             r = np.hypot(x - px, y - py)
-            yield smooth(52, 30, r), FIRE, GLOW
+            yield smooth(80, 44, r), FIRE, GLOW
 
     near = np.arange(-420, 421, 11.0)
-    xs = np.concatenate([np.arange(-3000, -1500, 110), np.arange(-1500, -430, 26), near, -np.arange(-1500, -430, 26)[::-1], -np.arange(-3000, -1500, 110)[::-1]])
-    ys = np.concatenate([np.arange(-2000, -980, 85), np.arange(-960, -270, 17), np.arange(-260, 130, 9.0), np.arange(140, 1500, 24), np.arange(1520, 3000, 90)])
+    wide = np.concatenate([np.arange(-4600, -2700, 150), np.arange(-2700, -1000, 42), np.arange(-990, -430, 20)])
+    xs = np.concatenate([wide, near, -wide[::-1]])
+    ys = np.concatenate([np.arange(-3600, -1400, 110), np.arange(-1390, -700, 26), np.arange(-690, -270, 14), np.arange(-260, 150, 9.0), np.arange(160, 700, 20), np.arange(720, 3000, 38), np.arange(3020, 4900, 130)])
     c.ground(xs, ys, height, c.land(ASH, ROCK_, extra=extra, steep=(0.5, 0.95)))
+    c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     for line in CRACKS:
         c.river(np.column_stack([line, np.convolve(np.pad(height(line[:, 0], line[:, 1]), 4, mode="edge"), np.ones(9) / 9, "valid") + 3]), 21, color=FIRE, kind=GLOW)
     for px, py, r in PITS:
@@ -87,10 +104,10 @@ def build():
             u, v = polar(r * 1.5, k * TAU / 4 + r, px, py)
             chimney(c, u, v, c.at(u, v), rng.uniform(4, 6.5), rng.uniform(34, 62))
     for px, py, top, _ in PEAKS:
-        smoke(c, px, py, c.at(px, py) + 60, 74 + top * 0.03)
+        smoke(c, px, py, c.at(px, py) + 90, 110 + top * 0.045, 2.0)
     for _ in range(620):
-        x, y = rng.uniform(-1300, 1300), rng.uniform(-1300, 40)
-        if abs(x) < 46 and y > -900 or min(math.hypot(x - u, y - v) - r for u, v, r in PITS) < 6:
+        x, y = rng.uniform(-1300, 1300), rng.uniform(-1900, 40)
+        if abs(x) < 46 and y > -900 or min(math.hypot(x - u, y - v) - r for u, v, r in PITS) < 6 or min(gap(x, y, q)[0] for q in CHASMS) < 30 or c.at(x, y) > 40:
             continue
         r = rng.uniform(1.5, 9) * (1.6 if rng.random() < 0.1 else 1)
         if rng.random() < 0.3:
@@ -101,25 +118,21 @@ def build():
             c.tube([(x, y, z - 2), (np.array([x, y, z]) + tip) / 2, tip], r * 0.7, ROCK_, BASALT, 5, 0.05, flat=True)
         else:
             c.boulder(x, y, r, color=ROCK_)
-    c.road(spline([(0, -62), (10, -200), (-26, -400), (24, -640), (-10, -960), (40, -1900)], 12), 30, (0.085, 0.076, 0.070), lift=0.9)
+    c.road(spline([(0, -62), (10, -200), (-26, -400), (20, -640), (-10, -960), (40, -1900), (-60, -3500)], 12), 30, (0.085, 0.076, 0.070), lift=0.9)
     gate(c)
-    chair(c)
+    ledges(c)
+    with c.grown(*SEAT, c.at(*SEAT), 1.5):
+        chair(c)
     hall(c)
     c.reach = 60
     return c
 
 
-def smoke(c, x, y, z, r):
+def smoke(c, x, y, z, r, reach=1.0):
     """A leaning pillar of reek, thicker as it climbs."""
-    rng = np.random.default_rng(int(abs(x)) + 3)
-    for k in range(17):
-        t = k / 16
-        wide = r * (0.45 + 1.75 * t)
-        middle = np.array([x + 560 * t**1.5, y + 120 * t**1.3, z + 700 * t**0.9])
-        for _ in range(6 + k // 4):
-            q = middle + rng.normal(0, 0.36, 3) * wide
-            tone = 0.030 + 0.045 * t + rng.uniform(0, 0.02)
-            c.blob(*q, wide * rng.uniform(0.36, 0.72), (tone * 1.08, tone, tone * 0.96), PLASTER, 0.85, 0.13, 5, 10, base=-1)
+    t = np.linspace(0, 1, 22)[:, None]
+    path = np.array([x, y, z]) + reach * np.concatenate([560 * t**1.5, 120 * t**1.3, 700 * t**0.9], 1)
+    c.smoke(path, r * (0.5 + 2.0 * t[:, 0]), dense=0.75, each=6)
 
 
 def chimney(c, x, y, z, r, h):
@@ -202,9 +215,9 @@ def gate(c):
             if abs(x) > 16:
                 c.window(x * 1.0, -1, level, SOUTH, 3, 9, color=FIRE, frame=0, out=0.5, glow=True)
     # Stairs and lit slits crawl up the precipice behind.
-    for _ in range(170):
-        x, z = c.rng.uniform(-420, 420), c.rng.uniform(70, 330)
-        ys = np.arange(-30, 560, 5.0)
+    for _ in range(300):
+        x, z = c.rng.uniform(-560, 560), c.rng.uniform(70, 420)
+        ys = np.arange(-30, 760, 5.0)
         above = np.nonzero(c.height(np.full(len(ys), x), ys) > z)[0]
         if len(above) and abs(x) > 60 or len(above) and z > 200:
             y = ys[above[0]]
@@ -214,12 +227,26 @@ def gate(c):
             spike(c, x + 4, y, z + 10, 1.6, 10)
 
 
+def ledges(c):
+    """Forts and watch-towers along the brows of the dale."""
+    for side in (-1, 1):
+        for y in np.arange(-60, -860, -88):
+            xs = np.arange(300, 1100, 6.0)
+            ground = c.height(side * xs, np.full(len(xs), float(y)))
+            above = np.nonzero(ground > 120)[0]
+            if not len(above):
+                continue
+            x = side * (xs[above[0]] + 16)
+            z = c.at(x, y)
+            tall = c.rng.uniform(56, 100)
+            bastion(c, x, y, 0 if side < 0 else math.pi, z - 50, c.rng.uniform(11, 16), tall + 34, 5, 0.5)
+
+
 def chained(c, x, y):
     """An iron post with a fire basket."""
     z = c.at(x, y)
     c.lathe(x, y, [(3.4, z - 2), (2.2, z + 2), (1.3, z + 5), (1.0, z + 20), (3.8, z + 24), (4.0, z + 27), (3.2, z + 27)], IRON, METAL, 7, flat=True)
-    for k in range(5):
-        c.lathe(*polar(1.4, k * 1.26, x, y), [(1.5, z + 26), (1.2, z + 29), (0, z + 35 + 2 * (k % 3))], (0.95, 0.30, 0.05), GLOW, 5)
+    c.flame(x, y, z + 25.5, 14, 6, 0.3)
 
 
 def chair(c):
@@ -233,7 +260,12 @@ def chair(c):
     side = a + math.pi / 2
     c.box(*put(0, 0), side, 7.4, 6.2, z - 1, z + 0.7, stone, PLASTER)
     c.box(*put(0, -0.2), side, 3.6, 3.4, z + 0.7, z + 2.5, stone, PLASTER)
-    c.box(*put(0, -2.1), side, 4.4, 1.0, z + 0.7, z + 8.6, stone, PLASTER, taper=0.86)
+    c.box(*put(0, -2.1), side, 4.4, 1.0, z + 0.7, z + 8.6, stone, ROCK, taper=0.86)
+    for d, high in ((-1.9, 10.4), (-1.0, 11.6), (0, 12.6), (1.0, 11.6), (1.9, 10.4)):
+        # The back ends in rough blades of the same stone.
+        c.tube([(*put(d, -2.1), z + 6.5), (*put(d * 1.08, -2.2), z + high)], 0.62, stone, ROCK, 5, 0.06, flat=True)
+    c.box(*put(0, 2.6), side, 9.4, 2.4, z - 1, z + 0.35, stone, ROCK)
+    c.box(*put(0, 4.2), side, 11, 2.2, z - 1, z + 0.1, stone, ROCK)
     for d in (-1, 1):
         c.box(*put(d * 2.0, -0.3), side, 0.8, 3.6, z + 0.7, z + 3.9, stone, PLASTER)
         # Loose chains hang from the arms.
@@ -323,8 +355,7 @@ def pillar(c, x, y, h):
 
 def basket(c, x, y):
     c.lathe(x, y, [(1.6, 0), (0.6, 0.6), (0.4, 5), (1.7, 6.6), (1.8, 7.6), (1.5, 7.6)], IRON, METAL, 7, flat=True)
-    for k in range(5):
-        c.lathe(*polar(0.6, k * 1.26, x, y), [(0.7, 7), (0.5, 8.4), (0, 10.4 + k % 3)], (0.95, 0.30, 0.05), GLOW, 5)
+    c.flame(x, y, 6.8, 5.2, 5, 0.3)
 
 
 def rack(c, x, y, face, rng):
@@ -387,8 +418,7 @@ def throne(c, x, y):
 
 def chained_fire(c, x, y):
     c.lathe(x, y, [(3.0, 0), (1.4, 1), (0.9, 9), (3.2, 12), (3.4, 14), (2.8, 14)], IRON, METAL, 8, flat=True)
-    for k in range(6):
-        c.lathe(*polar(1.4, k * 1.05, x, y), [(1.3, 13), (0.9, 15.5), (0, 19 + 1.5 * (k % 3))], (0.95, 0.30, 0.05), GLOW, 5)
+    c.flame(x, y, 12.6, 8.5, 6, 0.4)
 
 
 def crown(c, x, y, z):

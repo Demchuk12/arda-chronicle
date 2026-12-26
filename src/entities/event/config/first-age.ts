@@ -22,6 +22,16 @@ export const FIRST_AGE_EVENTS: readonly ChronicleEvent[] = [
     sources: [quenta('розд. 13 «Про повернення нолдорів»')],
   },
   {
+    slug: 'event-awakening-of-men',
+    name: NAMES['event-awakening-of-men'],
+    date: at(1),
+    placeSlug: 'hildorien',
+    summary:
+      'З першим сходом Сонця на далекому сході, у [[hildorien|Гільдоріені]], пробудилися люди. Сонце тоді сходило на заході, і туди ж звернулися їхні очі.',
+    figures: [],
+    sources: [quenta('розд. 12 «Про людей»')],
+  },
+  {
     slug: 'event-siege-of-angband',
     name: NAMES['event-siege-of-angband'],
     date: at(60),

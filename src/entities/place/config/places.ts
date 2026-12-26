@@ -616,7 +616,7 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'city',
     coords: [590, 362],
     labelSide: 'start',
-    showOnMap: false,
+    showOnMap: 'local',
     exists: span(at('SA', 3320)),
     summary: 'Перша столиця Арнору на березі озера Евендім, біля витоку Барандуїну.',
     retelling:

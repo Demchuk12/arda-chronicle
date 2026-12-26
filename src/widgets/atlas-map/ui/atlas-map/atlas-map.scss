@@ -112,6 +112,7 @@
   letter-spacing: 0.13em;
 }
 
+.label-near,
 .label-local,
 .label-detail {
   display: none;
@@ -120,6 +121,7 @@
   letter-spacing: 1px;
 }
 
+.close .label-near,
 .local .label-local,
 .regional .label-detail {
   display: inline;

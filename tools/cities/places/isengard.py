@@ -15,7 +15,8 @@ import numpy as np
 
 from kit import *
 
-RING = 430
+# Half a mile from the midst to the rim.
+RING = 800
 SOUTH = -math.pi / 2
 
 
@@ -26,23 +27,23 @@ def build():
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         r, a = np.hypot(x, y), np.arctan2(y, x)
-        bowl = -9 * smooth(RING - 40, 60, r)
+        bowl = -15 * smooth(RING - 60, 90, r)
         # The wall is a natural rampart that stands out from the mountain on both sides.
-        cliff = noise.broken(x, y, 46, 4)
-        edge = RING + 9 * noise(x, y, 60)
-        rim = smooth(edge - 24, edge - 12, r) * smooth(edge + 34, edge + 16, r)
-        gate = smooth(11, 17, np.abs(x)) + (y > 0)
-        ring = rim * (33 + 15 * (cliff - 0.5)) * np.clip(gate, 0, 1)
+        cliff = noise.broken(x, y, 62, 5)
+        edge = RING + 15 * noise(x, y, 95) + 6 * noise(x, y, 38)
+        rim = smooth(edge - 30, edge - 12, r) * smooth(edge + 46, edge + 18, r)
+        gate = smooth(15, 23, np.abs(x)) + (y > 0)
+        ring = rim * (50 + 26 * (cliff - 0.5)) * np.clip(gate, 0, 1)
         # Methedras behind, with the valley open to the south.
-        out = np.maximum(0, r - 470 - 60 * noise(x, y, 170))
+        out = np.maximum(0, r - RING - 50 - 70 * noise(x, y, 170))
         north = smooth(-0.55, 0.35, np.sin(a) + 0.35 * np.abs(np.cos(a)))
-        peaks = out * north * (0.62 + 0.75 * noise.broken(x, y, 300, 5)) + 55 * north * smooth(0, 90, out) * noise.broken(x, y, 110, 4)
+        peaks = out * north * (0.62 + 0.75 * noise.broken(x, y, 340, 6)) + 70 * north * smooth(0, 90, out) * noise.broken(x, y, 120, 4)
         flat = 1.2 * noise.soft(x, y, 90) + 1.6 * (1 - north) * noise.soft(x, y, 200)
         river, _ = gap(x, y, ISEN)
         return carve(flat + bowl + ring + peaks, river, -4.5, 14, 26)
 
     spokes = [SOUTH + k * TAU / 8 for k in range(8)]
-    circles = (118, 215, 312)
+    circles = (130, 290, 450, 610)
 
     def extra(x, y, z, slope):
         r, a = np.hypot(x, y), np.arctan2(y, x)
@@ -60,49 +61,52 @@ def build():
             p, q = du * math.cos(turn) + dv * math.sin(turn), dv * math.cos(turn) - du * math.sin(turn)
             yield 0.85 * smooth(l / 2 + 4, l / 2 - 6, np.abs(p)) * smooth(w / 2 + 4, w / 2 - 6, np.abs(q)), (0.125, 0.088, 0.055), GRASS
 
-    far = np.concatenate([np.arange(-1500, -520, 40), np.arange(-520, 521, 10.5), np.arange(560, 1500, 40)])
-    c.ground(far, far, height, c.land((0.13, 0.15, 0.055), (0.21, 0.20, 0.185), snow=430, extra=extra))
+    far = np.concatenate([np.arange(-2600, -930, 60), np.arange(-930, 931, 12.4), np.arange(985, 2600, 60)])
+    c.ground(far, far, height, c.land((0.13, 0.15, 0.055), (0.21, 0.20, 0.185), snow=640, extra=extra))
+    c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     c.river(ISEN, 24, -2.6)
 
     paving = (0.20, 0.19, 0.175)
     for k, a in enumerate(spokes):
-        end = 1490 if k == 0 else RING - 20
-        c.road([polar(q, a) for q in np.arange(52, end, 9)], 11 if k == 0 else 8, paving, lift=0.35)
+        end = 2500 if k == 0 else RING - 20
+        c.road([polar(q, a) for q in np.arange(52, end, 9)], 14 if k == 0 else 9, paving, lift=0.35)
         for q in np.arange(78, RING - 30, 26):
-            for side in (-1, 1):
-                x, y = polar(q, a + side * (8 if k == 0 else 6.4) / q)
-                z = c.at(x, y)
-                # Pillars of marble by the southern road, of copper and iron elsewhere, joined by chains.
-                if k % 2 == 0:
-                    c.lathe(x, y, [(1.0, z - 1), (1.0, z + 0.7), (0.62, z + 1.1), (0.55, z + 6.2), (0.85, z + 6.8), (0.85, z + 7.3), (0, z + 7.5)], (0.36, 0.35, 0.33), ASHLAR, 8)
-                else:
-                    c.lathe(x, y, [(0.8, z - 1), (0.42, z + 0.6), (0.36, z + 5.6), (0.6, z + 6.2), (0, z + 7)], (0.17, 0.085, 0.045), METAL, 7)
+            with c.spare(k % 2 == 1):
+                for side in (-1, 1):
+                    x, y = polar(q, a + side * (10 if k == 0 else 7) / q)
+                    z = c.at(x, y)
+                    # Pillars of marble by the southern road, of copper and iron elsewhere, joined by chains.
+                    if k % 2 == 0:
+                        c.lathe(x, y, [(1.0, z - 1), (1.0, z + 0.7), (0.62, z + 1.1), (0.55, z + 6.2), (0.85, z + 6.8), (0.85, z + 7.3), (0, z + 7.5)], (0.36, 0.35, 0.33), ASHLAR, 8)
+                    else:
+                        c.lathe(x, y, [(0.8, z - 1), (0.42, z + 0.6), (0.36, z + 5.6), (0.6, z + 6.2), (0, z + 7)], (0.17, 0.085, 0.045), METAL, 7)
         for q in np.arange(78, RING - 56, 26):
-            for side in (-1, 1):
-                ends = [polar(p, a + side * (8 if k == 0 else 6.4) / p) for p in (q, q + 26)]
-                t = np.linspace(0, 1, 7)
-                x, y = (ends[0][i] + (ends[1][i] - ends[0][i]) * t for i in (0, 1))
-                z = c.height(x, y) + 5.4 - 6 * t * (1 - t)
-                c.surface(np.stack([np.column_stack([x, y, z]), np.column_stack([x, y, z + 0.22])]), (0.06, 0.05, 0.045), METAL)
-                c.surface(np.stack([np.column_stack([x, y, z]), np.column_stack([x, y, z + 0.22])])[:, ::-1], (0.06, 0.05, 0.045), METAL)
+            with c.spare():
+                for side in (-1, 1):
+                    ends = [polar(p, a + side * (10 if k == 0 else 7) / p) for p in (q, q + 26)]
+                    t = np.linspace(0, 1, 7)
+                    x, y = (ends[0][i] + (ends[1][i] - ends[0][i]) * t for i in (0, 1))
+                    z = c.height(x, y) + 5.4 - 6 * t * (1 - t)
+                    c.surface(np.stack([np.column_stack([x, y, z]), np.column_stack([x, y, z + 0.22])]), (0.06, 0.05, 0.045), METAL)
+                    c.surface(np.stack([np.column_stack([x, y, z]), np.column_stack([x, y, z + 0.22])])[:, ::-1], (0.06, 0.05, 0.045), METAL)
     for r in circles:
-        c.road(arc(r, 0, TAU, 9), 7, paving, lift=0.3)
+        c.road(arc(r, 0, TAU, 10), 8, paving, lift=0.3)
 
     works(c, spokes, circles)
     wall(c)
     orthanc(c)
-    clear = lambda x, y: math.hypot(x, y) > RING + 50 and c.at(x, y) < 300 and noise(x, y, 80) > -0.25 and abs(x) > 16 and gap(x, y, ISEN)[0] > 20 and (y > 120 or c.at(x, y) > 70)
+    clear = lambda x, y: math.hypot(x, y) > RING + 60 and c.at(x, y) < 480 and noise(x, y, 80) > -0.25 and abs(x) > 18 and gap(x, y, ISEN)[0] > 22 and (y > 200 or c.at(x, y) > 80)
     valley(c)
-    c.spread(1100, (-900, 900, -900, 900), clear, (3.4, 6.5), 0.8, steep=1.0)
+    c.spread(2600, (-1700, 1700, -1500, 1700), clear, (3.4, 6.5), 0.8, steep=1.0)
     c.reach = 26
     return c
 
 
-ISEN = spline([(-640, 900), (-560, 560), (-545, 260), (-575, 0), (-520, -260), (-430, -480), (-300, -700), (-240, -1100), (-270, -1500)], 14)
+ISEN = spline([(-1180, 1700), (-1060, 1000), (-985, 480), (-1010, 0), (-960, -420), (-800, -800), (-560, -1150), (-440, -1750), (-500, -2600)], 18)
 
 
 # Tilled acres below the southern wall: middle, length, breadth and turn.
-FIELDS = ((150, -640, 150, 84, 0.1), (330, -600, 130, 90, 0.25), (190, -760, 170, 76, 0.06), (-140, -640, 120, 80, -0.12), (-150, -755, 130, 74, -0.05), (380, -720, 120, 80, 0.3))
+FIELDS = ((160, -1010, 170, 90, 0.1), (370, -970, 150, 96, 0.25), (210, -1140, 190, 84, 0.06), (-150, -1010, 130, 90, -0.12), (-160, -1135, 150, 80, -0.05), (440, -1100, 140, 90, 0.3), (640, -920, 150, 90, 0.5), (-370, -1000, 140, 84, -0.3))
 
 
 def valley(c):
@@ -118,9 +122,9 @@ def valley(c):
             x, y = polar(l * 0.5 + 9, turn + rng.uniform(-0.3, 0.3) + k * math.pi, u, v)
             if abs(x) > 16:
                 c.house(x, y, turn + rng.uniform(-0.3, 0.3), 8, 5, c.at(x, y), 2.3, 2.4, (0.14, 0.12, 0.085), np.asarray(OAK) * 1.2, TIMBER, windows=False, chimney=0)
-    for _ in range(1500):
-        x, y = rng.uniform(-620, 620), rng.uniform(-1420, -440)
-        if math.hypot(x, y) < RING + 34 or abs(x) < 14 or gap(x, y, ISEN)[0] < 18 or tilled(x, y) or c.at(x, y) > 80:
+    for _ in range(2600):
+        x, y = rng.uniform(-1100, 1100), rng.uniform(-1900, -820)
+        if math.hypot(x, y) < RING + 50 or abs(x) < 16 or gap(x, y, ISEN)[0] < 18 or tilled(x, y) or c.at(x, y) > 80:
             continue
         z = c.at(x, y)
         if c.noise(x, y, 110) > 0.05 and rng.random() < 0.6:
@@ -131,7 +135,7 @@ def valley(c):
         else:
             c.blob(x, y, z, rng.uniform(0.9, 2.6), ((0.10, 0.095, 0.045), (0.085, 0.10, 0.04), (0.13, 0.105, 0.055))[rng.integers(3)], LEAVES, 0.55, 0.4, 3, 6, base=0)
     # The pillar, black, and the long white hand whose finger points north.
-    x, y = 17.0, -960.0
+    x, y = 19.0, -1420.0
     z = c.at(x, y)
     black, white = (0.035, 0.035, 0.038), (0.50, 0.49, 0.46)
     c.lathe(x, y, [(3.6, z - 1), (3.6, z + 0.8), (2.6, z + 0.8), (2.6, z + 1.6), (1.5, z + 1.9), (1.15, z + 12), (2.3, z + 12.6), (2.3, z + 13.3), (0, z + 13.3)], black, BASALT, 8, flat=True)
@@ -158,6 +162,12 @@ def valley(c):
             c.blob(u, v, c.at(u, v), rng.uniform(0.5, 1.3), (0.10, 0.10, 0.045), LEAVES, 0.6, 0.4, 3, 6, base=0)
 
 
+def reek(c, x, y, z, wide, tone, dense):
+    """Smoke or steam of one vent, bent by the wind from the vale."""
+    t = np.linspace(0, 1, 9)
+    c.smoke(np.column_stack([x + 34 * t**1.5, y + 13 * t**1.4, z + 46 * t**0.9]), wide * (0.8 + 4.2 * t), tone, dense, 3)
+
+
 def works(c, spokes, circles):
     """Shafts, vents, forges and the houses of the soldiers."""
     rng = c.rng
@@ -166,11 +176,11 @@ def works(c, spokes, circles):
     def free(x, y, d):
         return not on_road(x, y, d + 7) and all(math.hypot(x - u, y - v) > d + w for u, v, w in placed)
     iron, brick = (0.085, 0.075, 0.07), (0.17, 0.155, 0.14)
-    for _ in range(900):
-        r, a = rng.uniform(70, RING - 46), rng.uniform(0, TAU)
+    for _ in range(2600):
+        r, a = (RING - 60) * math.sqrt(rng.uniform(0.012, 1)), rng.uniform(0, TAU)
         x, y = polar(r, a)
-        size = rng.uniform(6.5, 11)
-        if len(placed) >= 58 or not free(x, y, size + 3):
+        size = rng.uniform(8, 16)
+        if len(placed) >= 170 or not free(x, y, size + 3):
             continue
         placed.append((x, y, size + 2))
         z = c.at(x, y)
@@ -181,6 +191,9 @@ def works(c, spokes, circles):
             c.lathe(x, y, [(size * 0.86, z + 0.35), (size, z + 1.5)][::-1], (0.05, 0.045, 0.04), ROCK, 20)
             c.lathe(x, y, [(size * 0.98, z + 0.45), (size * 0.6, z + 0.42)], (0.035, 0.03, 0.028), BASALT, 20)
             c.lathe(x, y, [(size * 0.6, z + 0.44), (0, z + 0.44)], (0.62, 0.13, 0.02), GLOW, 20)
+            if len(placed) % 2:
+                # Vapour steams from the vents, lit from beneath.
+                reek(c, x, y, z + 3, size * 0.55, (0.30, 0.22, 0.17), 0.30)
             for k in range(3):
                 b = rng.uniform(0, TAU)
                 u, v = polar(size * 1.2, b, x, y)
@@ -193,6 +206,7 @@ def works(c, spokes, circles):
             c.dome(x, y, z + 2.5, size, (0.14, 0.13, 0.125), ASHLAR, 0.62, 18, 4, False)
             c.lathe(x, y, [(1.5, z + 2 + size * 0.55), (1.3, z + size * 0.62 + 6), (1.6, z + size * 0.62 + 6.4), (1.1, z + size * 0.62 + 6.4)], iron, METAL, 10)
             c.lathe(x, y, [(1.15, z + size * 0.62 + 6.2), (0, z + size * 0.62 + 6.2)], (0.5, 0.10, 0.015), GLOW, 10)
+            reek(c, x, y, z + size * 0.62 + 7, 1.6, (0.20, 0.19, 0.18), 0.38)
             b = rng.uniform(0, TAU)
             c.window(*polar(size, b, x, y), z, b, 2.2, 2.1, color=iron)
         else:
@@ -203,35 +217,38 @@ def works(c, spokes, circles):
                 q = polar(u * size, b, *polar(size * 0.42, a, x, y))
                 c.lathe(*q, [(1.3, z), (0.85, z + 15), (1.05, z + 15.4), (0.7, z + 15.4)], brick, ASHLAR, 10)
                 c.lathe(*q, [(0.75, z + 15.2), (0, z + 15.2)], (0.55, 0.12, 0.015), GLOW, 8)
+                reek(c, *q, z + 16, 1.5, (0.045, 0.041, 0.038), 0.7)
             w = polar(-size * 0.62, a, x, y)
             for q in range(12):
                 p = q * TAU / 12
                 u = polar(4.2 * math.cos(p), b, *w)
                 c.box(*u, b, 1.6, 0.7, z + 4.2 + 4.2 * math.sin(p) - 0.8, z + 4.2 + 4.2 * math.sin(p) + 0.8, OAK, TIMBER)
     # Barracks stand in ranks along the ring roads.
-    for r, count in ((345, 86), (330 - 38, 70), (238, 56), (192, 44), (143, 28)):
+    for r, count in ((715, 150), (634, 128), (586, 118), (474, 96), (426, 86), (314, 62), (266, 52), (154, 30)):
         for k in range(count):
             a = k * TAU / count + 0.02
             x, y = polar(r, a)
             if not free(x, y, 5.0) or rng.random() < 0.12:
                 continue
             z = c.at(x, y)
-            c.house(x, y, a + math.pi / 2, rng.uniform(13, 19), 7.6, z, 3.4, 2.6, (0.105, 0.10, 0.10), brick if rng.random() < 0.6 else np.asarray(OAK) * 1.3, ASHLAR, storeys=1, arched=False, chimney=0.7, sides=(0, 2))
+            with c.spare(r > 400 and k % 2 == 1):
+                c.house(x, y, a + math.pi / 2, rng.uniform(16, 24), 9, z, 4.2, 3.2, (0.105, 0.10, 0.10), brick if rng.random() < 0.6 else np.asarray(OAK) * 1.3, ASHLAR, storeys=1, arched=False, chimney=0.7, sides=(0, 2))
     # Stacks of timber from Fangorn, wagons and stumps of the old gardens.
-    for _ in range(90):
-        x, y = polar(rng.uniform(80, RING - 40), rng.uniform(0, TAU))
-        if not free(x, y, 3):
-            continue
-        z, a = c.at(x, y), rng.uniform(0, 3)
-        if rng.random() < 0.5:
-            for h, row in enumerate((3, 2, 1)):
-                for k in range(row):
-                    u = polar((k - (row - 1) / 2) * 1.0, a + math.pi / 2, x, y)
-                    c.box(*u, a, 8, 0.85, z + h * 0.8, z + h * 0.8 + 0.8, np.asarray(OAK) * rng.uniform(1.2, 2), TIMBER)
-        else:
-            for k in range(4):
-                u = polar(rng.uniform(1, 6), rng.uniform(0, TAU), x, y)
-                c.lathe(*u, [(0.75, z - 0.4), (0.5, z + 0.7), (0, z + 0.72)], np.asarray(OAK) * 1.5, TIMBER, 7)
+    with c.spare():
+        for _ in range(230):
+            x, y = polar(rng.uniform(80, RING - 50), rng.uniform(0, TAU))
+            if not free(x, y, 3):
+                continue
+            z, a = c.at(x, y), rng.uniform(0, 3)
+            if rng.random() < 0.5:
+                for h, row in enumerate((3, 2, 1)):
+                    for k in range(row):
+                        u = polar((k - (row - 1) / 2) * 1.0, a + math.pi / 2, x, y)
+                        c.box(*u, a, 8, 0.85, z + h * 0.8, z + h * 0.8 + 0.8, np.asarray(OAK) * rng.uniform(1.2, 2), TIMBER)
+            else:
+                for k in range(4):
+                    u = polar(rng.uniform(1, 6), rng.uniform(0, TAU), x, y)
+                    c.lathe(*u, [(0.75, z - 0.4), (0.5, z + 0.7), (0, z + 0.72)], np.asarray(OAK) * 1.5, TIMBER, 7)
 
 
 def wall(c):
@@ -240,25 +257,48 @@ def wall(c):
     ring = np.array(arc(RING, SOUTH + 0.05, SOUTH + TAU - 0.05, 9))
     z = c.height(ring[:, 0], ring[:, 1])
     k = np.exp(-0.5 * (np.arange(-6, 7) / 3) ** 2)
-    level = np.convolve(np.pad(z, 6, mode="edge"), k / k.sum(), "valid") + 3
-    c.wall(ring, level - 14, level, 9, stone, merlons=3.6, tall=1.6, both=True)
-    for t in np.arange(0.22, TAU - 0.1, 0.262):
+    level = np.convolve(np.pad(z, 6, mode="edge"), k / k.sum(), "valid") + 4
+    c.wall(ring, level - 20, level, 11, stone, merlons=3.6, tall=1.6, both=True)
+    for t in np.arange(0.22, TAU - 0.1, 0.196):
         x, y = polar(RING, SOUTH + t)
         h = float(np.interp(t, np.linspace(0.05, TAU - 0.05, len(level)), level))
-        c.tower(x, y, h - 16, 8, 24, stone, sides=12, windows=1)
-    # The gate-house: an arch with doors of iron on both ends.
-    for q in (RING - 21, RING + 21):
-        face = SOUTH if q > RING else SOUTH + math.pi
-        c.arch(*polar(q, SOUTH), face, 9, 13, 6, 34, 30, -1.5, stone, door=(0.07, 0.065, 0.06))
+        c.tower(x, y, h - 22, 9, 36, stone, sides=12, windows=2)
+    # The gate-house: an arch with doors of iron on both ends; the tunnel grows with the cliff.
+    with c.grown(0, -RING, 0, 1.4):
+        for q in (RING - 21, RING + 21):
+            face = SOUTH if q > RING else SOUTH + math.pi
+            c.arch(*polar(q, SOUTH), face, 9, 13, 6, 34, 30, -1.5, stone, door=(0.07, 0.065, 0.06))
+            for side in (-1, 1):
+                c.tower(*(np.array(polar(q, SOUTH)) + (side * 17, 0)), -4, 8.5, 41, stone, sides=14, windows=2)
+        c.box(0, -RING, 0, 34, 42, 14, 29, stone, ASHLAR, top_kind=PAVING)
         for side in (-1, 1):
-            c.tower(*(np.array(polar(q, SOUTH)) + (side * 17, 0)), -4, 8.5, 41, stone, sides=14, windows=2)
-    c.box(0, -RING, 0, 34, 42, 14, 29, stone, ASHLAR, top_kind=PAVING)
-    for side in (-1, 1):
-        c.box(side * 13, -RING, 0, 16, 42, -4, 15, stone)
-        c.wall([(side * 17, -RING - 21 * side), (side * 17, -RING + 21 * side)], 27, 29, 1.2, stone, merlons=2.8)
-    for side in (-1, 1):
-        # The guard-room beside the arch, where two hobbits once feasted.
-        c.banner(side * 11, -RING - 27, -1, 16, (0.72, 0.72, 0.70), -1.2, 8)
+            c.box(side * 13, -RING, 0, 16, 42, -4, 15, stone)
+            c.wall([(side * 17, -RING - 21 * side), (side * 17, -RING + 21 * side)], 27, 29, 1.2, stone, merlons=2.8)
+        for side in (-1, 1):
+            # The guard-room beside the arch, where two hobbits once feasted.
+            c.banner(side * 11, -RING - 27, -1, 16, (0.72, 0.72, 0.70), -1.2, 8)
+    burrows(c)
+
+
+def burrows(c):
+    """Chambers and passages with windows are hewn in the inner side of the Ring, so that it is honeycombed."""
+    rng = c.rng
+    dark = (0.012, 0.011, 0.011)
+    for low, count in ((7, 150), (19, 130), (30, 90)):
+        for k in range(count):
+            a = SOUTH + 0.09 + (TAU - 0.18) * (k + rng.uniform(0.2, 0.8)) / count
+            reach = np.arange(RING - 44, RING + 10, 1.0)
+            ground = c.height(reach * math.cos(a), reach * math.sin(a))
+            floor = c.at(*polar(RING - 52, a))
+            above = np.nonzero(ground > floor + low)[0]
+            if not len(above) or rng.random() < 0.15:
+                continue
+            x, y = polar(reach[above[0]] - 1.4, a)
+            z, lit = floor + low - 2, rng.random() < 0.3
+            tall = 5.5 if low < 10 else 3.4
+            with c.spare(k % 2 == 1):
+                c.box(*polar(2.2, a, x, y), a, 5.4, 6.4, z - 2.5, z + tall + 1.6, (0.20, 0.19, 0.175), ASHLAR)
+                c.window(x, y, z, a + math.pi, 3.4 if low < 10 else 2.2, tall, color=(0.75, 0.30, 0.06) if lit else dark, frame=0.3, out=0.6, glow=lit)
 
 
 def orthanc(c):

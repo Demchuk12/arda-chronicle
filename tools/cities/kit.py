@@ -19,6 +19,10 @@ LEAVES, WATER, WINDOW, METAL, GLOW, BASALT, SOIL, FALLS = range(8, 16)
 WHOLE = 64
 # Marks in the same byte: ground that lighten.mjs may coarsen, and parts that it leaves out for phones.
 LOOSE, SPARE = 32, 128
+# A spray of leaves keeps half its width in the first mark, in these steps of a metre.
+SPRAY_STEP = 0.05
+# What a spray shows. Keep in step with src/widgets/model-viewer/lib/foliage.ts.
+BROAD, NEEDLES, BLADES, FLAME, SMOKE = range(5)
 
 WHITE = (0.70, 0.67, 0.60)
 PALE = (0.78, 0.76, 0.70)
@@ -161,6 +165,11 @@ def carve(z, distance, level, half, bank):
     return z + (level - z) * smooth(half + bank, half, distance)
 
 
+def own_numbers(x, y):
+    """Random numbers that belong to a place, so that what grows there takes none from the city's."""
+    return np.random.default_rng([int(abs(x) * 100), int(abs(y) * 100), int(x < 0) + 2 * int(y < 0)])
+
+
 class Noise:
     """Smooth value noise with a fixed seed, about -1 to 1."""
 
@@ -225,6 +234,25 @@ class City:
     def spare(self, when=True):
         """Small details that the copy for phones leaves out."""
         return self.marked(SPARE if when else 0)
+
+    @contextlib.contextmanager
+    def grown(self, x, y, z, times):
+        """Everything built inside is enlarged about one point; courses of stone keep their size."""
+        first, own_height, own_at = len(self.parts), self.height, self.__dict__.get("at")
+        look = self.at
+        self.height = lambda u, v: z + (own_height(x + (np.asarray(u) - x) * times, y + (np.asarray(v) - y) * times) - z) / times
+        self.at = lambda u, v: z + (look(x + (u - x) * times, y + (v - y) * times) - z) / times
+        yield
+        self.height = own_height
+        if own_at:
+            self.at = own_at
+        else:
+            del self.at
+        middle = np.array([x, y, z], float)
+        for k in range(first, len(self.parts)):
+            p, n, uv, color, marks = self.parts[k]
+            # Leaves and flames keep the size of their squares in the UV and the marks.
+            self.parts[k] = (middle + (p - middle) * times, n, uv if marks.flat[0] == LEAVES else uv * times, color, marks)
 
     def tint(self, color, vary=0.1):
         return tuple(np.asarray(color) * self.rng.uniform(1 - vary, 1 + vary) * self.rng.uniform(1 - vary / 4, 1 + vary / 4, 3))
@@ -859,57 +887,89 @@ class City:
                 wall = off - side * sign * 0.45
                 top = np.stack([np.column_stack([off, deck + parapet]), np.column_stack([wall, deck + parapet]), np.column_stack([wall, deck])])
                 self.surface(top if sign < 0 else top[:, ::-1], color, kind, flat=True)
-        left, right = (np.column_stack([base + side * s_ * width / 2, deck]) for s_ in (1, -1))
-        self.surface(np.stack([right, left]), np.asarray(color) * 0.9, PAVING, flat=True)
+        # A row of corners near each parapet keeps the dark foot of the wall off the middle of the way.
+        edge = width / 2 - (0.45 if parapet else 0.1)
+        rows = [np.column_stack([base + side * o, deck]) for o in (-edge - 0.1, 0.2 - edge, edge - 0.2, edge + 0.1)]
+        self.surface(np.stack(rows), np.asarray(color) * 0.9, PAVING, flat=True)
         left, right = (np.column_stack([base + side * s_ * width / 2, under]) for s_ in (1, -1))
         self.surface(np.stack([left, right]), np.asarray(color) * 0.7, kind, flat=True)
 
     # Growth and stone
 
+    def sprays(self, spots, out, half, colors, sort=BROAD, turn=None, dense=1.0):
+        """Twigs, tufts, flames or puffs as squares that the site turns towards the eye. `half` is half the width of each."""
+        spots, out = np.asarray(spots, float), np.asarray(out, float)
+        count = len(spots)
+        half = np.broadcast_to(half, count)
+        # Puffs of smoke grow from a hand to half a kilometre, so their mark holds a root.
+        code = np.clip(np.round(np.sqrt(half / 0.01) if sort == SMOKE else half / SPRAY_STEP), 1, 255)
+        half = 0.01 * code**2 if sort == SMOKE else code * SPRAY_STEP
+        turn = np.zeros(count) if turn is None else np.asarray(turn)
+        # All corners share one place. The UV tells how far each one opens.
+        open_ = np.array([(-1, -1), (1, -1), (1, 1), (-1, -1), (1, 1), (-1, 1)])
+        six = lambda v: np.repeat(np.asarray(v, float).reshape(count, 1, -1), 6, axis=1).reshape(count * 2, 3, -1)
+        marks = np.zeros((count, 4), np.uint8)
+        marks[:, 0], marks[:, 1] = LEAVES, code
+        marks[:, 2] = np.round(np.mod(turn, TAU) / TAU * 31).astype(int) * 8 + sort
+        # The low bits tell how thick the smoke is.
+        marks[:, 3] = WHOLE | self.bits | (np.round(np.clip(np.broadcast_to(dense, count), 0, 1) * 31).astype(int) if sort == SMOKE else 0)
+        uv = half[:, None, None] * open_[None]
+        self.parts.append((six(spots), six(out), uv.reshape(count * 2, 3, 2), six(np.broadcast_to(colors, (count, 3))), six(marks).astype(np.uint8)))
+
     def blob(self, x, y, z, r, color, kind=LEAVES, tall=1.0, rough=0.22, rings=4, sides=7, base=-0.55):
-        """A lumpy ball, the building stone of crowns and boulders."""
+        """A lumpy ball, the building stone of bushes and boulders."""
         t = np.linspace(base * math.pi / 2, math.pi / 2, rings + 1)
         a = np.linspace(0, TAU, sides + 1) + self.rng.uniform(0, 6)
         bump = 1 + self.rng.uniform(-rough, rough, (rings + 1, sides + 1))
         bump[:, -1] = bump[:, 0]
         bump[-1] = bump[-1, 0]
-        rr = r * bump * np.cos(t)[:, None]
-        g = np.stack([x + rr * np.cos(a), y + rr * np.sin(a), z + r * tall * np.sin(t)[:, None] * (0.5 + 0.5 * bump)], 2)
-        self.surface(g, color, kind, True, flat=kind == ROCK)
+        leafy = kind == LEAVES and r >= 0.6
+        rr = r * bump * np.cos(t)[:, None] * (0.6 if leafy else 1)
+        g = np.stack([x + rr * np.cos(a), y + rr * np.sin(a), z + r * (0.6 if leafy else 1) * tall * np.sin(t)[:, None] * (0.5 + 0.5 * bump)], 2)
+        if not leafy:
+            self.surface(g, color, kind, True, flat=kind == ROCK)
+            return
+        self.surface(g, np.asarray(color) * 0.5, kind, True, mark=np.broadcast_to((0, 1, 0), g.shape))
+        self.foliage((x, y, z), r, color, own_numbers(x, y), int(np.clip(5 * r, 8, 14)), tall, low=max(base, -0.35))
 
-    def crown(self, x, y, z, r, color, rng, tall=1.0, rings=5, sides=8):
-        """The leaves of a broad tree: boughs swell out of one mass, darker in the folds between them."""
-        t = np.linspace(-0.62 * math.pi / 2, math.pi / 2, rings + 1)
-        a = np.linspace(0, TAU, sides + 1) + rng.uniform(0, TAU)
-        out = np.stack(np.broadcast_arrays(np.cos(t)[:, None] * np.cos(a), np.cos(t)[:, None] * np.sin(a), np.sin(t)[:, None]), 2)
-        count = 5 + sides // 4
-        turn = rng.uniform(0, TAU) + np.arange(count) * 2.4 + rng.uniform(-0.4, 0.4, count)
-        rise = np.linspace(-0.25, 0.9, count)
-        flat = np.sqrt(1 - rise**2)
-        boughs = np.stack([flat * np.cos(turn), flat * np.sin(turn), rise], 1)
-        near = np.clip((out @ boughs.T - 0.45) / 0.5, 0, 1)
-        swell = (near**0.8 * rng.uniform(0.6, 1.0, count)).max(2)
-        size = r * (0.70 + 0.44 * swell) * (1 + 0.10 * np.sin(5 * out[..., 0] + 7 * out[..., 1] + turn[0]))
-        size[:, -1] = size[:, 0]
-        size[-1] = size[-1, 0]
-        wide = rng.uniform(0.86, 1.14)
-        # The underside is flatter than the top.
-        high = np.where(out[..., 2] < 0, 0.72, 1.0) * tall * rng.uniform(0.86, 1.12)
-        g = np.stack([x + size * wide * out[..., 0], y + size / wide * out[..., 1], z + size * high * out[..., 2]], 2)
-        self.surface(g, np.asarray(color) * (0.70 + 0.48 * swell)[..., None], LEAVES, True)
+    def foliage(self, at, r, color, rng, count, tall=1.0, low=-0.5):
+        """Sprays all over a ball. Boughs swell out of it, darker in the folds between them."""
+        rise = np.linspace(low, 0.97, count) + rng.uniform(-0.5, 0.5, count) / count
+        turn = rng.uniform(0, TAU) + np.arange(count) * 2.39996 + rng.uniform(-0.3, 0.3, count)
+        flat = np.sqrt(np.clip(1 - rise**2, 0, 1))
+        out = np.stack([flat * np.cos(turn), flat * np.sin(turn), rise], 1)
+        boughs = rng.normal(size=(6, 3))
+        boughs /= np.linalg.norm(boughs, axis=1, keepdims=True)
+        swell = np.clip((out @ boughs.T - 0.4) / 0.6, 0, 1).max(1)
+        half = r * np.clip(2.1 / math.sqrt(count), 0.24, 0.62) * rng.uniform(0.85, 1.2, count)
+        spots = np.asarray(at) + out * (r * (0.60 + 0.26 * swell))[:, None] * (1, 1, tall)
+        light = (0.66 + 0.36 * (rise + 0.5) / 1.5 + 0.22 * swell) * rng.uniform(0.88, 1.12, count)
+        warm = 1 + rng.uniform(-0.07, 0.07, count)[:, None] * (1, 0.2, -0.6)
+        self.sprays(spots, out, half, np.asarray(color) * light[:, None] * warm, turn=rng.uniform(0, TAU, count))
+
+    def crown(self, x, y, z, r, color, rng, tall=1.0, count=16, heart=True):
+        """The leaves of a broad tree: sprays round a dark heart."""
+        if heart:
+            t = np.linspace(-0.6 * math.pi / 2, math.pi / 2, 4)
+            a = np.linspace(0, TAU, 7) + rng.uniform(0, TAU)
+            size = r * 0.56 * rng.uniform(0.86, 1.1, (4, 7))
+            size[:, -1], size[-1] = size[:, 0], size[-1, 0]
+            g = np.stack([x + size * np.cos(t)[:, None] * np.cos(a), y + size * np.cos(t)[:, None] * np.sin(a), z + size * tall * np.sin(t)[:, None]], 2)
+            self.surface(g, np.asarray(color) * 0.5, LEAVES, True, mark=np.broadcast_to((0, 1, 0), g.shape))
+        self.foliage((x, y, z), r, color, rng, count, tall)
 
     def tree(self, x, y, r, z=None, color=LEAF, conifer=False, tall=1.0, trunk=OAK, detail=1):
         z = self.at(x, y) if z is None else z
         color = self.tint(color, 0.28)
         # A tree draws its shape from its own numbers and takes a fixed count from the city's,
         # so that a change here moves nothing else in the city.
-        rng = np.random.default_rng([int(abs(x) * 100), int(abs(y) * 100), int(x < 0) + 2 * int(y < 0)])
+        rng = own_numbers(x, y)
         if conifer:
             self.rng.random(3 + detail)
             h = r * 4.6 * tall
             self.lathe(x, y, [(r * 0.09, z - 0.5), (r * 0.07, z + h * 0.3)], trunk, TIMBER, 5)
             layers = 5 + detail
-            points = 10 + 2 * detail
+            points = 6 + 2 * (detail > 0)
             for k in range(layers):
                 # Boughs hang from each whorl as points, longer and lower at the foot.
                 part = k / layers
@@ -917,10 +977,16 @@ class City:
                 a = np.linspace(0, TAU, points + 1) + rng.uniform(0, TAU)
                 reach = np.where(np.arange(points + 1) % 2, 0.58, rng.uniform(0.82, 1.12, points + 1))
                 reach[-1] = reach[0]
-                foot = np.stack([x + wide * reach * np.cos(a), y + wide * reach * np.sin(a), low + h * 0.05 * (1 - 1.4 * reach)], 1)
+                foot = np.stack([x + 0.8 * wide * reach * np.cos(a), y + 0.8 * wide * reach * np.sin(a), low + h * 0.05 * (1 - 1.4 * reach)], 1)
                 tip = np.broadcast_to([x, y, low + h * (0.27 - 0.07 * part)], foot.shape)
                 shade = np.stack([np.where(np.arange(points + 1) % 2, 0.7, 1.12), np.full(points + 1, 0.72)])
-                self.surface(np.stack([foot, tip]), np.asarray(color) * (0.85 + 0.3 * part) * shade[..., None], LEAVES, True)
+                self.surface(np.stack([foot, tip]), np.asarray(color) * 0.6 * shade[..., None], LEAVES, True, mark=np.broadcast_to((0, 1, 0), (2, points + 1, 3)))
+                around = max(3, round((6 + detail) * (1 - 0.6 * part)))
+                a = np.arange(around) * TAU / around + rng.uniform(0, TAU) + rng.uniform(-0.2, 0.2, around)
+                spots = np.stack([x + wide * 0.62 * np.cos(a), y + wide * 0.62 * np.sin(a), low + h * rng.uniform(0.02, 0.07, around)], 1)
+                out = np.stack([np.cos(a), np.sin(a), np.full(around, 0.55)], 1)
+                light = (0.8 + 0.4 * part) * rng.uniform(0.85, 1.2, around)
+                self.sprays(spots, out, wide * 0.7 + 0.05 * r, np.asarray(color) * light[:, None], NEEDLES, rng.uniform(-0.25, 0.25, around))
             return
         self.rng.random(1 + (4 + (detail > 0)) * (7 + detail) + 34 * max(0, 1 + 2 * detail))
         h = r * 1.15 * tall
@@ -930,13 +996,22 @@ class City:
         rows = ((x, y, z - 0.5, 0.17), (x + lean[0] * 0.2, y + lean[1] * 0.2, z + r * 0.25, 0.115), (*head, z + h, 0.085))
         rows = rows[::2] if detail < 0 else rows
         self.surface(np.stack([np.stack([u + r * w * np.cos(a), v + r * w * np.sin(a), np.full(6, up)], 1) for u, v, up, w in rows]), trunk, TIMBER, True)
-        fine = max(0, detail)
-        rings, sides = (3, 7) if detail < 0 else (5 + fine, 8 + 3 * fine)
-        self.crown(head[0], head[1], z + h + r * 0.34, r * 1.02, color, rng, rings=rings, sides=sides)
-        for _ in range(fine):
-            # A lower bough breaks the round outline.
-            a = rng.uniform(0, TAU)
-            self.crown(head[0] + r * 0.62 * math.cos(a), head[1] + r * 0.62 * math.sin(a), z + h + r * rng.uniform(-0.05, 0.15), r * rng.uniform(0.42, 0.55), np.asarray(color) * 0.92, rng, rings=4, sides=7)
+        # A great tree shows more and not larger leaves.
+        grown = float(np.clip((r / 5) ** 1.5, 1, 2.6)) if detail > 0 else 1
+        count = int({-1: 9, 0: 15, 1: 24, 2: 34}[detail] * grown)
+        if detail < 1:
+            self.crown(*head, z + h + r * 0.34, r * 1.04, color, rng, rng.uniform(0.86, 1.1), count)
+            return
+        self.crown(*head, z + h + r * 0.42, r * 0.92, color, rng, rng.uniform(0.86, 1.1), count)
+        turn = rng.uniform(0, TAU)
+        for k in range(3 + detail):
+            # Lower limbs part from the stock and break the round outline.
+            a = turn + (k + rng.uniform(-0.25, 0.25)) * TAU / (3 + detail)
+            reach, size = r * rng.uniform(0.62, 0.8), r * rng.uniform(0.36, 0.48)
+            up = z + h + r * rng.uniform(-0.12, 0.22)
+            root = (x + lean[0] * 0.7, y + lean[1] * 0.7, z + h * rng.uniform(0.55, 0.75))
+            self.tube([root, (*polar(reach * 0.55, a, *head), up - size * 0.55), (*polar(reach, a, *head), up)], r * 0.05, trunk, TIMBER, 4, r * 0.015)
+            self.crown(*polar(reach, a, *head), up, size, np.asarray(color) * 0.94, rng, 0.8, int((5 + 2 * detail) * grown), heart=False)
 
     def grove(self, x, y, count, spread, size=(2.5, 4.5), pines=0.0, clear=None, color=LEAF, detail=0, **more):
         for _ in range(count):
@@ -945,6 +1020,37 @@ class City:
                 continue
             pine = self.rng.random() < pines
             self.tree(px, py, self.rng.uniform(*size) * (0.75 if pine else 1), color=PINE if pine else color, conifer=pine, detail=detail, **more)
+
+    def sward(self, x, y, reach, count, clear=None, size=(0.3, 0.7), color=TURF, inner=0.0):
+        """Tufts of grass or reeds round a place where the eye comes near the ground. `clear` takes arrays."""
+        rng = own_numbers(x, y)
+        r, a = np.maximum(inner, reach * rng.random(count) ** 0.6), rng.uniform(0, TAU, count)
+        spots = np.column_stack([x + r * np.cos(a), y + r * np.sin(a)])
+        if clear is not None:
+            spots = spots[clear(spots[:, 0], spots[:, 1])]
+        spots = np.column_stack([spots, -self.sounding(spots[:, 0], spots[:, 1], 0.0)])
+        if len(spots):
+            half = rng.uniform(*size, len(spots))
+            tone = np.asarray(color) * rng.uniform(0.62, 1.05, (len(spots), 1)) * (1 + rng.uniform(-0.1, 0.25, (len(spots), 1)) * (1, 0.5, 0))
+            self.sprays(spots + np.outer(half * 0.86, (0, 0, 1)), np.tile((0, 0, 1), (len(spots), 1)), half, tone, BLADES)
+
+    def flame(self, x, y, z, h, tongues=4, wide=0.5):
+        """A fire: tongues of flame round one foot, `h` high."""
+        rng = own_numbers(x + z, y)
+        high = h * rng.uniform(0.55, 1.0, tongues)
+        high[0] = h
+        spots = np.column_stack([x + rng.uniform(-wide, wide, tongues) * h * 0.4, y + rng.uniform(-wide, wide, tongues) * h * 0.4, z + high * 0.46])
+        self.sprays(spots, np.tile((0, 0, 1), (tongues, 1)), high / 2, (0.95, 0.30, 0.04), FLAME, rng.uniform(-0.2, 0.2, tongues))
+
+    def smoke(self, path, wide, tone=(0.030, 0.027, 0.025), dense=0.6, each=5):
+        """Smoke along a path of points: puffs that part as they climb. `wide` is the half width at every point."""
+        path = np.asarray(path, float)
+        rng = own_numbers(*path[0][:2])
+        wide = np.repeat(np.broadcast_to(wide, len(path)), each)
+        fade = np.repeat(np.linspace(1, 0.25, len(path)), each)
+        spots = np.repeat(path, each, 0) + rng.normal(0, 0.36, (len(wide), 3)) * wide[:, None]
+        tones = np.asarray(tone) * (rng.uniform(0.75, 1.25, len(wide)) * (1.6 - 0.6 * fade))[:, None]
+        self.sprays(spots, np.tile((0, 0, 1), (len(wide), 1)), wide * rng.uniform(0.7, 1.15, len(wide)), tones, SMOKE, rng.uniform(0, TAU, len(wide)), dense * fade)
 
     def boulder(self, x, y, r, z=None, color=CLIFF):
         z = self.at(x, y) if z is None else z

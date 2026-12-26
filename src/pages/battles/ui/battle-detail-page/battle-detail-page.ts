@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { battleBySlug } from '@entities/battle';
 import { figureBySlug } from '@entities/figure';
 import { placeBySlug } from '@entities/place';
-import { formatShort } from '@shared/lib';
+import { formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { BattleMap } from '@widgets/battle-map';
 import { ChronicleText } from '@widgets/chronicle-text';
@@ -27,4 +27,8 @@ export class BattleDetailPage {
     const b = this.battle();
     return b ? placeBySlug(b.placeSlug) : undefined;
   });
+
+  constructor() {
+    nameTab(() => this.battle()?.name.uk);
+  }
 }

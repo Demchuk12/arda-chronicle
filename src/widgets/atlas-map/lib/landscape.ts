@@ -368,15 +368,18 @@ void main(){
   vec2 mark=(hills-vec2(1078.,850.))/vec2(176.,70.);
   float rohan=(1.-smoothstep(.45,1.25,dot(mark,mark)))*(1.-lamps);
   float pasture=falloff(hills,vec2(1020.,852.),239.)+falloff(hills,vec2(1030.,1100.),215.)*.64;
-  vec2 basin=abs(hills-vec2(1595.,941.))/vec2(212.,178.);
+  vec2 basin=abs(hills-vec2(1632.,941.))/vec2(250.,178.);
   float cinders=falloff(p,orodruin,56.)*(eventId==1?held:1.-lamps);
   float regrowth=renewal*(1.-cinders)*smoothstep(.16,.75,n.g*.58+grit.g*.42);
-  float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)))*(1.-.83*regrowth);
+  // The dead ground thins out in tongues towards the plains of the East.
+  float ash=(1.-smoothstep(.73,1.15,max(basin.x,basin.y)+.62*(n.g-.47)+.30*(grit.r-.47)))*(1.-.83*regrowth);
   // Windblown ash reaches north through the pass beyond the basin.
   vec2 vale=p-vec2(1432.,744.)+5.*(grit.rg-.5);
   vale.x-=.26*vale.y;
   vec2 wastes=vale/vec2(26.,53.);
   ash=max(ash,(1.-smoothstep(.23,1.35,dot(wastes,wastes)))*(1.-.78*renewal));
+  // The slave-worked fields of Nurn lie around the bitter inland sea.
+  ash*=1.-.5*falloff(p,vec2(1672.,1004.),74.)*smoothstep(.3,.7,n.g+.3*(grit.g-.5));
   // Mordor belongs to the world after the Lamps.
   ash*=eventId==1?held:1.-lamps;
   // The edge of a forest breaks into tongues, bays and outlying copses.
@@ -423,6 +426,16 @@ void main(){
   grass=mix(grass,vec3(.25,.35,.14),.55*smoothstep(.44,.62,realm.r));
   grass=mix(grass,vec3(.50,.46,.27),.50*smoothstep(.44,.60,realm.g));
   grass=mix(grass,mix(vec3(.47,.45,.26),vec3(.70,.63,.41),meadow),steppe*.86);
+  if(steppe>.01){
+    // Sagebrush, red earth and dry watercourses break up the plains of Rhûn.
+    grass=mix(grass,vec3(.37,.39,.23),steppe*.58*smoothstep(.46,.60,.55*tussock.r+.45*n.g));
+    grass=mix(grass,vec3(.56,.40,.25),steppe*.46*smoothstep(.47,.60,.7*realm.g+.3*n.r));
+    float gully=1.-smoothstep(.006,.030,abs(.68*n.r+.32*grit.b-.46));
+    grass*=1.-steppe*.09*gully;
+  }
+  // The vale where Men awoke lies green between its mountains and the sea.
+  float hildorien=falloff(p,vec2(2356.,884.),44.)*(1.-smoothstep(12.,26.,h));
+  grass=mix(grass,mix(vec3(.21,.36,.15),vec3(.50,.58,.24),meadow),hildorien*.8);
   vec3 sands=mix(vec3(.57,.43,.28),vec3(.80,.65,.44),smoothstep(.25,.75,.55*n.r+.45*moisture));
   // Dark gravel plains lie between the seas of sand.
   float hamada=smoothstep(.50,.66,.6*n.g+.4*tussock.r);
@@ -433,6 +446,11 @@ void main(){
   grass=mix(grass,vec3(.57,.52,.36),.42*smoothstep(.03,.4,sun.g));
   float straw=smoothstep(.39,.69,.6*tussock.r+.4*grit.g);
   float swale=1.-smoothstep(.014,.082,abs(.65*n.g+.35*grit.r-.48));
+  // Thickets follow the damp hollows of the plains and leave lone trees on the slopes above.
+  // The Field of Celebrant stays open.
+  float bareLand=falloff(hills,vec2(1118.,650.),34.)*(1.-lamps)*(1.-trees);
+  wood=max(wood,fine*flats*(1.-dry)*(1.-.8*rohan)*(1.-.92*min(1.,1.6*bareLand))
+    *(.34*swale*smoothstep(.44,.60,tussock.g)+.06*smoothstep(.5,.66,grit.b)));
   vec3 herbs=mix(vec3(.25,.33,.15),vec3(.66,.59,.35),straw);
   herbs=mix(herbs,vec3(.56,.52,.30),steppe);
   herbs=mix(herbs,vec3(.58,.40,.24),desert);
@@ -453,6 +471,7 @@ void main(){
   grass=mix(grass,vec3(.39,.30,.29),.66*moor*flats);
   float withered=falloff(hills,vec2(1330.,652.),66.)*(1.-lamps)*(1.-trees);
   grass=mix(grass,mix(vec3(.36,.29,.18),vec3(.55,.45,.28),straw),.80*withered*flats);
+  wood*=1.-.95*smoothstep(.02,.3,withered);
   // The Siril opens onto warmer meadows between the wooded headlands.
   float siril=falloff(p,vec2(-462.,822.),36.)*(1.-smoothstep(9.,24.,h));
   grass=mix(grass,mix(vec3(.28,.42,.20),vec3(.68,.59,.29),straw),siril*.69);
@@ -502,12 +521,12 @@ void main(){
   grass=mix(grass,foliage,wood*(.97-.29*fine));
   grass=mix(grass,vec3(.17,.33,.10)*(.8+.5*grit.b),mound*.8);
   grass=mix(grass,vec3(.68,.61,.5),north);
-  vec3 cinder=vec3(.105,.077,.106)+.1*n.r;
+  vec3 cinder=vec3(.118,.092,.114)+.11*n.r;
   if(ash>.01){
     // Gorgoroth: pale ash in drifts, dark slag and dry cracks across the plain.
     float drifts=texture2D(noiseMap,(mat2(.9,.43,-.43,.9)*p+22.*(n.rg-.5))/vec2(196.,71.)).g;
-    cinder=mix(cinder,vec3(.29,.245,.24),.72*smoothstep(.45,.63,drifts));
-    cinder=mix(cinder,vec3(.17,.105,.085),.6*smoothstep(.50,.66,grit.r));
+    cinder=mix(cinder,vec3(.29,.245,.24),.78*smoothstep(.41,.60,.75*drifts+.25*grit.g));
+    cinder=mix(cinder,vec3(.17,.105,.085),.34*smoothstep(.50,.66,grit.r));
     vec2 parched=texture2D(noiseMap,(p+7.*(grit.rg-.5))/137.).rg;
     float thin=1.-smoothstep(.0,.010+.010*(1.-fine),abs(parched.r-.47));
     thin=max(thin,1.-smoothstep(.0,.008+.010*(1.-fine),abs(parched.g-.5)));
@@ -668,8 +687,13 @@ void main(){
         }
       }
     }
+    // Low swells and rills catch the light, so that a plain is land and not a wash of colour.
+    vec2 rise=p+5.*(grit.rg-.5);
+    float rolling=.62*(texture2D(noiseMap,rise/61.).r-texture2D(noiseMap,(rise-vec2(1.7,1.2))/61.).r)
+      +.38*(texture2D(noiseMap,rise/23.).g-texture2D(noiseMap,(rise-vec2(.7,.5))/23.).g);
+    land*=1.+fine*flats*clamp(rolling*2.2,-.22,.22);
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
-    land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.31);
+    land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.20);
   }
   if(distance(p,orodruin)<70. && (eventId==1?held:1.-lamps)>.5){
     vec2 q=caldera(p);
@@ -731,6 +755,10 @@ void main(){
   vec3 ocean=mix(vec3(.022,.072,.142),vec3(.052,.176,.298),.14+.57*moisture+.20*n.b);
   ocean=mix(ocean,vec3(.055,.25,.33),shelf*.72);
   ocean=mix(ocean,vec3(.20,.47,.44),shallows*(.34+.46*fine));
+  // Inland lakes are fresh and dark, and Núrnen is bitter; none has the turquoise shelf of the sea.
+  float lake=max(falloff(p,vec2(1548.,226.),42.),falloff(p,vec2(589.,324.),42.));
+  lake=max(lake,falloff(p,vec2(1672.,1004.),78.));
+  lake=smoothstep(.12,.4,lake)*(eventId==0?1.:0.);
   // Stretch two bands of moving water around slow, broad eddies.
   vec2 currents=vec2(p.x+.36*p.y,p.y-.36*p.x)+78.*(n.rg-.5)+8.*(grit.rg-.5);
   vec2 driftUV=currents+vec2(-time*3.6,time*.32);
@@ -759,7 +787,9 @@ void main(){
   }
   ocean+=vec3(.55,.65,.69)*surf*(1.-.6*floodplain);
   // Silt fans out over the shelf. Sand bars shelter the reed beds.
-  float plume=floodplain*exp(-depth*.15)*(.48+.38*streak);
+  ocean=mix(ocean,mix(vec3(.12,.235,.225),vec3(.045,.135,.17),smoothstep(.4,5.,depth))
+    *(.9+.2*streak),lake*.9);
+  float plume=floodplain*(1.-lake)*exp(-depth*.15)*(.48+.38*streak);
   ocean=mix(ocean,vec3(.32,.52,.39),plume);
   float bar=1.-smoothstep(.08,.54,abs(seabed-.75-1.35*grit.r));
   ocean=mix(ocean,vec3(.65,.69,.45),bar*sand*plume*fine);
@@ -769,7 +799,8 @@ void main(){
   land=mix(land,rock*(.34+.5*chips.y),fine*rocky*.7*(1.-smoothstep(.05,1.1+.8*grit.b,h))*(1.-north)*(1.-field.z));
   ocean+=vec3(.44,.58,.75)*pow(wave,7.)*(mix(.07,.34,fine)+storm);
   float edge=clamp(fwidth(h)*.55,.085,1.15);
-  ocean=mix(ocean,vec3(.17,.41,.43),marsh);
+  // The Twilight Meres lie dark between their reeds.
+  ocean=mix(ocean,mix(vec3(.13,.25,.20),vec3(.045,.125,.15),smoothstep(.3,3.,depth))*(.88+.24*streak),marsh);
   vec3 color=mix(ocean,land,smoothstep(-edge,edge,h));
   if(eventId!=0) color=spectacle(color,p,h,field,n,grit,wave);
   float cloud=noiseAt(p*.37+vec2(time*4.,time*.7))*.7+.3*noiseAt(p*1.25+time*3.);

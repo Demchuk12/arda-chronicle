@@ -18,15 +18,54 @@ import {
   WebGLRenderer,
   type Material,
 } from 'three';
-import type { ExhibitView } from '../config/exhibits';
+import type { Exhibit, ExhibitView } from '../config/exhibits';
 import { buildAnduril } from './anduril';
+import { buildAiglos, buildAngrist, buildRingil, buildSting } from './arms';
+import {
+  buildArkenstone,
+  buildElendilmir,
+  buildElessar,
+  buildNauglamir,
+  buildPalantir,
+  buildPhial,
+} from './gems';
+import { buildDragonHelm, buildHorn, buildMithrilCoat } from './gear';
 import { buildGurthang } from './gurthang';
+import {
+  buildBarahirRing,
+  buildNarya,
+  buildNenya,
+  buildNineRings,
+  buildOneRing,
+  buildSevenRings,
+  buildVilya,
+} from './rings';
 import { buildSilmarils } from './silmarils';
 
 const MODELS: Readonly<Record<string, (anisotropy: number) => Group>> = {
   'narsil-anduril': buildAnduril,
   gurthang: buildGurthang,
   silmarils: buildSilmarils,
+  'one-ring': buildOneRing,
+  narya: buildNarya,
+  nenya: buildNenya,
+  vilya: buildVilya,
+  'seven-rings': buildSevenRings,
+  'nine-rings': buildNineRings,
+  'ring-of-barahir': buildBarahirRing,
+  arkenstone: buildArkenstone,
+  elessar: buildElessar,
+  'orthanc-palantir': buildPalantir,
+  'phial-of-galadriel': buildPhial,
+  nauglamir: buildNauglamir,
+  elendilmir: buildElendilmir,
+  sting: buildSting,
+  ringil: buildRingil,
+  aiglos: buildAiglos,
+  angrist: buildAngrist,
+  'horn-of-boromir': buildHorn,
+  'mithril-coat': buildMithrilCoat,
+  'dragon-helm': buildDragonHelm,
 };
 
 const FIELD = 24;
@@ -79,7 +118,11 @@ interface Pose {
 }
 
 /** Shows one model. The model turns and the light stands still, so reflections run along it. */
-export function createStage(canvas: HTMLCanvasElement, slug: string, calm: boolean) {
+export function createStage(
+  canvas: HTMLCanvasElement,
+  { slug, upright }: Pick<Exhibit, 'slug' | 'upright'>,
+  calm: boolean,
+) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -107,14 +150,14 @@ export function createStage(canvas: HTMLCanvasElement, slug: string, calm: boole
   let last = 0;
 
   /** A long model lies along the longer side of the frame. */
-  const lying = () => camera.aspect > 1.05;
+  const lying = () => !upright && camera.aspect > 1.05;
 
   function poseFor(target: ExhibitView): Pose {
     const turn = new Quaternion()
-      .setFromAxisAngle(TOWARDS, lying() ? -Math.PI / 2 + 0.16 : -0.14)
+      .setFromAxisAngle(TOWARDS, lying() ? -Math.PI / 2 + 0.16 : upright ? 0 : -0.14)
       .multiply(new Quaternion().setFromAxisAngle(ACROSS, target.lean))
       .multiply(new Quaternion().setFromAxisAngle(UP, target.turn));
-    const reach = REACH * (lying() ? camera.aspect : 1);
+    const reach = REACH * (lying() ? camera.aspect : upright ? Math.min(1, camera.aspect) : 1);
     return { turn, focus: target.focus, x: 0, y: 0, distance: target.span / 2 / reach };
   }
 

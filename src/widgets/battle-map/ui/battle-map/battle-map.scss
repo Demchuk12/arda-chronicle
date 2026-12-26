@@ -85,8 +85,6 @@
 .terrain-marsh {
   fill: color-mix(in srgb, var(--ac-water) 24%, transparent);
   stroke: var(--ac-water);
-  stroke-width: 1.5;
-  stroke-dasharray: 6 4;
 }
 
 .terrain-hill {
@@ -98,8 +96,6 @@
 .terrain-forest {
   fill: color-mix(in srgb, var(--ac-ochre) 16%, transparent);
   stroke: var(--ac-ochre);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
 }
 
 .terrain-wall {
@@ -114,9 +110,25 @@
   stroke-width: 3;
 }
 
+/* Lettering and arrows keep a rim of paper, so that they read over any ground. */
+.terrain-label,
+.unit-label {
+  stroke: var(--ac-paper);
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+
+/* The painted land dims with the page at night. */
+.ground {
+  @media (prefers-color-scheme: dark) {
+    filter: brightness(0.72);
+  }
+}
+
 .terrain-label {
-  fill: var(--ac-muted);
+  fill: var(--ac-ink);
   font-size: 14px;
+  font-weight: 600;
   font-style: italic;
   text-anchor: middle;
   font-family: var(--vd-font-sans);
@@ -131,6 +143,12 @@
   &.dashed {
     stroke-dasharray: 7 5;
   }
+}
+
+// Wider than the arrow itself.
+.under {
+  stroke: var(--ac-paper);
+  stroke-width: 6;
 }
 
 .arrow-west {

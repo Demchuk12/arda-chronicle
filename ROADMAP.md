@@ -58,6 +58,19 @@ Each milestone ends with a working deploy.
         pits) and Armenelos (the Temple). Read again and left as they are: Dale, Osgiliath, Umbar, Menegroth,
         Nargothrond, Angband, Tirion, Alqualonde.
 
+- [x] **M11 — Global round of improvements.** Plan: https://claude.ai/artifact/313AKwd8os5ixCXoXcZJKW
+  - [x] Names of the elder West on the map
+  - [x] Even spacing of the sections on every page
+  - [x] Painted ground under the 16 tactical maps
+  - [x] Twenty more artifacts in 3D, so all 23 have a model
+  - [x] Cities of the Second Age in 3D: Ost-in-Edhil, Annúminas, Rómenna, Andúnië
+  - [x] Audit of all pages (2026-12-23) and its fixes, Osgiliath and the ships of Umbar rebuilt
+  - [x] Orodruin, the Black Gate, Weathertop and the halls of the Elvenking in 3D
+  - [x] Cuiviénen and Hildórien, where Elves and Men awoke: map, event, pages and 3D
+  - [x] Weight and speed at phone size, documentation
+  - [x] Trees with leaves, long grass, fire and smoke in every model; swells and thickets on the plains of the map
+  - [x] Audit against the text and well-known illustrations (2026-12-26): Isengard, Minas Tirith, Helm's Deep, the Black Gate, Angband and Erebor rebuilt to a larger scale
+
 ## M6 atlas progress
 
 - [x] Original world and regional path layers including a dedicated Beleriand view.
@@ -66,12 +79,13 @@ Each milestone ends with a working deploy.
 - [x] Camera movement, water, clouds, scene lighting, skip and reduced motion.
 - [x] Beleriand pilot with Andram and Sirion detail, a local elevation window and
       sea-connected inundation timing. Initial collision avoidance and mobile framing.
-- [ ] Review other regions at close zoom, compare before/after at fixed landmarks,
-      and validate remaining labels on physical devices.
+- [x] Review other regions at close zoom and compare before/after at fixed landmarks.
+- [x] Names of the lands, hills and marshes of Middle-earth, in three steps of zoom.
+- [ ] Validate labels on physical devices.
 - [ ] Cartographic review against the books, especially the scale of the West, the
       conjectural coastlines and local detail at high zoom.
 - [ ] Profile 60 fps on desktop and 30 fps on mobile hardware. Check label collisions.
-- [ ] Complete the Second Age archive.
+- [x] Complete the Second Age archive.
 
 ## World atlas acceptance criteria
 

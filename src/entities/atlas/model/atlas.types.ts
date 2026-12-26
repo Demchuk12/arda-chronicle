@@ -29,6 +29,8 @@ export interface MountainRange {
 export interface Forest {
   exists?: Existence;
   id: string;
+  /** Woodland around each point, in map units. */
+  reach?: number;
   points: readonly Point[];
 }
 
@@ -59,7 +61,8 @@ export interface MapLabel {
   text: string;
   x: number;
   y: number;
-  kind: 'region' | 'feature' | 'sea' | 'detail' | 'local';
+  /** `detail` shows from a regional view, `local` closer in and `near` only close by. */
+  kind: 'region' | 'feature' | 'sea' | 'detail' | 'local' | 'near';
   exists?: Existence;
 }
 

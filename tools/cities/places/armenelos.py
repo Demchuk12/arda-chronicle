@@ -357,7 +357,7 @@ def temple(c):
         for side in (-1, 1):
             x, y = polar(side * 19, a + math.pi / 2, *polar(104, a, ox, oy))
             c.lathe(x, y, [(2.4, z - 3), (1.1, z + 3), (0.9, z + 9), (2.6, z + 11.5), (2.3, z + 11.8), (0, z + 11.2)], black, METAL, 9)
-            c.lathe(x, y, [(1.8, z + 11.3), (1.2, z + 13.6), (0, z + 17)], (0.90, 0.30, 0.04), GLOW, 7)
+            c.flame(x, y, z + 11, 6.5, 5)
     # The dome was roofed with silver, but the smoke has blackened it from the top down.
     turns = np.linspace(0, TAU, 65)
     lift = np.linspace(0, math.pi / 2 - 0.13, 15)
@@ -374,14 +374,9 @@ def temple(c):
     c.arcade([polar(7.4, t, ox, oy) for t in np.linspace(0, TAU, 13)], top + 2, 4, 7, 0.45, black, kind=METAL)
     c.lathe(ox, oy, [(9, top + 9), (7, top + 11), (4.6, top + 14), (4.6, top + 13)], black, METAL, 24)
     c.lathe(ox, oy, [(6.4, top + 2.2), (0, top + 2.2)], (0.85, 0.20, 0.02), GLOW, 16)
-    for k in range(26):
-        # A great smoke drifts over the city.
-        t = k / 25
-        wide = 9 + 40 * t
-        for _ in range(6 + k // 5):
-            p = np.array([ox + 330 * t**1.6, oy + 90 * t**1.4, top + 10 + 260 * t**0.85]) + rng.normal(0, 0.34, 3) * wide
-            tone = 0.032 + 0.05 * t
-            c.blob(*p, wide * rng.uniform(0.4, 0.75), (tone * 1.05, tone, tone * 0.97), PLASTER, 0.8, 0.13, 5, 10, base=-1)
+    # A great smoke drifts over the city.
+    t = np.linspace(0, 1, 24)[:, None]
+    c.smoke(np.array([ox, oy, top + 6]) + np.concatenate([330 * t**1.6, 90 * t**1.4, 260 * t**0.85], 1), 8 + 40 * t[:, 0], (0.050, 0.047, 0.045), 0.7, 6)
 
     def ok(x, y, half):
         d = math.hypot(x - ox, y - oy)

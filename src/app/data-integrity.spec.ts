@@ -319,4 +319,9 @@ describe('Chronicle data integrity', () => {
       expectOrderedExistence(label.exists, `label:${label.id}`);
     }
   });
+
+  it('letters every name on the map once', () => {
+    const ids = ATLAS_GEOGRAPHY.labels.map((label) => label.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  });
 });

@@ -406,5 +406,73 @@
   later. Both use one height function, so the spur is the same and only the works of men change.
 - **The Temple beside the city.** The kings' palace and the Temple held the same hill at different times, so Armenelos of
   the last years stands apart with a round of streets only. The measures of the Temple are those of the Akallabêth.
-- **Orodruin at half its height.** At 1,370 m it would dwarf Barad-dur and coarsen the 16-bit grid that all corners of a
-  model share. The stop says so. The fire in the Crack of Doom lies near the lip, or no view from the floor would show it.
+- **Orodruin apart from Barad-dur.** At its book height the mountain dwarfs the tower and coarsens the 16-bit grid that
+  all corners of a model share, so it has a model of its own at about 1,370 m. The road, the pits and the lava streams
+  are ours. Molten rock and smoke are marks on the existing surface kinds, not new ones.
+- **Names in three steps of zoom.** About fifty lands, hills, marshes and rivers of the books are lettered on the map
+  (`lands.ts`). Broad ones show in a regional view (`detail`), smaller ones closer in (`local`), and those the size of the
+  Old Forest only close by (`near`), so that a phone is not crowded. Their positions are ours, after the text.
+- **A mark inside the Rammas.** The battle of the Pelennor is marked on the drawn fields, which lie nearer to the city
+  than in the book. At true distance the mark stood in the Anduin.
+- **Painted ground under the battles.** `tools/battles/ground.mjs` draws the land of every tactical map once, from the
+  same outlines that the page holds, and saves a picture of 45 to 200 KB in `public/battles`. `lands.ts` adds what the
+  outlines leave out: roads, fields, snow, fire. So the phone draws one image, and a change of an outline asks for a new
+  run. The plain outlines stay under the picture for the time before it loads. The lie of the land follows the plan,
+  its details are ours.
+- **Every artifact of the books' twenty-three has a model in code.** The viewer builds rings, gems,
+  weapons and gear from a few shape functions (`shapes.ts`), metals (`metals.ts`) and one gem shader,
+  so all of them add 32 kB before compression and no files. The view notes separate what a book
+  describes from what we made up. Letters and runes on them spell nothing, because the books give
+  the inscription of the One Ring as a drawing by Tolkien and we do not copy his art.
+- **Cities of the Second Age in 3D.** Each one follows the little that the books say and takes a shape of its own.
+  Canonical for Andúnië: a bay open to the west, the town by the shore and dwellings on the steep slopes behind it,
+  ships of the Eldar, the palantíri of its lords. For Rómenna: the head of a long firth, Tol Uinen with the light-tower
+  Calmindon, the guild ship Eämbar, the nine ships of Elendil as four, three and two. For Annúminas: the lake shore,
+  the palantír, the rebuilding by King Elessar. For Ost-in-Edhil: the House of the Mírdain with its steps, holly and
+  the road to Moria. Ours are the terraced ring, the fan of streets and moles, the straight royal axis with a tower
+  on an isle, and the holly leaf outline. The notes of the 3D views say so.
+- **Where Elves and Men awoke.** Cuiviénen follows chapter 3 of the Quenta and takes the cliff, the three dells, the
+  birches and the fir-wood from the legend in _The War of the Jewels_, drawn close together though the legend spreads
+  them. Its sky is from before the Moon: no disc, more stars, and Menelmacar and Valacirca in their places, since the
+  book names both. Hildórien stands on the eastern shore within the Mountains of the Wind after the _Ambarkanta_ map,
+  with the first Sun rising in the west. Its valley of sleep comes from _The Book of Lost Tales_. Every view says which
+  part is a draft and which is ours. On the map both are shown until the end of the First Age.
+- **Stars in still water.** The environment map blurs the sky too much to keep a star, so the water shader asks the same
+  star function for the mirrored direction. It runs only at night.
+- **Tab titles.** Detail pages name the browser tab after their entry through `nameTab`, because a static route title
+  made all of them look the same in the history of a phone.
+- **Leaves, grass, fire and smoke are squares that face the eye.** Balls of leaves looked like sweets on sticks from
+  close by. A crown is now a dark heart under sprays: squares whose four corners share one place in the file and open
+  in the vertex shader, towards the eye in the picture and towards the sun in the shadow map. `foliage.ts` draws
+  their one sheet of leaves, needles, blades, flames and puffs in code when a model opens, so there is no picture to
+  load. A tree has about as many triangles as before and one texture read in place of several noises. Smoke goes
+  through the see-through material of the drops. `lighten.mjs` keeps every second spray or fewer for phones and widens them.
+- **What keeps the leaves cheap.** Sprays on the far side of a crown shrink to a point, because layers of leaves cost
+  more than their triangles. Without it Lórien took half as long again to draw as before. In software rendering
+  at phone size the forests of Lórien and Cuiviénen still take about a quarter longer than with the balls. Places
+  with few trees take as long as before.
+- **Smooth outlines without blending.** Leaves, foam and window heads are cut out of flat faces, which left stairs of
+  pixels. The material now hands the share of each pixel to the samples of the canvas (alpha to coverage), so no
+  sorting is needed. The canvas itself is opaque, or the page would shine through those outlines.
+- **Relief of rock fades by its thinnest line.** Cracks narrower than a pixel turned far cliffs into black and white
+  specks. Each layer of the relief now goes out before its own finest part gets thinner than about three pixels.
+  Ribs and gullies some twenty to fifty metres wide take their place, since bare mountains looked like cloth.
+- **Corners inside walls take the light of their neighbours.** The baked shade called a corner that lies within
+  another part black, and the dark ran along the whole face, most visibly over the decks of bridges.
+- **Plains with swells and thickets.** Up close the plains of the map were a wash of colour. They now have low swells
+  that catch the light and thickets along the damp hollows, except in the Brown Lands and the Field of Celebrant.
+  Neither is in the texts of the books; they only show the scale.
+- **Meduseld and Isengard.** The gilded crests, carved serpents and painted shields of Meduseld are ours after the
+  book's golden roof and carved, gilded pillars. The vapour over the vents of Isengard follows _The Two Towers_, book
+  III, chapter 8.
+- **Fortresses to the measures of the text.** An audit on 2026-12-26 set the models against the books and, for mood and
+  proportion only, against what well-known illustrations show. Where a measure exists the model now keeps it: the
+  Ring of Isengard is a mile from rim to rim, the citadel of Minas Tirith stands seven hundred feet over the Gate and
+  its banner a thousand, Helm's Dike runs near a mile, two furlongs below the Gate, and a thousand feet of
+  precipice rise over the gate of Angband, which now lies in a dale between cliffs with chasms along the road. The
+  Deeping Wall stays nearly twice as tall as the twenty feet of the book, because at true height it vanishes under
+  the Hornburg; the view says so. Thangorodrim, the Black Gate with the Teeth, the Hornburg and the gate of Erebor have no
+  measures. Their size is ours, chosen so that they rule the view as the text says. No outline was taken from a
+  picture.
+- **`grown` in the city kit.** It enlarges everything built inside it about one point, while courses of stone keep
+  their size, so that a bigger tower does not get bigger bricks.

@@ -4,7 +4,7 @@ import { ARTIFACTS } from '@entities/artifact';
 import { BATTLES, BATTLE_MARKERS } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
 import { placeBySlug, type PlaceKind } from '@entities/place';
-import { formatShort } from '@shared/lib';
+import { formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
 import { cityBySlug, ModelViewer } from '@widgets/model-viewer';
@@ -67,4 +67,8 @@ export class PlaceDetailPage {
     const s = this.slug();
     return ARTIFACTS.filter((a) => a.placeSlugs.includes(s));
   });
+
+  constructor() {
+    nameTab(() => this.place()?.name.uk);
+  }
 }

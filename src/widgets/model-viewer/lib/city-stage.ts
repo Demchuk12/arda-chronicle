@@ -23,7 +23,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { City, CityView, Weather } from '../config/cities';
 import { modelFile } from '../config/modelled-places';
-import { AIR, cityMaterial, dropsOf, type Air } from './city-material';
+import { AIR, STARS, cityMaterial, dropsOf, type Air } from './city-material';
+import { leafShadow, leafSheet } from './foliage';
 
 const FIELD = 34;
 const REACH = Math.tan(MathUtils.degToRad(FIELD / 2));
@@ -106,6 +107,31 @@ const WEATHER: Readonly<Record<Weather, Weatherly>> = {
     clouds: 0.3,
     stars: 1,
   },
+  // No Moon yet: all the light comes from the stars.
+  starlight: {
+    sun: '#b4cbee',
+    sunPower: 1.5,
+    zenith: '#0d1628',
+    haze: '#2c4159',
+    shine: '#2f435c',
+    soil: '#141c22',
+    sky: 3.4,
+    exposure: 1.7,
+    clouds: 0,
+    stars: 2,
+  },
+  dawn: {
+    sun: '#ffd0a0',
+    sunPower: 4.4,
+    zenith: '#5d82b4',
+    haze: '#b7b3b8',
+    shine: '#ffcc85',
+    soil: '#565041',
+    sky: 0.8,
+    exposure: 1.08,
+    clouds: 0.5,
+    stars: 0,
+  },
 };
 
 /** Air of the halls under a mountain, shown without their roofs. */
@@ -152,13 +178,13 @@ void main(){vDir=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix
 uniform vec3 zenith;
 uniform vec3 soil;
 uniform float clouds;
-uniform float stars;
 ${AIR}
 float speck(vec2 p){
   vec3 q=fract(vec3(p.xyx)*.1031);
   q+=dot(q,q.yzx+33.33);
   return fract((q.x+q.y)*q.z);
 }
+${STARS}
 float grain(vec2 p){
   vec2 i=floor(p),f=fract(p);
   f=f*f*(3.-2.*f);
@@ -174,12 +200,10 @@ void main(){
   vec3 air=airColor(d);
   vec3 c=mix(air,zenith,pow(clamp(d.y,0.,1.),.55));
   if(d.y>.004){
-    if(stars>0.){
-      vec3 grid=d*150.;
-      vec2 cell=floor(grid.xz+17.*floor(grid.y));
-      float near=length(fract(grid)-.5);
-      c+=stars*step(.988,speck(cell))*smoothstep(.34,.0,near)*vec3(.75,.85,1.)*smoothstep(.02,.3,d.y);
-    }
+    if(stars>0.)c+=starlight(d);
+    // The disc of the sun, or of the moon.
+    float off=distance(d,sun);
+    if(stars<1.5)c+=shine*(2.6*smoothstep(.024,.019,off)+.35*exp(-off*9.));
     // A flat sheet of clouds runs to the horizon.
     vec2 p=d.xz/(d.y+.09)*1.25+vec2(4.7,1.3);
     float body=billow(p);
@@ -215,7 +239,8 @@ export async function createCityStage(
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const file = await loader.parseAsync(await fetchModel(modelFile(city.slug, phone)), '');
 
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  // Smooth outlines of leaves leave an alpha behind that must not let the page through.
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -229,6 +254,7 @@ export async function createCityStage(
     density: { value: city.haze },
     clouds: { value: 0 },
     stars: { value: 0 },
+    leaves: { value: leafSheet() },
   };
   const scene = new Scene();
   const zenith = new Color();
@@ -284,6 +310,7 @@ export async function createCityStage(
   scene.add(lamp, lamp.target);
 
   const material = cityMaterial(air);
+  const shadow = leafShadow(air.leaves);
   const model = new Group().add(file.scene);
   const meshes: Mesh<BufferGeometry>[] = [];
   file.scene.traverse((object) => {
@@ -291,6 +318,7 @@ export async function createCityStage(
     (object.material as Material).dispose();
     object.material = material;
     object.castShadow = object.receiveShadow = true;
+    object.customDepthMaterial = shadow;
     meshes.push(object);
   });
   const mist = cityMaterial(air, true);
@@ -398,7 +426,8 @@ export async function createCityStage(
   }
   function spin(x: number, y: number) {
     pose.turn -= x;
-    pose.lift = MathUtils.clamp(pose.lift + y, LOWEST, HIGHEST);
+    // A view that looks up at the sky keeps its place until the eye is raised.
+    pose.lift = MathUtils.clamp(pose.lift + y, Math.min(LOWEST, pose.lift), HIGHEST);
   }
   function still() {
     flight = undefined;
@@ -502,6 +531,8 @@ export async function createCityStage(
       for (const mesh of meshes) mesh.geometry.dispose();
       material.dispose();
       mist.dispose();
+      shadow.dispose();
+      air.leaves.value.dispose();
       sky.geometry.dispose();
       sky.material.dispose();
       surroundings?.dispose();

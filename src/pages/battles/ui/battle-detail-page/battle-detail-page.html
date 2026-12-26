@@ -80,7 +80,7 @@
           <h2 class="small-caps">Перебіг битви</h2>
           <p class="ac-prose"><ac-chronicle-text [text]="b.retelling" /></p>
           @if (b.note) {
-            <p class="ac-note">{{ b.note }}</p>
+            <p class="ac-note"><ac-chronicle-text [text]="b.note" /></p>
           }
         </section>
 

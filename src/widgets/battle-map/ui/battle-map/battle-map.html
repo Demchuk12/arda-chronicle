@@ -84,21 +84,25 @@
       />
 
       @for (feature of battle().tactical.terrain; track feature.id) {
-        <g>
-          <path [attr.d]="feature.d" [class]="'terrain terrain-' + feature.kind" />
-          @if (feature.label && feature.labelPos) {
-            <text
-              class="terrain-label"
-              [attr.x]="feature.labelPos[0]"
-              [attr.y]="feature.labelPos[1]"
-            >
-              {{ feature.label }}
-            </text>
-          }
-        </g>
+        <path [attr.d]="feature.d" [class]="'terrain terrain-' + feature.kind" />
+      }
+      <!-- The painted ground covers the plain outlines, which stay for when it does not load. -->
+      <image
+        class="ground"
+        [attr.href]="'battles/' + battle().slug + '.webp'"
+        [attr.width]="battle().tactical.width"
+        [attr.height]="battle().tactical.height"
+      />
+      @for (feature of battle().tactical.terrain; track feature.id) {
+        @if (feature.label && feature.labelPos) {
+          <text class="terrain-label" [attr.x]="feature.labelPos[0]" [attr.y]="feature.labelPos[1]">
+            {{ feature.label }}
+          </text>
+        }
       }
 
       @for (arrow of arrows(); track $index) {
+        <path [attr.d]="arrow.d" class="arrow under" />
         <path
           [attr.d]="arrow.d"
           [class]="'arrow arrow-' + arrow.side"

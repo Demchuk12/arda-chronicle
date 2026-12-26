@@ -243,7 +243,7 @@ async function bake(
       if (!existsAt(forest.exists, date)) continue;
       for (const [x, y] of forest.points) {
         ctx.beginPath();
-        ctx.arc(x, y, 17, 0, Math.PI * 2);
+        ctx.arc(x, y, forest.reach ?? 17, 0, Math.PI * 2);
         ctx.fill();
       }
     }

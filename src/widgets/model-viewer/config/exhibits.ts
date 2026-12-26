@@ -1,3 +1,7 @@
+import { GEAR_ON_SHOW } from './exhibits-gear';
+import { GEMS_ON_SHOW } from './exhibits-gems';
+import { RINGS_ON_SHOW } from './exhibits-rings';
+
 /** One stop of the viewer: a place on the model and the side it is seen from. */
 export interface ExhibitView {
   id: string;
@@ -17,6 +21,8 @@ export interface Exhibit {
   slug: string;
   /** Read out in place of the picture. */
   description: string;
+  /** Stands as it is. A long model without this lies down in a wide frame. */
+  upright?: boolean;
   views: readonly ExhibitView[];
 }
 
@@ -125,6 +131,9 @@ const EXHIBITS: readonly Exhibit[] = [
       },
     ],
   },
+  ...RINGS_ON_SHOW,
+  ...GEMS_ON_SHOW,
+  ...GEAR_ON_SHOW,
 ];
 
 export const exhibitBySlug = (slug: string): Exhibit | undefined =>

@@ -338,6 +338,7 @@ export class AtlasMap {
             String(Math.min(1.5, Math.max(0.01, scale * 0.54))),
           );
           layer.classList.toggle('local', scale < 1.5);
+          layer.classList.toggle('close', scale < 0.75);
           this.localView.set(scale < 1.5);
           const detail = Math.max(0, Math.min(1, (0.5 - scale) / 0.23));
           // The relief draws its own water once the ground is detailed enough.

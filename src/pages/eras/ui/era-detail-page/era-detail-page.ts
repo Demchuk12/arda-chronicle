@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { ERA_ENTRIES, eraEntryBySlug } from '@entities/era';
 import { eventBySlug } from '@entities/event';
-import { eraOf, formatParam, formatShort } from '@shared/lib';
+import { eraOf, formatParam, formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
 
@@ -35,4 +35,8 @@ export class EraDetailPage {
     if (m) params['t'] = formatParam({ era: m.id, year: m.defaultYear });
     return params;
   });
+
+  constructor() {
+    nameTab(() => this.era()?.name.uk);
+  }
 }
