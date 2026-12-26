@@ -424,13 +424,14 @@ def dale(c):
     def local(u, v):
         u, v = np.asarray(u, float), np.asarray(v, float)
         bend = 0.16 * np.maximum(0, -v - 200)
-        west = -286 + 16 * noise(u + 90, v, 90) - 0.10 * np.maximum(0, v - 100) * -1
+        west = -286 + 16 * noise(u + 90, v, 90) * smooth(74, 130, np.abs(v + 96)) - 0.10 * np.maximum(0, v - 100) * -1
         east = 250 + 34 * noise(u, v + 40, 120) + bend - 0.24 * np.maximum(0, v - 60)
         wild = noise.broken(u + 500, v, 330, 5)
         # Walls stand on both sides; the northern glen narrows and climbs between them.
         left = np.maximum(0, west - u) * smooth(900, 300, v)
         right = np.maximum(0, u - east)
-        z = 150 * smooth(0, 90, left) + 0.8 * left * (0.55 + 0.9 * wild)
+        # Over the gates the wall goes up sheer.
+        z = 150 * smooth(0, 90 - 66 * smooth(120, 60, np.abs(v + 96)), left) + 0.8 * left * (0.55 + 0.9 * wild)
         z = np.maximum(z, 60 * smooth(0, 130, right) + 0.8 * right * (0.4 + 1.0 * wild))
         glen = np.maximum(0, v - 430)
         z = z + 0.46 * glen * (0.7 + 0.6 * wild) * smooth(430, 760, v)
@@ -474,7 +475,8 @@ def dale(c):
     order = np.arange(len(steps))
     steps[:, 2] = steps[:, 2] + 2.4 * ((order * 0.5) % 1 > 0.4)
     c.fall((steps + (ox, oy, 0))[::-1], 17, lift=1.0)
-    great_gates(c, ox - 281, oy - 96)
+    with c.grown(ox - 281, oy - 96, 13, 1.45):
+        great_gates(c, ox - 281, oy - 96)
     # Durin's Stone: a lone column, its top broken, where he first looked into the water.
     x, y = ox - 96, oy - 86
     z = c.at(x, y)
@@ -487,7 +489,7 @@ def dale(c):
     z = c.at(x, y)
     c.lathe(x, y, [(4.2, z - 2), (4.2, z + 1.2), (3.6, z + 1.2), (3.6, z + 0.4)], (0.42, 0.41, 0.38), ASHLAR, 14)
     c.lathe(x, y, [(3.6, z + 0.8), (0, z + 0.8)], (0.06, 0.17, 0.20), WATER, 14)
-    free = lambda x, y: 5 < c.at(x, y) < 150 and gap(x - ox, y - oy, ROAD)[0] > 12 and gap(x - ox, y - oy, LAKE)[0] > 42 and gap(x - ox, y - oy, STAIR)[0] > 24
+    free = lambda x, y: not (x < ox - 180 and abs(y - oy + 96) < 42) and 5 < c.at(x, y) < 150 and gap(x - ox, y - oy, ROAD)[0] > 12 and gap(x - ox, y - oy, LAKE)[0] > 42 and gap(x - ox, y - oy, STAIR)[0] > 24
     c.spread(900, (ox - 420, ox + 620, oy - 700, oy + 640), lambda x, y: free(x, y) and noise(x, y, 110) > 0, (3.2, 6), 0.85, detail=-1)
     c.spread(260, (ox + 60, ox + 640, oy - 760, oy - 420), lambda x, y: c.at(x, y) < 60 and noise(x, y, 90) > -0.2, (5, 8), 0, color=(0.36, 0.25, 0.05), detail=-1)
     for _ in range(90):
@@ -501,7 +503,7 @@ def great_gates(c, x, y):
     """The eastern doors: a huge arch under the shadow of the mountain, its broken leaves and worn steps."""
     stone, dark = (0.33, 0.32, 0.31), (0.012, 0.012, 0.014)
     z = 13.0
-    c.box(x - 26, y, 0, 52, 96, -8, z + 74, (0.27, 0.262, 0.255), ASHLAR, taper=0.96)
+    c.box(x - 26, y, 0, 52, 94, -8, z + 58, (0.27, 0.262, 0.255), ASHLAR, taper=0.96)
     c.box(x + 8, y, 0, 36, 62, -8, z, stone, ASHLAR, top_kind=PAVING)
     for k in range(4):
         # The frame steps inward four times.

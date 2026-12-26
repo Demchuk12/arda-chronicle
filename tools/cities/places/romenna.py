@@ -26,7 +26,8 @@ STRIPES = ((0.36, 0.09, 0.05), (0.08, 0.17, 0.28), (0.55, 0.38, 0.10), (0.14, 0.
 EYE = (300.0, 0.0)
 QUAY = 380.0
 HALF = 0.98
-RINGS = (416.0, 470.0, 528.0, 590.0)
+RINGS = (416.0, 470.0, 528.0, 590.0, 652.0, 716.0, 782.0)
+EDGE = 846.0
 SPOKES = tuple(math.pi + a for a in (-0.80, -0.48, -0.16, 0.16, 0.48, 0.80))
 MOLES = ((-0.74, 200), (-0.38, 250), (0.0, 285), (0.38, 250), (0.74, 200))
 ISLE = (980.0, 70.0)
@@ -72,32 +73,35 @@ def build():
         yield smooth(3.2, 0.8, z) * smooth(-7, -1, z), (0.44, 0.38, 0.27), SOIL
         yard = smooth(140, 115, np.abs(x - YARD[0])) * smooth(150, 110, -y - firth(x)) * (y < 0) * (z > 1)
         yield 0.9 * yard, (0.36, 0.30, 0.20), SOIL
-        farm = smooth(640, 740, r) * (x < 100) * smooth(0.2, 0.1, slope) * smooth(-0.1, 0.1, noise(x, y, 260))
+        farm = smooth(EDGE, EDGE + 100, r) * (x < 100) * smooth(0.2, 0.1, slope) * smooth(-0.1, 0.1, noise(x, y, 260))
         yield 0.85 * farm, (0.32, 0.27, 0.09), GRASS
         yield 0.9 * farm * smooth(0.2, 0.35, noise(x + 700, y, 110)), (0.23, 0.17, 0.09), SOIL
 
-    xs = np.concatenate([np.arange(-3700, -900, 90), np.arange(-900, -330, 34), np.arange(-330, 180, 8), np.arange(180, 480, 10), np.arange(480, 830, 40), np.arange(830, 1130, 9), np.arange(1160, 2700, 90)])
-    ys = np.concatenate([np.arange(-2000, -620, 69), np.arange(-620, 521, 8), np.arange(560, 2001, 74)])
+    xs = np.concatenate([np.arange(-3700, -900, 90), np.arange(-900, -580, 32), np.arange(-576, 180, 9), np.arange(180, 480, 10), np.arange(480, 830, 40), np.arange(830, 1130, 9), np.arange(1160, 2700, 90)])
+    ys = np.concatenate([np.arange(-2000, -730, 69), np.arange(-720, 721, 9), np.arange(760, 2001, 74)])
     c.ground(xs, ys, height, c.land((0.145, 0.20, 0.065), (0.36, 0.33, 0.28), extra=extra, snow=None))
+    c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     c.sea(np.arange(-140, 2701, 100), np.arange(-2000, 2001, 100), 0.0, (0.035, 0.080, 0.092))
 
     ring = lambda r, reach=HALF: np.array(arc(r, math.pi + reach, math.pi - reach, 7, *EYE))
     harbour.quay(c, ring(QUAY + 4, HALF + 0.03), SHORE + 0.4, SAND)
     streets = [ring(QUAY + 20)] + [ring(r, HALF - 0.05) for r in RINGS]
-    streets += [np.array([polar(r, a, *EYE) for r in (QUAY + 14, 660)]) for a in SPOKES]
+    streets += [np.array([polar(r, a, *EYE) for r in (QUAY + 14, EDGE)]) for a in SPOKES]
+    # Farther from the water every ward has a lane of its own.
+    streets += [np.array([polar(r, math.pi + a, *EYE) for r in (RINGS[3], EDGE)]) for a in (-0.88, -0.64, -0.32, 0.0, 0.32, 0.64, 0.88)]
     for line in streets[1:]:
         c.road(dense(line, 6), 7.5, (0.50, 0.46, 0.37), lift=0.3)
-    c.road(spline([(-355, 0), (-520, 10), (-900, -30), (-1500, 60), (-2300, 200)], 14), 9, (0.50, 0.44, 0.33), lift=0.6)
+    c.road(spline([(300 - EDGE, 0), (-660, 10), (-900, -30), (-1500, 60), (-2300, 200)], 14), 9, (0.50, 0.44, 0.33), lift=0.6)
     guild(c)
     taken = [(-190 + t, 0, 17) for t in (-34, -17, 0, 17, 34)]
-    for a, r, h in ((-0.64, 560, 34), (0.32, 498, 38), (0.64, 446, 30)):
+    for a, r, h in ((-0.64, 560, 34), (0.32, 498, 38), (0.64, 446, 30), (-0.24, 684, 44), (0.40, 750, 36), (-0.72, 748, 34), (0.80, 622, 32)):
         q = polar(r, math.pi + a, *EYE)
         arnor.tower(c, *q, c.at(*q), 5, h, PALE_, ROOFS[0], tiers=1)
         taken.append((*q, 9))
 
     def ok(x, y, half):
         r, a = math.hypot(x - EYE[0], y - EYE[1]), abs(math.remainder(math.atan2(y - EYE[1], x - EYE[0]) - math.pi, TAU))
-        return QUAY + 26 + half < r < 655 and a < HALF - 0.02 and not (abs(y) < 34 + half and -262 < x < -118)
+        return QUAY + 26 + half < r < EDGE - 6 and a < HALF - 0.02 and not (abs(y) < 34 + half and -262 < x < -118)
 
     def home(x, y, a, l, w):
         z = c.at(x, y)
@@ -114,8 +118,8 @@ def build():
     yards(c)
     faithful(c)
     lone = lambda x, y: c.at(x, y) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed) and min(gap(x, y, s)[0] for s in streets) > 6
-    c.spread(260, (-370, 100, -340, 340), lambda x, y: ok(x, y, 2) and lone(x, y), (2, 3.6), 0.1, color=(0.12, 0.175, 0.05), detail=0)
-    wide = lambda x, y: c.at(x, y) > 7 and math.hypot(x - EYE[0], y - EYE[1]) > 690 and noise(x, y, 170) > -0.12 and abs(y) > 24 and not (abs(x - YARD[0]) < 160 and -640 < y < 0)
+    c.spread(620, (-560, 100, -700, 700), lambda x, y: ok(x, y, 2) and lone(x, y), (2, 3.6), 0.1, color=(0.12, 0.175, 0.05), detail=0)
+    wide = lambda x, y: c.at(x, y) > 7 and math.hypot(x - EYE[0], y - EYE[1]) > EDGE + 24 and noise(x, y, 170) > -0.12 and abs(y) > 24 and not (abs(x - YARD[0]) < 160 and -640 < y < 0)
     c.spread(5200, (-1700, 1500, -1150, 1150), wide, (4, 7.5), 0.4, color=(0.10, 0.155, 0.045), detail=-1)
     c.reach = 15
     return c

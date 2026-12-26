@@ -239,20 +239,38 @@ class City:
     def grown(self, x, y, z, times):
         """Everything built inside is enlarged about one point; courses of stone keep their size."""
         first, own_height, own_at = len(self.parts), self.height, self.__dict__.get("at")
-        look = self.at
         self.height = lambda u, v: z + (own_height(x + (np.asarray(u) - x) * times, y + (np.asarray(v) - y) * times) - z) / times
-        self.at = lambda u, v: z + (look(x + (u - x) * times, y + (v - y) * times) - z) / times
+        if own_at:
+            # Without an override `at` reads `height`, which is already remapped.
+            self.at = lambda u, v: z + (own_at(x + (u - x) * times, y + (v - y) * times) - z) / times
         yield
         self.height = own_height
         if own_at:
             self.at = own_at
-        else:
-            del self.at
         middle = np.array([x, y, z], float)
         for k in range(first, len(self.parts)):
             p, n, uv, color, marks = self.parts[k]
-            # Leaves and flames keep the size of their squares in the UV and the marks.
-            self.parts[k] = (middle + (p - middle) * times, n, uv if marks.flat[0] == LEAVES else uv * times, color, marks)
+            # Leaves keep the size of their squares in the UV and the marks, windows the shape of their arch.
+            self.parts[k] = (middle + (p - middle) * times, n, uv if marks.flat[0] in (LEAVES, WINDOW) else uv * times, color, marks)
+
+    @contextlib.contextmanager
+    def turned(self, x, y, when=True):
+        """Everything built inside is turned half round about one point."""
+        if not when:
+            yield
+            return
+        first, own_height, own_at = len(self.parts), self.height, self.__dict__.get("at")
+        self.height = lambda u, v: own_height(2 * x - np.asarray(u), 2 * y - np.asarray(v))
+        if own_at:
+            # Without an override `at` reads `height`, which is already remapped.
+            self.at = lambda u, v: own_at(2 * x - u, 2 * y - v)
+        yield
+        self.height = own_height
+        if own_at:
+            self.at = own_at
+        for k in range(first, len(self.parts)):
+            p, n, uv, color, marks = self.parts[k]
+            self.parts[k] = (np.array([2 * x, 2 * y, 0]) + p * (-1, -1, 1), n * (-1, -1, 1), uv, color, marks)
 
     def tint(self, color, vary=0.1):
         return tuple(np.asarray(color) * self.rng.uniform(1 - vary, 1 + vary) * self.rng.uniform(1 - vary / 4, 1 + vary / 4, 3))

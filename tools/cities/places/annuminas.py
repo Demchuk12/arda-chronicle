@@ -74,6 +74,7 @@ def build():
     xs = np.concatenate([-side[::-1], np.arange(-450, 451, 7.4), side])
     ys = np.concatenate([np.arange(-2400, -640, 80), np.arange(-640, -460, 20), np.arange(-456, 110, 7.2), np.arange(118, 230, 22), np.arange(236, 430, 7.4), np.arange(450, 2400, 85)])
     c.ground(xs, ys, height, c.land((0.115, 0.155, 0.055), (0.29, 0.285, 0.265), extra=extra, steep=(0.75, 1.15)))
+    c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     c.sea(np.arange(-2360, 2361, 118), np.arange(-600, 2361, 95), 0.0, (0.040, 0.080, 0.098))
 
     # The waterfront opens in the middle into the basin.

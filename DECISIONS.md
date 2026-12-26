@@ -476,3 +476,39 @@
   picture.
 - **`grown` in the city kit.** It enlarges everything built inside it about one point, while courses of stone keep
   their size, so that a bigger tower does not get bigger bricks.
+- **The second half of the audit against the text.** Barad-dûr is "immeasurably strong" and gets no measure in the book;
+  the model now rises some 1200 m, our own guess, over a chasm widened with it. Osgiliath, once the chief city of
+  Gondor, runs for 1.3 km along both banks; its outer wards are low walls, since they were left first and since full
+  houses there would double the cost of a frame. Mithlond has havens on both shores of the firth, one of them the
+  other turned half round (`turned` in the city kit). Edoras has the dike, the mighty wall and the thorny fence of
+  The Two Towers. The Doors of Felagund are an arch cut in the rock under a harp and a torch, the device
+  Tolkien drew for Finrod, redrawn as our own carving; before, they looked like Menegroth. Rómenna, the great eastern haven of Númenor, grew by three rings of streets.
+- **Trees stand on the drawn ground.** The far ground of a model is a coarse grid, so a tree placed by the exact
+  height could hang over a ridge. `annuminas.py` and `romenna.py` read the height from the grid, as other places do.
+- **The Years of the Lamps and of the Trees in 3D.** Utumno, Illuin, Ormal, Almaren, Valmar, Taniquetil and Formenos got models.
+  The books give almost no measures here. Taniquetil is the highest mountain of Arda, so it stands 4150 m over the sea; the
+  pillars of the Lamps are said to be taller than any later mountain, which would leave the vessel out of any view that
+  shows the foot, so they are 2600 m high and the view says that the height is ours. Utumno follows chapters 1 and 3 of the Quenta Silmarillion: deep pits under dark
+  mountains, a gate, and a second scene with the roof torn off after the siege. Formenos has the strong place, the hoard
+  and the chamber of iron. Rooms and later states stand far away in the same model, out of sight of the main views.
+- **Woods, rivers and mountains of the Spring of Arda are our own.** The books say that great forests grew and that
+  the rivers were choked when the blight came, but name and place none. `spring.ts` holds invented outlines that run
+  down to the Great Lake or the seas and keep clear of the pillars. The one range is the Iron Mountains, which Melkor raised as a fence
+  for Utumno "in a great curve from east to west" (chapter 14). Only what has dates in `exists` is drawn in that era, so
+  the map of later ages never leaks into it.
+- **The blight follows the marker of Utumno.** The `shadow` uniform is on while the place exists, YL 900 to YT 1100: the
+  dead ground, the fire of the pits and the fumes appear with its delving and are gone after the siege.
+- **Wide models keep their corners on a 4 cm grid.** Sixteen bits over the 33 km of Almaren leave half a metre between
+  two places a corner can take, which crushed people, rails and petals. When such a step would exceed 8 cm, `build.py` writes the
+  same whole numbers as floats. That adds a tenth or so to the file and nothing to the triangles.
+- **People and beasts in the models.** Small figures give the scale and show what the chapter tells: Nessa dancing among
+  her deer, the two princes joining hands at the feast, the council in the Ring of Doom, the host of Utumno. No birds sing and no
+  flowers grow on Almaren except round the house of Vána and those she brought to the feast, because in the Spring of Arda their time had not come. The
+  two Balrogs have shadow like wings, as in the chapter on the Bridge of Khazad-dûm; the crowned face over the gate is our own.
+- **The first ages are the largest.** The owner wants the places of the Lamps and the Trees to be the most epochal, and the
+  books give the Trees no height, only a light that filled Valinor and dews gathered in vats like lakes. Telperion now stands
+  410 m and Laurelin 375 m, and the greatest trees of the Spring of Arda reach 700 to 800 m, because their tops were clothed
+  with clouds. Valmar, the halls on Taniquetil, the dwellings on Almaren, Formenos and the gate of Utumno are drawn from the same plans at
+  1.35 to 1.6 times the size, while people and houses stay small so that the scale shows. All these sizes are ours.
+- **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
+  enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.

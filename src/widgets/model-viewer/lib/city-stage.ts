@@ -46,6 +46,9 @@ interface Weatherly {
   stars: number;
 }
 
+/** For `stars`: light without a sun, a moon or stars. */
+const NO_DISC = -1;
+
 const WEATHER: Readonly<Record<Weather, Weatherly>> = {
   morning: {
     sun: '#fff0dc',
@@ -132,6 +135,45 @@ const WEATHER: Readonly<Record<Weather, Weatherly>> = {
     clouds: 0.5,
     stars: 0,
   },
+  // The far Lamp of the north, cold and dim under the clouds.
+  gloom: {
+    sun: '#bcd4e8',
+    sunPower: 3.1,
+    zenith: '#1f2937',
+    haze: '#5c6c7c',
+    shine: '#9db4c6',
+    soil: '#262d34',
+    sky: 1.5,
+    exposure: 1.25,
+    clouds: 0.72,
+    stars: NO_DISC,
+  },
+  // Both Lamps at once: an even day without a sun.
+  lamplight: {
+    sun: '#ffe9c2',
+    sunPower: 3.3,
+    zenith: '#3473b4',
+    haze: '#b7d2e6',
+    shine: '#fff0cf',
+    soil: '#93a8b5',
+    sky: 1,
+    exposure: 1.05,
+    clouds: 0.3,
+    stars: NO_DISC,
+  },
+  // The Two Trees under a sky of dusk, at the hour when gold and silver mix.
+  treelight: {
+    sun: '#ffdf9e',
+    sunPower: 3.4,
+    zenith: '#2c4672',
+    haze: '#a3a9ae',
+    shine: '#ffd58a',
+    soil: '#7f8a94',
+    sky: 1.25,
+    exposure: 1.12,
+    clouds: 0.18,
+    stars: NO_DISC,
+  },
 };
 
 /** Air of the halls under a mountain, shown without their roofs. */
@@ -203,7 +245,7 @@ void main(){
     if(stars>0.)c+=starlight(d);
     // The disc of the sun, or of the moon.
     float off=distance(d,sun);
-    if(stars<1.5)c+=shine*(2.6*smoothstep(.024,.019,off)+.35*exp(-off*9.));
+    if(stars>-.5&&stars<1.5)c+=shine*(2.6*smoothstep(.024,.019,off)+.35*exp(-off*9.));
     // A flat sheet of clouds runs to the horizon.
     vec2 p=d.xz/(d.y+.09)*1.25+vec2(4.7,1.3);
     float body=billow(p);

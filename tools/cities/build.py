@@ -23,6 +23,9 @@ HERE = Path(__file__).parent
 OUTPUT = Path("public/models")
 RAW = Path("tmp/models")
 UV_STEP = 0.02
+# Metres between two places a corner can take.
+WIDEST_STEP = 0.08
+FINE_STEP = 0.04
 
 
 def shade(points, faces, distance, samples=48):
@@ -78,16 +81,19 @@ def uncover(light, faces):
 def pack(city, slug, quick=False):
     p, n, uv, c, kind = city.arrays()
     corner, size = p.min(0), (p.max(0) - p.min(0)).max()
-    step = size / 65535
+    # Sixteen bits do unless the land is so wide that a step would show on people and rails; then floats hold the count.
+    fine = size / 65535 <= WIDEST_STEP
+    step = size / 65535 if fine else FINE_STEP
+    whole = np.uint16 if fine else np.float32
     # The site has Y up and south towards the viewer.
-    q = np.round((p - corner) / step).astype(np.uint16)
+    q = np.round((p - corner) / step).astype(np.int32)
     m = np.round(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9) * 127).astype(np.int8)
     # Only differences inside a face matter, so far corners come back by whole rows of the pattern.
     tri = uv.reshape(-1, 3, 2)
     tri = tri - np.round(tri.mean(1, keepdims=True) / 480) * 480
     w = np.clip(np.round(tri.reshape(-1, 2) / UV_STEP), -32767, 32767).astype(np.int16)
     t = np.round(np.sqrt(np.clip(c, 0, 1)) * 255).astype(np.uint8)
-    row = np.zeros(len(p), dtype=[("q", "u2", 3), ("n", "i1", 3), ("w", "i2", 2), ("t", "u1", 3), ("k", "u1", 4)])
+    row = np.zeros(len(p), dtype=[("q", "i4", 3), ("n", "i1", 3), ("w", "i2", 2), ("t", "u1", 3), ("k", "u1", 4)])
     row["q"], row["n"], row["w"], row["t"], row["k"] = q, m, w, t, kind
     _, first, index = np.unique(row.view(np.dtype((np.void, row.itemsize))).ravel(), return_index=True, return_inverse=True)
     faces = index.reshape(-1, 3)
@@ -112,13 +118,13 @@ def pack(city, slug, quick=False):
     print(f"{slug}: {len(faces)} triangles, {len(points)} corners, sky {time.time() - start:.0f}s")
     flip = lambda v, sign: np.stack([v[:, 0], v[:, 2], sign - v[:, 1] if sign else -v[:, 1]], 1)
     top = int(row["q"][:, 1].max())
-    place = flip(row["q"].astype(np.int32), top).astype(np.uint16)
+    place = flip(row["q"].astype(np.int32), top).astype(whole)
     pad = lambda v, k: np.pad(v, ((0, 0), (0, k)))
     tint = np.column_stack([row["t"], np.round(np.clip(light, 0, 1) * 255).astype(np.uint8)])
     extra = np.ascontiguousarray(row["k"])
     normal = np.stack([row["n"][:, 0], row["n"][:, 2], -row["n"][:, 1]], 1).astype(np.int8)
     buffers = [
-        (pad(place, 1), "POSITION", 5123, "VEC3", False, 8),
+        (pad(place, 1), "POSITION", 5123, "VEC3", False, 8) if fine else (place, "POSITION", 5126, "VEC3", False, 12),
         (pad(normal, 1), "NORMAL", 5120, "VEC3", True, 4),
         (row["w"], "_UV", 5122, "VEC2", False, 4),
         (tint, "_TINT", 5121, "VEC4", True, 4),

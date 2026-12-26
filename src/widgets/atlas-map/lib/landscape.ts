@@ -9,7 +9,7 @@ uniform float mistyReady, volcanicActivity;
 uniform vec4 localBounds;
 uniform float localWeight;
 uniform vec4 bounds;
-uniform float time, storm, lamps, trees, eruption, night, renewal;
+uniform float time, storm, shadow, lamps, trees, eruption, night, renewal;
 // The resting map gets a program of its own, so the compiler can drop every scene from it.
 #ifdef RESTING
 const int eventId=0;
@@ -38,6 +38,7 @@ float pelennor(vec2 p){
   return 1.-smoothstep(.48,1.32,dot(offset,offset));
 }
 const vec2 orodruin=vec2(1580.,944.);
+const vec2 utumno=vec2(770.,-112.);
 // Use the same distorted radial coordinates for the rim, lava and cooled basalt.
 vec2 caldera(vec2 p){
   vec2 q=p-orodruin;
@@ -363,6 +364,10 @@ void main(){
   float steppe=smoothstep(1570.,2130.,hills.x+moisture*220.);
   float desert=smoothstep(1230.,1470.,hills.y+80.*n.g)*smoothstep(760.,1280.,p.x);
   steppe*=1.-desert;
+  // In the Spring of Arda the whole land is green, up to the cold ground around Utumno.
+  float elder=eventId==1?held:1.-lamps;
+  steppe*=elder;
+  desert*=elder;
   float dry=max(steppe,desert);
   // The Mark: open grassland from the Isen to the Emyn Muil, bounded by the White Mountains.
   vec2 mark=(hills-vec2(1078.,850.))/vec2(176.,70.);
@@ -421,6 +426,7 @@ void main(){
     *smoothstep(1.,7.,h)*(1.-smoothstep(18.,32.,h));
   float meadow=smoothstep(.18,.82,moisture*.57+n.g*.43);
   vec3 grass=mix(vec3(.17,.25,.115),vec3(.54,.55,.30),meadow);
+  grass=mix(vec3(.19,.36,.12)+vec3(.24,.24,.10)*meadow,grass,elder);
   grass=mix(grass,vec3(.61,.56,.33),.62*pasture);
   // Lush lowland, chalk turf and heath follow one another from province to province.
   grass=mix(grass,vec3(.25,.35,.14),.55*smoothstep(.44,.62,realm.r));
@@ -843,6 +849,21 @@ void main(){
     color+=vec3(.85,.24,.03)*eruption*falloff(p,centreFire,62.)*.55;
     color+=eruption*moltenGround(falloff(p,centreFire,128.)*veins*smoothstep(0.,3.,h),grit.b*1.4)*.8;
     cover+=eruption*falloff(p,centreFire+vec2(62.,-44.),98.)*n.g;
+  }
+  if(shadow>0.){
+    // The blight of Utumno creeps south from its mountains. Fumes drift over the pits.
+    float reach=falloff(p,utumno,430.);
+    float rot=shadow*smoothstep(.10,.62,reach+.75*(n.g-.5)+.35*(grit.r-.5));
+    float ground=dot(color,vec3(.33,.5,.17));
+    color=mix(color,vec3(1.02,.93,.80)*ground*.62,rot*(.72-.30*smoothstep(28.,60.,h)));
+    float pits=falloff(p,utumno+vec2(0.,34.),62.);
+    float seams=1.-smoothstep(.0,.034,abs(grit.g-.5+.14*(n.r-.5)));
+    color+=shadow*pits*vec3(.95,.27,.05)*(.10+.85*seams*smoothstep(0.,3.,h))*(.86+.14*sin(time*.7));
+    // Broad banks of smoke with finer wisps, thin over the peaks.
+    vec2 drift=p+90.*(n.rg-.5)+vec2(-time*1.6,time*.5);
+    float fumes=.62*texture2D(noiseMap,drift/vec2(1150.,520.)).r+.38*texture2D(noiseMap,drift/vec2(410.,190.)).g;
+    float bank=smoothstep(.36,.66,fumes)*smoothstep(.06,.62,reach)*(1.-.65*smoothstep(24.,52.,h));
+    color=mix(color,vec3(.075,.068,.072),shadow*bank*.66);
   }
   float fog=tilt*smoothstep(.0,.7,(centre.y-p.y)/extent.y);
   if(eventId==5) fog*=1.-.9*chasm(p);

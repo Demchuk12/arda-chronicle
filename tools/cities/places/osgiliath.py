@@ -33,23 +33,32 @@ def move(points):
 
 
 # The quays are nearly straight; a dock is cut into the western one.
-WEST = move([(-104, -470), (-100, -262), (-168, -254), (-168, -196), (-102, -188), (-100, 0), (-106, 210), (-122, 400),
-             (-206, 392), (-262, 250), (-252, 120), (-292, 10), (-268, -140), (-238, -250), (-232, -400), (-170, -476), (-104, -470)])
-EAST = move([(102, -330), (184, -318), (224, -180), (206, -60), (236, 40), (214, 190), (196, 330), (152, 452), (104, 460), (110, 200), (100, 0), (102, -330)])
+WEST = move([(-104, -660), (-100, -262), (-168, -254), (-168, -196), (-102, -188), (-100, 0), (-106, 210), (-118, 400), (-132, 610),
+             (-250, 640), (-372, 520), (-430, 330), (-408, 150), (-470, 10), (-440, -170), (-380, -330), (-392, -520), (-300, -668), (-104, -660)])
+EAST = move([(102, -520), (230, -540), (330, -400), (372, -210), (344, -60), (392, 40), (366, 230), (322, 420), (240, 580), (112, 600), (108, 400), (110, 200), (100, 0), (102, -520)])
+GATES = ((-468, 10), (390, 38))
 BANKS = [WEST, EAST]
-WALLS = [WEST[7:15], EAST[1:8]]
+WALLS = [WEST[8:18], EAST[1:9]]
 STREETS = [move(p) for p in (
     [(-112, -440), (-110, -272)], [(-110, -178), (-110, 0), (-116, 210), (-132, 384)], [(-146, -450), (-182, -280), (-182, -180), (-146, -120), (-150, 200), (-168, 380)],
     [(-206, -420), (-214, -220), (-200, -20), (-206, 240), (-196, 360)], [(-246, -130), (-250, 0), (-232, 120), (-236, 220)],
     [(112, -310), (110, 0), (120, 200), (116, 440)], [(148, -300), (152, -40), (160, 180), (146, 420)], [(188, -180), (184, -20), (200, 60), (186, 260)],
     [(-286, 0), (-100, 0)], [(100, 0), (226, 0)])]
+STREETS += [move(p) for p in (
+    [(-110, -640), (-112, -440)], [(-132, 384), (-146, 600)], [(-190, -640), (-206, -420)], [(-196, 360), (-210, 610)], [(-300, -640), (-310, -420), (-296, -200), (-306, 0), (-300, 220), (-310, 420), (-280, 560)],
+    [(-370, -480), (-352, -300), (-380, -120), (-392, 60), (-370, 240), (-376, 400)], [(-468, 10), (-286, 0)], [(116, 440), (122, 590)], [(118, -500), (112, -310)], [(160, -520), (148, -300)],
+    [(200, -500), (238, -320), (240, -100), (252, 60), (246, 260), (222, 520)], [(290, -400), (300, -180), (296, 40), (308, 240), (276, 420)], [(226, 0), (300, 14), (390, 38)])]
+STREETS += [move([(a, v), (b, v)]) for v, a, b in (
+    (-600, -320, -110), (-530, -380, -110), (-450, -385, -110), (-370, -370, -228), (-300, -365, -230), (-120, -430, -258), (-60, -440, -272), (70, -430, -262), (130, -400, -248), (190, -400, -250), (260, -410, -252), (320, -420, -226),
+    (390, -420, -130), (460, -400, -136), (530, -350, -140), (-460, 112, 280), (-390, 112, 320), (-310, 112, 350), (-240, 200, 350), (-160, 216, 350), (-80, 204, 340), (80, 226, 375), (150, 214, 365), (230, 206, 355), (300, 194, 345), (370, 174, 330), (440, 116, 300), (520, 120, 265))]
 STREETS += [move([(a, v), (b, v)]) for v, a, b in (
     (-370, -228, -106), (-310, -230, -106), (-120, -258, -106), (-60, -272, -106), (70, -262, -106), (130, -248, -106), (190, -250, -108), (260, -252, -112), (320, -226, -118),
     (-240, 106, 200), (-160, 106, 216), (-80, 106, 204), (80, 106, 226), (150, 110, 214), (230, 112, 206), (300, 112, 194), (370, 110, 174))]
-RIVER = np.vstack([move([(60, -1900), (40, -1200), (-20, -700), (0, -470), (0, 470), (30, 760), (-60, 1200), (-40, 1900)])])
+RIVER = np.vstack([move([(60, -1900), (40, -1200), (-14, -860), (0, -670), (0, 620), (24, 820), (-60, 1200), (-40, 1900)])])
 DOME = local(0, 0)
 HALL = local(-206, 62)
 SQUARE = local(162, 34)
+COURT = local(262, -238)
 
 
 def build():
@@ -80,8 +89,8 @@ def build():
         yield within * bare * 0.9, (0.33, 0.31, 0.26), PAVING
         yield within * smooth(0.55, 0.9, noise(x, y, 19)) * 0.8, (0.10, 0.095, 0.085), GRASS
 
-    far = np.concatenate([np.arange(-1700, -900, 60), np.arange(-900, -465, 24)])
-    grid = np.concatenate([far, np.arange(-460, 461, 7.2), -far[::-1]])
+    far = np.concatenate([np.arange(-1700, -1000, 60), np.arange(-1000, -700, 26)])
+    grid = np.concatenate([far, np.arange(-696, 697, 8.7), -far[::-1]])
     c.ground(grid, grid, height, c.land((0.145, 0.165, 0.065), extra=extra))
     wx = np.concatenate([np.arange(-1500, -540, 60), np.arange(-540, 540, 15), np.arange(540, 1501, 60)])
     c.sea(wx, wx, -1.0, (0.040, 0.075, 0.075))
@@ -89,29 +98,39 @@ def build():
     within = lambda x, y, m: any(inside(x, y, b) and gap(x, y, b)[0] > m for b in BANKS)
     for line in STREETS:
         c.road(dense(line, 6), 6.0, (0.35, 0.33, 0.28), lift=0.25)
-    placed = [(*HALL, 38), (*SQUARE, 26), (*local(-172, -88), 17), (*local(150, 262), 17)]
+    placed = [(*HALL, 38), (*COURT, 38), (*SQUARE, 26), (*local(-172, -88), 17), (*local(150, 262), 17)]
 
     def shell(x, y, a, l, w):
         z = c.at(x, y)
-        if rng.random() < 0.06:
+        if min(gap(x, y, q)[0] for q in AVENUE) < w / 2 + 11:
+            return
+        far = smooth(230, 520, math.hypot(x, y))
+        if rng.random() < 0.55 * far:
+            # The outer wards were left first: little more than their lower courses is standing.
+            with c.spare(rng.random() < 0.8):
+                ruins.shell(c, x, y, a, l, w, z, rng.uniform(1.6, 4.4), rng_tone(rng), heaps=0.35, gable=0.12, green=0.15, cross=0, step=5, bay=9)
+        elif rng.random() < 0.06:
             c.house(x, y, a, l, w, z, rng.uniform(6, 10), w * 0.4, (0.15, 0.17, 0.18), STONE_, ASHLAR, hip=0.8, chimney=0)
         else:
             # Houses near the bridge stood taller.
             tall = rng.uniform(5, 11) + 7 * smooth(260, 60, math.hypot(x, y))
-            ruins.shell(c, x, y, a, l, w, z, tall, rng_tone(rng))
-        if rng.random() < 0.14:
+            ruins.shell(c, x, y, a, l, w, z, tall, rng_tone(rng), heaps=0.7, step=2.4 + 1.6 * far, bay=4.6 + 1.6 * far, cross=0.35 - 0.3 * far)
+        if rng.random() < 0.12 + 0.16 * far:
             c.tree(x + rng.uniform(-3, 3), y + rng.uniform(-3, 3), rng.uniform(2, 3.6), detail=0)
 
-    c.settle(STREETS, lambda x, y, h: within(x, y, h + 6), shell, size=(13, 22), aspect=(0.6, 0.8), setback=3.2, spacing=(0.2, 2.2), skip=0.06, placed=placed)
+    c.settle(STREETS, lambda x, y, h: within(x, y, h + 6), shell, size=(15, 25), aspect=(0.6, 0.8), setback=3.2, spacing=(0.2, 2.2), skip=0.06, placed=placed)
 
     quays(c)
     for line in WALLS:
         broken_wall(c, line)
     dome(c)
-    hall(c)
+    hall(c, HALL)
+    hall(c, COURT)
+    avenue(c)
     square(c)
     # Tall towers broken off at different heights stand along both banks.
-    for u, v, r, h in ((-172, -88, 9, 46), (150, 262, 9, 38), (-116, -286, 7, 30), (-118, 236, 7.5, 34), (114, -120, 7, 27), (118, 336, 7, 24), (112, 120, 6.5, 33)):
+    for u, v, r, h in ((-172, -88, 9, 46), (150, 262, 9, 38), (-116, -286, 7, 30), (-118, 236, 7.5, 34), (114, -120, 7, 27), (118, 336, 7, 24), (112, 120, 6.5, 33),
+                       (-300, -560, 8, 34), (-356, 360, 8, 42), (300, 330, 8, 36), (-128, 560, 7, 30), (120, -470, 7, 32), (-420, -60, 7, 26)):
         x, y = local(u, v)
         z = c.at(x, y)
         ruins.round_tower(c, x, y, z, r, h, 1.8, PALE_, 22)
@@ -120,12 +139,12 @@ def build():
     bridge(c)
     clear = lambda x, y: not any(inside(x, y, b) for b in BANKS) and gap(x, y, RIVER)[0] > HALF + 22
     country(c, clear)
-    c.spread(260, (-460, 460, -460, 460), lambda x, y: within(x, y, 8) and noise(x, y, 40) > 0.1 and all(math.hypot(x - u, y - v) > m * 0.8 for u, v, m in placed), (2, 4), 0.0)
+    c.spread(700, (-700, 700, -700, 700), lambda x, y: within(x, y, 8) and noise(x, y, 40) > 0.1 and all(math.hypot(x - u, y - v) > m * 0.8 for u, v, m in placed), (2, 4), 0.0)
     c.reach = 15
     return c
 
 
-ROADS = [np.array([local(-291, 0), local(-420, -18), local(-700, 60), local(-1500, 40)]), np.array([local(224, 0), local(380, 30), local(620, -40), local(1500, 60)])]
+ROADS = [np.array([local(*GATES[0]), local(-560, -10), local(-760, 60), local(-1500, 40)]), np.array([local(*GATES[1]), local(480, 50), local(680, -30), local(1500, 60)])]
 
 
 def rng_tone(rng):
@@ -142,7 +161,7 @@ def country(c, clear):
     c.spread(2600, (100, 1200, -1200, 1200), lambda x, y: free(x, y) and noise(x, y, 130) + 0.4 * noise(x, y, 40) > 0.12, (3.4, 6.6), 0.22, detail=-1)
     c.spread(700, (-1200, 300, -1200, 1200), lambda x, y: free(x, y) and noise(x, y, 110) > 0.32, (3, 5.6), 0.06, detail=-1)
     # Old hedges of the fields that the garrison left untilled.
-    for u in np.arange(-980, -330, 92):
+    for u in np.arange(-1160, -500, 92):
         for v in np.arange(-900, 900, 120):
             for turn, long in ((0, 80), (math.pi / 2, 106)):
                 if rng.random() < 0.35:
@@ -159,7 +178,7 @@ DOCK = move([(-60, -262), (-168, -254), (-168, -196), (-60, -188)])
 def quays(c):
     """Stone quays with stairs to the water, fallen in here and there."""
     rng = c.rng
-    for line in (WEST[:8], EAST[7:]):
+    for line in (WEST[:9], EAST[9:]):
         line = dense(line, 6)
         middle = line.mean(0) + (local(300, 0) if line is not None and gap(*line.mean(0), WEST)[0] < 30 else local(-300, 0))
         if turns_right(line, middle):
@@ -185,7 +204,7 @@ def broken_wall(c, line):
     line = dense(line, 6)
     if turns_right(line, DOME):
         line = line[::-1]
-    gates = (local(-291, 0), local(223, 0))
+    gates = [local(*g) for g in GATES]
     run = []
     for p in [*line, None]:
         if p is not None and min(np.linalg.norm(p - g) for g in gates) > 9 and rng.random() > 0.035:
@@ -200,10 +219,10 @@ def broken_wall(c, line):
                 size = np.hypot(*np.diff(part, axis=0).T).sum()
                 ruins.wall(c, part, c.at(*part.mean(0)), ruins.crest(c, size, 13, 0.25, 0.35, 3), 4.2, STONE_, foot=6, hole=None, step=3)
         run = []
-    for _ in range(46):
+    for _ in range(70):
         q = line[rng.integers(len(line))] + rng.normal(0, 5, 2)
         ruins.heap(c, *q, rng.uniform(1.2, 3), STONE_)
-    for p in [*corners_, *(local(u, v) for u in (-291, 224) for v in (-14, 14))]:
+    for p in [*corners_, *(local(u, v + s) for u, v in GATES for s in (-14, 14))]:
         z = c.at(*p)
         c.prism(c.corners(*p, TURN, 14, 14), z - 9, z + 9, STONE_, ASHLAR, taper=0.96)
         ruins.shell(c, *p, TURN, 13.4, 13.4, z + 9, rng.uniform(6, 17), STONE_, thick=1.8, heaps=0.3, green=0.4, cross=0)
@@ -289,9 +308,32 @@ def dome(c):
         c.blob(*q, z - s * 0.45, s, (0.30, 0.36, 0.38), TILES, 0.8, 0.05, 3, 7, base=0)
 
 
-def hall(c):
-    """The hall of the kings, long bare of its roof, on a terrace above the western streets."""
-    x, y = HALL
+AVENUE = [move([GATES[0], (-286, 0), (-112, 0)]), move([(112, 0), (226, 0), (300, 14), GATES[1]])]
+
+
+def avenue(c):
+    """Broken pillars line the great street from gate to gate."""
+    rng = c.rng
+    for line in AVENUE:
+        points = dense(line, 11)
+        side = np.gradient(points, axis=0)
+        side = np.stack([-side[:, 1], side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
+        for p, n in zip(points[1:-1], side[1:-1]):
+            for s in (-1, 1):
+                x, y = p + n * s * 7.5
+                if min(math.dist((x, y), HALL) - 24, math.dist((x, y), SQUARE) - 28) < 0:
+                    continue
+                z = c.at(x, y)
+                c.box(x, y, TURN, 3, 3, z - 2, z + 0.9, STONE_, ASHLAR)
+                whole = rng.random() < 0.3
+                ruins.column(c, x, y, z + 0.9, 9 if whole else rng.uniform(0.8, 7), 0.85, PALE_, whole)
+                if rng.random() < 0.2:
+                    ruins.heap(c, *(p + n * s * 10), rng.uniform(1, 2), PALE_, z, 3)
+
+
+def hall(c, place):
+    """The hall of the kings, long bare of its roof, on a terrace above the streets. A second one, across the river, is ours."""
+    x, y = place
     z = c.at(x, y)
     side = TURN + math.pi / 2
     c.prism(c.corners(x, y, side, 72, 42), z - 6, z + 1.4, STONE_, ASHLAR)

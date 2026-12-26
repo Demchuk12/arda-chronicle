@@ -53,12 +53,16 @@ def build():
         hill = 48 * (smooth(226, 50, warp) ** 1.05 * (1 - back) + smooth(208, 96, warp) * back)
         crags = (7 - 3 * back) * smooth(0.5, 0.8, noise.broken(x, y, 60, 3)) * smooth(60, 95, r) * smooth(200, 150, r) * smooth(9, 24, gap(x, y, way)[0])
         terrace = 9.5 * smooth(41, 34.5, crown + 0.7 * noise(x, y, 9))
-        ditch = -4.5 * np.exp(-(((r - 229) / 6) ** 2)) * smooth(9, 14, np.abs(-x * math.sin(GATE) + y * math.cos(GATE)) + 60 * (x * f[0] + y * f[1] < 0))
+        ditch = -7 * np.exp(-(((r - 231) / 7) ** 2)) * smooth(9, 14, np.abs(-x * math.sin(GATE) + y * math.cos(GATE)) + 60 * (x * f[0] + y * f[1] < 0))
         far = np.maximum(0, -(x * 0.85 + y * 0.53) - 420 - 80 * noise(x, y, 260))
         mountains = far * (0.45 + 0.75 * noise.broken(x, y, 330, 5)) + 40 * smooth(0, 120, far) * noise.broken(x, y, 120, 3)
         plain = 1.6 * noise.soft(x, y, 170)
         river, _ = gap(x, y, SNOWBOURN)
-        return carve(plain * smooth(180, 300, r) + hill + crags + terrace + ditch + mountains, river, -4.0, 11, 16)
+        hill = hill + crags + terrace
+        # A green ramp carries the stair of Meduseld.
+        ramp = smooth(17, 9, np.abs(v)) * smooth(74, 66, u) * smooth(28, 36, u)
+        hill = hill + ramp * np.maximum(0, np.interp(u, [42, 65], [57.0, 46.5]) - hill)
+        return carve(plain * smooth(180, 300, r) + hill + ditch + mountains, river, -4.0, 11, 16)
 
     way = spline([place(r, a) for r, a in WAY], 5)
     mounds = [place(252 + 17 * (k % 2) + 9 * k, -1.24 + 0.075 + 0.012 * k) for k in range(9)] + [place(252 + 17 * (k % 2) + 9 * k, -1.0 + 0.11 + 0.02 * k) for k in range(7)]
@@ -114,7 +118,7 @@ def build():
                 r = float(spread(x, y))
                 if math.hypot(x, y) < 52 or not 62 < r < 197 or free(x, y) < w / 2 + 2.2 or gap(x, y, stream)[0] < w / 2 + 1.8:
                     continue
-                if any(math.hypot(x - u, y - v) < (l + m) * 0.52 for u, v, m in placed) or c.rng.random() < 0.12:
+                if any(math.hypot(x - u, y - v) < (l + m) * 0.49 for u, v, m in placed) or c.rng.random() < 0.05:
                     continue
                 ends = [c.at(*p) for p in c.corners(x, y, a, l, w)]
                 if max(ends) - min(ends) > 6.5:
@@ -169,6 +173,10 @@ SNOWBOURN_CURVE = spline(SNOWBOURN, 14)
 SNOWBOURN = SNOWBOURN_CURVE[::2]
 
 
+# Height of the stone under the pales.
+STONE_WALL = 4.6
+
+
 def stockade(c):
     line = spline([place(r, a) for a, r in WALL], 4, closed=True)
     length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
@@ -178,25 +186,44 @@ def stockade(c):
     order = np.argsort((a - GATE) % TAU)
     ring = np.array([p for p in line[order] if keep(*p)])
     z = c.height(ring[:, 0], ring[:, 1])
-    c.wall(ring, z - 2.5, z + 1.4, 4.2, (0.34, 0.31, 0.26), ASHLAR, batter=0.12, merlons=0)
+    c.wall(ring, z - 2.5, z + STONE_WALL, 5.6, (0.34, 0.31, 0.26), ASHLAR, batter=0.12, merlons=0)
     total = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))])
     for s in np.arange(0, total[-1], 0.85):
         x, y = np.interp(s, total, ring[:, 0]), np.interp(s, total, ring[:, 1])
         r = math.hypot(x, y)
-        x, y = x * (1 + 1.6 / r), y * (1 + 1.6 / r)
-        h = c.at(x, y) + 1.4
-        top = h + 4.6 + c.rng.uniform(-0.2, 0.25)
+        x, y = x * (1 + 2.0 / r), y * (1 + 2.0 / r)
+        h = c.at(x, y) + STONE_WALL
+        top = h + 3.4 + c.rng.uniform(-0.2, 0.25)
         c.lathe(x, y, [(0.42, h - 2), (0.40, top - 0.8), (0, top)], np.asarray(OAK) * c.rng.uniform(1.0, 1.7), TIMBER, 5)
+    for s in np.arange(70, total[-1] - 60, 118):
+        # Watch-platforms on stone feet stand along the wall.
+        x, y = np.interp(s, total, ring[:, 0]), np.interp(s, total, ring[:, 1])
+        q = polar(-3.6, math.atan2(y, x), x, y)
+        turn, h = math.atan2(y, x), c.at(*q)
+        c.box(*q, turn, 7, 7, h - 5, h + 7, (0.38, 0.35, 0.29), ASHLAR, taper=0.94)
+        c.box(*q, turn, 6.4, 6.4, h + 7, h + 9.4, OAK, TIMBER)
+        c.house(*q, turn, 7.6, 7.2, h + 9.4, 2.2, 4.2, STRAW, OAK, TIMBER, THATCH, windows=False, door=False, chimney=0, sunk=0.2, gable=OAK)
+        c.window(*polar(3.2, turn, *q), h + 9.3, turn, 3.0, 1.4, False, color=(0.02, 0.018, 0.015), frame=0.2)
+    # Thorns grow thick on the outer lip of the dike.
+    for s in np.arange(0, total[-1], 3.4):
+        x, y = np.interp(s, total, ring[:, 0]), np.interp(s, total, ring[:, 1])
+        a = math.atan2(y, x)
+        if away(a, GATE) * math.hypot(x, y) < 24:
+            continue
+        for k in range(2):
+            q = polar(math.hypot(x, y) * 1.02 + 24 + 3.4 * k + c.rng.uniform(-1.4, 1.4), a + c.rng.uniform(-0.006, 0.006))
+            if min(gap(*q, SNOWBOURN)[0], 99) > 14:
+                c.blob(*q, c.at(*q) + 0.5, c.rng.uniform(1.6, 2.7), c.tint((0.075, 0.095, 0.04), 0.25), LEAVES, 0.75, 0.35, 2, 6)
     # Gate towers of timber on stone feet, with a roofed walk over the doors.
     g = place(213, GATE)
     z = c.at(*g)
     t = GATE + math.pi / 2
     for side in (-1, 1):
         x, y = polar(side * 8, t, *g)
-        c.box(x, y, GATE, 8, 7, z - 4, z + 5, (0.40, 0.37, 0.31), taper=0.92)
-        c.box(x, y, GATE, 7, 6, z + 5, z + 12, OAK, TIMBER)
-        c.house(x, y, GATE, 8.4, 7.4, z + 12, 0.8, 4.6, STRAW, OAK, TIMBER, THATCH, windows=False, door=False, chimney=0, sunk=0.3, gable=OAK)
-        c.window(*polar(3.5, GATE, x, y), z + 8, GATE, 1.0, 1.6, False)
+        c.box(x, y, GATE, 9, 7.6, z - 4, z + 8, (0.40, 0.37, 0.31), taper=0.93)
+        c.box(x, y, GATE, 7, 6, z + 8, z + 13, OAK, TIMBER)
+        c.house(x, y, GATE, 8.4, 7.4, z + 13, 0.8, 4.8, STRAW, OAK, TIMBER, THATCH, windows=False, door=False, chimney=0, sunk=0.3, gable=OAK)
+        c.window(*polar(3.5, GATE, x, y), z + 9.6, GATE, 1.0, 1.6, False)
     c.box(*g, GATE, 3.6, 12, z + 7, z + 9.6, OAK, TIMBER)
     c.house(*g, t, 13, 4.6, z + 9.6, 2.4, 2.6, STRAW, OAK, TIMBER, THATCH, windows=False, door=False, chimney=0, sunk=0, gable=OAK)
     for side in (-1, 1):
@@ -278,7 +305,10 @@ def meduseld(c):
     for side in (-1, 1):
         # Stone seats for the guards at the stair head.
         c.box(*put(41, side * 7.6), a, 1.6, 4, z + 2.2, z + 3.1, pale, ASHLAR)
-        c.box(*put(52, side * 6.4), a, 22, 1.2, z - 14, z + 0.6, pale, ASHLAR)
+        for k in range(6):
+            # The kerb goes down with the steps, a block at a time.
+            c.box(*put(44.2 + 3.6 * k, side * 6.4), a, 3.7, 1.3, z - 16, z + 2.9 - 1.9 * k, pale, ASHLAR)
+        c.lathe(*put(43, side * 6.4), [(0.5, z + 2.8), (0.4, z + 4.6), (0.9, z + 5.2), (0.7, z + 5.2), (0, z + 5.0)], (0.10, 0.09, 0.08), METAL, 8)
     # A carved horse's head pours the spring into a basin.
     b = put(60, 10)
     h = c.at(*b)

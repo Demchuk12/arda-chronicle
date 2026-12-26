@@ -37,6 +37,13 @@ const MODELLED_PLACES = [
   'woodland-realm',
   'cuivienen',
   'hildorien',
+  'utumno',
+  'illuin',
+  'ormal',
+  'almaren',
+  'valimar',
+  'taniquetil',
+  'formenos',
 ] as const;
 
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];
@@ -51,6 +58,7 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'angband',
   'annuminas',
   'armenelos',
+  'barad-dur',
   'bree',
   'dale',
   'dol-guldur',
@@ -80,6 +88,13 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'woodland-realm',
   'cuivienen',
   'hildorien',
+  'utumno',
+  'illuin',
+  'ormal',
+  'almaren',
+  'valimar',
+  'taniquetil',
+  'formenos',
 ] as const);
 
 export const modelFile = (slug: ModelledPlace, phone: boolean): string =>

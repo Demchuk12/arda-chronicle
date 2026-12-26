@@ -41,9 +41,13 @@ def build():
         open_ = smooth(120, 76, np.abs(y))
         # The cliff stands back from the water only before the doors.
         cliff = (middle - 34) * (1 - open_) - 3 * open_ + 9 * noise(x, y, 48) * (1 - smooth(74, 50, np.abs(y)))
+        # Behind the great arch the rock is cut away.
+        cliff = cliff - 17 * smooth(23, 18, np.abs(y))
         e = np.maximum(0, cliff - x)
         wild = noise.broken(x, y, 95, 4)
-        west = 58 * (1 - np.exp(-e / 11)) * (0.84 + 0.34 * wild) + 105 * smooth(25, 460, e) * (0.55 + 0.9 * noise.broken(x, y, 300, 4)) + 14 * (wild - 0.45) * smooth(6, 60, e)
+        # The crag leans close over the doors, so that they read as hewn in it.
+        brow = smooth(64, 44, np.abs(y))
+        west = (58 + 26 * brow) * (1 - np.exp(-e / (11 - 5.5 * brow))) * (0.84 + 0.34 * wild) + 105 * smooth(25, 460, e) * (0.55 + 0.9 * noise.broken(x, y, 300, 4)) + 14 * (wild - 0.45) * smooth(6, 60, e)
         east = 1.4 + 4.5 * (0.5 + 0.5 * noise.soft(x, y, 130)) * smooth(100, 190, x) + 0.03 * np.maximum(0, x - 150)
         z = np.where(x < middle, west, east)
         stream, _ = gap(x, y, RINGWIL)
@@ -122,10 +126,68 @@ def pylon(c, x, y, z, h, w=4.0):
         c.tube([(*polar(w * 0.44, a, x, y), z + h - 0.2), (*polar(w * 0.44, a, x, y), z + h + w * 1.15)], w * 0.05, GOLDEN, PLASTER, 5)
 
 
+def great_door(c, bronze):
+    """One mighty arch in the living rock, ring within ring, between two carved trees.
+
+    Over the leaves hang a harp and a torch, the device that Tolkien drew for Finrod Felagund.
+    """
+    rock, dim = (0.42, 0.375, 0.295), np.asarray(GOLDEN) * 0.62
+    wide, tall = 50, 52
+    put = lambda u, v, h: (v, u, h)
+    for k in range(5):
+        # Five rings go back into the cliff, plain and carved in turn.
+        w, h, d = 38 - 5 * k, 42 - 3 * k, 3.2
+        c.arch(2.2 - 2.4 * k, 0, 0, w, h, d, wide - 4 * k, tall - 2.5 * k, 0, np.asarray(rock if k == 0 else GOLDEN) * (1.04 - 0.06 * k), ROCK if k == 0 else ASHLAR, sides=18)
+        r = w / 2 + 0.9
+        t = np.linspace(0, math.pi, 25)
+        c.tube([put(r, 3.9 - 2.4 * k, 0), *(put(r * math.cos(q), 3.9 - 2.4 * k, h - w / 2 + r * math.sin(q)) for q in t), put(-r, 3.9 - 2.4 * k, 0)], 0.42, GOLDEN if k % 2 else elven.GILT, PLASTER if k % 2 else METAL, 6)
+    back = -9.6
+    c.box(back - 6, 0, 0, 12, 34, -5, 40, GOLDEN, ASHLAR)
+    c.window(back, 0, 0, 0, 12.4, 15.0, color=(0.02, 0.02, 0.022), frame=0.0, pointed=True)
+    elven.gate(c, back + 0.8, 0, 0, 0, 12.6, 15.4, 1.8, np.asarray(GOLDEN) * 1.05)
+    for side in (-1, 1):
+        # The leaves of the doors stand open; lamps burn beside them.
+        c.box(back + 3.0, side * 6.6, side * 0.16, 5.4, 0.5, 0, 10.4, bronze, METAL)
+        for h in (3, 6, 9):
+            c.box(back + 3.0, side * 6.3, side * 0.16, 5.5, 0.4, h, h + 0.5, elven.GILT, METAL)
+        lantern(c, back + 7, side * 8.3, 0, 5.4, 0.8, CRYSTAL)
+        # A tree of stone on either side holds up the brow with its boughs.
+        y = side * 23.5
+        trunk = [(5.0, y, -3), (4.6, y, 6), (4.9, y - side * 0.8, 16), (4.6, y - side * 0.2, 27), (4.4, y - side * 1.4, 36)]
+        c.tube(spline(trunk, 1.6), 2.0, GOLDEN, PLASTER, 9, 1.2)
+        for k in range(5):
+            a = side * (0.5 + 0.1 * k)
+            c.tube([(4.8, y, -1), (6.2 + 0.6 * math.cos(k), y + 1.5 * (k - 2), -0.6), (7.6, y + 2.4 * (k - 2), -1.4)], 0.8, GOLDEN, PLASTER, 5, 0.3)
+        for k, (h, reach, rise) in enumerate(((24, 9, 13), (28, 15, 15), (32, 20, 14), (20, 5, 13), (30, -5, 12), (25, -6, 9))):
+            t = np.linspace(0, 1, 8)
+            bough = np.column_stack([4.7 + 0.5 * np.sin(t * math.pi), y - side * (0.8 + reach * t), h + rise * np.sin(t * math.pi / 2)])
+            c.tube(bough, 0.8, GOLDEN, PLASTER, 6, 0.22)
+            for q in bough[3:]:
+                for turn in (-1, 1):
+                    # Gilded leaves lie along the boughs.
+                    elven.slab(c, q[0] + 0.5, q[1] + turn * 0.7, q[2] + (0.2 if turn > 0 else -1.9), 0, elven.leaf(0.55, 2.0), 0.2, elven.GILT, METAL)
+    # Harp and torch over the doors.
+    x, z = back + 1.4, 22.2
+    gilt = (0.66, 0.50, 0.17)
+    with c.grown(x, 0, z, 0.72):
+        t = np.linspace(0, 1, 14)
+        c.tube([(x, 1.2 - 5.6 * q + 2.2 * math.sin(q * math.pi), z + 7.4 * q ** 1.5) for q in t], 0.42, gilt, METAL, 6)
+        c.tube([(x, 1.2 + 0.5 * math.sin(q * math.pi), z + 7.6 * q) for q in t], 0.36, gilt, METAL, 6)
+        c.tube([(x, 1.2 - 5.6 * q, z + 7.6 - 0.2 * q + 1.0 * math.sin(q * TAU)) for q in t], 0.36, gilt, METAL, 6)
+        for k in range(1, 9):
+            q = k / 9
+            c.tube([(x, 1.2 - 5.6 * q + 2.2 * math.sin(q * math.pi), z + 7.4 * q ** 1.5), (x, 1.2 - 5.6 * q, z + 7.6 - 0.2 * q + 1.0 * math.sin(q * TAU))], 0.07, gilt, METAL, 4)
+        c.tube([(x, 4.0, z), (x, 4.0, z + 5)], 0.4, gilt, METAL, 6, 0.75)
+        c.blob(x + 0.4, 4.0, z + 6.2, 1.1, (0.75, 0.32, 0.06), GLOW, 1.6, 0, 4, 7)
+    # Windows of the upper halls look out of the rock over the arch.
+    for u in (-15, -9, 9, 15):
+        c.window(3.9, u, 45.4 - 0.22 * abs(u), 0, 2.0, 4.2, color=(0.62, 0.38, 0.12), frame=0.22, out=0.3, pointed=True, glow=True)
+
+
 def doors(c):
     """The Doors of Felagund, their terrace over the gorge and the bridge."""
     bronze = (0.34, 0.25, 0.11)
-    elven.front(c, 0, 0, 0, 0, 52, 44, (13, 21), GOLDEN, leafs=bronze, deep=24, lit=(0.62, 0.38, 0.12))
+    great_door(c, bronze)
     for side in (-1, 1):
         # Lesser doors on both sides, set back under the crag.
         elven.front(c, -3.5, side * 50, 0, 0, 30, 29, (7, 11.5), GOLDEN, leafs=bronze, deep=24, bays=2, lit=(0.62, 0.38, 0.12))
