@@ -14,6 +14,7 @@ import math
 import numpy as np
 
 from kit import *
+from lamps import both, loft
 from places.barad_dur import FIRE, IRON, bastion, spike
 
 SOUTH = -math.pi / 2
@@ -31,10 +32,12 @@ STOREYS = 9
 STOREY = 66.0
 FLOOR = -STOREYS * STOREY
 # x, y, height and reach of the horns of rock over the shaft.
-PEAKS = ((-120, 1240, 1620, 900), (560, 1010, 1180, 640), (-760, 960, 1360, 720), (1180, 760, 980, 640), (-1330, 520, 1040, 620), (1560, 160, 720, 560), (-1720, -40, 700, 560), (320, 1720, 1500, 900), (-640, 1760, 1450, 900))
-CLIFF_TOP = 330.0
+PEAKS = ((-120, 1420, 2700, 1150), (640, 1180, 1850, 780), (-860, 1120, 2150, 860), (1330, 860, 1500, 760), (-1480, 600, 1620, 760), (1800, 160, 1050, 620), (-1900, -40, 1000, 620), (420, 2000, 2500, 1100), (-740, 2050, 2400, 1100), (1500, 1700, 2100, 1000), (-1800, 1500, 2000, 1000))
+CLIFF_TOP = 430.0
+# The gate and the face over it grow about their threshold; a second curtain repeats the first, so many times wider.
+WIDE_GATE, WIDE_WALL = 1.35, 1.75
 GATE = 372.0
-PITS = ((-560, -520, 58), (470, -640, 48), (-300, -930, 44), (820, -380, 52), (610, -1180, 56), (-960, -860, 60))
+PITS = ((-560, -520, 58), (470, -640, 48), (-300, -930, 44), (820, -380, 52), (660, -930, 56), (-840, -720, 60))
 AFTER = (0.0, 5200.0)
 DEEP = (0.0, 8200.0)
 
@@ -46,8 +49,14 @@ def build():
     shaft(c)
     pillar(c)
     claws(c)
-    gate(c)
+    with c.grown(0, GATE, 0, WIDE_GATE):
+        gate(c)
+        face(c)
     outworks(c)
+    with c.grown(0, 0, 0, WIDE_WALL):
+        outworks(c)
+    yard(c)
+    tackle(c)
     after(c)
     uttermost(c)
     c.reach = 70
@@ -72,8 +81,9 @@ def ground(c):
             rib = np.abs(np.sin(3.5 * b + 1.4 * noise(x, y, 300) + px)) - 0.5
             z = np.maximum(z, top * (0.45 * t + 0.55 * t**2.2) + (190 * rib + 360 * (wild - 0.42)) * np.sin(np.pi * t) ** 0.8)
         # A cliff behind the shaft, where the great gate is cut.
-        front = GATE + 12 + 26 * noise(x, y, 60) * smooth(70, 160, np.abs(x)) + 0.00042 * np.maximum(0, np.abs(x) - 140) ** 2
+        front = GATE + 12 + 26 * noise(x, y, 60) * smooth(230, 340, np.abs(x)) + 26 * smooth(250, 200, np.abs(x)) + 0.00042 * np.maximum(0, np.abs(x) - 140) ** 2
         sheer = (CLIFF_TOP + 80 * noise(x, y, 150)) * smooth(980, 520, np.abs(x)) * (1 - np.exp(-np.maximum(0, y - front) / 22))
+        z = z * (1 - smooth(420, 260, np.abs(x)) * smooth(30, -4, y - front))
         z = np.maximum(z, sheer + 0.45 * np.maximum(0, y - front - 60))
         # The floor of the hollow is dressed level round the rim.
         z = z * smooth(RIM + 8, RIM + 90, r + np.where(y > 300, 900, 0))
@@ -392,6 +402,176 @@ def gate(c, broken=False):
             spike(c, x + d, v, z + 12, 1.9, 13)
 
 
+def face(c):
+    """A crowned head cut in the cliff over the gate, a hundred metres high, with fire behind the eyes."""
+    u, h = np.meshgrid(np.linspace(-1, 1, 61), np.linspace(0, 1, 49))
+    side = np.abs(u)
+    bump = lambda u0, h0, a, b: np.exp(-(((side - u0) / a) ** 2) - ((h - h0) / b) ** 2)
+    outline = 0.98 - 0.52 * np.clip(0.42 - h, 0, 1) / 0.42 - 0.10 * smooth(0.8, 1.0, h)
+    relief = 30 * np.sqrt(np.clip(1 - (side / outline) ** 2, 0, 1)) ** 0.8
+    relief = relief + 15 * bump(0.0, 0.40, 0.085, 0.13) + 9 * bump(0.0, 0.30, 0.13, 0.05)
+    # A heavy brow slants down to the nose over deep sockets.
+    brow = 0.60 + 0.16 * side
+    relief = relief + 17 * np.exp(-(((h - brow) / 0.045) ** 2)) * smooth(0.95, 0.7, side)
+    relief = relief - 22 * np.exp(-(((h - brow + 0.105) / 0.055) ** 2)) * np.exp(-(((side - 0.36) / 0.20) ** 2))
+    relief = relief + 11 * bump(0.55, 0.36, 0.13, 0.10) - 15 * bump(0.72, 0.22, 0.12, 0.16)
+    relief = relief - 20 * np.exp(-(((h - 0.175 - 0.10 * side) / 0.028) ** 2)) * smooth(0.42, 0.30, side) + 8 * bump(0.0, 0.07, 0.20, 0.05)
+    # Furrows run up into the crown.
+    relief = relief + 3.5 * np.abs(np.sin(side * 15)) * smooth(0.70, 0.80, h)
+    x, z = u * 66, 196 + h * 122
+    y = GATE + 30 - relief - 8 * h
+    edge = np.stack([x, y, z], 2)
+    c.surface(edge, HEWN, BASALT)
+    for s in (-1, 1):
+        eye = np.stack([np.array([(s * (14 + 21 * t), GATE + 11.5, 196 + 122 * (0.535 + 0.05 * t) + k * 5.5 * math.sin(math.pi * t) ** 0.7) for t in np.linspace(0, 1, 9)]) for k in (-0.5, 0.8)])
+        c.surface(eye if s > 0 else eye[:, ::-1], FIRE, GLOW)
+        # Tusks beside the mouth, horns from the temples.
+        hook(c, [(s * 25, GATE + 2, 216), (s * 30, GATE - 16, 206), (s * 27, GATE - 24, 226)], 4.2)
+        hook(c, [(s * 58, GATE + 18, 282), (s * 104, GATE - 4, 296), (s * 128, GATE - 26, 338), (s * 108, GATE - 48, 384)], 13)
+    for k in range(9):
+        t = (k - 4) / 4
+        spike(c, t * 58, GATE - 2 + 14 * abs(t) ** 2, 300, 7.5, 74 - 30 * abs(t) ** 1.3, sides=5)
+    for k in range(3):
+        c.blob(22 * (k - 1), GATE - 10 + 3 * abs(k - 1), 312, 4.2 - abs(k - 1), (0.80, 0.86, 1.0) if k == 1 else FIRE, GLOW, rough=0, rings=4, sides=8, base=-1)
+
+
+def soldier(c, x, y, z, a, rng):
+    """One of the host: a hunched body, a helm and a spear."""
+    h = rng.uniform(2.0, 2.6)
+    c.lathe(x, y, [(0.20 * h, z), (0.24 * h, z + 0.5 * h), (0.10 * h, z + 0.82 * h)], c.tint((0.060, 0.050, 0.046), 0.3), PLASTER, 5)
+    c.lathe(*polar(0.08 * h, a, x, y), [(0.10 * h, z + 0.78 * h), (0.09 * h, z + 0.92 * h), (0, z + 1.10 * h)], STEEL, METAL, 5)
+    q = polar(0.26 * h, a - 1.3, x, y)
+    c.tube([(*q, z), (*q, z + 2.2 * h)], 0.022 * h, (0.10, 0.07, 0.05), TIMBER, 3, 0.012 * h)
+
+
+def yard(c):
+    """Barracks, forges, engines and the host itself, between the wall and the shaft."""
+    rng = np.random.default_rng(44)
+    free = lambda x, y, r: math.hypot(x, y) > RIM + 62 + r and min(math.dist((x, y), p[:2]) - p[2] * 1.5 for p in PITS) > r
+    for x, y in ((-120, -520), (120, -520), (-120, -610), (120, -610), (-225, -560), (225, -520), (-225, -470), (300, -440), (-340, -430), (-130, -900), (130, -900), (-130, -1010), (130, -1010), (-250, -1080), (250, -1080), (330, -1000)):
+        if not free(x, y, 18):
+            continue
+        for i in range(13):
+            for j in range(8):
+                u, v = x + (i - 6) * 3.8 + rng.normal(0, 0.35), y + (j - 3.5) * 4.0 + rng.normal(0, 0.35)
+                soldier(c, u, v, c.at(u, v), SOUTH, rng)
+        q = (x + 30, y - 16)
+        z = c.at(*q)
+        c.tube([(*q, z), (*q, z + 24)], 0.6, IRON, METAL, 5)
+        both(c, np.array([[(q[0], q[1], z + 23), (q[0] + 5, q[1] + 1, z + 23), (q[0] + 10, q[1], z + 22)], [(q[0], q[1], z + 13), (q[0] + 5, q[1] - 1, z + 11), (q[0] + 10, q[1], z + 15)]]), (0.030, 0.026, 0.028), PLASTER)
+    for x, y, a, l in ((-430, -330, 0.65, 62), (-480, -270, 0.65, 62), (430, -300, -0.6, 62), (480, -235, -0.6, 62), (-520, -120, 1.3, 54), (560, -90, -1.3, 54), (-590, -190, 1.0, 54), (640, -170, -1.1, 54), (-345, -590, 0.4, 46), (350, -560, -0.4, 46), (420, -900, -0.5, 62), (470, -1000, -0.5, 62), (-470, -960, 0.5, 62), (-430, -1050, 0.4, 62), (880, -760, -0.8, 54), (960, -640, -0.9, 54), (-1010, -640, 0.9, 54), (-1080, -520, 1.0, 54), (1180, -330, -1.2, 54), (-1240, -300, 1.2, 54)):
+        if not free(x, y, 26):
+            continue
+        z = min(c.at(*p) for p in c.corners(x, y, a, l, 22))
+        c.box(x, y, a, l, 22, z - 3, z + 11, HEWN, BASALT)
+        c.swept(x, y, a, l, 22, z + 11, 15, color=(0.050, 0.047, 0.054), curl=1.4, finials=False, kind=BASALT, eaves=2)
+        for t in np.linspace(-0.5, 0.5, 6):
+            q = polar(t * l, a, x, y)
+            for s in (-1, 1):
+                p = polar(s * 13, a + math.pi / 2, *q)
+                hook(c, [(*p, z), (*p, z + 13), (*q, z + 30 + 5 * (abs(t) > 0.45))], 1.2)
+        for t in np.linspace(-0.4, 0.4, 5):
+            for s in (-1, 1):
+                q = polar(s * 11, a + math.pi / 2, *polar(t * l, a, x, y))
+                c.window(*q, z + 3, a + s * math.pi / 2, 2.4, 4.5, color=FIRE, frame=0.4, glow=rng.random() < 0.7)
+    # Forges with tall stacks.
+    for x, y in ((-300, -500), (330, -640), (-640, -330), (690, -300), (-620, -980), (560, -1080), (1060, -470), (-1130, -760)):
+        if not free(x, y, 16):
+            continue
+        z = c.at(x, y)
+        c.lathe(x, y, [(17, z - 4), (14, z + 10), (9, z + 20), (5.5, z + 52), (7, z + 55), (5, z + 55)], IRON, BASALT, 8, flat=True)
+        for k in range(4):
+            c.window(*polar(14.6, k * TAU / 4 + 0.3, x, y), z + 0.5, k * TAU / 4 + 0.3, 7, 8, color=FIRE, frame=0.8, out=1.6, glow=True)
+        c.flame(x, y, z + 53, 13, 6, 0.4)
+        t = np.linspace(0, 1, 10)
+        c.smoke(np.column_stack([x + 130 * t**1.4, y + 30 * t, z + 60 + 210 * t]), 6 + 24 * t, dense=0.42, each=4)
+        for _ in range(14):
+            u, v = polar(rng.uniform(18, 30), rng.uniform(0, TAU), x, y)
+            c.box(u, v, rng.uniform(0, 3), rng.uniform(2, 5), rng.uniform(1, 3), c.at(u, v) - 1, c.at(u, v) + rng.uniform(1, 3), (0.13, 0.085, 0.05), TIMBER)
+    for x, y in ((-52, -690), (56, -680), (190, -690), (-190, -690), (-70, -1180), (80, -1190), (200, -1190), (-200, -1190)):
+        engine(c, x, y, c.at(x, y), SOUTH)
+
+
+def engine(c, x, y, z, a):
+    """A stone-thrower of iron and timber."""
+    wood = (0.105, 0.072, 0.045)
+    put = lambda u, v, h: (*polar(u, a, *polar(v, a + math.pi / 2, x, y)), z + h)
+    for v in (-5, 5):
+        c.tube([put(-12, v, 3), put(12, v, 3)], 1.1, wood, TIMBER, 4, flat=True)
+        for u in (-8, 8):
+            c.tube([put(u, v, 3), put(0, v, 17)], 0.9, wood, TIMBER, 4, flat=True)
+            rim = np.linspace(0, TAU, 13)
+            c.tube([put(u + 3 * math.cos(t), v * 1.35, 3 + 3 * math.sin(t)) for t in rim], 0.55, IRON, METAL, 4)
+            for t in rim[:-1:2]:
+                c.tube([put(u, v * 1.35, 3), put(u + 3 * math.cos(t), v * 1.35, 3 + 3 * math.sin(t))], 0.25, wood, TIMBER, 3)
+    c.tube([put(0, -6, 17), put(0, 6, 17)], 1.0, IRON, METAL, 6)
+    c.tube([put(10, 0, 9), put(0, 0, 17), put(-17, 0, 30)], 1.1, wood, TIMBER, 5, 0.6)
+    c.blob(*put(10, 0, 8), 4.2, IRON, BASALT, 1, 0.12, 4, 7, base=-1)
+    c.blob(*put(-17.5, 0, 31.5), 2.0, ROCK_, ROCK, 1, 0.2, 4, 7, base=-1)
+
+
+def tackle(c):
+    """Cages and cranes over the shaft."""
+    rng = np.random.default_rng(45)
+    for k, b in enumerate((-2.6, -2.05, -0.95, -0.42, 0.12, 2.95)):
+        x, y = polar(RIM - 62, b)
+        foot, drop = polar(RIM + 30, b), rng.uniform(70, 260)
+        z = 58.0
+        side = b + math.pi / 2
+        for s in (-1, 1):
+            c.tube([(*polar(s * 9, side, *foot), -2), (*polar(s * 2, side, *polar(RIM - 6, b)), z * 0.72), (*polar(s * 1.2, side, x, y), z)], 2.2, IRON, METAL, 5, 1.3, flat=True)
+        c.tube([(*polar(RIM + 52, b), -2), (*polar(RIM - 6, b), z * 0.72)], 1.4, IRON, METAL, 4, flat=True)
+        rim = np.linspace(0, TAU, 15)
+        c.tube([(*polar(RIM - 6 + 7 * math.cos(t), b), z * 0.72 + 7 * math.sin(t)) for t in rim], 0.9, STEEL, METAL, 4)
+        c.tube([(x, y, z), (x, y, z - drop)], 0.7, STEEL, METAL, 4)
+        z -= drop
+        for t in np.arange(8) * TAU / 8:
+            c.tube([(x, y, z), (*polar(9, t, x, y), z - 8), (*polar(9.6, t, x, y), z - 26), (*polar(6, t, x, y), z - 32)], 0.7, IRON, METAL, 4, flat=True)
+        for q, h in ((9.2, 9), (9.7, 20)):
+            c.tube([(*polar(q, t, x, y), z - h) for t in np.linspace(0, TAU, 13)], 0.7, IRON, METAL, 4)
+        c.lathe(x, y, [(0, z - 33), (8.6, z - 32), (8.6, z - 31), (0, z - 31)], IRON, METAL, 10)
+        if k % 2 == 0:
+            c.blob(x, y, z - 27, 4.5, FIRE, GLOW, 0.7, 0.2, 4, 8, base=-1)
+
+
+def demon(c, x, y, z, a, h, rng):
+    """A spirit of fire in a shape of darkness, with a whip of many thongs."""
+    soot, ember = np.array((0.030, 0.026, 0.028)), (0.95, 0.27, 0.03)
+    put = lambda u, v, q: (*polar(u * h, a, *polar(v * h, a + math.pi / 2, x, y)), z + q * h)
+    for s in (-1, 1):
+        c.tube([put(0.02, s * 0.10, 0.46), put(0.09, s * 0.14, 0.26), put(-0.03, s * 0.15, 0.10), put(0.05, s * 0.15, 0.0)], 0.075 * h, soot, BASALT, 7, 0.04 * h)
+        arm = [put(0, s * 0.19, 0.78), put(0.04, s * 0.32, 0.62), put(0.20, s * 0.32, 0.56 if s > 0 else 0.74)]
+        c.tube(arm, 0.060 * h, soot, BASALT, 7, 0.034 * h)
+        hook(c, [put(0.06, s * 0.055, 1.01), put(0.05, s * 0.16, 1.05), put(0.11, s * 0.17, 1.17)], 0.026 * h, IRON)
+        c.blob(*put(0.150, s * 0.036, 0.970), 0.013 * h, ember, GLOW, 0.7, 0, 3, 6, base=-1)
+        for k in range(3):
+            spike(c, *put(-0.02, s * (0.17 + 0.04 * k), 0)[:2], z + (0.84 - 0.05 * k) * h, 0.022 * h, 0.13 * h, sides=4)
+    c.lathe(x, y, [(0.10 * h, z + 0.42 * h), (0.13 * h, z + 0.52 * h), (0.17 * h, z + 0.70 * h), (0.19 * h, z + 0.80 * h), (0.08 * h, z + 0.88 * h), (0, z + 0.90 * h)], soot, BASALT, 9)
+    c.blob(*put(0.07, 0, 0.95), 0.085 * h, soot, BASALT, 1.15, 0.05, 6, 10, base=-1)
+    loft(c, *put(0, 0, 0), a, h, [(0.10, 0.95, 0.060, 0.050), (0.17, 0.92, 0.045, 0.036), (0.22, 0.90, 0.026, 0.020)], soot, 8)
+    # Shadow spreads behind it like two wide wings.
+    for s in (-1, 1):
+        ribs = [np.array(spline([put(-0.06, s * 0.10, 0.80), put(-0.16, s * (0.20 + 0.12 * k), 1.36 - 0.13 * k), put(-0.26, s * (0.34 + 0.17 * k), 1.12 - 0.27 * k), put(-0.30, s * (0.36 + 0.12 * k), 0.70 - 0.21 * k)], 0.22 * h)) for k in range(4)]
+        n = min(len(q) for q in ribs)
+        ribs = [q[np.linspace(0, len(q) - 1, n).round().astype(int)] for q in ribs]
+        for q in ribs:
+            c.tube(q, 0.016 * h, soot, BASALT, 5, 0.004 * h)
+        both(c, np.stack(ribs), soot * 0.8, PLASTER)
+    # Fire shows through the breast and streams from the shoulders.
+    for k in range(5):
+        c.tube([put(0.165, -0.10 + 0.05 * k, 0.60 + 0.03 * (k % 2)), put(0.195, -0.08 + 0.04 * k, 0.70), put(0.165, -0.12 + 0.06 * k, 0.79)], 0.008 * h, ember, GLOW, 3, 0.004 * h)
+    for u, v, q, big in ((-0.13, 0, 0.84, 0.36), (-0.14, 0.15, 0.78, 0.25), (-0.14, -0.15, 0.78, 0.25), (-0.16, 0.05, 0.56, 0.3), (0.02, 0.16, 0, 0.10), (0.02, -0.16, 0, 0.10)):
+        c.flame(*put(u, v, q), big * h, 6, 0.45)
+    t = np.linspace(0, 1, 9)
+    c.smoke(np.array([put(-0.22 - 0.25 * k, 0.1 * math.sin(5 * k), 0.75 + 0.9 * k) for k in t]), (0.16 + 0.22 * t) * h, tone=(0.030, 0.024, 0.022), dense=0.4, each=4)
+    hand = np.array(put(0.20, -0.32, 0.74))
+    for k in range(5):
+        far = np.array(put(0.62 + 0.10 * k, -0.42 - 0.10 * k, 0.03))
+        c.tube(spline([hand, (hand * 0.55 + far * 0.45) + (0, 0, (0.30 + 0.05 * k) * h), far + (0, 0, 0.12 * h), far + (rng.normal(0, 0.05 * h), rng.normal(0, 0.05 * h), 0)], 0.1 * h), 0.012 * h, ember, GLOW, 4, 0.004 * h)
+    hand = np.array(put(0.20, 0.32, 0.56))
+    c.tube([hand - (0, 0, 0.05 * h), hand + np.array(put(0.10, 0.02, 0.44)) - (x, y, z)], 0.026 * h, (0.98, 0.42, 0.06), GLOW, 5, 0.003 * h)
+
+
 def outworks(c):
     """A curtain across the mouth of the hollow, for the long siege."""
     for s in (-1, 1):
@@ -597,6 +777,8 @@ def uttermost(c):
         p = polar(r, b, X, Y)
         c.lathe(*p, [(0, H - 6 - h), (0.5 + h * 0.05, H - 2)], ICE, PLASTER, 5)
     seat(c, X, Y + 33)
+    for s in (-1, 1):
+        demon(c, X + s * 31, Y + 24, 1.2, SOUTH - s * 0.35, 19, rng)
     # Chains cross the hall over the well.
     for b in (0.3, 1.9, 3.5, 5.0):
         chain(c, (*polar(68, b, X, Y), 52), (*polar(68, b + 2.6, X, Y), 48), 5.5)

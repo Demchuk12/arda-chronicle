@@ -19,7 +19,7 @@ import elven
 from elven import GILT, arcade, finial, spire
 from kit import *
 from places.almaren import great_dome
-from lamps import stone_mountains
+from lamps import beast, crowd, figure, parterre, stone_mountains
 
 MARBLE = (0.68, 0.655, 0.60)
 SILVER = (0.44, 0.49, 0.53)
@@ -27,14 +27,19 @@ GOLD_ = (0.66, 0.46, 0.14)
 BRONZE = (0.36, 0.21, 0.09)
 PAVE = (0.60, 0.575, 0.50)
 LAWN = (0.105, 0.190, 0.045)
-MOUND = 24.0
-FEET = ((-46.0, 26.0, 172.0), (48.0, -22.0, 156.0))
-RING = (262.0, 0.0, 56.0)
+# The mound stands before the western gate; the Trees are given by their places on it and their heights.
+EZELLOHAR = (-520.0, 0.0)
+MOUND, FOOT, BROW = 52.0, 345.0, 150.0
+FEET = ((-108.0, 60.0, 410.0), (112.0, -52.0, 375.0))
+VATS = 440.0
+RING = (250.0, 0.0, 56.0)
 GATE = (470.0, 0.0)
+# The plan of the city is drawn small and grows this many times about its gate, the Ring of Doom about its middle.
+WIDE, WIDE_RING = 1.6, 1.35
 # The curtain of the city bends open towards the west like a pair of arms.
 WALL = spline([(300, 560), (395, 420), (452, 240), (470, 26)], 9)
 BACK = spline([(300, 560), (420, 720), (700, 790), (1010, 700), (1230, 430), (1300, 0), (1230, -430), (1010, -700), (700, -790), (420, -720), (300, -560)], 12)
-DARK = (-9000.0, 0.0)
+DARK = (-9600.0, 0.0)
 PELORI = [(spline([(4300, -9000), (3900, -5200), (4200, -2400), (3700, -900)], 200), 1500, 1700), (spline([(3800, 1100), (4300, 2600), (3900, 5400), (4500, 9000)], 200), 1400, 1700)]
 
 
@@ -46,41 +51,45 @@ def build():
     def height(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         r = np.hypot(x, y)
-        town = smooth(1650, 1300, np.hypot(x - 760, y))
+        town = smooth(2600, 2100, np.hypot(x - 934, y))
         z = 12 * noise.soft(x, y, 500) * (1 - town) * smooth(300, 700, r) + 3
         z = np.maximum(z, stone_mountains(c, x, y, PELORI, 900) * smooth(2300, 3300, x))
         # Taniquetil, whitest and highest, in the south-east.
         d = np.hypot(x - 4300, y + 3300)
         t = np.clip(1 - (d + 160 * noise(x, y, 500)) / 2500, 0, 1)
         z = np.maximum(z, 3300 * (0.4 * t + 0.6 * t**2.3) + 420 * (noise.broken(x, y, 640, 5) - 0.4) * np.sin(np.pi * t))
-        z = z + MOUND * smooth(152, 62, r + 7 * noise(x, y, 60))
+        z = z + MOUND * smooth(FOOT, BROW, np.hypot(x - EZELLOHAR[0], y - EZELLOHAR[1]) + 14 * noise(x, y, 120))
         # The city rises a little towards the east.
-        z = z + 26 * smooth(560, 1150, x) * smooth(860, 640, np.abs(y)) * town
+        z = z + 42 * smooth(610, 1560, x) * smooth(1380, 1020, np.abs(y)) * town
         g = np.hypot(x - DARK[0], y - DARK[1])
-        z = np.where(g < 1300, 3 + 9 * noise.soft(x, y, 300) + MOUND * smooth(152, 62, g + 7 * noise(x, y, 60)), z)
+        z = np.where(g < 1900, 3 + 9 * noise.soft(x, y, 300) * smooth(300, 700, g) + MOUND * smooth(FOOT, BROW, g + 14 * noise(x, y, 120)), z)
         return z
 
     def extra(x, y, z, slope):
         level = smooth(0.7, 0.3, slope)
-        r, g = np.hypot(x, y), np.hypot(x - DARK[0], y - DARK[1])
+        r, g = np.hypot(x - EZELLOHAR[0], y - EZELLOHAR[1]), np.hypot(x - DARK[0], y - DARK[1])
         yield smooth(-0.1, 0.5, noise(x, y, 130)) * 0.5 * level, (0.080, 0.155, 0.040), GRASS
         yield smooth(0.2, 0.6, noise(x, y, 70)) * 0.45 * level, (0.30, 0.27, 0.075), GRASS
-        yield smooth(170, 120, r) * 0.7, (0.115, 0.225, 0.055), GRASS
-        yield smooth(700, 200, g) * 0.9 * level, (0.085, 0.078, 0.060), GRASS
-        yield smooth(170, 100, g + 16 * noise(x, y, 30)) * 0.9, (0.042, 0.038, 0.035), BASALT
+        yield smooth(380, 280, r) * 0.7, (0.115, 0.225, 0.055), GRASS
+        yield smooth(1300, 450, g) * 0.9 * level, (0.085, 0.078, 0.060), GRASS
+        yield smooth(390, 230, g + 34 * noise(x, y, 60)) * 0.9, (0.042, 0.038, 0.035), BASALT
 
-    near = np.arange(-220, 341, 9.0)
-    xs = np.concatenate([DARK[0] + np.concatenate([np.arange(-2600, -300, 150), np.arange(-290, 300, 17.0), np.arange(310, 2600, 150)]), np.arange(-6300, -1500, 300), np.arange(-1450, -230, 55), near, np.arange(354, 1400, 19.0), np.arange(1430, 3000, 60), np.arange(3060, 6600, 95), np.arange(6900, 14000, 700)])
-    ys = np.concatenate([np.arange(-14000, -5200, 800), np.arange(-5000, -1000, 110), np.arange(-940, -230, 21.0), np.arange(-224, 225, 9.0), np.arange(236, 950, 21.0), np.arange(1000, 5100, 110), np.arange(5300, 14000, 800)])
+    xs = np.concatenate([DARK[0] + np.concatenate([np.arange(-2900, -520, 150), np.arange(-500, 501, 20.0), np.arange(540, 2700, 150)]), np.arange(-6600, -1700, 300), np.arange(-1650, -950, 60), np.arange(-920, -130, 15.0), np.arange(-118, 1860, 25.0), np.arange(1890, 3000, 60), np.arange(3060, 6600, 95), np.arange(6900, 14000, 700)])
+    ys = np.concatenate([np.arange(-14000, -5200, 800), np.arange(-5000, -1330, 110), np.arange(-1290, -400, 28.0), np.arange(-390, 391, 15.0), np.arange(408, 1300, 28.0), np.arange(1340, 5100, 110), np.arange(5300, 14000, 800)])
     c.ground(xs, ys, height, c.land(LAWN, (0.37, 0.365, 0.37), snow=1050, steep=(0.6, 1.0), extra=extra))
     c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
-    telperion(c, *FEET[0])
-    laurelin(c, *FEET[1])
+    (u, v, h), (p, q, k) = FEET
+    telperion(c, EZELLOHAR[0] + u, EZELLOHAR[1] + v, h)
+    laurelin(c, EZELLOHAR[0] + p, EZELLOHAR[1] + q, k)
     wells(c)
-    ring_of_doom(c)
-    gates(c)
-    placed = halls(c)
-    town(c, placed)
+    with c.grown(*RING[:2], c.at(*RING[:2]), WIDE_RING):
+        ring_of_doom(c)
+    with c.grown(*GATE, c.at(*GATE), WIDE):
+        gates(c)
+        placed = halls(c)
+        town(c, placed)
+    c.road(spline([(EZELLOHAR[0] + FOOT - 10, 0), (0, 0), (158, 0)], 12), 14, PAVE, lift=0.6)
+    c.road(spline([(342, 0), (400, 0), (464, 0)], 8), 24, PAVE, lift=0.6)
     country(c)
     darkened(c)
     c.reach = 30
@@ -92,14 +101,14 @@ def build():
 
 def trunk(c, x, y, z, h, bark, twist, girth=0.052, rows=(-0.03, 0.0, 0.02, 0.05, 0.10, 0.18, 0.28, 0.40, 0.50)):
     """A fluted stock that spreads into roots; returns the place where the limbs part."""
-    a = np.linspace(0, TAU, 49)
+    a = np.linspace(0, TAU, 85)
     out = []
     for t in rows:
         flare = 1 + 1.9 * math.exp(-max(t, 0) / 0.028)
         deep = 0.10 + 0.42 * math.exp(-max(t, 0) / 0.05)
         q = h * girth * flare * (1 - 0.75 * max(t, 0)) * (1 + deep * np.cos(7 * a + twist * t * 9))
         lean = h * 0.03 * math.sin(4 * t) * (1 if twist > 0 else -1)
-        out.append(np.column_stack([x + lean + q * np.cos(a), y + q * np.sin(a), np.full(49, z + h * t)]))
+        out.append(np.column_stack([x + lean + q * np.cos(a), y + q * np.sin(a), np.full(85, z + h * t)]))
     c.surface(np.stack(out), bark, PLASTER, True)
     return np.array([x + h * 0.03 * math.sin(4 * rows[-1]) * (1 if twist > 0 else -1), y, z + h * rows[-1]])
 
@@ -117,8 +126,8 @@ def limbs(c, rng, fork, h, bark, count, spread, droop):
         path = low + np.column_stack([reach * q * math.cos(b), reach * q * math.sin(b), rise * q**0.75 - droop * h * q**3 * (1 - 0.5 * t)])
         path += np.cumsum(rng.normal(0, h * 0.006, (9, 3)), 0) * q[:, None]
         c.tube(path, h * 0.019 * (1.15 - 0.6 * t), bark, PLASTER, 7, h * 0.004)
-        for j in range(8):
-            u = 0.34 + 0.66 * (j + 0.5) / 8
+        for j in range(11):
+            u = 0.30 + 0.70 * (j + 0.5) / 11
             p = np.array([np.interp(u, q, path[:, i]) for i in range(3)])
             d = b + (1 if j % 2 else -1) * rng.uniform(0.5, 1.2)
             long = h * rng.uniform(0.09, 0.15) * (1.2 - 0.5 * u)
@@ -157,15 +166,15 @@ def telperion(c, x, y, h):
     z = c.at(x, y) - 1
     bark = (0.40, 0.43, 0.45)
     fork = trunk(c, x, y, z, h, bark, 1)
-    ends = limbs(c, rng, fork, h, bark, 24, 0.40, 0.03)
-    leaves(c, rng, ends, h, (0.055, 0.135, 0.085), (0.50, 0.59, 0.64), (1.7, 3.3))
+    ends = limbs(c, rng, fork, h, bark, 31, 0.40, 0.03)
+    leaves(c, rng, ends, h, (0.055, 0.135, 0.085), (0.50, 0.59, 0.64), (3.3, 6.6))
     # Silver flowers without number, and the dew that falls from them.
     for p, b, _ in ends:
         for _ in range(3):
             q = p + rng.normal(0, h * 0.024, 3) - (0, 0, h * 0.012)
-            c.blob(*q, rng.uniform(0.6, 1.1), (0.34, 0.54, 0.88), GLOW, 0.8, 0.1, 2, 5, base=-1)
+            c.blob(*q, rng.uniform(1.2, 2.2), (0.34, 0.54, 0.88), GLOW, 0.8, 0.1, 2, 5, base=-1)
         if rng.random() < 0.22:
-            c.lathe(p[0], p[1], [(0, p[2] - h * rng.uniform(0.07, 0.13)), (0.17, p[2] - h * 0.05), (0, p[2] - h * 0.02)], (0.34, 0.54, 0.88), GLOW, 4)
+            c.lathe(p[0], p[1], [(0, p[2] - h * rng.uniform(0.07, 0.13)), (0.36, p[2] - h * 0.05), (0, p[2] - h * 0.02)], (0.34, 0.54, 0.88), GLOW, 4)
     halo(c, x, y, z + h * 0.68, h * 0.52, (0.36, 0.60, 1.0), 20, 5, 0.13)
     pool_of_light(c, x, y, z, (0.34, 0.52, 0.85), rng)
 
@@ -175,28 +184,28 @@ def laurelin(c, x, y, h):
     z = c.at(x, y) - 1
     bark = (0.42, 0.33, 0.19)
     fork = trunk(c, x, y, z, h, bark, -1, girth=0.058)
-    ends = limbs(c, rng, fork, h, bark, 22, 0.52, 0.17)
-    leaves(c, rng, ends, h, (0.235, 0.300, 0.055), (0.66, 0.44, 0.09), (1.7, 3.4))
+    ends = limbs(c, rng, fork, h, bark, 29, 0.52, 0.17)
+    leaves(c, rng, ends, h, (0.235, 0.300, 0.055), (0.66, 0.44, 0.09), (3.3, 6.8))
     # Flowers hang in clusters of yellow flame, each like a glowing horn.
     for p, b, rank in ends:
         for k in range(4 if rank else 2):
             m = p + (*rng.normal(0, h * 0.018, 2), -h * (0.022 + 0.016 * k))
-            s = rng.uniform(0.75, 1.25)
+            s = rng.uniform(1.6, 2.7)
             c.lathe(m[0], m[1], [(1.05 * s, m[2] - 3.1 * s), (0.50 * s, m[2] - 1.9 * s), (0.22 * s, m[2])], (0.92, 0.40, 0.035), GLOW, 5)
         if rng.random() < 0.2:
-            c.lathe(p[0], p[1], [(0, p[2] - h * rng.uniform(0.12, 0.2)), (0.16, p[2] - h * 0.09), (0, p[2] - h * 0.06)], (0.92, 0.42, 0.05), GLOW, 4)
+            c.lathe(p[0], p[1], [(0, p[2] - h * rng.uniform(0.12, 0.2)), (0.34, p[2] - h * 0.09), (0, p[2] - h * 0.06)], (0.92, 0.42, 0.05), GLOW, 4)
     halo(c, x, y, z + h * 0.62, h * 0.55, (1.0, 0.62, 0.12), 20, 6, 0.13)
     pool_of_light(c, x, y, z, (0.90, 0.45, 0.07), rng)
 
 
 def pool_of_light(c, x, y, z, tone, rng):
     """Dew that lies on the grass under a tree, and flowers in its light."""
-    for _ in range(150):
-        b, r = rng.uniform(0, TAU), 68 * math.sqrt(rng.random())
+    for _ in range(420):
+        b, r = rng.uniform(0, TAU), 165 * math.sqrt(rng.random())
         q = polar(r, b, x, y)
-        if r < 11:
+        if r < 27:
             continue
-        c.blob(*q, c.at(*q) + 0.15, rng.uniform(0.18, 0.5), tone, GLOW if rng.random() < 0.6 else PLASTER, 0.5, 0.1, 2, 5, base=0)
+        c.blob(*q, c.at(*q) + 0.2, rng.uniform(0.35, 1.0), tone, GLOW if rng.random() < 0.6 else PLASTER, 0.5, 0.1, 2, 5, base=0)
 
 
 def wells(c):
@@ -205,18 +214,19 @@ def wells(c):
         a = (k + 0.5) * TAU / 10
         if away(a, 0) < 0.5:
             continue
-        x, y = polar(196, a)
+        x, y = polar(VATS, a, *EZELLOHAR)
         silver = math.cos(a) * (FEET[0][0] - FEET[1][0]) + math.sin(a) * (FEET[0][1] - FEET[1][1]) > 0
         tone, rim = ((0.07, 0.19, 0.46), SILVER) if silver else ((0.60, 0.21, 0.010), GOLD_)
         z = c.at(x, y)
-        c.lathe(x, y, [(25, z - 3), (25, z + 1), (22.5, z + 1), (21.5, z + 5.6), (23.4, z + 6.8), (23.4, z + 7.6), (20.6, z + 7.6), (20.6, z + 6)], MARBLE, ASHLAR, 40)
-        c.lathe(x, y, [(23.7, z + 6.6), (24.1, z + 7.2), (23.7, z + 7.9)], rim, METAL, 40)
-        c.lathe(x, y, [(20.7, z + 6.9), (0, z + 6.9)], tone, GLOW, 32)
-        for j in range(10):
-            b = j * TAU / 10
-            elven.slab(c, *polar(22.6, b, x, y), z + 1, b, elven.leaf(1.5, 7), 0.6, MARBLE)
-        halo(c, x, y, z + 11, 20, (0.45, 0.68, 1.0) if silver else (1.0, 0.68, 0.22), 4, 30 + k, 0.08)
-        c.road(spline([polar(142, a), polar(171, a)], 6), 6, PAVE, lift=0.5)
+        with c.grown(x, y, z, 1.9):
+            c.lathe(x, y, [(25, z - 3), (25, z + 1), (22.5, z + 1), (21.5, z + 5.6), (23.4, z + 6.8), (23.4, z + 7.6), (20.6, z + 7.6), (20.6, z + 6)], MARBLE, ASHLAR, 56)
+            c.lathe(x, y, [(23.7, z + 6.6), (24.1, z + 7.2), (23.7, z + 7.9)], rim, METAL, 56)
+            c.lathe(x, y, [(20.7, z + 6.9), (0, z + 6.9)], tone, GLOW, 40)
+            for j in range(20):
+                b = j * TAU / 20
+                elven.slab(c, *polar(22.6, b, x, y), z + 1, b, elven.leaf(1.5, 7), 0.6, MARBLE)
+        halo(c, x, y, z + 20, 38, (0.45, 0.68, 1.0) if silver else (1.0, 0.68, 0.22), 4, 30 + k, 0.08)
+        c.road(spline([polar(336, a, *EZELLOHAR), polar(394, a, *EZELLOHAR)], 8), 11, PAVE, lift=0.5)
 
 
 def ring_of_doom(c):
@@ -239,8 +249,11 @@ def ring_of_doom(c):
         for s in (-1, 1):
             c.box(*polar(s * 3.5, a + math.pi / 2, *p), a, 4.8, 1.0, z + 5.2, z + 10.2, MARBLE, PLASTER)
         finial(c, *back, z + 5.2 + tall, 2.4)
-    c.road(spline([(152, 0), (170, 0), (189, 0)], 8), 14, PAVE, lift=0.6)
-    c.road(spline([(335, 0), (400, 0), (462, 0)], 8), 18, PAVE, lift=0.6)
+    # The Valar sit in council.
+    robes = ((0.14, 0.26, 0.56), (0.62, 0.65, 0.74), (0.10, 0.30, 0.36), (0.18, 0.34, 0.12), (0.45, 0.22, 0.08), (0.24, 0.22, 0.28), (0.42, 0.12, 0.08))
+    for k in range(14):
+        a = (k + 0.5) * TAU / 14
+        figure(c, *polar(r - 7.6, a, x, y), z + 2.7, a + math.pi, 7.6 if k in (0, 13) else 6.6, robes[k // 2], None, GILT, METAL)
 
 
 # The city
@@ -380,6 +393,22 @@ def town(c, placed):
     level = np.array([c.at(*p) for p in BACK])
     line = BACK[::-1]
     elven.curtain(c, line, level[::-1] - 4, level[::-1] + 9, 3.0, MARBLE, bay=12)
+    # Gardens with fountains lie on both sides of the avenue and before the houses of the Valar.
+    for x, y, r in ((648, 62, 32), (648, -62, 32), (724, 74, 26), (724, -74, 26), (900, 96, 30), (900, -96, 30), (980, 84, 26), (980, -84, 26), (690, 440, 26), (980, 420, 26), (980, -420, 26), (1120, 150, 26), (1120, -150, 26), (740, -430, 24)):
+        if all(math.dist((x, y), p[:2]) > p[2] + r * 0.6 for p in placed):
+            placed.append((x, y, r + 3))
+            parterre(c, x, y, r, rng, PAVE, lift=0.3)
+    robes = ((0.68, 0.66, 0.60), (0.60, 0.44, 0.14), (0.42, 0.52, 0.66), (0.20, 0.32, 0.14), (0.40, 0.12, 0.09))
+    spots = []
+    for _ in range(150):
+        m = (rng.uniform(490, 1030), rng.uniform(-7, 7)) if rng.random() < 0.6 else (rng.uniform(425, 466), rng.uniform(-6, 6))
+        for k in range(int(rng.integers(1, 4))):
+            q = (m[0] + rng.normal(0, 1.5), m[1] + rng.normal(0, 1.5))
+            spots.append((*q, rng.uniform(0, TAU), c.at(*q) + 0.7))
+    crowd(c, rng, spots, robes, 1.5)
+    for k in range(9):
+        q = polar(rng.uniform(240, 330), rng.uniform(3.4, 5.0), *EZELLOHAR)
+        beast(c, *q, c.at(*q), rng.uniform(0, TAU), rng.uniform(2.0, 2.8), "elk", rng, c.tint((0.62, 0.58, 0.52), 0.1))
     streets = [
         spline([(484, 0), (600, 0), (728, 0)], 8),
         spline([(910, 0), (980, 0), (1030, 0)], 8),
@@ -405,23 +434,23 @@ def town(c, placed):
     def home(x, y, a, l, w):
         z = min(c.at(*p) for p in c.corners(x, y, a, l, w))
         c.box(x, y, a, l + 1, w + 1, z - 4, z + 1.2, PAVE, ASHLAR)
-        elven.house(c, x, y, a, l, w, z + 1.2, rng.uniform(7, 13), ((0.36, 0.42, 0.46), (0.42, 0.46, 0.48), (0.50, 0.37, 0.13), (0.17, 0.27, 0.30))[int(rng.integers(0, 4))], MARBLE)
+        elven.house(c, x, y, a, l, w, z + 1.2, rng.uniform(5.5, 10), ((0.36, 0.42, 0.46), (0.42, 0.46, 0.48), (0.50, 0.37, 0.13), (0.17, 0.27, 0.30))[int(rng.integers(0, 4))], MARBLE)
 
-    c.settle(streets, ok, home, size=(15, 23), aspect=(0.55, 0.72), setback=4.6, spacing=(4, 12), skip=0.12, placed=placed)
+    c.settle(streets, ok, home, size=(11, 17), aspect=(0.55, 0.72), setback=4.6, spacing=(4, 11), skip=0.12, placed=placed)
     roads = [s[::3] for s in streets]
     clear = lambda x, y: ok(x, y, 2) and min(gap(x, y, s)[0] for s in roads) > 7 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed)
-    c.spread(1050, (320, 1290, -780, 780), clear, (2.6, 4.8), 0.05, color=(0.12, 0.195, 0.05), detail=0)
+    c.spread(820, (320, 1290, -780, 780), clear, (2.6, 4.8), 0.05, color=(0.12, 0.195, 0.05), detail=0)
     c.spread(120, (320, 1290, -780, 780), clear, (2.4, 3.6), 0.0, color=(0.46, 0.38, 0.12), detail=0)
 
 
 def country(c):
     """The plain of Valinor: groves, gardens and white roads."""
     noise = c.noise
-    c.road(spline([(-160, 0), (-420, 30), (-900, -60), (-1700, 40), (-3000, 0)], 14), 10, PAVE, lift=0.8)
+    c.road(spline([(EZELLOHAR[0] - FOOT, 0), (-1050, 40), (-1300, -50), (-1700, 40), (-3000, 0)], 14), 10, PAVE, lift=0.8)
     for s in (-1, 1):
-        c.road(spline([(-140, s * 60), (-120, s * 260), (120, s * 520), (420, s * 860), (1200, s * 1250), (2600, s * 900)], 14), 8, PAVE, lift=0.8)
-    clear = lambda x, y: math.hypot(x, y) > 250 and not (300 < x < 1330 and abs(y) < 830) and math.hypot(x - RING[0], y) > 100 and abs(y) > 24
-    c.spread(2900, (-1500, 3000, -2000, 2000), lambda x, y: clear(x, y) and float(noise(np.float64(x), np.float64(y), 260)) > 0.12, (6, 13), 0.15, color=(0.105, 0.175, 0.045), detail=-1)
+        c.road(spline([(-1000, s * 30), (-960, s * 420), (-560, s * 800), (-40, s * 1010), (420, s * 1330), (1300, s * 1560), (2600, s * 1200)], 14), 8, PAVE, lift=0.8)
+    clear = lambda x, y: math.dist((x, y), EZELLOHAR) > 540 and not (180 < x < 1840 and abs(y) < 1320) and math.hypot(x - RING[0], y) > 100 and abs(y) > 24
+    c.spread(2100, (-1500, 3000, -2000, 2000), lambda x, y: clear(x, y) and float(noise(np.float64(x), np.float64(y), 260)) > 0.12, (6, 13), 0.15, color=(0.105, 0.175, 0.045), detail=-1)
 
 
 def darkened(c):
@@ -435,33 +464,33 @@ def darkened(c):
         ends = limbs(c, rng, fork, h, ash, 20, spread, droop)
         # A few leaves hang like rags; the rest lies on the ground.
         few = [e for e in ends if rng.random() < 0.16]
-        leaves(c, rng, few, h * 0.7, (0.060, 0.052, 0.040), (0.075, 0.070, 0.066), (1.8, 3.2))
+        leaves(c, rng, few, h * 0.7, (0.060, 0.052, 0.040), (0.075, 0.070, 0.066), (3.4, 6.2))
         # The wound of the spear, and the sap run dry below it.
         b = -2.2 if twist > 0 else -1.2
         q = polar(h * 0.062, b, X + x, Y + y)
         for k in range(5):
             g = b + (k - 2) * 0.09
             top = z + h * (0.15 + 0.02 * (k % 2))
-            c.tube([(*polar(h * 0.060, g, X + x, Y + y), top), (*polar(h * 0.066, g, X + x, Y + y), z + h * 0.07), (*polar(h * 0.115, g, X + x, Y + y), z + 0.5)], 0.9, (0.012, 0.010, 0.012), PLASTER, 5, 0.5)
-        c.blob(*q, z + h * 0.16, 3.0, (0.012, 0.010, 0.012), BASALT, 1.6, 0.3, 4, 8, base=-1)
+            c.tube([(*polar(h * 0.060, g, X + x, Y + y), top), (*polar(h * 0.066, g, X + x, Y + y), z + h * 0.07), (*polar(h * 0.115, g, X + x, Y + y), z + 0.5)], 2.0, (0.012, 0.010, 0.012), PLASTER, 5, 1.0)
+        c.blob(*q, z + h * 0.16, 7.0, (0.012, 0.010, 0.012), BASALT, 1.6, 0.3, 4, 8, base=-1)
         for _ in range(260):
             q = polar(h * 0.55 * math.sqrt(rng.random()), rng.uniform(0, TAU), X + x, Y + y)
-            c.blob(*q, c.at(*q), rng.uniform(0.3, 0.9), (0.085, 0.072, 0.052), PLASTER, 0.25, 0.3, 2, 5, base=0)
+            c.blob(*q, c.at(*q), rng.uniform(0.7, 2.0), (0.085, 0.072, 0.052), PLASTER, 0.25, 0.3, 2, 5, base=0)
     for k in range(10):
         a = (k + 0.5) * TAU / 10
         if away(a, 0) < 0.5:
             continue
-        x, y = polar(196, a, X, Y)
+        x, y = polar(VATS, a, X, Y)
         z = c.at(x, y)
-        c.lathe(x, y, [(25, z - 3), (25, z + 1), (22.5, z + 1), (21.5, z + 5.6), (23.4, z + 6.8), (23.4, z + 7.6), (20.6, z + 7.6), (20.2, z + 0.6), (0, z + 0.4)], (0.20, 0.19, 0.18), ASHLAR, 32)
+        c.lathe(x, y, [(q * 1.9, z + 1.9 * h) for q, h in ((25, -3), (25, 1), (22.5, 1), (21.5, 5.6), (23.4, 6.8), (23.4, 7.6), (20.6, 7.6), (20.2, 0.6), (0, 0.4))], (0.20, 0.19, 0.18), ASHLAR, 32)
         rng = np.random.default_rng(k)
         # Threads of the Unlight still hang from rim to rim.
         for _ in range(5):
             u, v = rng.uniform(0, TAU, 2)
-            p, q = (*polar(22, u, x, y), z + 7.4), (*polar(22, v, x, y), z + 7.4)
-            c.tube([p, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z + 4.5), q], 0.22, (0.02, 0.018, 0.022), PLASTER, 4)
+            p, q = (*polar(42, u, x, y), z + 14), (*polar(42, v, x, y), z + 14)
+            c.tube([p, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, z + 8.5), q], 0.42, (0.02, 0.018, 0.022), PLASTER, 4)
     rng = np.random.default_rng(8)
     for _ in range(16):
         t = np.linspace(0, 1, 8)
         b = rng.uniform(0, TAU)
-        c.smoke(np.column_stack([*polar(rng.uniform(40, 190), b, X, Y), 0]) + np.column_stack([90 * t * math.cos(b + 1.6), 90 * t * math.sin(b + 1.6), c.at(X, Y) - 16 + 26 * t]), 16 + 26 * t, tone=(0.012, 0.011, 0.014), dense=0.5, each=3)
+        c.smoke(np.column_stack([*polar(rng.uniform(80, 400), b, X, Y), 0]) + np.column_stack([190 * t * math.cos(b + 1.6), 190 * t * math.sin(b + 1.6), c.at(X, Y) - 34 + 50 * t]), 32 + 46 * t, tone=(0.012, 0.011, 0.014), dense=0.5, each=3)

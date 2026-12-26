@@ -15,7 +15,7 @@ import numpy as np
 import elven
 from elven import GILT
 from kit import *
-from lamps import stone_mountains
+from lamps import beast, both, crowd, stone_mountains
 from places.nargothrond import blade, chest, shield
 
 STONE_ = (0.40, 0.375, 0.355)
@@ -25,6 +25,8 @@ ROOF = (0.20, 0.075, 0.055)
 COPPER = (0.42, 0.20, 0.09)
 CRIMSON = (0.36, 0.045, 0.030)
 TOR = (0.27, 0.255, 0.245)
+# The stronghold and its crag are drawn small and grow this many times.
+WIDE = 1.45
 # The crag runs from its prow in the south-west up to the neck in the north-east. Along it lie three wards.
 AXIS = math.radians(48)
 WARDS = (
@@ -34,7 +36,7 @@ WARDS = (
     ([(150, -84), (214, -70), (262, -38), (270, 0), (262, 38), (214, 70), (150, 84)], 116.0),
 )
 RANGE = [(spline([(-4200, 2900), (-1900, 2100), (200, 2500), (2300, 1500), (4400, 2300)], 160), 980, 1400), (spline([(1500, -600), (2300, -1500), (3400, -2300)], 160), 620, 1000)]
-BECK = spline([(900, 1500), (520, 980), (330, 560), (420, 180), (250, -160), (60, -420), (-160, -800), (-120, -1500), (-420, -2600)], 14)
+BECK = spline([(900, 1500), (520, 980), (330, 560), (420, 180), (250, -160), (60, -420), (-160, -800), (-120, -1500), (-420, -2600)], 14) * WIDE
 CHAMBER = (0.0, -6000.0)
 
 
@@ -60,6 +62,7 @@ def build():
         z = z + (np.minimum(z, 5) - z) * smooth(170, 24, d)
         z = z - 6 * smooth(13, 5, d)
         # The crag with its three levels.
+        x, y, z = x / WIDE, y / WIDE, z / WIDE
         u = x * math.cos(AXIS) + y * math.sin(AXIS)
         out = gap(x, y, ring)[0] * np.where(inside(x, y, whole), -1, 1)
         level = np.where(u < 10, WARDS[0][1], np.where(u < 150, WARDS[1][1], WARDS[2][1]))
@@ -67,31 +70,34 @@ def build():
         fall = smooth(-1, 74, out + rough * smooth(2, 18, out))
         rock = level + (z - level) * fall
         # A neck joins it to the hills behind, cut by a ditch.
-        return np.where(out < 90, np.maximum(rock, np.minimum(z, level + 40)), z)
+        return WIDE * np.where(out < 90, np.maximum(rock, np.minimum(z, level + 40)), z)
 
     def extra(x, y, z, slope):
         level = smooth(0.7, 0.3, slope)
         yield smooth(0.0, 0.5, noise(x, y, 120)) * 0.6 * level, (0.155, 0.135, 0.075), GRASS
         yield smooth(0.3, 0.6, noise(x, y, 70)) * 0.4 * level, (0.150, 0.090, 0.110), GRASS
-        yield inside(x, y, whole) * 1.0, (0.36, 0.34, 0.315), PAVING
+        yield inside(x / WIDE, y / WIDE, whole) * 1.0, (0.36, 0.34, 0.315), PAVING
 
-    out = np.concatenate([np.arange(420, 1000, 26), np.arange(1020, 2700, 62), np.arange(2750, 5200, 170)])
-    line = np.concatenate([-out[::-1], np.arange(-400, 401, 6.6), out])
+    out = np.concatenate([np.arange(560, 1000, 26), np.arange(1020, 2700, 62), np.arange(2750, 5200, 170)])
+    line = np.concatenate([-out[::-1], np.arange(-549, 550, 9.0), out])
     c.ground(line, line[line > -4300], height, c.land((0.110, 0.140, 0.055), TOR, snow=560, steep=(0.6, 1.0), extra=extra))
     c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
     level = np.convolve(np.pad(c.height(BECK[:, 0], BECK[:, 1]), 5, mode="edge"), np.ones(11) / 11, "valid")
     c.river(np.column_stack([BECK, np.minimum.accumulate(level) + 2.6]), 17, color=(0.05, 0.10, 0.12))
-    walls(c, whole)
-    towers(c)
-    lower(c)
-    middle(c)
-    upper(c)
-    way(c)
+    with c.grown(0, 0, 0, WIDE):
+        walls(c, whole)
+        towers(c)
+        lower(c)
+        middle(c)
+        upper(c)
+        way(c)
+        life(c)
     chamber(c)
     lines = np.vstack([BECK])
 
     def clear(x, y):
-        return gap(x, y, ring)[0] > 26 and not bool(inside(np.array([x]), np.array([y]), whole)[0]) and np.hypot(*(lines - (x, y)).T).min() > 17 and np.hypot(*(c.path - (x, y)).T).min() > 11
+        u, v = x / WIDE, y / WIDE
+        return gap(u, v, ring)[0] > 26 and not bool(inside(np.array([u]), np.array([v]), whole)[0]) and np.hypot(*(lines - (x, y)).T).min() > 20 and np.hypot(*(c.path - (u, v)).T).min() > 11
 
     c.spread(4200, (-1900, 1900, -1900, 1900), lambda x, y: clear(x, y) and c.at(x, y) < 420 and float(noise(np.float64(x), np.float64(y), 230)) > 0.0, (5, 10), 0.86, color=(0.12, 0.13, 0.04), detail=-1, steep=1.1)
     for _ in range(300):
@@ -340,6 +346,108 @@ def way(c):
     star(c, *polar(7.4, a, x, y), base + 22, a, 2.6)
 
 
+def life(c):
+    """The household in its wards: people, horses, carts, awnings, banners and trees in the shelter of the walls."""
+    rng = np.random.default_rng(77)
+    low, mid, high = (w[1] for w in WARDS)
+    robes = (CRIMSON, (0.30, 0.10, 0.04), (0.10, 0.13, 0.24), (0.33, 0.31, 0.29), (0.42, 0.27, 0.08), (0.13, 0.12, 0.13))
+    spots = []
+
+    def group(u, v, z, n, wide=1.5):
+        m = put(u, v)
+        for k in range(n):
+            t = k * TAU / n + rng.uniform(-0.3, 0.3)
+            spots.append((*polar(wide * rng.uniform(0.7, 1.2), t, *m), t + math.pi, z))
+
+    for u, v, n in ((-210, 12, 3), (-182, -10, 4), (-150, 4, 3), (-128, -14, 2), (-86, 10, 4), (-72, -22, 3), (-40, 6, 3), (-24, -20, 4), (-30, 26, 3), (-116, 30, 2)):
+        group(u, v, low, n)
+    for u, v, n in ((34, 10, 3), (50, -14, 4), (112, 8, 3), (130, -12, 3), (60, 18, 3), (118, 20, 4)):
+        group(u, v, mid, n)
+    group(162, 24, high, 3)
+    # A guard before the doors of the treasury and on the ramparts.
+    for k in range(5):
+        for s in (-1, 1):
+            guard(c, *put(166, s * (8 + 2.4 * k)), high, AXIS + math.pi)
+    for (px, py), z in ((put(-226, 27), low), (put(-226, -27), low), (put(-40, 85), low), (put(-40, -85), low), (put(84, 93), mid), (put(84, -93), mid)):
+        guard(c, px, py, z + 14.6, math.atan2(py, px))
+    crowd(c, rng, spots, robes, 1.95 / WIDE)
+    # Horses at the rail by the stables, a cart, awnings of the craftsmen.
+    for k in range(7):
+        coat = c.tint(((0.16, 0.085, 0.045), (0.36, 0.34, 0.32), (0.07, 0.055, 0.050), (0.26, 0.145, 0.07))[k % 4], 0.12)
+        beast(c, *put(-176 + 5.5 * k, 9.5 + rng.uniform(-0.4, 0.4)), low, AXIS + math.pi / 2, 1.3, "horse", rng, coat)
+    c.tube([(*put(-180, 13), low + 1.2), (*put(-138, 13), low + 1.2)], 0.10, (0.24, 0.16, 0.08), TIMBER, 5)
+    for u in np.arange(-180, -137, 6.0):
+        c.tube([(*put(u, 13), low), (*put(u, 13), low + 1.4)], 0.13, (0.24, 0.16, 0.08), TIMBER, 5)
+    for u, v, z, a in ((-138, -8, low, 0.3), (-52, 24, low, 1.9), (40, -26, mid, 0.7)):
+        cart(c, *put(u, v), z, AXIS + a, rng)
+    for k, (u, v, z) in enumerate(((-84, -36, low), (-68, -36, low), (-52, -36, low), (-36, -36, low), (-84, 36, low), (-68, 36, low), (-36, 36, low), (36, 24, mid), (36, -40, mid), (128, 28, mid))):
+        stall(c, *put(u, v), z, AXIS + (0 if v > 0 else math.pi), rng, (CRIMSON, (0.44, 0.40, 0.34), (0.40, 0.24, 0.07))[k % 3])
+    for u, v, z, h in ((-14, 14, low, 15), (-14, -14, low, 15), (28, 16, mid, 15), (28, -16, mid, 15), (134, 18, mid, 14), (134, -18, mid, 14), (182, 62, high, 13), (182, -62, high, 13)):
+        c.banner(*put(u, v), z, h, CRIMSON if v > 0 else (0.42, 0.28, 0.06), a=AXIS + 0.6, l=5.5)
+    for u, v, z, q in ((-206, 26, low, 3.6), (-204, -26, low, 3.4), (-122, 52, low, 4.2), (-122, -52, low, 4.0), (-30, 78, low, 3.6), (-30, -78, low, 3.4), (24, 80, mid, 4.0), (24, -80, mid, 4.0), (136, 76, mid, 3.8), (136, -76, mid, 3.8), (240, 20, high, 3.6), (240, -20, high, 3.6)):
+        c.tree(*put(u, v), q, z=z, color=(0.15, 0.17, 0.045), tall=1.15)
+    # Clipped beds round the lantern of the middle court.
+    for k in range(8):
+        a = (k + 0.5) * TAU / 8
+        q = polar(17.5, a, *put(80, 0))
+        c.box(*q, a, 2.2, 6.5, mid, mid + 0.8, PALE_, ASHLAR)
+        for t in np.linspace(-2.6, 2.6, 6):
+            c.blob(*polar(t, a + math.pi / 2, *q), mid + 0.9, 0.62, ((0.10, 0.17, 0.045), (0.46, 0.06, 0.05))[int(t * 10) % 2], PLASTER, 0.8, 0.25, 3, 6, base=0)
+
+
+def guard(c, x, y, z, a):
+    """A tall Noldo in mail with a spear, a crested helm and a long shield."""
+    steel = (0.40, 0.42, 0.46)
+    c.lathe(x, y, [(0.30, z), (0.20, z + 0.9), (0.26, z + 1.5), (0.08, z + 1.72)], CRIMSON, PLASTER, 8)
+    c.lathe(x, y, [(0.27, z + 0.95), (0.29, z + 1.5), (0.09, z + 1.74)], steel, METAL, 8)
+    c.lathe(x, y, [(0.13, z + 1.70), (0.15, z + 1.86), (0.10, z + 2.00), (0.0, z + 2.32)], steel, METAL, 8)
+    q = polar(0.42, a - 1.2, x, y)
+    c.tube([(*q, z), (*q, z + 3.1)], 0.030, (0.22, 0.14, 0.07), TIMBER, 5)
+    c.lathe(*q, [(0.02, z + 3.0), (0.07, z + 3.15), (0, z + 3.5)], steel, METAL, 5)
+    p = polar(0.40, a + 0.9, x, y)
+    elven.slab(c, *p, z + 0.35, a, elven.leaf(0.34, 1.35), 0.07, CRIMSON, METAL)
+    star(c, *polar(-0.44, a, *p), z + 0.95, a, 0.24)
+
+
+def cart(c, x, y, z, a, rng):
+    wood = (0.27, 0.175, 0.09)
+    at = lambda u, v, h: (*polar(v, a + math.pi / 2, *polar(u, a, x, y)), z + h)
+    c.box(x, y, a, 3.6, 1.8, z + 0.95, z + 1.1, wood, TIMBER)
+    for s in (-1, 1):
+        c.box(*at(0, s * 0.88, 0)[:2], a, 3.6, 0.1, z + 1.1, z + 1.7, wood, TIMBER)
+        c.tube([at(1.7, s * 0.6, 1.0), at(4.2, s * 0.5, 0.9)], 0.07, wood, TIMBER, 5)
+        rim = np.linspace(0, TAU, 17)
+        c.tube([at(-0.3 + 0.75 * math.cos(t), s * 1.08, 0.78 + 0.75 * math.sin(t)) for t in rim], 0.08, wood, TIMBER, 5)
+        for t in rim[:-1:2]:
+            c.tube([at(-0.3, s * 1.08, 0.78), at(-0.3 + 0.75 * math.cos(t), s * 1.08, 0.78 + 0.75 * math.sin(t))], 0.04, wood, TIMBER, 4)
+    for _ in range(9):
+        q = at(rng.uniform(-1.4, 1.4), rng.uniform(-0.5, 0.5), 0)
+        c.blob(q[0], q[1], z + 1.4 + rng.uniform(0, 0.4), rng.uniform(0.28, 0.42), c.tint((0.38, 0.30, 0.18), 0.25), PLASTER, 0.8, 0.15, 3, 6, base=-1)
+
+
+def stall(c, x, y, z, a, rng, cloth):
+    """An awning over a bench of work: ingots, vessels and blades."""
+    at = lambda u, v, h: (*polar(v, a + math.pi / 2, *polar(u, a, x, y)), z + h)
+    for u in (-3, 3):
+        for v, h in ((-1.8, 2.6), (1.8, 3.6)):
+            c.tube([at(u, v, 0), at(u, v, h)], 0.10, (0.26, 0.17, 0.09), TIMBER, 5)
+    v = np.linspace(-2.3, 2.1, 6)
+    for k in range(8):
+        u0, u1 = -3.4 + 0.85 * k, -3.4 + 0.85 * (k + 1)
+        g = np.array([[at(u, w, 3.15 + 0.23 * w - 0.10 * math.sin((w + 2.3) / 4.4 * math.pi)) for u in (u0, u1)] for w in v])
+        both(c, g, cloth if k % 2 else (0.50, 0.47, 0.41), PLASTER)
+    c.box(*at(0, -0.6, 0)[:2], a, 5.4, 1.2, z, z + 0.95, (0.28, 0.19, 0.10), TIMBER)
+    for u in np.linspace(-2.3, 2.3, 8):
+        q = at(u, -0.6 + rng.uniform(-0.25, 0.25), 0)[:2]
+        sort = rng.integers(0, 3)
+        if sort == 0:
+            c.lathe(*q, [(0.10, z + 0.95), (0.22, z + 1.15), (0.09, z + 1.38), (0.15, z + 1.5), (0, z + 1.48)], COPPER, METAL, 8)
+        elif sort == 1:
+            c.box(*q, a + rng.uniform(-0.5, 0.5), 0.5, 0.2, z + 0.95, z + 1.1, (0.62, 0.44, 0.14), METAL)
+        else:
+            c.box(*q, a + rng.uniform(-0.8, 0.8), 1.1, 0.08, z + 0.95, z + 1.0, (0.44, 0.46, 0.50), METAL)
+
+
 # The chamber of iron
 
 
@@ -399,6 +507,33 @@ def chamber(c):
         g = [(X + side * (l / 2 - 5.8 * t), Y + v, z + 1.65 * (1 - t) ** 1.2 * (1 - (abs(v) / (w / 2)) ** 4)) for v in np.linspace(-w / 2, w / 2, 14) for t in np.linspace(0, 1, 5)]
         g = np.array(g).reshape(14, 5, 3)
         c.surface(g if side < 0 else g[:, ::-1], (0.50, 0.33, 0.09), METAL)
+    # Coins, cups and crowns lie in heaps; suits of mail stand between the ribs; cloths hang from the cornice.
+    for side in (-1, 1):
+        for _ in range(520):
+            q = (X + side * (l / 2 - 0.4 - 7.2 * rng.random() ** 1.7), Y + rng.uniform(-w / 2 + 1, w / 2 - 1))
+            deep = max(0, 1 - (l / 2 - abs(q[0] - X)) / 5.8)
+            heap = 1.65 * deep**1.2 * (1 - (abs(q[1] - Y) / (w / 2)) ** 4)
+            c.lathe(*q, [(0.17, z + heap + 0.02), (0.17, z + heap + 0.09), (0, z + heap + 0.09)], c.tint((0.66, 0.46, 0.14), 0.2), METAL, 7)
+        for v in np.linspace(-w / 2 + 3, w / 2 - 4, 7):
+            q = (X + side * (l / 2 - rng.uniform(2.0, 4.6)), Y + v)
+            h = z + 1.65 * max(0, 1 - (l / 2 - abs(q[0] - X)) / 5.8) ** 1.2
+            if rng.random() < 0.5:
+                c.lathe(*q, [(0.30, h), (0.08, h + 0.12), (0.07, h + 0.5), (0.42, h + 0.75), (0.46, h + 1.15), (0.40, h + 1.15), (0.3, h + 0.8)], (0.66, 0.46, 0.14), METAL, 12)
+            else:
+                c.lathe(*q, [(0.52, h + 0.1), (0.55, h + 0.42), (0.50, h + 0.42), (0.48, h + 0.12)], (0.66, 0.48, 0.16), METAL, 16)
+                for k in range(8):
+                    t = k * TAU / 8
+                    c.lathe(*polar(0.53, t, *q), [(0.09, h + 0.38), (0, h + 0.86)], (0.66, 0.48, 0.16), METAL, 4)
+                    c.blob(*polar(0.56, t, *q), h + 0.28, 0.07, ((0.55, 0.05, 0.05), (0.06, 0.16, 0.55), (0.05, 0.42, 0.18))[k % 3], METAL, 1, 0, 3, 6, base=-1)
+        for u in (3.8, 11.4, 18.6):
+            armour(c, X + side * u, Y + w / 2 - 2.4, z)
+    for u in (-19.2, -11.5, 11.5, 19.2):
+        banner_on(c, X + u, Y + w / 2 - 0.2, z + 16, SOUTH, 4.2, 8.4)
+    for s in (-1, 1):
+        for v in (-7, 2, 10):
+            q = (X + s * (l / 2 - 0.2), Y + v)
+            a = math.pi if s > 0 else 0.0
+            banner_on(c, *q, z + 16, a, 4.4, 9)
     for k, u in enumerate(np.linspace(-15.5, 15.5, 8)):
         q = (X + u, Y + w / 2 - 0.5)
         if k % 2:
@@ -411,6 +546,26 @@ def chamber(c):
             q = (X + u, Y + 3 + s * 7.5)
             c.lathe(*q, [(0.8, z), (0.3, z + 0.5), (0.2, z + 5), (0.7, z + 5.6), (0, z + 5.6)], IRON, METAL, 8)
             c.blob(*q, z + 6.3, 0.55, (0.30, 0.50, 0.88), GLOW, 1, 0, 4, 9, base=-1)
+
+
+def armour(c, x, y, z):
+    """A suit of mail on a stand, with a tall helm and a sword before it."""
+    steel, gold = (0.42, 0.44, 0.48), (0.62, 0.42, 0.13)
+    c.lathe(x, y, [(0.8, z), (0.8, z + 0.25), (0.6, z + 0.25), (0.6, z + 0.45), (0, z + 0.45)], (0.24, 0.23, 0.24), ASHLAR, 10)
+    c.tube([(x, y, z + 0.4), (x, y, z + 1.6)], 0.08, IRON, METAL, 6)
+    c.lathe(x, y, [(0.62, z + 1.0), (0.46, z + 1.5), (0.36, z + 1.95), (0.46, z + 2.5), (0.50, z + 2.75), (0.16, z + 3.0)], steel, METAL, 14, squash=0.7)
+    c.lathe(x, y, [(0.39, z + 1.86), (0.40, z + 2.0)], gold, METAL, 14, squash=0.72)
+    for s in (-1, 1):
+        c.blob(x + s * 0.52, y, z + 2.72, 0.24, gold, METAL, 0.9, 0, 4, 8, base=-0.4)
+        c.tube([(x + s * 0.55, y, z + 2.6), (x + s * 0.66, y - 0.08, z + 2.0), (x + s * 0.34, y - 0.42, z + 1.75)], 0.13, steel, METAL, 7, 0.09)
+    c.lathe(x, y, [(0.20, z + 3.0), (0.25, z + 3.25), (0.22, z + 3.5), (0.10, z + 3.8), (0, z + 4.2)], steel, METAL, 12)
+    c.lathe(x, y, [(0.26, z + 3.18), (0.26, z + 3.28)], gold, METAL, 12)
+    c.surface(np.array([[(x, y + 0.24 + 0.2 * t, z + 3.3 + 0.9 * math.sin(t * 2.6)) for t in np.linspace(0, 1, 6)], [(x, y + 0.1 + 0.1 * t, z + 3.3 + 0.45 * math.sin(t * 2.6)) for t in np.linspace(0, 1, 6)]]), CRIMSON, PLASTER)
+    star(c, x, y - 0.02, z + 2.35, SOUTH, 0.28)
+    c.box(x, y - 0.48, 0, 0.10, 0.03, z + 0.45, z + 1.9, (0.50, 0.52, 0.57), METAL)
+    c.box(x, y - 0.48, 0, 0.52, 0.08, z + 1.9, z + 1.98, gold, METAL)
+    c.tube([(x, y - 0.48, z + 1.98), (x, y - 0.48, z + 2.3)], 0.045, (0.16, 0.05, 0.03), PLASTER, 6)
+    c.blob(x, y - 0.48, z + 2.36, 0.07, gold, METAL, 1, 0, 3, 6, base=-1)
 
 
 SOUTH = -math.pi / 2

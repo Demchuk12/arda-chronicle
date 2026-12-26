@@ -11,7 +11,7 @@ import math
 import numpy as np
 
 from kit import *
-from lamps import WARM, fern, fluted, giant, lamp, mist, stairs_up, stone_mountains
+from lamps import WARM, beast, both, fern, fluted, giant, lamp, mist, stairs_up, stone_mountains
 from places.barad_dur import FIRE
 
 HIGH = 2600
@@ -74,7 +74,7 @@ def build():
     spots = []
     for x, y, h in ((-640, -640, 330), (1250, -1450, 410), (760, 420, 300), (-1750, 250, 450), (1900, -300, 420), (300, 1250, 380), (-600, 1100, 430), (1500, 1500, 440), (-1500, -1900, 400), (2500, 900, 430), (-2700, -700, 420), (700, -2100, 380), (-900, 2100, 420), (560, -560, 220), (2300, -1900, 390)):
         if clear(x, y, h * 0.1):
-            giant(c, x, y, h, (LUSH, GOLDEN, (0.165, 0.180, 0.040))[int(rng.integers(0, 3))], trunk=(0.22, 0.155, 0.095))
+            giant(c, x, y, 1.75 * h, (LUSH, GOLDEN, (0.165, 0.180, 0.040))[int(rng.integers(0, 3))], trunk=(0.22, 0.155, 0.095))
             spots.append((x, y, h))
     for x, y, h in spots:
         for _ in range(12):
@@ -108,22 +108,20 @@ def garden(c):
 
 
 def herds(c, clear):
-    """The first beasts on the plain, too far off to tell their kinds."""
+    """The first beasts on the plain: elk and wild oxen, and elephants by the water."""
     rng = c.rng
-    for x0, y0, n in ((560, -1330, 46), (-420, -900, 22), (1250, 150, 24), (-1500, -500, 20)):
+    coats = {"elk": (0.250, 0.150, 0.080), "ox": (0.120, 0.078, 0.052), "elephant": (0.205, 0.185, 0.165)}
+    for x0, y0, n, sort, size in ((560, -1330, 34, "elk", 5.4), (690, -1190, 13, "ox", 6.6), (770, -1090, 7, "elephant", 13), (-420, -900, 16, "ox", 6.6), (1250, 150, 18, "elk", 5.4), (-1500, -500, 6, "elephant", 13)):
         way = rng.uniform(0, TAU)
-        for _ in range(n):
-            x, y = x0 + rng.normal(0, 70), y0 + rng.normal(0, 45)
-            if not clear(x, y):
+        kept = []
+        for _ in range(n * 4):
+            spread = 1.0 if sort != "elephant" else 0.8
+            x, y = x0 + rng.normal(0, 70 * spread), y0 + rng.normal(0, 42 * spread)
+            if len(kept) >= n or not clear(x, y) or any(math.hypot(x - u, y - v) < size * 2.2 for u, v in kept):
                 continue
-            z, s, a = c.at(x, y), rng.uniform(3.2, 5.4), way + rng.uniform(-0.6, 0.6)
-            coat = c.tint((0.16, 0.105, 0.065), 0.3)
-            put = lambda u, v: polar(u * s, a, *polar(v * s, a + math.pi / 2, x, y))
-            c.tube([(*put(-1, 0), z + 1.25 * s), (*put(-0.4, 0), z + 1.3 * s), (*put(0.5, 0), z + 1.35 * s), (*put(1.0, 0), z + 1.3 * s)], 0.42 * s, coat, PLASTER, 6, 0.3 * s)
-            c.tube([(*put(0.85, 0), z + 1.4 * s), (*put(1.35, 0), z + 1.95 * s), (*put(1.75, 0), z + 1.85 * s)], 0.22 * s, coat, PLASTER, 5, 0.12 * s)
-            for u in (-0.8, 0.8):
-                for v in (-0.22, 0.22):
-                    c.tube([(*put(u, v), z - 0.3), (*put(u, v), z + 1.1 * s)], 0.09 * s, coat, PLASTER, 4)
+            kept.append((x, y))
+            young = rng.random() < 0.18
+            beast(c, x, y, c.at(x, y), way + rng.normal(0, 0.55), size * (rng.uniform(0.45, 0.6) if young else rng.uniform(0.88, 1.12)), sort, rng, c.tint(coats[sort], 0.22))
 
 
 def fallen(c):
@@ -195,6 +193,19 @@ def fallen(c):
         b = k * TAU / 12
         lean = rng.uniform(0.5, 1.25)
         c.tube(spline([(*polar(120, b, x, y), z - 10), (*polar(200 * lean, b, x, y), z + 120), (*polar(190 * lean, b + 0.12, x, y), z + 235 - 90 * lean)], 24), 8, np.asarray(WARM["trim"]) * 0.8, METAL, 6, 2.0)
+    # Petals of the vessel and rings of the shaft lie torn about.
+    for k in range(9):
+        b = k * TAU / 9 + rng.uniform(-0.25, 0.25)
+        q = polar(rng.uniform(250, 390), b, x, y)
+        t = np.linspace(0, 1, 9)
+        wide = 46 * np.sqrt(np.clip(1 - t**3, 0, 1)) * (0.7 + 0.5 * t)
+        long, bow = rng.uniform(110, 170), rng.uniform(0.2, 0.9)
+        turn = rng.uniform(0, TAU)
+        d, e = np.array(polar(1, turn)), np.array(polar(1, turn + math.pi / 2))
+        foot = c.at(*q) - 14
+        sheet = np.stack([np.column_stack([q[0] + d[0] * long * t + e[0] * wide * m, q[1] + d[1] * long * t + e[1] * wide * m, foot + long * bow * np.sin(t * 2.2) + 10 * m * m]) for m in np.linspace(-1, 1, 5)], 1)
+        both(c, sheet, stone * 0.8, PLASTER)
+        c.tube(sheet[:, 2], 3.4, np.asarray(WARM["trim"]) * 0.7, METAL, 4, 1.2)
     for _ in range(330):
         i = rng.integers(0, len(way))
         q = way[i] + (X, Y) + rng.normal(0, 150, 2)
@@ -220,6 +231,10 @@ def drum(c, p, q, r, stone, rng):
     rows = [p + round_(1) + np.outer(ends[0], d), p + (q - p) * 0.35 + round_(1), p + (q - p) * 0.7 + round_(0.98), q + round_(0.97) + np.outer(ends[1], d)]
     c.surface(np.stack(rows), stone, PLASTER, True)
     c.surface(np.stack(rows)[:, ::-1], np.asarray(stone) * 0.6, PLASTER, True)
+    # The gilded bands went down with it.
+    for t in (0.2, 0.74):
+        m = p + (q - p) * t
+        c.surface(np.stack([m + round_(1.02) - d * 13, m + round_(1.09) - d * 9, m + round_(1.09) + d * 9, m + round_(1.02) + d * 13]), np.asarray(WARM["trim"]) * 0.75, METAL, True)
     for m, way in ((p + d * r * 0.42, 1), (q - d * r * 0.42, -1)):
         g = np.stack([m + round_(0.98), m + round_(0.02) + d * way * r * 0.2])
         for sheet in (g, g[:, ::-1]):

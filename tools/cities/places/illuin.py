@@ -47,7 +47,7 @@ def build():
         level = smooth(0.7, 0.3, slope)
         yield smooth(-0.1, 0.5, noise(x, y, 240)) * 0.55 * level, (0.075, 0.150, 0.050), GRASS
         yield smooth(0.25, 0.6, noise(x, y, 130)) * 0.5 * level, (0.185, 0.195, 0.085), GRASS
-        # Moss and flowers near the Lamp, where the light is strongest.
+        # Moss near the Lamp, where the light is strongest.
         yield smooth(900, 480, np.hypot(x, y)) * 0.5 * level, (0.120, 0.215, 0.090), GRASS
         yield smooth(1500, 3000, y + 500 * noise(x, y, 600)) * 0.7 * level, (0.24, 0.25, 0.20), GRASS
 
@@ -70,7 +70,7 @@ def build():
     spots = []
     for x, y, h in ((-620, 520, 420), (780, -330, 300), (-1500, 260, 460), (1500, 420, 400), (430, 1100, 380), (-250, -1650, 340), (1350, -1250, 430), (-1900, -1500, 380), (2300, -300, 420), (-2500, 700, 440), (-1050, 1500, 400), (1250, -2300, 360), (-700, -2500, 380), (2700, 1300, 400), (620, -480, 240), (-520, -430, 220)):
         if clear(x, y, h * 0.1):
-            giant(c, x, y, h, SPRING if rng.random() < 0.7 else (0.13, 0.175, 0.05))
+            giant(c, x, y, 1.75 * h, SPRING if rng.random() < 0.7 else (0.13, 0.175, 0.05))
             spots.append((x, y, h))
     for x, y, h in spots:
         # A green twilight at the feet: ferns as high as houses.

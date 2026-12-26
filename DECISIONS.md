@@ -498,3 +498,17 @@
   the map of later ages never leaks into it.
 - **The blight follows the marker of Utumno.** The `shadow` uniform is on while the place exists, YL 900 to YT 1100: the
   dead ground, the fire of the pits and the fumes appear with its delving and are gone after the siege.
+- **Wide models keep their corners on a 4 cm grid.** Sixteen bits over the 33 km of Almaren leave half a metre between
+  two places a corner can take, which crushed people, rails and petals. When such a step would exceed 8 cm, `build.py` writes the
+  same whole numbers as floats. That adds a tenth or so to the file and nothing to the triangles.
+- **People and beasts in the models.** Small figures give the scale and show what the chapter tells: Nessa dancing among
+  her deer, the two princes joining hands at the feast, the council in the Ring of Doom, the host of Utumno. No birds sing and no
+  flowers grow on Almaren except round the house of Vána and those she brought to the feast, because in the Spring of Arda their time had not come. The
+  two Balrogs have shadow like wings, as in the chapter on the Bridge of Khazad-dûm; the crowned face over the gate is our own.
+- **The first ages are the largest.** The owner wants the places of the Lamps and the Trees to be the most epochal, and the
+  books give the Trees no height, only a light that filled Valinor and dews gathered in vats like lakes. Telperion now stands
+  410 m and Laurelin 375 m, and the greatest trees of the Spring of Arda reach 700 to 800 m, because their tops were clothed
+  with clouds. Valmar, the halls on Taniquetil, the dwellings on Almaren, Formenos and the gate of Utumno are drawn from the same plans at
+  1.35 to 1.6 times the size, while people and houses stay small so that the scale shows. All these sizes are ours.
+- **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
+  enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.

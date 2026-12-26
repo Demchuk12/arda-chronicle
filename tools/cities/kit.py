@@ -250,8 +250,8 @@ class City:
         middle = np.array([x, y, z], float)
         for k in range(first, len(self.parts)):
             p, n, uv, color, marks = self.parts[k]
-            # Leaves and flames keep the size of their squares in the UV and the marks.
-            self.parts[k] = (middle + (p - middle) * times, n, uv if marks.flat[0] == LEAVES else uv * times, color, marks)
+            # Leaves keep the size of their squares in the UV and the marks, windows the shape of their arch.
+            self.parts[k] = (middle + (p - middle) * times, n, uv if marks.flat[0] in (LEAVES, WINDOW) else uv * times, color, marks)
 
     @contextlib.contextmanager
     def turned(self, x, y, when=True):

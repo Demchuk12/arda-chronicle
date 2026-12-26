@@ -14,7 +14,7 @@ import numpy as np
 import elven
 from elven import GILT, arcade, finial, spire
 from kit import *
-from lamps import COLD, WARM, fern, giant, lamp, mist
+from lamps import beast, crowd, figure, table, COLD, WARM, fern, giant, lamp, mist
 
 MARBLE = (0.66, 0.635, 0.575)
 SKY = (0.14, 0.24, 0.40)
@@ -22,7 +22,9 @@ PEARL = (0.56, 0.60, 0.62)
 LAWN = (0.105, 0.195, 0.045)
 SPRING = (0.090, 0.170, 0.045)
 GREEN = (0.0, -20.0, 78.0)
-MOUNT = (30.0, 300.0)
+MOUNT = (30.0, 365.0)
+# The dwellings are drawn small and grow this many times, each about its middle.
+WIDE = 1.55
 FAR = 6400.0
 
 
@@ -33,7 +35,7 @@ def build():
 
     def isle(x, y):
         """Metres from the shore of the isle, less than zero in the lake."""
-        d = (1 - np.hypot(x / 690, (y - 30) / 520)) * 560
+        d = (1 - np.hypot(x / 900, (y - 30) / 690)) * 730
         return d + 70 * noise(x, y, 330) + 26 * noise(x, y, 120) + 7 * noise(x, y, 40)
 
     def main(x, y):
@@ -45,7 +47,7 @@ def build():
         d, far = isle(x, y), main(x, y)
         z = np.where(d > 0, 0.14 * d - 0.00013 * np.minimum(d, 500) ** 2, np.maximum(-24, 0.24 * d))
         z = z + smooth(20, 160, d) * 9 * noise.soft(x, y, 150)
-        z = z + 74 * np.exp(-(((x - MOUNT[0]) / 150) ** 2) - ((y - MOUNT[1]) / 110) ** 2)
+        z = z + 112 * np.exp(-(((x - MOUNT[0]) / 205) ** 2) - ((y - MOUNT[1]) / 135) ** 2)
         for u, v, r, level in FLATS:
             q = np.hypot(x - u, y - v)
             z = z + (level - z) * smooth(r * 1.55, r, q)
@@ -60,8 +62,8 @@ def build():
         yield smooth(-0.1, -2.0, z), (0.13, 0.16, 0.12), ROCK
         yield smooth(92, 78, np.hypot(x - GREEN[0], y - GREEN[1])) * 0.7, (0.125, 0.235, 0.050), GRASS
 
-    near = np.arange(-792, 793, 12.0)
-    out = np.concatenate([np.arange(830, 2600, 120), np.arange(2650, 5200, 105), np.arange(5300, 9000, 260), np.arange(9500, 17000, 1100)])
+    near = np.arange(-994, 995, 14.0)
+    out = np.concatenate([np.arange(1040, 2600, 120), np.arange(2650, 5200, 105), np.arange(5300, 9000, 260), np.arange(9500, 17000, 1100)])
     line = np.concatenate([-out[::-1], near, out])
     c.ground(line, line, height, c.land(LAWN, (0.40, 0.385, 0.35), steep=(0.6, 1.0), extra=extra))
     c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
@@ -74,15 +76,11 @@ def build():
         c.sprays(spots, np.tile((0, 0, 1), (16, 1)), halo.uniform(180, 330, 16), make["light"], SMOKE, halo.uniform(0, TAU, 16), 0.10)
 
     green(c)
-    high_hall(c)
-    forge(c)
-    garden(c)
-    lonely(c)
-    dreams(c)
-    grey_hall(c)
-    ring_of_strength(c)
-    hunters(c)
+    for make, (x, y, _, _) in zip((high_hall, garden, forge, lonely, dreams, ring_of_strength, grey_hall, hunters, stars, spring_hall), FLATS[1:]):
+        with c.grown(x, y, c.at(x, y), WIDE):
+            make(c)
     water_stair(c)
+    shore(c)
     paths = roads(c)
 
     def clear(x, y, own=0.0):
@@ -92,12 +90,12 @@ def build():
             return False
         return np.hypot(*(paths - (x, y)).T).min() > 7 + own * 0.6
 
-    for x, y, h in ((-330, 300, 170), (330, 350, 150), (-500, -40, 160), (490, -90, 140), (160, -330, 130), (-210, -330, 150), (300, -260, 120)):
+    for x, y, h in ((-420, 390, 170), (420, 460, 150), (-690, -60, 160), (690, -60, 140), (230, -430, 130), (-300, -440, 150), (450, -330, 120), (-150, 520, 130), (-640, 300, 140), (700, 260, 130)):
         if clear(x, y, h * 0.06):
-            giant(c, x, y, h, SPRING, clouded=False, crowns=30)
-    c.spread(900, (-640, 640, -440, 520), lambda x, y: clear(x, y, 3) and float(noise(np.float64(x), np.float64(y), 130)) > -0.05, size=(4, 9), pines=0.12, color=SPRING, detail=0)
-    for _ in range(170):
-        x, y = rng.uniform(-620, 620), rng.uniform(-430, 500)
+            giant(c, x, y, 1.45 * h, SPRING, clouded=False, crowns=38)
+    c.spread(1700, (-880, 880, -620, 700), lambda x, y: clear(x, y, 3) and float(noise(np.float64(x), np.float64(y), 130)) > -0.05, size=(3.5, 8), pines=0.12, color=SPRING, detail=0)
+    for _ in range(260):
+        x, y = rng.uniform(-840, 840), rng.uniform(-600, 680)
         if clear(x, y, 2):
             fern(c, x, y, rng.uniform(2.5, 6), c.tint((0.10, 0.19, 0.05), 0.2))
     c.spread(1500, (-4800, 4800, -4600, 4600), lambda x, y: float(main(np.float64(x), np.float64(y))) > 50, size=(30, 62), pines=0.3, color=SPRING, detail=-1)
@@ -105,22 +103,24 @@ def build():
         b = k * TAU / 9 + 0.3
         x, y = polar(4700, b)
         if float(main(np.float64(x), np.float64(y))) > 60 and abs(x) > 1100:
-            giant(c, x, y, 430, SPRING, crowns=24)
+            giant(c, x, y, 800, SPRING, crowns=34)
     c.reach = 60
     return c
 
 
 # x, y, radius and height of the levelled ground.
 FLATS = [
-    (*GREEN[:2], GREEN[2] + 14, 27.0),
-    (*MOUNT, 62.0, 118.0),
-    (-190.0, 130.0, 52.0, 36.0),
-    (250.0, 140.0, 58.0, 38.0),
-    (-420.0, 120.0, 34.0, 22.0),
-    (-260.0, -130.0, 48.0, 25.0),
-    (240.0, -110.0, 44.0, 26.0),
-    (430.0, 130.0, 40.0, 24.0),
-    (30.0, -240.0, 40.0, 20.0),
+    (*GREEN[:2], GREEN[2] + 14, 41.0),
+    (*MOUNT, 98.0, 160.0),
+    (-240.0, 150.0, 80.0, 44.0),
+    (300.0, 160.0, 90.0, 46.0),
+    (-600.0, 150.0, 52.0, 28.0),
+    (-330.0, -160.0, 74.0, 32.0),
+    (300.0, -150.0, 68.0, 34.0),
+    (560.0, 130.0, 64.0, 32.0),
+    (20.0, -330.0, 62.0, 30.0),
+    (-450.0, 330.0, 46.0, 34.0),
+    (520.0, -170.0, 48.0, 28.0),
 ]
 
 
@@ -158,12 +158,8 @@ def green(c):
         bend = arc(r - 9, start, start + 1.1, 7, x, y)
         for p, q in zip(bend, bend[1:]):
             m, t = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), math.atan2(q[1] - p[1], q[0] - p[0])
-            c.box(*m, t, 6.6, 2.6, z + 1.5, z + 1.9, (0.36, 0.25, 0.13), TIMBER)
-            for s in (-1, 1):
-                c.box(*polar(2.2 * s, t, *m), t, 0.4, 1.8, z, z + 1.5, (0.30, 0.20, 0.10), TIMBER)
-                c.box(*polar(2.4 * s, t + math.pi / 2, *m), t, 6, 0.9, z, z + 0.9, (0.30, 0.20, 0.10), TIMBER)
-            for u in (-2, 0, 2):
-                c.lathe(*polar(u, t, *m), [(0.1, z + 1.9), (0.14, z + 2.3), (0.45, z + 2.6), (0.38, z + 2.6)], GILT, METAL, 8)
+            with c.grown(*m, z, 1.7):
+                table(c, *m, t, 3.7, z, own_numbers(*m), MARBLE, ((0.12, 0.24, 0.46), (0.52, 0.36, 0.09))[start > 0])
     # Garlands on light masts all round.
     masts = [polar(r + 24, k * TAU / 22 + 0.05, x, y) for k in range(23)]
     for k, (p, q) in enumerate(zip(masts, masts[1:])):
@@ -175,6 +171,30 @@ def green(c):
         c.tube(line, 0.32, (0.10, 0.20, 0.05), PLASTER, 5)
         for s in line[1:-1]:
             c.blob(*s, 0.62, ((0.80, 0.78, 0.70), (0.75, 0.55, 0.16), (0.62, 0.70, 0.80))[k % 3], PLASTER, 0.9, 0.2, 3, 6, base=-1)
+    # The Valar stand before their seats; Manwe and Varda in the middle.
+    robes = ((0.36, 0.30, 0.50), (0.30, 0.30, 0.34), (0.45, 0.30, 0.10), (0.42, 0.14, 0.08), (0.48, 0.30, 0.18), (0.18, 0.34, 0.12), (0.14, 0.26, 0.56), (0.62, 0.65, 0.74), (0.16, 0.34, 0.10), (0.44, 0.24, 0.10), (0.60, 0.42, 0.44), (0.52, 0.42, 0.16), (0.40, 0.46, 0.48), (0.26, 0.28, 0.32))
+    for k in range(14):
+        a = math.pi / 2 + (k - 6.5) * 0.30
+        figure(c, *polar(r + 2.5, a, x, y), z, a + math.pi, 5.6 if k in (6, 7) else 4.8, robes[k], None, GILT, METAL)
+    # Nessa dances with the deer she loves, robed in the flowers of Vana.
+    figure(c, x, y, z + 0.2, math.pi / 2 + 0.6, 4.6, (0.56, 0.62, 0.42), None, GILT, METAL)
+    rng = own_numbers(x, y)
+    for k in range(14):
+        b, q = k * TAU / 14 + rng.uniform(-0.15, 0.15), rng.uniform(16, 23)
+        beast(c, *polar(q, b, x, y), z, b + math.pi / 2 + rng.uniform(-0.3, 0.3), rng.uniform(2.2, 3.0), "elk", rng, c.tint((0.27, 0.155, 0.080), 0.2))
+    # The Maiar stand about the tables and the ring in twos and threes.
+    spots = []
+    for _ in range(46):
+        b, q = rng.uniform(0, TAU), rng.choice((rng.uniform(28, r - 16), r + rng.uniform(14, 21)))
+        m = polar(q, b, x, y)
+        for k in range(int(rng.integers(2, 5))):
+            t = k * TAU / 4 + rng.uniform(-0.3, 0.3)
+            spots.append((*polar(1.7, t, *m), t + math.pi, z))
+    crowd(c, rng, spots, h=2.9)
+    for _ in range(260):
+        b, q = rng.uniform(0, TAU), 13 + 0.9 * rng.normal()
+        p = polar(q, b, x, y)
+        c.blob(*p, z + 0.2, rng.uniform(0.16, 0.34), ((0.72, 0.30, 0.36), (0.80, 0.76, 0.66), (0.72, 0.54, 0.14), (0.42, 0.34, 0.66))[int(rng.integers(0, 4))], PLASTER, 0.7, 0.2, 2, 5, base=0)
     # A white ring in the grass where Nessa danced.
     c.lathe(x, y, [(13.4, z + 0.16), (12.6, z + 0.22), (12.4, z + 0.16)], (0.70, 0.66, 0.50), PAVING, 48)
 
@@ -244,6 +264,25 @@ def garden(c):
     c.lathe(x, y, [(7.7, z + 0.7), (0, z + 0.7)], (0.08, 0.20, 0.20), WATER, 24)
 
 
+def stars(c):
+    """A slender tower where Varda looks at the heights of Ea, though no stars are kindled over the earth yet."""
+    x, y, r, _ = FLATS[9]
+    z = c.at(x, y)
+    c.lathe(x, y, [(20, z - 5), (20, z + 1), (17, z + 1), (17, z + 2.4), (0, z + 2.4)], MARBLE, ASHLAR, 24)
+    elven.tower(c, x, y, z + 2.4, 7.5, 74, MARBLE, SKY, sides=16, fins=8, levels=4, lamp=True, foot=4)
+    for k in range(6):
+        q = polar(17, k * TAU / 6, x, y)
+        c.lathe(*q, [(1.4, z), (0.8, z + 2), (0.7, z + 14), (1.6, z + 16), (0, z + 16)], PEARL, PLASTER, 10)
+        c.blob(*q, z + 17.4, 1.3, (0.70, 0.84, 1.0), GLOW, rough=0, rings=4, sides=8, base=-1)
+
+
+def spring_hall(c):
+    """The bower of Vana, the ever-young, gold and green."""
+    x, y, r, _ = FLATS[10]
+    z = c.at(x, y)
+    great_dome(c, x, y, z, 17, 16, (0.50, 0.37, 0.12), 12, (0.85, 0.72, 0.45))
+
+
 def lonely(c):
     """Nienna, who dwells alone, looks to the west over the water."""
     x, y, r, _ = FLATS[4]
@@ -308,7 +347,7 @@ def hunters(c):
 def water_stair(c):
     """Steps go down into the lake for Ulmo, who had no dwelling on land."""
     x = 60.0
-    ys = np.arange(-330, -700, -3.0)
+    ys = np.arange(-450, -1000, -3.0)
     low = np.array([c.at(x, y) for y in ys])
     y = float(ys[np.nonzero(low < 0.5)[0][0]])
     for k in range(9):
@@ -322,6 +361,31 @@ def water_stair(c):
     c.lathe(x, y + 26, [(6.1, 6.3), (0, 6.3)], (0.06, 0.20, 0.24), WATER, 24)
 
 
+def shore(c):
+    """Reeds and floating leaves along the edge of the lake; neither bloom nor bird yet, their time had not come."""
+    rng = np.random.default_rng(62)
+    for _ in range(420):
+        b = rng.uniform(0, TAU)
+        q = np.arange(400, 1040, 6.0)
+        low = [c.at(*polar(s, b)) for s in q]
+        edge = next((s for s, h in zip(q, low) if h < 0), None)
+        if edge is None:
+            continue
+        x, y = polar(edge + rng.uniform(1, 9), b)
+        if abs(x - 60) < 75 and y < -400:
+            continue
+        if rng.random() < 0.5:
+            for _ in range(5):
+                u, v = x + rng.normal(0, 2.4), y + rng.normal(0, 2.4)
+                h = rng.uniform(2.5, 5)
+                c.tube([(u, v, -1), (u + rng.normal(0, 0.4), v, h)], 0.13, (0.20, 0.27, 0.09), PLASTER, 3, 0.05)
+                c.tube([(u, v, h - 0.9), (u, v, h)], 0.13, (0.20, 0.11, 0.05), PLASTER, 5)
+        else:
+            for _ in range(5):
+                u, v, s = x + rng.normal(0, 4), y + rng.normal(0, 4), rng.uniform(0.7, 1.5)
+                c.lathe(u, v, [(s, 0.16), (0, 0.24)], c.tint((0.10, 0.22, 0.07), 0.2), PLASTER, 7)
+
+
 def roads(c):
     """White paths from the green to every hall."""
     lines = []
@@ -333,10 +397,10 @@ def roads(c):
         line = spline([p, (p + q) / 2 + side, q], 7)
         c.road(line, 6, (0.60, 0.56, 0.46), lift=0.9)
         lines.append(line)
-    line = spline([polar(GREEN[2] + 26, math.pi / 2, *GREEN[:2]), (6, 130), (18, 160)], 7)
+    line = spline([polar(GREEN[2] + 26, math.pi / 2, *GREEN[:2]), (6, 110), (16, 158)], 7)
     c.road(line, 9, (0.60, 0.56, 0.46), lift=0.9)
     lines.append(line)
-    line = spline([(30, -282), (52, -330), (60, -370)], 7)
+    line = spline([(24, -396), (46, -450), (60, -510)], 7)
     c.road(line, 6, (0.60, 0.56, 0.46), lift=0.9)
     lines.append(line)
     return np.vstack(lines)
