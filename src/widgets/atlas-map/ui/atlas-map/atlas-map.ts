@@ -107,8 +107,10 @@ export class AtlasMap {
     this.atlas().roads.filter((road) => existsAt(road.exists, this.date())),
   );
   protected readonly rivers = computed(() =>
-    (this.lamps() ? [] : this.atlas().rivers)
-      .filter((river) => existsAt(river.exists, this.date()))
+    this.atlas()
+      .rivers.filter(
+        (river) => existsAt(river.exists, this.date()) && (!this.lamps() || !!river.exists),
+      )
       .map((river) => ({
         ...riverChannel(river),
         clip: LAKE_RIVERS.has(river.id) ? 'url(#outside-lakes)' : null,
@@ -122,10 +124,9 @@ export class AtlasMap {
       .join(' '),
   );
   private readonly groves = computed(() =>
-    (this.lamps() ? [] : this.atlas().forests).map((forest) => ({
-      ...forest,
-      d: forestPath(forest),
-    })),
+    this.atlas()
+      .forests.filter((forest) => !this.lamps() || !!forest.exists)
+      .map((forest) => ({ ...forest, d: forestPath(forest) })),
   );
   protected readonly forests = computed(() =>
     this.groves()

@@ -35,11 +35,13 @@ import {
   type CameraKeyframe,
   type GeographyState,
   type WorldTransition,
+  existsAt,
 } from '@entities/atlas';
 import { atmosphere } from './atmosphere';
 import { groundVertex, groundFragment, objectFragment, objectVertex } from './landscape';
 import { createPlumes, TREE_FEET, type Leaf } from './plumes';
 import { raiseLamp } from './lamps';
+import { STATE_DATES } from './state-dates';
 import { growTree, LAURELIN, paintFoliage, TELPERION } from './two-trees';
 import { broadleaf, conifer, plantTrees } from './woodland';
 
@@ -324,6 +326,7 @@ export function createRelief(
     phase: { value: 0 },
     storm: { value: 0 },
     lamps: { value: 0 },
+    shadow: { value: 0 },
     trees: { value: 0 },
     eruption: { value: 0 },
     volcanicActivity: { value: 0 },
@@ -374,7 +377,7 @@ export function createRelief(
   const perPoint = software ? 16 : compact ? 46 : 70;
   for (const [state, stage] of Object.entries(STAGES) as [GeographyState, TerrainWindow][]) {
     const trees = plantTrees(
-      atlas.forests,
+      atlas.forests.filter((forest) => existsAt(forest.exists, STATE_DATES[state])),
       perPoint,
       stage,
       // The camera comes closest to the Two Trees.
@@ -666,6 +669,7 @@ export function createRelief(
       +visible.has('dale'),
       +visible.has('minas-tirith'),
     );
+    uniforms.shadow.value = visible.has('utumno') ? 1 : 0;
     uniforms.eruption.value = sceneAir.eruption;
     uniforms.renewal.value = sceneAir.renewal;
     uniforms.night.value = dark.matches ? 1 : 0;

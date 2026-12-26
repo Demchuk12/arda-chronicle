@@ -9,7 +9,7 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
   M2 (typed data model, names dictionary, Third Age content, integrity test), M3 (figure, artifact,
   place, era, battle pages, filters, place side panel, "show on map"), M4 (interactive tactical SVG
   battle maps for all 8 Third Age battles).
-- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 37 places and
+- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 44 places and
   23 artifacts in 3D, painted ground under the 16 tactical maps. ROADMAP.md lists what each milestone holds.
 - **Open:** the speed on a real phone was never measured, only with software rendering. The owner reported
   a slow map once, so compare a resting frame at phone size before adding load.
@@ -82,6 +82,10 @@ water of the relief with banks and gravel. The scenes between eras were rebuilt:
 `cataclysm.ts` (land and sea), `plumes.ts` (smoke, spray, leaves, lights), `two-trees.ts` and `lamps.ts`.
 First Age (2026-12-23): `entities/place/config/beleriand.ts` and `entities/event/config/first-age.ts` hold its
 places and events. `pages/atlas/ui/city-flight` shows a 3D city over the map after `AtlasMap.approach()`.
+
+Years of the Lamps and the Trees (2026-12-26): `entities/atlas/config/spring.ts` holds the invented woods and rivers of the Spring
+of Arda, `state-dates.ts` the year that stands for each state of the world. `tools/cities/lamps.py` has the parts that the models of both
+eras share. A view set far from the city (`after`, `uttermost`, `chamber`) needs a large `radius` on its place, since the camera sees `distance + radius * 6`.
 
 Use https://lotrproject.com/family-tree/ as a secondary reference for relationships between figures. Keep the book
 sources and original artwork rules.

@@ -2,18 +2,8 @@ import { mistyHeights, mistyWeight, regionalHeights } from './regional-heights';
 import { floodArrival } from './flood';
 import { bakeLight } from './sunlight';
 import { packChannel, packRiver, type TerrainWindow } from './terrain-field';
-import { existsAt, WORLD, type Atlas, type GeographyState } from '@entities/atlas';
-import type { ArdaDate } from '@shared/lib';
-
-const dates: Record<GeographyState, ArdaDate> = {
-  lamps: { era: 'YL', year: 1 },
-  trees: { era: 'YT', year: 1 },
-  beleriand: { era: 'FA', year: 472 },
-  remnants: { era: 'FA', year: 590 },
-  numenor: { era: 'SA', year: 3300 },
-  exile: { era: 'TA', year: 3019 },
-  renewed: { era: 'FO', year: 1 },
-};
+import { existsAt, WORLD, type Atlas, type Existence, type GeographyState } from '@entities/atlas';
+import { STATE_DATES } from './state-dates';
 
 // Regional ridges extend from the central highlands along the island's arms.
 const numenorRidges = [
@@ -217,7 +207,10 @@ async function bake(
     ctx.clearRect(area.x, area.y, area.width, area.height);
     return pixels;
   };
-  const date = dates[state];
+  const date = STATE_DATES[state];
+  // Anything without dates belongs to the world after the Lamps.
+  const stands = ({ exists }: { exists?: Existence }) =>
+    existsAt(exists, date) && (state !== 'lamps' || !!exists);
   const drownedCoast = state !== 'lamps' && state !== 'trees' && state !== 'beleriand';
   for (const coast of atlas.coasts)
     if (existsAt(coast.exists, date)) ctx.fill(new Path2D(coast.d), 'evenodd');
@@ -225,8 +218,7 @@ async function bake(
   const seaDistance = distances(land, width, height, false);
   const landDistance = distances(land, width, height, true);
   for (const range of atlas.ranges) {
-    // A range without dates belongs to the world after the Lamps.
-    if (!existsAt(range.exists, date) || (state === 'lamps' && !range.exists)) continue;
+    if (!stands(range)) continue;
     ctx.strokeStyle = 'rgb(' + Math.min(255, range.size * 12) + ' 0 0)';
     ctx.beginPath();
     for (const [x, y] of range.points) ctx.lineTo(x, y);
@@ -238,26 +230,23 @@ async function bake(
   const ridgeMask = read();
   const ridge = distances(ridgeMask, width, height, true, true);
   blendProfiles(ridgeMask, width, height, Math.round(scale * 8));
-  if (state !== 'lamps') {
-    for (const forest of atlas.forests) {
-      if (!existsAt(forest.exists, date)) continue;
-      for (const [x, y] of forest.points) {
-        ctx.beginPath();
-        ctx.arc(x, y, forest.reach ?? 17, 0, Math.PI * 2);
-        ctx.fill();
-      }
+  for (const forest of atlas.forests) {
+    if (!stands(forest)) continue;
+    for (const [x, y] of forest.points) {
+      ctx.beginPath();
+      ctx.arc(x, y, forest.reach ?? 17, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
   ctx.strokeStyle = 'white';
   const trees = distances(read(), width, height, true);
-  if (state !== 'lamps')
-    for (const river of atlas.rivers) {
-      if (!existsAt(river.exists, date)) continue;
-      ctx.lineWidth = river.width;
-      const channel = new Path2D(river.d);
-      if ('filled' in river && river.filled) ctx.fill(channel);
-      ctx.stroke(channel);
-    }
+  for (const river of atlas.rivers) {
+    if (!stands(river)) continue;
+    ctx.lineWidth = river.width;
+    const channel = new Path2D(river.d);
+    if ('filled' in river && river.filled) ctx.fill(channel);
+    ctx.stroke(channel);
+  }
   const streams = read();
   const valley = distances(streams, width, height, true);
   const depths = scale > 1 ? distances(streams, width, height, false) : undefined;
@@ -400,7 +389,7 @@ async function bake(
   }
   let arrival: Uint8Array | undefined;
   if (elevation) {
-    const date = dates[state === 'beleriand' ? 'remnants' : 'exile'];
+    const date = STATE_DATES[state === 'beleriand' ? 'remnants' : 'exile'];
     for (const coast of atlas.coasts)
       if (existsAt(coast.exists, date)) ctx.fill(new Path2D(coast.d), 'evenodd');
     const future = read();

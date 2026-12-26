@@ -485,3 +485,16 @@
   Tolkien drew for Finrod, redrawn as our own carving; before, they looked like Menegroth. Rómenna, the great eastern haven of Númenor, grew by three rings of streets.
 - **Trees stand on the drawn ground.** The far ground of a model is a coarse grid, so a tree placed by the exact
   height could hang over a ridge. `annuminas.py` and `romenna.py` read the height from the grid, as other places do.
+- **The Years of the Lamps and of the Trees in 3D.** Utumno, Illuin, Ormal, Almaren, Valmar, Taniquetil and Formenos got models.
+  The books give almost no measures here. Taniquetil is the highest mountain of Arda, so it stands 4150 m over the sea; the
+  pillars of the Lamps are said to be taller than any later mountain, which would leave the vessel out of any view that
+  shows the foot, so they are 2600 m high and the view says that the height is ours. Utumno follows chapters 1 and 3 of the Quenta Silmarillion: deep pits under dark
+  mountains, a gate, and a second scene with the roof torn off after the siege. Formenos has the strong place, the hoard
+  and the chamber of iron. Rooms and later states stand far away in the same model, out of sight of the main views.
+- **Woods, rivers and mountains of the Spring of Arda are our own.** The books say that great forests grew and that
+  the rivers were choked when the blight came, but name and place none. `spring.ts` holds invented outlines that run
+  down to the Great Lake or the seas and keep clear of the pillars. The one range is the Iron Mountains, which Melkor raised as a fence
+  for Utumno "in a great curve from east to west" (chapter 14). Only what has dates in `exists` is drawn in that era, so
+  the map of later ages never leaks into it.
+- **The blight follows the marker of Utumno.** The `shadow` uniform is on while the place exists, YL 900 to YT 1100: the
+  dead ground, the fire of the pits and the fumes appear with its delving and are gone after the siege.

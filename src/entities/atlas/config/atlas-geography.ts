@@ -18,6 +18,7 @@ import {
   BELERIAND_SHORE,
 } from './beleriand';
 import { LAND_LABELS } from './lands';
+import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
 
@@ -297,6 +298,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
 
     ...BELERIAND_RIVERS,
     ...WEST_RIVERS,
+    ...SPRING_RIVERS,
     {
       id: 'anduin',
       d:
@@ -601,6 +603,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       ],
     },
     ...WEST_FORESTS,
+    ...SPRING_FORESTS,
     {
       id: 'hildorien-woods',
       points: [

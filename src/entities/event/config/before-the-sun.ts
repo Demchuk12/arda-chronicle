@@ -11,6 +11,8 @@ const quenta = (section: string): SourceRef => ({
 });
 const BEGINNING = quenta('розд. 1 «Про початок днів»');
 const COMING = quenta('розд. 3 «Про прихід ельфів і полон Мелькора»');
+const UNREST = quenta('розд. 6 «Про Феанора і звільнення Мелькора»');
+const SILMARILS = quenta('розд. 7 «Про Сильмарили і неспокій нолдорів»');
 const DARKENING = quenta('розд. 8 «Про затьмарення Валінору»');
 
 /** The books give an order here, not years. Every date is a place on our approximate scale. */
@@ -37,12 +39,33 @@ export const BEFORE_THE_SUN_EVENTS: readonly ChronicleEvent[] = [
     sources: [BEGINNING],
   },
   {
+    slug: 'event-feast-of-almaren',
+    name: NAMES['event-feast-of-almaren'],
+    date: lamps(880),
+    placeSlug: 'almaren',
+    summary:
+      'Коли світ було впорядковано, Манве скликав валар на свято. На [[almaren|Альмарені]] Тулкас узяв за дружину Нессу, і вона танцювала на вічнозеленій траві. Стомлений працею Тулкас заснув, і [[morgoth|Мелькор]] вирішив, що його час настав.',
+    figures: ['morgoth'],
+    sources: [BEGINNING],
+  },
+  {
     slug: 'event-utumno-delved',
     name: NAMES['event-utumno-delved'],
     date: lamps(900),
     placeSlug: 'utumno',
     summary:
       'Поки валар святкували, [[morgoth|Мелькор]] потай повернувся в Арду й викопав на далекій півночі твердиню [[utumno|Утумно]]. Від його ненависті почала в’янути Весна Арди.',
+    figures: ['morgoth'],
+    sources: [BEGINNING],
+  },
+  {
+    slug: 'event-blight-of-spring',
+    name: NAMES['event-blight-of-spring'],
+    date: lamps(930),
+    endDate: lamps(999),
+    placeSlug: 'utumno',
+    summary:
+      'З [[utumno|Утумно]] поповзли тінь і гниль. Зелень почала хворіти, річки забило водоростями й мулом, постали смердючі болота, а ліси стали темні й небезпечні. Звірі обернулися на рогатих та іклатих чудовиськ. Валар зрозуміли, що [[morgoth|Мелькор]] знову в Арді, і почали шукати його сховок.',
     figures: ['morgoth'],
     sources: [BEGINNING],
   },
@@ -54,6 +77,16 @@ export const BEFORE_THE_SUN_EVENTS: readonly ChronicleEvent[] = [
     summary:
       '[[morgoth|Мелькор]] ударив раптово й повалив обидва стовпи. Земля розкололася, моря піднялися, а полум’я зі Світильників випалило все довкола. Обриси світу змінилися назавжди.',
     figures: ['morgoth'],
+    sources: [BEGINNING],
+  },
+  {
+    slug: 'event-valinor-founded',
+    name: NAMES['event-valinor-founded'],
+    date: trees(1),
+    placeSlug: 'valimar',
+    summary:
+      'Після загибелі [[almaren|Альмарену]] валар перейшли до Аману й поставили на його березі Пелорі, найвищі гори світу. На вершині [[taniquetil|Танікветілю]] Манве поставив свій престол, а на рівнині за горами виросло місто [[valimar|Валмар]] із багатьма дзвонами.',
+    figures: [],
     sources: [BEGINNING],
   },
   {
@@ -77,13 +110,23 @@ export const BEFORE_THE_SUN_EVENTS: readonly ChronicleEvent[] = [
     sources: [COMING],
   },
   {
+    slug: 'event-orome-finds-the-elves',
+    name: NAMES['event-orome-finds-the-elves'],
+    date: trees(1085),
+    placeSlug: 'cuivienen',
+    summary:
+      'Ороме полював на сході Середзем’я й почув спів біля [[cuivienen|Куівіенену]]. Так він знайшов ельфів і назвав їх ельдар, народом зірок. Декого зі страху перед ним уже навчив [[morgoth|Мелькор]], чиї слуги викрадали тих, хто заходив далеко, і тримали їх в [[utumno|Утумно]].',
+    figures: ['morgoth'],
+    sources: [COMING],
+  },
+  {
     slug: 'event-chaining-of-melkor',
     name: NAMES['event-chaining-of-melkor'],
     date: trees(1090),
     endDate: trees(1100),
     placeSlug: 'utumno',
     summary:
-      'Щоб захистити ельфів, валар пішли війною на північ, зруйнували [[utumno|Утумно]] й скували [[morgoth|Мелькора]]. Його ув’язнили в чертогах [[mandos|Мандоса]] на три віки.',
+      'Щоб захистити ельфів, валар пішли війною на північ. Облога [[utumno|Утумно]] була довга й тяжка, від битв перед брамою розійшлися моря й здригнулися землі. Нарешті браму зламали, з чертогів зірвали дах, і Тулкас поборов [[morgoth|Мелькора]] в найглибшій ямі. Його скували ланцюгом Анґайнор і ув’язнили в чертогах [[mandos|Мандоса]] на три віки.',
     figures: ['morgoth'],
     sources: [COMING],
   },
@@ -109,6 +152,16 @@ export const BEFORE_THE_SUN_EVENTS: readonly ChronicleEvent[] = [
     sources: [quenta('розд. 5 «Про Ельдамар і князів ельдаліе»')],
   },
   {
+    slug: 'event-melkor-unchained',
+    name: NAMES['event-melkor-unchained'],
+    date: trees(1400),
+    placeSlug: 'valimar',
+    summary:
+      'Відбувши три віки в чертогах [[mandos|Мандоса]], [[morgoth|Мелькор]] постав перед престолами валар біля брами [[valimar|Валмара]] і попросив прощення. Манве повірив йому й зняв кайдани. Ульмо й Тулкас не повірили.',
+    figures: ['morgoth'],
+    sources: [UNREST],
+  },
+  {
     slug: 'event-silmarils-made',
     name: NAMES['event-silmarils-made'],
     date: trees(1450),
@@ -117,7 +170,28 @@ export const BEFORE_THE_SUN_EVENTS: readonly ChronicleEvent[] = [
       '[[feanor|Феанор]] замкнув світло Двох Дерев у трьох [[silmarils|Сильмарилах]]. [[morgoth|Мелькор]], уже відпущений на волю, забажав їх і почав сварити князів нолдорів між собою.',
     figures: ['feanor', 'morgoth'],
     artifacts: ['silmarils'],
-    sources: [quenta('розд. 7 «Про Сильмарили і неспокій нолдорів»')],
+    sources: [SILMARILS],
+  },
+  {
+    slug: 'event-feanor-banished',
+    name: NAMES['event-feanor-banished'],
+    date: trees(1490),
+    placeSlug: 'formenos',
+    summary:
+      'Повіривши наклепам [[morgoth|Мелькора]], [[feanor|Феанор]] у [[tirion|Тіріоні]] наставив меч на зведеного брата [[fingolfin|Фінґолфіна]]. Валар вислали його з міста на дванадцять років. На півночі Валінору він збудував твердиню [[formenos|Форменос]] і замкнув [[silmarils|Сильмарили]] в залізній кімнаті. Туди за ним пішов і король Фінве.',
+    figures: ['feanor', 'fingolfin', 'morgoth'],
+    artifacts: ['silmarils'],
+    sources: [SILMARILS],
+  },
+  {
+    slug: 'event-feast-on-taniquetil',
+    name: NAMES['event-feast-on-taniquetil'],
+    date: trees(1495),
+    placeSlug: 'taniquetil',
+    summary:
+      'На свято врожаю Манве скликав усіх до своїх чертогів на [[taniquetil|Танікветілі]], щоб помирити нолдорів. [[feanor|Феанор]] прийшов без [[silmarils|Сильмарилів]], і [[fingolfin|Фінґолфін]] подав йому руку. У ту мить світло обох Дерев змішалося, і саме тоді на рівнині внизу до них підійшов [[morgoth|Мелькор]].',
+    figures: ['feanor', 'fingolfin'],
+    sources: [DARKENING],
   },
   {
     slug: 'event-darkening-of-valinor',
