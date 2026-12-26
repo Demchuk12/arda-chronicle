@@ -5,7 +5,8 @@ and behind it the towers of Thangorodrim, piled from the ash and slag of the fur
 and exceedingly lofty, with dark smoke at their tops; pits and broken rocks before the doors; stairs
 within the gate; a chair of stone on a high place where Hurin sat; the nethermost hall, upheld by
 horror, lit by fire and filled with weapons of death and torment; the Iron Crown with the Silmarils;
-Grond, the hammer of the underworld. Walls, bastions and the plan of the hall are ours. Distances are
+Grond, the hammer of the underworld; Glaurung, who came forth from the gates, and Carcharoth, the wolf
+that lay sleepless before them. Walls, bastions and the plan of the hall are ours. Distances are
 drawn together so that one view holds the gate and the peaks. The hall stands apart, without its roof.
 """
 
@@ -14,18 +15,22 @@ import math
 import numpy as np
 
 from kit import *
+from lamps import loft
 from places.barad_dur import FIRE, IRON, bastion, spike
+from places.utumno import demon, engine, soldier
 
 SOUTH = -math.pi / 2
 ROCK_ = (0.075, 0.070, 0.070)
 ASH = (0.105, 0.092, 0.084)
 STEEL = (0.17, 0.165, 0.17)
-PEAKS = ((60, 1700, 2750, 1680), (-1420, 1560, 2050, 1330), (1380, 1640, 2300, 1420))
+PEAKS = ((60, 1900, 3500, 1880), (-1520, 1760, 2550, 1480), (1500, 1840, 2900, 1560))
+# The gate and its walls are drawn small and grow this many times.
+WIDE = 1.5
 SEAT = (-900.0, 620.0)
 # The rock rears a thousand feet over the gate.
-BROW = 320.0
+BROW = 380.0
 # Black chasms open on both sides of the road through the dale.
-CHASMS = [spline(p, 9) for p in ([(-62, -96), (-84, -190), (-66, -300), (-92, -420), (-74, -540)], [(70, -110), (58, -230), (88, -350), (72, -470), (104, -610)], [(-150, -330), (-128, -420), (-168, -540), (-140, -660)])]
+CHASMS = [spline(p, 9) for p in ([(-74, -150), (-88, -215), (-66, -300), (-92, -420), (-74, -540)], [(82, -165), (66, -250), (88, -350), (72, -470), (104, -610)], [(-150, -330), (-128, -420), (-168, -540), (-140, -660)])]
 HALL = (0.0, 4300.0)
 PITS = ((-300, -250, 44), (250, -290, 52), (-250, -560, 40), (330, -130, 34), (-420, -1010, 62), (240, -800, 50), (560, -1080, 54), (-640, -1240, 50))
 CRACKS = [spline(p, 9) for p in ([(-1150, -1150), (-900, -1100), (-640, -1240), (-420, -1010)], [(330, -130), (296, -210), (250, -290)], [(240, -800), (380, -960), (560, -1080), (900, -1180)])]
@@ -56,9 +61,9 @@ def build():
         z = np.maximum(z, range_)
         z = z * smooth(-40, 34, y + 140 * smooth(300, 900, np.abs(x)))
         # On either hand the cliffs stand like embattled walls about a drear dale.
-        side = np.abs(x) - 395 - 0.42 * np.maximum(0, -y - 60) - 46 * noise(x, y, 130) - 16 * noise(x, y, 40)
+        side = np.abs(x) - 560 - 0.42 * np.maximum(0, -y - 60) - 46 * noise(x, y, 130) - 16 * noise(x, y, 40)
         teeth = 0.72 + 0.4 * wild + 0.16 * smooth(-0.1, 0.25, np.sin(y / 27 + 3 * noise(x, y, 90)))
-        walls = 215 * smooth(0, 46, side) * teeth * smooth(-1050, -640, y + 90 * noise(x, y, 160)) * smooth(760, 330, side + 60 * noise(x, y, 120))
+        walls = 250 * smooth(0, 46, side) * teeth * smooth(-1050, -640, y + 90 * noise(x, y, 160)) * smooth(760, 330, side + 60 * noise(x, y, 120))
         z = np.maximum(z, walls * smooth(260, 60, y))
         plain = 5 * noise.soft(x, y, 170) + 16 * np.maximum(0, wild - 0.6)
         z = z + plain * smooth(60, 190, np.hypot(x, y + 40))
@@ -85,8 +90,8 @@ def build():
             r = np.hypot(x - px, y - py)
             yield smooth(80, 44, r), FIRE, GLOW
 
-    near = np.arange(-420, 421, 11.0)
-    wide = np.concatenate([np.arange(-4600, -2700, 150), np.arange(-2700, -1000, 42), np.arange(-990, -430, 20)])
+    near = np.arange(-616, 617, 11.0)
+    wide = np.concatenate([np.arange(-4600, -2700, 150), np.arange(-2700, -1000, 42), np.arange(-990, -625, 20)])
     xs = np.concatenate([wide, near, -wide[::-1]])
     ys = np.concatenate([np.arange(-3600, -1400, 110), np.arange(-1390, -700, 26), np.arange(-690, -270, 14), np.arange(-260, 150, 9.0), np.arange(160, 700, 20), np.arange(720, 3000, 38), np.arange(3020, 4900, 130)])
     c.ground(xs, ys, height, c.land(ASH, ROCK_, extra=extra, steep=(0.5, 0.95)))
@@ -118,9 +123,16 @@ def build():
             c.tube([(x, y, z - 2), (np.array([x, y, z]) + tip) / 2, tip], r * 0.7, ROCK_, BASALT, 5, 0.05, flat=True)
         else:
             c.boulder(x, y, r, color=ROCK_)
-    c.road(spline([(0, -62), (10, -200), (-26, -400), (20, -640), (-10, -960), (40, -1900), (-60, -3500)], 12), 30, (0.085, 0.076, 0.070), lift=0.9)
-    gate(c)
+    c.path = spline([(0, -96), (10, -200), (-26, -400), (20, -640), (-10, -960), (40, -1900), (-60, -3500)], 12)
+    c.road(c.path, 30, (0.085, 0.076, 0.070), lift=0.9)
+    with c.grown(0, 0, 0, WIDE):
+        gate(c)
     ledges(c)
+    host(c)
+    glaurung(c)
+    carcharoth(c, 40, -156, SOUTH - 0.35, 19)
+    for side in (-1, 1):
+        demon(c, side * 96, -128, c.at(side * 96, -128), SOUTH, 34, np.random.default_rng(3 + side))
     with c.grown(*SEAT, c.at(*SEAT), 1.5):
         chair(c)
     hall(c)
@@ -231,7 +243,7 @@ def ledges(c):
     """Forts and watch-towers along the brows of the dale."""
     for side in (-1, 1):
         for y in np.arange(-60, -860, -88):
-            xs = np.arange(300, 1100, 6.0)
+            xs = np.arange(430, 1300, 6.0)
             ground = c.height(side * xs, np.full(len(xs), float(y)))
             above = np.nonzero(ground > 120)[0]
             if not len(above):
@@ -240,6 +252,129 @@ def ledges(c):
             z = c.at(x, y)
             tall = c.rng.uniform(56, 100)
             bastion(c, x, y, 0 if side < 0 else math.pi, z - 50, c.rng.uniform(11, 16), tall + 34, 5, 0.5)
+
+
+def host(c):
+    """The host goes out along the road, and more companies wait on both sides of it."""
+    rng = np.random.default_rng(61)
+    road = c.path
+    line = road[(road[:, 1] < -215) & (road[:, 1] > -1500)]
+    run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    for k, s in enumerate(np.arange(0, run[-1], 4.4)):
+        # Gaps part the companies.
+        if k % 22 > 18:
+            if k % 22 == 20:
+                standard(c, np.interp(s, run, line[:, 0]), np.interp(s, run, line[:, 1]))
+            continue
+        for u in np.arange(-3.5, 4) * 3.4:
+            x, y = np.interp(s, run, line[:, 0]) + u + rng.normal(0, 0.3), np.interp(s, run, line[:, 1]) + rng.normal(0, 0.4)
+            with c.spare(k % 2 == 1):
+                soldier(c, x, y, c.at(x, y), SOUTH, rng)
+    free = lambda x, y, r: abs(x) > 34 + r and min(math.hypot(x - u, y - v) - 1.6 * q for u, v, q in PITS) > r and min(gap(x, y, q)[0] for q in CHASMS) > 24 + r and np.ptp([c.at(x + u, y + v) for u, v in ((r, 0), (-r, 0), (0, r), (0, -r))]) < 9
+    for x in (-460, -380, -230, -160, 160, 190, 250, 340, 420, 480):
+        for y in (-190, -390, -450, -520, -690, -760):
+            if not free(x, y, 24) or gap(x, y, WORM)[0] < 60:
+                continue
+            if (x // 10 + y // 10) % 5 == 0:
+                engine(c, x, y, c.at(x, y), SOUTH)
+                continue
+            for i in range(11):
+                for j in range(6):
+                    u, v = x + (i - 5) * 3.8 + rng.normal(0, 0.35), y + (j - 2.5) * 4.0 + rng.normal(0, 0.35)
+                    with c.spare(j % 2 == 1):
+                        soldier(c, u, v, c.at(u, v), SOUTH, rng)
+            standard(c, x + 25, y - 10)
+
+
+def standard(c, x, y):
+    """A tall pole with a sable banner that bears no device."""
+    z = c.at(x, y)
+    c.tube([(x, y, z), (x, y, z + 20)], 0.5, IRON, METAL, 5)
+    rows = np.array([[(x, y, z + 19), (x + 4, y + 1, z + 19), (x + 9, y, z + 18)], [(x, y, z + 9), (x + 4, y - 1, z + 7.5), (x + 9, y, z + 11)]])
+    c.surface(rows, (0.018, 0.016, 0.018), PLASTER, True)
+    c.surface(rows[:, ::-1], (0.018, 0.016, 0.018), PLASTER, True)
+
+
+# Glaurung lies in the dale in bends, from the tail to the head.
+WORM = spline([(-452, -150), (-400, -190), (-330, -155), (-255, -165), (-205, -215), (-222, -290), (-178, -345), (-150, -300)], 7)
+
+
+def glaurung(c):
+    """The first of the fire-drakes of the North, golden and wingless."""
+    gold, belly = np.array((0.27, 0.155, 0.040)), (0.24, 0.16, 0.08)
+    n = len(WORM)
+    t = np.linspace(0, 1, n)
+    r = 15.5 * np.interp(t, (0, 0.18, 0.45, 0.66, 0.82, 1), (0.03, 0.30, 0.92, 1.0, 0.56, 0.42))
+    high = np.array([c.at(*p) for p in WORM]) + r * 0.72 + 34 * smooth(0.80, 1.0, t)
+    line = np.column_stack([WORM, high])
+    for k in range(n - 1):
+        c.tube(line[k : k + 2], r[k], c.tint(gold, 0.12), BASALT, 13, r[k + 1])
+        d = line[k + 1] - line[k]
+        a = math.atan2(d[1], d[0])
+        # Plates stand along the back, scales overlap down the flanks.
+        for m in (0.25, 0.75):
+            p, q = line[k] + d * m, r[k] + (r[k + 1] - r[k]) * m
+            c.tube([p + (0, 0, q * 0.85), p + (*polar(-q * 0.35, a), q * 1.55)], q * 0.24, (0.10, 0.065, 0.03), BASALT, 4, 0.03, flat=True)
+            for s in (-1, 1):
+                for h in (0.25, 0.75, 1.15):
+                    f = polar(s * q * math.cos(h) * 0.98, a + math.pi / 2, *p[:2])
+                    e = polar(-q * 0.42, a, *polar(s * q * math.cos(h) * 1.05, a + math.pi / 2, *p[:2]))
+                    c.tube([(*f, p[2] + q * math.sin(h) * 0.98), (*e, p[2] + q * math.sin(h) * 1.02)], q * 0.22, c.tint(gold * 1.15, 0.2), METAL, 4, 0.05, flat=True)
+    for at in (0.42, 0.70):
+        k = int(at * n)
+        d = line[k + 1] - line[k - 1]
+        a = math.atan2(d[1], d[0])
+        for s in (-1, 1):
+            hip = np.array([*polar(s * r[k] * 0.8, a + math.pi / 2, *line[k, :2]), line[k, 2]])
+            knee = np.array([*polar(6 * s, a, *polar(s * 14, a + math.pi / 2, *hip[:2])), hip[2] + 5])
+            foot = polar(9, a, *polar(s * 5, a + math.pi / 2, *knee[:2]))
+            foot = np.array([*foot, c.at(*foot) + 1.5])
+            c.tube([hip, knee], 6.5, gold, BASALT, 8, 4.4)
+            c.tube([knee, foot], 4.4, gold, BASALT, 8, 2.6)
+            for b in (-0.5, 0, 0.5):
+                c.tube([foot, (*polar(8, a + b, *foot[:2]), foot[2] - 1.8)], 1.7, IRON, BASALT, 5, 0.1, flat=True)
+    # The head is raised and turned to the plain.
+    x, y, z = line[-1]
+    a, s = SOUTH + 0.25, 27.0
+    put = lambda u, v, h: (*polar(u * s, a, *polar(v * s, a + math.pi / 2, x, y)), z + h * s)
+    loft(c, x, y, z, a, s, [(-0.30, 0.02, 0.10, 0.12), (-0.10, 0.10, 0.25, 0.25), (0.15, 0.14, 0.27, 0.22), (0.42, 0.10, 0.18, 0.14), (0.75, 0.05, 0.13, 0.09), (0.92, 0.03, 0.06, 0.05)], gold, 12)
+    loft(c, x, y, z, a, s, [(0.0, -0.10, 0.12, 0.08), (0.20, -0.16, 0.19, 0.07), (0.50, -0.23, 0.13, 0.05), (0.80, -0.28, 0.07, 0.03)], belly, 10)
+    c.blob(*put(0.30, 0, -0.06), 0.09 * s, FIRE, GLOW, 0.6, 0, 4, 8, base=-1)
+    for v in (-1, 1):
+        c.blob(*put(0.26, v * 0.215, 0.23), 0.035 * s, (0.95, 0.55, 0.06), GLOW, 0.7, 0, 4, 8, base=-1)
+        for u, h, l in ((0.0, 0.26, 0.55), (-0.12, 0.12, 0.40)):
+            c.tube(spline([put(u, v * 0.15, h), put(u - l * 0.5, v * 0.28, h + 0.20), put(u - l, v * 0.26, h + 0.20 + l * 0.35)], 2), 0.055 * s, IRON, BASALT, 6, 0.1)
+        for u in np.linspace(0.34, 0.84, 7):
+            c.tube([put(u, v * (0.17 - 0.12 * (u - 0.34)), 0.02), put(u + 0.02, v * (0.16 - 0.12 * (u - 0.34)), -0.09)], 0.018 * s, (0.55, 0.50, 0.40), PLASTER, 4, 0.02)
+    t = np.linspace(0, 1, 10)
+    c.smoke(np.array([put(0.9 + 0.9 * k, 0.2 * k, 0.05 + 1.5 * k**1.3) for k in t]), (0.05 + 0.32 * t) * s, dense=0.4, each=4)
+
+
+def carcharoth(c, x, y, a, s):
+    """The Red Maw, the great wolf before the doors."""
+    z = c.at(x, y)
+    coat = np.array((0.045, 0.038, 0.036))
+    put = lambda u, v, h: (*polar(u * s, a, *polar(v * s, a + math.pi / 2, x, y)), z + h * s)
+    loft(c, x, y, z, a, s, [(-0.78, 0.80, 0.03, 0.03), (-0.70, 0.79, 0.15, 0.19), (-0.35, 0.80, 0.16, 0.19), (0.05, 0.80, 0.21, 0.27), (0.35, 0.86, 0.21, 0.28), (0.60, 0.98, 0.15, 0.20), (0.74, 1.04, 0.12, 0.15)], coat, 12)
+    loft(c, x, y, z, a, s, [(0.62, 1.05, 0.08, 0.10), (0.76, 1.10, 0.155, 0.145), (0.92, 1.08, 0.12, 0.11), (1.10, 1.04, 0.065, 0.06), (1.24, 1.02, 0.04, 0.035)], coat * 1.15, 10)
+    loft(c, x, y, z, a, s, [(0.80, 0.98, 0.09, 0.04), (0.98, 0.90, 0.065, 0.03), (1.16, 0.85, 0.03, 0.02)], (0.25, 0.03, 0.02), 8)
+    c.blob(*put(0.93, 0, 0.97), 0.055 * s, (0.95, 0.12, 0.02), GLOW, 0.6, 0, 3, 7, base=-1)
+    for v in (-1, 1):
+        c.blob(*put(0.93, v * 0.085, 1.14), 0.018 * s, (0.98, 0.45, 0.05), GLOW, 1, 0, 3, 6, base=-1)
+        c.tube([put(0.72, v * 0.09, 1.20), put(0.68, v * 0.12, 1.42)], 0.055 * s, coat, PLASTER, 4, 0.01)
+        for u in (1.02, 1.10, 1.18):
+            c.tube([put(u, v * 0.045, 1.0), put(u, v * 0.042, 0.93)], 0.012 * s, (0.6, 0.56, 0.48), PLASTER, 4, 0.01)
+        for u, lean in ((-0.58, -0.10), (0.30, 0.05)):
+            c.tube([put(u, v * 0.13, 0.75), put(u + 0.06 + lean, v * 0.16, 0.42), put(u + lean - 0.04, v * 0.15, 0.20), put(u + 0.02 + lean, v * 0.15, 0.0)], 0.095 * s, coat, PLASTER, 7, 0.045 * s)
+            c.blob(*put(u + 0.07 + lean, v * 0.15, 0.03), 0.07 * s, coat, PLASTER, 0.6, 0, 3, 7, base=-0.5)
+    c.tube(spline([put(-0.74, 0, 0.82), put(-0.98, 0, 0.62), put(-1.12, 0, 0.36), put(-1.30, 0, 0.28)], 0.6), 0.075 * s, coat, PLASTER, 6, 0.02 * s)
+    rng = np.random.default_rng(8)
+    for _ in range(70):
+        # A ragged mane bristles over the shoulders.
+        u = rng.uniform(-0.6, 0.7)
+        b = rng.uniform(-0.8, 0.8)
+        top = np.interp(u, (-0.6, 0.0, 0.35, 0.7), (0.97, 1.04, 1.12, 1.20))
+        c.tube([put(u, 0.15 * math.sin(b), top - 0.10 * (1 - math.cos(b)) - 0.05), put(u - 0.13, 0.19 * math.sin(b), top + 0.05)], 0.028 * s, c.tint(coat, 0.3), PLASTER, 3, 0.01)
 
 
 def chained(c, x, y):
@@ -335,6 +470,9 @@ def hall(c):
             cage(c, X + u, Y + s * 40, rng.uniform(15, 24), h)
     opening(c, X + l / 2 - 0.4, Y, 0, 22, 40, (0.012, 0.01, 0.01), BASALT, 1)
     throne(c, X - l / 2, Y)
+    # Balrogs stand in the rivers of fire before the throne.
+    for s in (-1, 1):
+        demon(c, X - 50, Y + s * 21, -7, -s * 0.5, 19, rng)
 
 
 def pillar(c, x, y, h):

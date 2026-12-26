@@ -510,5 +510,10 @@
   410 m and Laurelin 375 m, and the greatest trees of the Spring of Arda reach 700 to 800 m, because their tops were clothed
   with clouds. Valmar, the halls on Taniquetil, the dwellings on Almaren, Formenos and the gate of Utumno are drawn from the same plans at
   1.35 to 1.6 times the size, while people and houses stay small so that the scale shows. All these sizes are ours.
+- **Life in the cities of the First Age.** Angband shows its host, Glaurung, Carcharoth and Balrogs together, although the
+  chapters set years between them; the captions name the chapter of each. Its gate grew 1.5 times and the middle peak stands 3500 m. Tirion
+  and Alqualondë are drawn from the same plans at 1.5 and 1.45 times the size. In Menegroth Lúthien dances in the hall, while in
+  the book she dances under the open sky, and the caption says so. Guards, stalls, tables and carts live in `tools/cities/lamps.py`
+  beside the people, so that every city can use them.
 - **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
   enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.

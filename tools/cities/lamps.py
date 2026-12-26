@@ -11,7 +11,7 @@ import math
 
 import numpy as np
 
-from elven import finial
+from elven import finial, leaf, slab
 from kit import *
 
 COLD = dict(stone=(0.46, 0.51, 0.58), trim=(0.62, 0.66, 0.72), light=(0.30, 0.58, 1.0), core=(0.50, 0.76, 1.0), ribs=8, sides=8, sheen=PLASTER)
@@ -334,6 +334,73 @@ def parterre(c, x, y, r, rng, stone, water=True, lift=0.12):
         c.road([polar(r * 0.30, k * TAU / 4, x, y), polar(r * 0.66, k * TAU / 4, x, y), polar(r * 1.06, k * TAU / 4, x, y)], r * 0.16, stone, lift=lift)
     if water:
         fountain(c, x, y, c.at(x, y), r * 0.22, stone)
+
+
+def star(c, x, y, z, a, r):
+    """A star of eight rays, the device of the house in the plainest form."""
+    side, up = np.array([-math.sin(a), math.cos(a), 0]), np.array([0, 0, 1.0])
+    m = np.array([*polar(0.5, a, x, y), z])
+    for k in range(8):
+        b = k * TAU / 8
+        long = r if k % 2 == 0 else r * 0.62
+        ray = lambda q, t: m + side * q * math.cos(t) + up * q * math.sin(t)
+        tone = (0.80, 0.52, 0.12) if k % 2 == 0 else (0.72, 0.70, 0.66)
+        c.face([m + np.array([*polar(0.35, a), 0]), ray(r * 0.20, b - TAU / 16), ray(long, b), ray(r * 0.20, b + TAU / 16)], tone, METAL)
+
+
+def guard(c, x, y, z, a, cloak=None):
+    """A tall Elf in mail with a spear, a crested helm and a long shield; without a cloak colour he bears the star of Feanor."""
+    ours, cloak = cloak is None, cloak or (0.36, 0.045, 0.030)
+    steel = (0.40, 0.42, 0.46)
+    c.lathe(x, y, [(0.30, z), (0.20, z + 0.9), (0.26, z + 1.5), (0.08, z + 1.72)], cloak, PLASTER, 8)
+    c.lathe(x, y, [(0.27, z + 0.95), (0.29, z + 1.5), (0.09, z + 1.74)], steel, METAL, 8)
+    c.lathe(x, y, [(0.13, z + 1.70), (0.15, z + 1.86), (0.10, z + 2.00), (0.0, z + 2.32)], steel, METAL, 8)
+    q = polar(0.42, a - 1.2, x, y)
+    c.tube([(*q, z), (*q, z + 3.1)], 0.030, (0.22, 0.14, 0.07), TIMBER, 5)
+    c.lathe(*q, [(0.02, z + 3.0), (0.07, z + 3.15), (0, z + 3.5)], steel, METAL, 5)
+    p = polar(0.40, a + 0.9, x, y)
+    slab(c, *p, z + 0.35, a, leaf(0.34, 1.35), 0.07, cloak, METAL)
+    if ours:
+        star(c, *polar(-0.44, a, *p), z + 0.95, a, 0.24)
+
+
+def cart(c, x, y, z, a, rng):
+    wood = (0.27, 0.175, 0.09)
+    at = lambda u, v, h: (*polar(v, a + math.pi / 2, *polar(u, a, x, y)), z + h)
+    c.box(x, y, a, 3.6, 1.8, z + 0.95, z + 1.1, wood, TIMBER)
+    for s in (-1, 1):
+        c.box(*at(0, s * 0.88, 0)[:2], a, 3.6, 0.1, z + 1.1, z + 1.7, wood, TIMBER)
+        c.tube([at(1.7, s * 0.6, 1.0), at(4.2, s * 0.5, 0.9)], 0.07, wood, TIMBER, 5)
+        rim = np.linspace(0, TAU, 17)
+        c.tube([at(-0.3 + 0.75 * math.cos(t), s * 1.08, 0.78 + 0.75 * math.sin(t)) for t in rim], 0.08, wood, TIMBER, 5)
+        for t in rim[:-1:2]:
+            c.tube([at(-0.3, s * 1.08, 0.78), at(-0.3 + 0.75 * math.cos(t), s * 1.08, 0.78 + 0.75 * math.sin(t))], 0.04, wood, TIMBER, 4)
+    for _ in range(9):
+        q = at(rng.uniform(-1.4, 1.4), rng.uniform(-0.5, 0.5), 0)
+        c.blob(q[0], q[1], z + 1.4 + rng.uniform(0, 0.4), rng.uniform(0.28, 0.42), c.tint((0.38, 0.30, 0.18), 0.25), PLASTER, 0.8, 0.15, 3, 6, base=-1)
+
+
+def stall(c, x, y, z, a, rng, cloth):
+    """An awning over a bench of work: ingots, vessels and blades."""
+    at = lambda u, v, h: (*polar(v, a + math.pi / 2, *polar(u, a, x, y)), z + h)
+    for u in (-3, 3):
+        for v, h in ((-1.8, 2.6), (1.8, 3.6)):
+            c.tube([at(u, v, 0), at(u, v, h)], 0.10, (0.26, 0.17, 0.09), TIMBER, 5)
+    v = np.linspace(-2.3, 2.1, 6)
+    for k in range(8):
+        u0, u1 = -3.4 + 0.85 * k, -3.4 + 0.85 * (k + 1)
+        g = np.array([[at(u, w, 3.15 + 0.23 * w - 0.10 * math.sin((w + 2.3) / 4.4 * math.pi)) for u in (u0, u1)] for w in v])
+        both(c, g, cloth if k % 2 else (0.50, 0.47, 0.41), PLASTER)
+    c.box(*at(0, -0.6, 0)[:2], a, 5.4, 1.2, z, z + 0.95, (0.28, 0.19, 0.10), TIMBER)
+    for u in np.linspace(-2.3, 2.3, 8):
+        q = at(u, -0.6 + rng.uniform(-0.25, 0.25), 0)[:2]
+        sort = rng.integers(0, 3)
+        if sort == 0:
+            c.lathe(*q, [(0.10, z + 0.95), (0.22, z + 1.15), (0.09, z + 1.38), (0.15, z + 1.5), (0, z + 1.48)], (0.42, 0.20, 0.09), METAL, 8)
+        elif sort == 1:
+            c.box(*q, a + rng.uniform(-0.5, 0.5), 0.5, 0.2, z + 0.95, z + 1.1, (0.62, 0.44, 0.14), METAL)
+        else:
+            c.box(*q, a + rng.uniform(-0.8, 0.8), 1.1, 0.08, z + 0.95, z + 1.0, (0.44, 0.46, 0.50), METAL)
 
 
 def loft(c, x, y, z, a, s, rows, color, sides=8):

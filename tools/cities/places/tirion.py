@@ -3,7 +3,8 @@
 The Silmarillion, chapters 5, 7, 9 and 24. A gap in the walls of the Pelori, a deep valley that runs
 down to the sea, a high green hill in it; white walls and terraces on the crown; the Mindon
 Eldalieva, highest of the towers, whose silver lamp shone far over the sea; Galathilion in the courts
-beneath it; a great square, long white stairs. Light falls from the west, where the Two Trees stand.
+beneath it; a great square, long white stairs; gems that the Noldor cut and gave away freely, and the
+horses of the house of Finwe. Light falls from the west, where the Two Trees stand.
 The horseshoe of terraces round a stair of water, the houses and the hall of Finwe are ours.
 """
 
@@ -13,6 +14,7 @@ import numpy as np
 
 import elven
 from kit import *
+from lamps import beast, crowd, parterre, stall
 
 # The crest of the hill, from the end of the southern arm round to the end of the northern one, with its level.
 CREST = spline([(292, -138, 44), (170, -196, 60), (20, -186, 80), (-104, -118, 98), (-150, -4, 112), (-112, 104, 128), (0, 164, 116), (122, 168, 90), (206, 124, 68)], 5)
@@ -27,6 +29,9 @@ SQUARE = (-100.0, 92.0)
 # The stair of water: pools from the heart of the city down to the road by the sea.
 POOLS = [(-52 + 47 * k, -6 + 5 * math.sin(k * 0.9), 86 - 10.6 * k) for k in range(8)]
 WHITE_STAIR = (0.72, 0.705, 0.66)
+# The hill and the city are drawn small and grow this many times, the people do not.
+WIDE = 1.5
+FOLK = 1.95 / WIDE
 
 
 def beside(off):
@@ -48,8 +53,7 @@ def build():
     c.proud = 0.12
     noise, rng = c.noise, c.rng
 
-    def height(x, y):
-        x, y = np.asarray(x, float), np.asarray(y, float)
+    def shape(x, y):
         z = 5 + 3 * noise.soft(x, y, 170) * smooth(330, 480, np.hypot(x, y))
         # The walls of the Pelori stand north and south of the pass.
         wild = noise.broken(x, y, 430, 5)
@@ -75,18 +79,28 @@ def build():
         square = np.hypot(x - SQUARE[0], y - SQUARE[1])
         return z + (128 - z) * smooth(58, 54, square)
 
+    height = lambda x, y: WIDE * shape(np.asarray(x, float) / WIDE, np.asarray(y, float) / WIDE)
+
     def extra(x, y, z, slope):
+        x, y, z = x / WIDE, y / WIDE, z / WIDE
         off = gap(x, y, RIDGE)[0]
         yield smooth(STEPS[1] + 1, STEPS[1] - 2, off), PAVE, PAVING
         yield smooth(4.5, 1.5, z) * smooth(480, 540, x), (0.62, 0.58, 0.48), GRASS
         # Flowers whiten the green of the hill.
         yield 0.4 * smooth(0.25, 0.7, noise(x, y, 26)) * smooth(60, 70, off) * smooth(330, 240, off), (0.36, 0.38, 0.22), GRASS
 
-    xs = np.concatenate([np.arange(-2000, -900, 62), np.arange(-900, -330, 27), np.arange(-330, 401, 6.4), np.arange(416, 900, 27), np.arange(920, 2000, 62)])
-    ys = np.concatenate([np.arange(-2000, -900, 62), np.arange(-900, -360, 27), np.arange(-350, 341, 6.4), np.arange(356, 900, 27), np.arange(920, 2000, 62)])
-    c.ground(xs, ys, height, c.land((0.115, 0.205, 0.055), (0.36, 0.355, 0.35), snow=390, extra=extra, steep=(0.95, 1.3)))
-    c.sea(np.arange(440, 2001, 120), np.arange(-2000, 2001, 160), 0.0, (0.04, 0.10, 0.125))
+    xs = np.concatenate([np.arange(-2000, -900, 62), np.arange(-900, -330, 27), np.arange(-330, 401, 5.2), np.arange(416, 900, 27), np.arange(920, 2000, 62)])
+    ys = np.concatenate([np.arange(-2000, -900, 62), np.arange(-900, -360, 27), np.arange(-350, 341, 5.2), np.arange(356, 900, 27), np.arange(920, 2000, 62)])
+    c.ground(xs * WIDE, ys * WIDE, height, c.land((0.115, 0.205, 0.055), (0.36, 0.355, 0.35), snow=390 * WIDE, extra=extra, steep=(0.95, 1.3)))
+    c.sea(np.arange(440, 2001, 120) * WIDE, np.arange(-2000, 2001, 160) * WIDE, 0.0, (0.04, 0.10, 0.125))
+    with c.grown(0, 0, 0, WIDE):
+        city(c)
+    c.reach = 20
+    return c
 
+
+def city(c):
+    noise, rng = c.noise, c.rng
     streets = [RIDGE, beside(41)[2:-2, :2], beside(-41)[2:-2, :2]]
     for line in streets:
         run = [p for p in line if math.dist(p, SQUARE) > 56]
@@ -134,8 +148,7 @@ def build():
     c.spread(2200, (-1800, 900, -900, 900), lambda x, y: math.hypot(x, y) > 430 and 5 < c.at(x, y) < 260 and noise(x, y, 170) > 0.0 and not abs(y - 60 * math.sin(x / 520)) < 26, (5, 9), 0.35, color=(0.11, 0.17, 0.045), detail=-1, steep=1.0)
     c.road(spline([(352, -2), (440, 10), (520, -10), (590, 0)], 8), 9, (0.66, 0.64, 0.58), lift=0.4)
     c.road(spline([(-310, 20), (-400, 20), (-640, -40), (-1100, -60), (-1900, 20)], 9), 8, (0.62, 0.60, 0.52), lift=0.5)
-    c.reach = 20
-    return c
+    life(c, streets)
 
 
 def terraces(c):
@@ -193,6 +206,59 @@ def water_stair(c):
         elven.tower(c, 344, side * 22 - 2, 4, 5.4, 44, WHITE_, SILVER, levels=3, fins=8, foot=10)
 
 
+def life(c, streets):
+    """The Noldor in their streets, gardens beside the falling water, tables of gems and white horses."""
+    rng = np.random.default_rng(71)
+    spots = []
+    for line, count in zip(streets, (150, 60, 60)):
+        for _ in range(count):
+            k = rng.integers(0, len(line) - 1)
+            d = line[k + 1] - line[k]
+            a = math.atan2(d[1], d[0])
+            q = polar(rng.uniform(-3.4, 3.4), a + math.pi / 2, *(line[k] + d * rng.random()))
+            if math.dist(q, SQUARE) > 58:
+                spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.4), c.at(*q) + 0.35))
+    turn = -0.65
+    put = lambda u, v: polar(v, turn + math.pi / 2, *polar(u, turn, *SQUARE))
+    z = 128.4
+    for _ in range(150):
+        # Groups stand and talk about the great square.
+        q = polar(rng.uniform(26, 50), turn + rng.uniform(-1.5, 1.5), *SQUARE)
+        if math.dist(q, put(29, 0)) < 11 or math.dist(q, put(-14, 0)) < 23:
+            continue
+        a = rng.uniform(0, TAU)
+        for k in range(rng.integers(1, 4)):
+            spots.append((*polar(1.1, a + k * 2.1, *q), a + k * 2.1 + math.pi, z))
+    for x, y, high in POOLS[:-1]:
+        for side in (-1, 1):
+            for _ in range(5):
+                spots.append((x + rng.uniform(-10, 8), side * (24 + rng.uniform(-3.4, 3.4)), rng.choice((0, math.pi)), high + 0.45))
+    for _ in range(26):
+        x = rng.uniform(300, 420)
+        spots.append((x, -2 + 0.1 * (x - 352) + rng.uniform(-3, 3), rng.choice((0, math.pi)), c.at(x, 0) + 0.5))
+    robes = ((0.66, 0.65, 0.62), (0.08, 0.16, 0.42), (0.46, 0.08, 0.07), (0.56, 0.40, 0.12), (0.14, 0.26, 0.20), (0.34, 0.38, 0.46), (0.28, 0.13, 0.34))
+    for k in range(3):
+        with c.spare(k > 0):
+            crowd(c, rng, spots[k::3], robes, FOLK)
+    # Round gardens lie on every step of the hollow.
+    for k in range(1, 6):
+        for side, off in ((-1, 60), (1, 53)):
+            x, y = -52 + 47 * (k + 0.74), side * off
+            if gap(x, y, RIDGE)[0] > STEPS[1] + 14:
+                parterre(c, x, y, 11.5, rng, PAVE, lift=0.3)
+    # Craftsmen show their work at the edge of the square.
+    for k, a in enumerate((-1.42, -1.18, -0.94, 0.94, 1.18, 1.42)):
+        q = polar(45, turn + a, *SQUARE)
+        with c.grown(*q, z, 0.9):
+            stall(c, *q, z, turn + a + math.pi / 2, rng, ((0.09, 0.16, 0.40), (0.42, 0.08, 0.07), (0.50, 0.36, 0.10))[k % 3])
+        for _ in range(26):
+            u = polar(rng.uniform(-2, 2), turn + a + math.pi / 2, *polar(41.6 + rng.normal(0, 0.5), turn + a, *SQUARE))
+            r = rng.uniform(0.08, 0.2)
+            c.lathe(*u, [(r * 0.5, z), (r, z + r * 0.8), (0, z + r * 1.9)], ((0.75, 0.10, 0.12), (0.10, 0.45, 0.25), (0.12, 0.24, 0.70), (0.80, 0.82, 0.85), (0.80, 0.55, 0.12))[rng.integers(5)], METAL, 5, flat=True)
+    for x, y, a in ((372, 6, 0.2), (380, -9, 0.1), (392, 10, 0.3), (366, -16, 2.6), (408, -4, 3.0), (330, 26, 1.2), (322, -30, 5.0), (338, -40, 4.0)):
+        beast(c, x, y, c.at(x, y), a, 1.65 / WIDE * 1.15, "horse", rng, c.tint((0.62, 0.60, 0.56), 0.1))
+
+
 def crown(c):
     """The great square on the northern height with the Mindon and Galathilion."""
     z = 128.35
@@ -213,8 +279,8 @@ def crown(c):
     c.lathe(x, y, [(21, z), (21, z + 1), (20, z + 1), (20, z + 2), (0, z + 2)], WHITE_, ASHLAR, 40)
     elven.arcade(c, [polar(12, a, x, y) for a in np.linspace(0, TAU, 13)], z + 2, 6.2, 9, 0.4, WHITE_)
     c.lathe(x, y, [(13, z + 11.6), (10.5, z + 14), (7.6, z + 21)], SILVER, TILES, 24)
-    elven.tower(c, x, y, z + 2, 8.4, 136, WHITE_, SILVER, sides=20, fins=10, levels=8, steep=5.4)
-    c.blob(x, y, z + 2 + 136 + 8.6, 6.3, (0.62, 0.72, 0.80), GLOW, 1.25, 0, 6, 14, base=-1)
+    elven.tower(c, x, y, z + 2, 8.8, 172, WHITE_, SILVER, sides=20, fins=10, levels=10, steep=5.4)
+    c.blob(x, y, z + 2 + 172 + 9.0, 6.3, (0.62, 0.72, 0.80), GLOW, 1.25, 0, 6, 14, base=-1)
     # The White Tree grows in a round lawn before the tower.
     x, y = put(29, 0)
     c.lathe(x, y, [(9.5, z - 0.2), (9.5, z + 0.7), (8.9, z + 0.7), (8.9, z + 0.45)], WHITE_, ASHLAR, 36)

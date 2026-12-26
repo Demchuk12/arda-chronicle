@@ -14,6 +14,7 @@ import numpy as np
 
 import elven
 from kit import *
+from lamps import beast, crowd, guard, table
 from places.menegroth import lamp, lantern
 
 WATER_ = -23.0
@@ -108,6 +109,7 @@ def build():
             c.boulder(x, y, rng.uniform(0.9, 3.4), WATER_ - 0.4, (0.32, 0.295, 0.245))
     hall(c)
     armoury(c)
+    life(c)
     c.reach = 18
     return c
 
@@ -228,6 +230,45 @@ def doors(c):
 
 
 NORTH_ = math.pi / 2
+
+
+def life(c):
+    """The people of Finrod before the doors, on the bridge and in the hall, smiths in the armoury."""
+    rng = np.random.default_rng(76)
+    robes = ((0.10, 0.24, 0.15), (0.52, 0.42, 0.20), (0.56, 0.54, 0.47), (0.12, 0.17, 0.32), (0.34, 0.12, 0.09), (0.30, 0.32, 0.30))
+    spots = [(rng.uniform(7, 15), rng.choice((-1, 1)) * rng.uniform(4, 66), rng.uniform(0, TAU), 0.3) for _ in range(44)]
+    spots += [(rng.uniform(25, 31.5), rng.choice((-1, 1)) * rng.uniform(14, 56), rng.uniform(0, TAU), 0.3) for _ in range(20)]
+    for _ in range(20):
+        t = rng.random()
+        spots.append((36 + 64 * t, rng.uniform(-3.8, 3.8), rng.choice((0, math.pi)), 0.35 + 1.35 * t + 1.6 * math.sin(math.pi * t)))
+    for _ in range(18):
+        k = rng.integers(3, len(ROAD) - 14)
+        q = ROAD[k] + rng.uniform(-2.5, 2.5, 2)
+        spots.append((*q, rng.choice((0, math.pi)), c.at(*q) + 0.3))
+    for s in (-1, 1):
+        for k in range(4):
+            guard(c, 6.5 + 4.4 * k, s * 6.6, 0.3, -s * NORTH_, GREEN_)
+        for k in range(3):
+            guard(c, 106 + 4 * k, s * 6.4, c.at(106 + 4 * k, s * 6.4), 0, GREEN_)
+    for x, y, a in ((126, 14, 2.8), (131, 17, 3.4), (134, -12, 2.6), (140, -15, 3.0), (150, 22, 1.0), (156, 27, 0.4), (147, 30, 5.0)):
+        beast(c, x, y, c.at(x, y), a, 1.65, "horse", rng, c.tint(((0.30, 0.19, 0.10), (0.52, 0.49, 0.43), (0.12, 0.08, 0.05))[rng.integers(3)], 0.15))
+    # Long tables stand in the side aisles, and people talk along the nave.
+    X, Y = HALL
+    for s in (-1, 1):
+        for k, u in enumerate((-37, -7.4, 22.3, 51.5)):
+            table(c, X + u, Y + s * 14, 0, 9.5, 0.06, rng, ((0.52, 0.50, 0.42), (0.10, 0.20, 0.14))[k % 2])
+            for v in (-1, 1):
+                for m in np.linspace(-3.9, 3.9, 5):
+                    if rng.random() < 0.8:
+                        spots.append((X + u + m, Y + s * 14 + v * 1.75, -v * NORTH_, -0.42))
+        for _ in range(26):
+            spots.append((X + rng.uniform(-42, 58), Y + s * rng.uniform(4.5, 9.6), rng.uniform(0, TAU), 0.12))
+        for k in range(3):
+            guard(c, X - 45 + 0.5 * k, Y + s * (9.4 + 2.4 * k), 0.06, 0, GREEN_)
+    X, Y = ARMOURY
+    for u, v, a in ((-12, 2.6, -1.5), (-6, -2.6, 1.6), (9, 2.7, -1.6), (13, -2.6, 1.4), (22, 1.0, 3.1), (-20, 4.6, 1.2)):
+        spots.append((X + u, Y + v, a, 0.08))
+    crowd(c, rng, spots, robes, 1.95)
 
 
 def balconies(c):

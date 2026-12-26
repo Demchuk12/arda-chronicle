@@ -3,7 +3,7 @@
 The Silmarillion, chapters 5 and 9. A harbour of the Teleri north of the Calacirya under clear stars;
 its gate is an arch of living rock carved by the sea; ships like swans with beaks of gold and eyes of
 gold and jet; the mansions of Olwe of pearl, lit with many lamps; opals, diamonds and pale crystals
-strewn on the shores and in the pools. The plan of the town, quays and stairs is ours.
+strewn on the shores and in the pools; the swans that Osse brought, and music by the water. The plan of the town, quays and stairs is ours.
 """
 
 import math
@@ -12,6 +12,8 @@ import numpy as np
 
 import elven
 from kit import *
+from lamps import crowd, loft
+from places.nargothrond import harp
 
 PEARL = (0.72, 0.69, 0.69)
 ROSE = (0.66, 0.60, 0.62)
@@ -20,6 +22,9 @@ LAMP = (0.85, 0.62, 0.30)
 LIT = (0.62, 0.40, 0.16)
 R = 178.0
 LAND = 6.0
+# The haven is drawn small and grows this many times, its people do not.
+WIDE = 1.45
+FOLK = 1.95 / WIDE
 
 
 def shore(a):
@@ -33,8 +38,7 @@ def build():
     c.proud = 0.12
     noise, rng = c.noise, c.rng
 
-    def height(x, y):
-        x, y = np.asarray(x, float), np.asarray(y, float)
+    def shape(x, y):
         r, a = np.hypot(x, y), np.arctan2(y, x)
         e = r - shore(a)
         wild = noise.broken(x, y, 90, 4)
@@ -50,23 +54,32 @@ def build():
         z = town * west - 16 * (1 - west)
         z = np.where(np.abs(a) < 1.9, np.maximum(z, arm * smooth(1.9, 1.45, np.abs(a)) - 16 * (arm < 1)), z)
         floor = smooth(3, -4, e)
-        z = z * (1 - floor) - 12 * floor
-        return z
+        return z * (1 - floor) - 12 * floor
+
+    height = lambda x, y: WIDE * shape(np.asarray(x, float) / WIDE, np.asarray(y, float) / WIDE)
 
     def extra(x, y, z, slope):
+        x, y, z = x / WIDE, y / WIDE, z / WIDE
         e = np.hypot(x, y) - shore(np.arctan2(y, x))
         # The walls of the Pelori are bare above the last trees.
         yield 0.85 * smooth(66, 84, z + 22 * noise(x, y, 90)), (0.33, 0.325, 0.335), ROCK
         yield 0.95 * smooth(5.2, 2.5, z) * smooth(-7, -2, z), (0.62, 0.59, 0.54), GRASS
         yield 0.85 * smooth(150, 135, e) * smooth(60, -30, x) * (z > 5) * smooth(0.6, 0.3, slope), (0.52, 0.505, 0.49), PAVING
 
-    fine = np.arange(-352, 285, 6.4)
+    fine = np.arange(-352, 285, 5.4)
     xs = np.concatenate([np.arange(-1900, -1300, 68), np.arange(-1300, -800, 36), np.arange(-800, -360, 20), fine, np.arange(300, 700, 40)])
     far = np.concatenate([np.arange(-1700, -800, 68), np.arange(-800, -325, 26)])
-    ys = np.concatenate([far, np.arange(-320, 321, 6.4), -far[::-1]])
-    c.ground(xs, ys, height, c.land((0.10, 0.155, 0.07), (0.33, 0.325, 0.335), snow=380, extra=extra, steep=(0.6, 1.0)))
-    c.sea(np.arange(-240, 2201, 122), np.arange(-1900, 1901, 118), 0.0, (0.035, 0.075, 0.105))
+    ys = np.concatenate([far, np.arange(-320, 321, 5.4), -far[::-1]])
+    c.ground(xs * WIDE, ys * WIDE, height, c.land((0.10, 0.155, 0.07), (0.33, 0.325, 0.335), snow=380 * WIDE, extra=extra, steep=(0.6, 1.0)))
+    c.sea(np.arange(-240, 2201, 122) * WIDE, np.arange(-1900, 1901, 118) * WIDE, 0.0, (0.035, 0.075, 0.105))
+    with c.grown(0, 0, 0, WIDE):
+        haven(c)
+    c.reach = 16
+    return c
 
+
+def haven(c):
+    noise = c.noise
     arch(c)
     quays(c)
     placed = mansions(c)
@@ -74,8 +87,7 @@ def build():
     ships(c)
     gems(c)
     c.spread(900, (-900, -60, -900, 900), lambda x, y: math.hypot(x, y) - float(shore(math.atan2(y, x))) > 158 and c.at(x, y) > 9 and noise(x, y, 110) > 0.0, (4, 7.5), 0.4, color=(0.075, 0.125, 0.06), detail=-1)
-    c.reach = 16
-    return c
+    life(c)
 
 
 def arch(c):
@@ -100,7 +112,9 @@ def arch(c):
     c.surface(g[:, ::-1], stone, ROCK, True)
     # Lamps burn on both sides of the way in, and gulls' ledges carry a little green.
     for s in (-1, 1):
-        elven.tower(c, x - 22, s * 60, c.at(x - 22, s * 60) - 1, 3.6, 24, PEARL, NACRE[0], lamp=True, levels=2, foot=14)
+        # Each light stands on the crown of the rock.
+        spot = max(((x + u, s * v) for u in range(-30, 25, 5) for v in range(56, 81, 4)), key=lambda q: min(c.at(q[0] + d, q[1] + e) for d, e in ((5, 0), (-5, 0), (0, 5), (0, -5))))
+        elven.tower(c, *spot, c.at(*spot) - 1, 3.6, 24, PEARL, NACRE[0], lamp=True, levels=2, foot=14)
         for _ in range(16):
             c.boulder(x + rng.normal(6, 16), s * rng.uniform(38, 74), rng.uniform(2, 6.5), rng.uniform(-3, 1), stone)
 
@@ -244,10 +258,66 @@ def ships(c):
         q = polar(float(shore(a)) - 50, a)
         for side in (-1, 1):
             ship(*polar(side * 11, d + math.pi / 2, *q), d, 36 + 3 * (k % 3), True)
-    for x, y, a, l in ((-20, 30, 0.12, 50), (36, -78, -0.5, 46), (104, -40, 0.3, 54), (330, 40, 0.3, 54), (470, -90, -0.2, 54), (640, 130, 0.4, 54)):
+    for x, y, a, l in ((-20, 30, 0.12, 50), (36, -78, -0.5, 46), (104, -40, 0.3, 54), (330, 40, 0.3, 54), (470, -90, -0.2, 54), (640, 130, 0.4, 54), (-60, 92, 0.9, 40), (118, 84, -0.7, 44), (400, 150, 0.1, 54), (560, -10, 0.2, 54), (820, -120, 0.0, 54), (930, 60, 0.1, 54)):
         ship(x, y, a, l, False)
     for x, y, a in ((20, 96, 1.0), (-52, -84, 2.3), (70, 60, 0.4), (4, -20, 2.9)):
         c.boat(x, y, 0.4, a, 9, (0.62, 0.60, 0.57), prow=0.24)
+
+
+def life(c):
+    """The Teleri on the quays, a concert before the mansions, swans on the still water."""
+    rng = np.random.default_rng(72)
+    spots = []
+    for _ in range(170):
+        a = rng.uniform(1.9, TAU - 1.9)
+        q = polar(float(shore(a)) + rng.uniform(0, 9), a)
+        spots.append((*q, a + rng.choice((-1, 1)) * math.pi / 2 + rng.normal(0, 0.5), max(LAND + 0.15, c.at(*q)) + 0.05))
+    for a in PIERS:
+        q = polar(float(shore(a)), a)
+        for _ in range(11):
+            u = polar(rng.uniform(-2.6, 2.6), a + math.pi / 2, *polar(rng.uniform(8, 80), a + math.pi, *q))
+            spots.append((*u, rng.uniform(0, TAU), 4.25))
+        for k in range(9):
+            # Baskets, jars and coils of rope wait by the ships.
+            u = polar(rng.choice((-2.8, 2.8)), a + math.pi / 2, *polar(rng.uniform(8, 78), a + math.pi, *q))
+            r = rng.uniform(0.3, 0.6)
+            c.lathe(*u, [(r * 0.8, 4.2), (r, 4.2 + r * 0.8), (r * 0.7, 4.2 + r * 1.5), (0, 4.2 + r * 1.3)], c.tint(((0.36, 0.25, 0.13), (0.52, 0.49, 0.47), (0.30, 0.36, 0.42))[k % 3], 0.15), PLASTER, 8)
+    for e in (26, 73, 122):
+        for _ in range(60):
+            a = rng.uniform(1.98, TAU - 1.98)
+            q = polar(float(shore(a)) + e + rng.uniform(-2.4, 2.4), a)
+            spots.append((*q, a + rng.choice((-1, 1)) * math.pi / 2, c.at(*q) + 0.3))
+    # Harpers and singers in the court of Olwe, listeners in a half ring.
+    x, y, z = -283.0, 0.0, 30.1
+    for k in (-1, 0, 1):
+        q = (x - 1.5 * abs(k), y + 2.6 * k)
+        with c.grown(*q, z, 0.24):
+            harp(c, *q, z)
+        spots.append((q[0] - 0.7, q[1] + 0.2, 0.0, z))
+    for r, n in ((6.5, 11), (8, 13), (9.5, 15)):
+        for k in range(n):
+            a = -1.25 + 2.5 * k / (n - 1)
+            q = polar(r, a + math.pi, x + 2, y)
+            spots.append((*q, a, z))
+    robes = ((0.66, 0.67, 0.70), (0.40, 0.50, 0.62), (0.22, 0.32, 0.46), (0.56, 0.50, 0.58), (0.34, 0.50, 0.50), (0.60, 0.58, 0.54))
+    for k in range(3):
+        with c.spare(k > 0):
+            crowd(c, rng, spots[k::3], robes, FOLK)
+    for _ in range(16):
+        # Swans keep together in small flocks.
+        m = polar(rng.uniform(20, 150), rng.uniform(1.6, TAU - 1.6))
+        way = rng.uniform(0, TAU)
+        for _ in range(rng.integers(3, 8)):
+            q = (m[0] + rng.normal(0, 4.5), m[1] + rng.normal(0, 4.5))
+            living_swan(c, *q, way + rng.normal(0, 0.4), rng.uniform(1.0, 1.25))
+
+
+def living_swan(c, x, y, a, s):
+    white = (0.78, 0.77, 0.75)
+    at = lambda u, h: (*polar(u * s, a, x, y), 0.1 + h * s)
+    loft(c, x, y, 0.1, a, s, [(-0.75, 0.34, 0.02, 0.02), (-0.50, 0.20, 0.22, 0.16), (-0.10, 0.18, 0.30, 0.24), (0.30, 0.16, 0.22, 0.18), (0.50, 0.18, 0.05, 0.06)], white, 7)
+    c.tube([at(0.36, 0.20), at(0.58, 0.42), at(0.46, 0.72), at(0.44, 0.92), at(0.56, 1.0), at(0.68, 0.94)], 0.085 * s, white, PLASTER, 5, 0.05 * s)
+    c.tube([at(0.66, 0.95), at(0.82, 0.88)], 0.04 * s, (0.70, 0.34, 0.06), PLASTER, 4, 0.01 * s)
 
 
 def gems(c):

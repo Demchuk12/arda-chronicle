@@ -57,6 +57,7 @@ Each milestone ends with a working deploy.
         Lorien (Cerin Amroth), Rivendell (the Ford of Bruinen), Bree (the common room of the Pony), Dol Guldur (the
         pits) and Armenelos (the Temple). Read again and left as they are: Dale, Osgiliath, Umbar, Menegroth,
         Nargothrond, Angband, Tirion, Alqualonde.
+  - [x] People, guards and feasts in the cities of the First Age; Angband, Tirion and Alqualondë half as large again.
 
 - [x] **M11 — Global round of improvements.** Plan: https://claude.ai/artifact/313AKwd8os5ixCXoXcZJKW
   - [x] Names of the elder West on the map
