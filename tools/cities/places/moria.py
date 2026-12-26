@@ -15,7 +15,10 @@ import math
 
 import numpy as np
 
+from folk import fellowship, wizard
 from kit import *
+from lamps import beast
+from places.utumno import demon, soldier
 
 HALL = (1500.0, 0.0)
 SECOND = (1500.0, -240.0)
@@ -31,6 +34,7 @@ def build():
     hall(c)
     mazarbul(c)
     second(c)
+    journey(c)
     dale(c)
     c.reach = 18
     return c
@@ -59,6 +63,7 @@ def gate(c):
     c.ground(xs, ys, height, c.land((0.075, 0.085, 0.055), (0.15, 0.15, 0.155), snow=1000))
     c.sea(np.arange(-470, 1, 47), np.arange(-220, 261, 80), -0.7, (0.02, 0.028, 0.032))
     falls_of_sirannon(c)
+    at_the_doors(c)
     # The smooth cliff face, and the doors drawn on it in ithildin.
     x = 6.0
     z = c.at(-2, 0)
@@ -102,6 +107,56 @@ def gate(c):
         u, v = rng.uniform(-600, 10), rng.uniform(-500, 500)
         if c.at(u, v) > 1 and abs(v) > 24:
             c.tree(u, v, rng.uniform(2, 3.6), color=(0.03, 0.045, 0.025), conifer=rng.random() < 0.5, detail=0)
+
+
+def at_the_doors(c):
+    """The Company waits before the Doors while Gandalf tries his words; Bill the pony stands by."""
+    rng = np.random.default_rng(331)
+    wizard(c, 0.2, 2.2, c.at(-2, 0) + 0.15, -0.35)
+    fellowship(c, [(-4.6, -5.6, 0.5), (-9.5, 5.4, 2.8), (-6.2, -7.6, 0.3), (-3.4, 5.4, -0.3), (-7.4, -3.4, 0.2), (-11.2, -6.4, 0.9), (-6.6, 6.6, -0.6), (-8.0, 7.6, -0.4)], rng)
+    x, y = -12.6, -8.2
+    z = c.at(x, y)
+    beast(c, x, y, z, 1.0, 1.15, "horse", rng, (0.20, 0.12, 0.06))
+    for s in (-1, 1):
+        c.blob(*polar(s * 0.24, 1.0 + math.pi / 2, x, y), z + 0.95, 0.24, (0.30, 0.24, 0.15), PLASTER, 1.1, 0.1, 3, 6, base=-1)
+
+
+def journey(c):
+    """The Company in the great hall, at Balin's tomb and on the far side of the Bridge, where Gandalf stands before the Balrog."""
+    rng = np.random.default_rng(333)
+    x, y = HALL[0] - 44, HALL[1]
+    wizard(c, x + 4, y, 0.02, 0.0)
+    c.blob(*polar(0.42, -0.9, x + 4, y), 2.1, 0.22, (0.75, 0.86, 0.98), GLOW, 1, 0, 3, 7, base=-1)
+    fellowship(c, [(x - 9, y + 0.4, 0), (x - 6.6, y - 1.0, 0), (x - 0.6, y + 1.6, 0), (x + 3.0, y + 1.6, 0), (x - 2.0, y - 0.9, 0), (x - 2.4, y + 0.6, 0), (x - 4.6, y - 0.3, 0), (x - 4.8, y + 1.0, 0)], rng, 0.02)
+    x, y = HALL[0] + 20, HALL[1] + 120
+    # Gandalf reads from the book, and Gimli has cast his hood over his face by the tomb.
+    wizard(c, x - 3.9, y - 0.3, 0.02, 0.0, light=True, hat=False)
+    c.box(x - 3.45, y - 0.3, 0, 0.42, 0.62, 1.04, 1.10, (0.52, 0.46, 0.33), PLASTER)
+    fellowship(c, [(x - 0.8, y - 3.4, 1.4), (x + 2.2, y - 3.3, 1.9), (x - 9, y - 5.4, 2.8), (x - 0.6, y + 2.5, -math.pi / 2), (x - 4.8, y + 1.3, -0.4), (x - 5.4, y + 2.6, -0.5), (x + 4.2, y - 0.6, math.pi), (x + 4.6, y + 1.0, math.pi)], rng, 0.02)
+    x, y = SECOND
+    east = x + 46
+    wizard(c, east + 7.8, y, 1.5, math.pi)
+    # Glamdring glitters white in his other hand.
+    q = polar(0.4, math.pi + 0.9, east + 7.8, y)
+    c.tube([(*q, 2.5), (*polar(0.75, math.pi, *q), 3.35)], 0.035, (0.80, 0.90, 1.0), GLOW, 4, 0.008)
+    demon(c, east - 3.6, y, 0.0, 0.0, 6.6, rng)
+    fellowship(c, [(east + 18.6, y - 1.2, math.pi), (east + 19.8, y + 1.4, math.pi), (east + 27, y + 2.4, 2.9, 2.3), (east + 26, y - 1.4, 3.2, 1.9), (east + 23.0, y + 0.4, math.pi, 0.5), (east + 29, y - 2.6, 3.3, 3.2), (east + 30.4, y + 0.6, 3.1, 3.7), (east + 31.6, y - 0.8, 3.1, 4.2)], rng, 0.02)
+    for k in range(120):
+        # Orcs crowd the hall beyond the fire, and give way before what comes.
+        u, v = east - 38 - abs(rng.normal(0, 17)), y + rng.uniform(-18, 18)
+        if u > x - 100 and (abs(v - y) > 4.4 or u < east - 60):
+            with c.spare(k % 3 > 0):
+                soldier(c, u, v, 0, rng.normal(0, 0.3), rng)
+    for s in (-1, 1):
+        # Two trolls have thrown slabs across the fissure.
+        c.box(east - 31.5, y + s * 12.5, 0.05 * s, 9.6, 4.2, 0.02, 0.7, (0.20, 0.195, 0.20), BASALT)
+        u, v = east - 38.4, y + s * 12.2
+        hide = (0.11, 0.13, 0.11)
+        c.lathe(u, v, [(0.75, 1.2), (1.05, 2.0), (1.2, 3.0), (0.6, 3.7), (0, 3.8)], hide, ROCK, 9)
+        c.blob(*polar(0.5, 0, u, v), 3.75, 0.52, hide, ROCK, 1.0, 0.08, 5, 8, base=-1)
+        for t in (-1, 1):
+            c.tube([(u, v + 0.45 * t, 1.6), (u + 0.25, v + 0.55 * t, 0.8), (u, v + 0.55 * t, 0.0)], 0.42, hide, ROCK, 7, 0.34)
+            c.tube([(u, v + 1.1 * t, 3.2), (u + 0.3, v + 1.5 * t, 2.2), (u + 1.0, v + 1.3 * t, 1.3)], 0.34, hide, ROCK, 7, 0.24)
 
 
 def falls_of_sirannon(c):
@@ -482,6 +537,8 @@ def dale(c):
     z = c.at(x, y)
     c.lathe(x, y, [(3.4, z - 2), (3.4, z + 0.5), (2.6, z + 0.5), (2.6, z + 1.0)], (0.40, 0.39, 0.36), ASHLAR, 10)
     c.lathe(x, y, [(1.5, z + 1.0), (1.3, z + 4), (1.22, z + 11), (0.9, z + 12.2), (0.2, z + 11.6)], (0.44, 0.43, 0.40), ASHLAR, 9, flat=True)
+    # Gimli would not pass without a look into the water; Frodo and Sam went with him.
+    fellowship(c, [None, None, None, (x + 9, y + 6.4, 0.5), (x + 7.4, y + 8.0, 0.45), (x + 6.6, y + 5.0, 0.55)], np.random.default_rng(337))
     for k, (u, v) in enumerate(((4.4, 1.0), (5.6, -2.0), (3.6, -3.4))):
         c.box(x + u, y + v, 0.6 * k, 1.8, 1.4, z - 0.4, z + 0.9, (0.42, 0.41, 0.38), ASHLAR)
     # The spring of the Silverlode in its stone basin.

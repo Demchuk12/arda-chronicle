@@ -519,5 +519,9 @@
   behind it stay low enough for Menelmacar to rise over them. The book does not say how Oromë looked, only that Nahar was with him.
   Armenelos shows the city of the good years, with the prayer of spring on the Meneltarma and the eagles of the King's tower, so its Temple still stands apart.
   Annatar teaches openly in the court of the Mírdain, where the book gives no place. Markets, carts and clothes are ours in all of them.
+- **Moments of the story in the Third Age models.** One model shows scenes that lie days or years apart: Bilbo's party and Gandalf's cart in
+  Hobbiton, the Council and the Ford at Rivendell, the Doors, the Chamber of Mazarbul and the Bridge in Moria. So the Company stands in several
+  places at once, and each view names its chapter. Seats at the Council, the tables of the party and the order of the riders are ours.
+  The Party Field is levelled below the Hill, because the tables would not stand on its slope. The figures live in `tools/cities/folk.py`.
 - **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
   enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.

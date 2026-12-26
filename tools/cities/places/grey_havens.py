@@ -13,7 +13,9 @@ import math
 import numpy as np
 
 import elven
+from folk import DARK, FAIR, hobbit, strewn, thinned, wizard
 from kit import *
+from lamps import beast, person
 
 S = 1.25
 PORT = svg("M-141-169Q-2-231 122-150L194-71 198 74Q165 174 56 190L-96 179-156 133-34 71 11 1-32-91Z", S)[0]
@@ -86,6 +88,7 @@ def build():
     ships(c)
     halls(c)
     gates(c)
+    farewell(c)
     for side in (-1, 1):
         mole(c, side)
     for turn in (False, True):
@@ -189,6 +192,49 @@ def halls(c):
             c.box(*q, a, 16, 1.2, max(c.at(*q), z) - 0.5, max(c.at(*q), z) + 0.9, (0.42, 0.31, 0.18), TIMBER)
 
 
+ROBES = ((0.60, 0.60, 0.57), (0.12, 0.22, 0.32), (0.36, 0.41, 0.46), (0.15, 0.27, 0.24), (0.46, 0.38, 0.20), (0.26, 0.28, 0.36))
+
+
+def farewell(c):
+    """The Keepers of the Rings go down to the white ship, and three hobbits stay on the quay."""
+    rng = np.random.default_rng(351)
+    spots = []
+    for line in STREETS:
+        spots += strewn(c, rng, dense(line, 5), 15, 2.0, 0.35)
+    for p in dense(QUAY, 9)[6:-6]:
+        # The waterfront; only the root of the northern pier is left to those who part.
+        if rng.random() < 0.7 and math.dist(p, (PIERS[0][0] * S, PIERS[0][1] * S)) > 17:
+            q = p + np.array([rng.uniform(7, 15), rng.uniform(-3, 3)])
+            spots.append((*q, rng.uniform(0, TAU), c.at(*q) + 0.05))
+    for x, y, a in PIERS[1:]:
+        for _ in range(8):
+            q = polar(rng.uniform(-2.6, 2.6), a + math.pi / 2, *polar(rng.uniform(8, 98), a, x * S, y * S))
+            spots.append((*q, a + rng.choice((0, math.pi)) + rng.normal(0, 0.4), 6.6))
+    thinned(c, rng, spots, ROBES, 1.98)
+    x, y, a = PIERS[0][0] * S, PIERS[0][1] * S, PIERS[0][2]
+    put = lambda u, v: polar(v, a + math.pi / 2, *polar(u, a, x, y))
+    z = 6.62
+    # Cirdan leads, old and bearded; Elrond, Galadriel and Gandalf follow with Bilbo, and Frodo turns back once more.
+    q = put(31, 0.8)
+    person(c, *q, z, a, 2.02, (0.40, 0.45, 0.50), (0.60, 0.60, 0.59))
+    c.lathe(*polar(0.12, a, *q), [(0.01, z + 1.05), (0.12, z + 1.5), (0.10, z + 1.80), (0, z + 1.82)], (0.62, 0.62, 0.61), PLASTER, 6)
+    person(c, *put(27.5, -1.2), z, a, 2.0, (0.32, 0.36, 0.42), DARK)
+    person(c, *put(26.6, 0.9), z, a, 2.0, (0.74, 0.74, 0.70), (0.62, 0.47, 0.17))
+    wizard(c, *put(21.5, -1.4), z, a + math.pi - 0.2, (0.72, 0.72, 0.70), light=False, hat=False)
+    hobbit(c, *put(22.6, 0.7), z, a, rng, (0.36, 0.30, 0.09), hair=(0.60, 0.59, 0.57))
+    hobbit(c, *put(18.6, 0.2), z, a + math.pi, rng, (0.16, 0.22, 0.13), hair=(0.17, 0.09, 0.04))
+    # He holds up the glass of Galadriel.
+    c.blob(*polar(0.3, a + math.pi, *put(18.6, 0.2)), z + 0.78, 0.07, (0.85, 0.94, 1.0), GLOW, 1, 0, 3, 6, base=-1)
+    for k, (v, coat) in enumerate(((-1.1, (0.38, 0.31, 0.10)), (0.1, (0.30, 0.20, 0.10)), (1.2, (0.13, 0.17, 0.27)))):
+        hobbit(c, *put(12.6 - 0.4 * (k % 2), v), z, a, rng, coat)
+    for u, v, s, coat in ((-9, -7.5, 1.7, (0.70, 0.71, 0.73)), (-10.5, -3.6, 1.12, (0.27, 0.17, 0.09)), (-10, 3.4, 1.1, (0.17, 0.10, 0.06)), (-12.4, 0.2, 1.12, (0.34, 0.25, 0.16)), (-13.5, 5.4, 1.12, (0.24, 0.15, 0.08))):
+        q = put(u, v)
+        beast(c, *q, c.at(*q) + 0.1, a + rng.normal(0, 0.4), s, "horse", rng, coat)
+    for k in range(9):
+        q = put(39 + 3.1 * k, (-1) ** k * 2.2)
+        person(c, *q, z, a + math.pi / 2 * (-1) ** (k + 1), 1.98, ROBES[k % 6], (DARK, FAIR)[k % 2])
+
+
 def gates(c):
     """The gates of the Havens on the eastern road, and a pointed arch above the chief quay."""
     x, y = 270, 90
@@ -211,7 +257,7 @@ def mole(c, side):
 
 def south(c, turn):
     """The haven on the southern shore, and its fellow across the firth: a long quay with stairs to the water, halls on terraces and a grove."""
-    rng = c.rng
+    rng, rng2 = c.rng, np.random.default_rng(353)
     x0, y0 = SOUTH
     quay = dense(np.array([(x0 - 208.0, y0), (x0 + 208.0, y0)]), 6)
     c.wall(quay[::-1], -8, np.full(len(quay), 7.2), 7, GREY_, batter=0.03, merlons=0, course=True)
@@ -237,6 +283,13 @@ def south(c, turn):
     c.ship(x0 + 60, y0 + 150, 0.6, 2.9, 56, WHITE_, swan=True)
     for k, line in enumerate(LANES):
         c.road(dense(line, 5), 6, (0.50, 0.485, 0.43), lift=1.3 if k == 3 else 0.3)
+    spots = []
+    for line in LANES:
+        spots += strewn(c, rng2, dense(line, 5), 14, 2.0, 0.4)
+    for _ in range(46):
+        q = (x0 + rng2.uniform(-200, 200), y0 - rng2.uniform(3, 11))
+        spots.append((*q, rng2.uniform(0, TAU), 7.25))
+    thinned(c, rng2, spots, ROBES, 1.98)
     placed = []
     level = lambda x, y, a, l, w: max(c.at(*p) for p in c.corners(x, y, a, l, w))
     for x, y, a, l, w, h, k in ((x0, y0 - 104, 0, 44, 17, 13, 0), (x0 - 78, y0 - 104, 0.05, 26, 12, 9, 2), (x0 + 84, y0 - 106, -0.05, 26, 12, 9, 2), (x0 - 150, y0 - 112, 0.1, 30, 13, 10, 1), (x0 + 156, y0 - 114, -0.1, 30, 13, 10, 0)):

@@ -13,7 +13,9 @@ import math
 import numpy as np
 
 import elven
+from folk import DARK, FAIR, fellowship, hobbit, strewn, thinned, wizard
 from kit import *
+from lamps import dwarf, person, rider, table
 
 RIVER = spline([(520, 330), (330, 270), (232, 190), (196, 60), (110, -40), (10, -78), (-69, -104), (-130, -140), (-190, -222), (-260, -380), (-300, -640)], 7)
 SHELF = [(-190, 8), (-150, 150), (-40, 196), (80, 190), (170, 150), (182, 60), (134, -8), (70, -34), (0, -50), (-80, -62), (-150, -48)]
@@ -93,6 +95,7 @@ def build():
         c.road(line, 2.2, (0.05, 0.10, 0.095), WATER, lift=0.3)
 
     house(c)
+    people(c, [path, drive, *walks])
     busy = [path, drive, *walks, *brook]
 
     def clear(x, y):
@@ -185,7 +188,85 @@ def house(c):
             elven.tower(c, *polar(10.5, a, *polar(5.5, a + math.pi / 2, u, v)), h, 2.0, 12 + 2 * (k % 3), pale, ROOF, fins=4, levels=2)
 
 
+def people(c, walks):
+    """The folk of Elrond in the gardens, and his Council in the court before the great hall."""
+    rng = np.random.default_rng(301)
+    robes = ((0.60, 0.59, 0.55), (0.11, 0.21, 0.30), (0.13, 0.27, 0.17), (0.40, 0.24, 0.10), (0.33, 0.37, 0.42), (0.29, 0.16, 0.27))
+    x, y = HOUSE
+    z = 28.6
+    spots = []
+    for line in walks:
+        spots += strewn(c, rng, line, 9, 1.0)
+    for _ in range(26):
+        # The lower terrace and its rail over the valley.
+        spots.append((x + rng.uniform(-70, 70), y - 41 + rng.uniform(-1.6, 1.6), rng.choice((-math.pi / 2, 0, math.pi)) + rng.normal(0, 0.4), z - 2.2))
+    for _ in range(14):
+        spots.append((x - rng.uniform(8, 32), y - rng.uniform(9, 15), rng.uniform(0, TAU), z))
+    thinned(c, rng, spots, robes, 1.98)
+    # The Council sits in a ring; Frodo has laid the Ring on the stone in the middle.
+    ox, oy = x + 14.5, y - 10.5
+    c.lathe(ox, oy, [(0.62, z), (0.50, z + 0.14), (0.34, z + 0.2), (0.32, z + 0.7), (0.56, z + 0.82), (0, z + 0.82)], elven.IVORY, PLASTER, 12)
+    rim = np.linspace(0, TAU, 13)
+    c.tube(np.column_stack([ox + 0.075 * np.cos(rim), oy + 0 * rim, z + 0.92 + 0.075 * np.sin(rim)]), 0.02, (0.95, 0.66, 0.16), GLOW, 5)
+    seats = np.linspace(0, TAU, 13)[:-1] + math.pi / 2
+    for k, a in enumerate(seats):
+        q = polar(4.3, a, ox, oy)
+        c.box(*q, a, 0.7, 0.8, z, z + 0.46, (0.34, 0.24, 0.13), TIMBER)
+        c.box(*polar(0.38, a, *q), a, 0.08, 0.8, z + 0.4, z + (1.9 if k == 0 else 1.35), (0.34, 0.24, 0.13), TIMBER)
+        p, turn, low = polar(-0.12, a, *q), a + math.pi, z - 0.28
+        if k == 0:
+            # Elrond, with a circlet of silver.
+            person(c, *p, low, turn, 2.0, (0.30, 0.13, 0.10), DARK)
+            c.lathe(*p, [(0.15, low + 1.88), (0.165, low + 1.93), (0.15, low + 1.96)], (0.62, 0.64, 0.68), METAL, 9)
+        elif k in (1, 2, 10, 11):
+            # Glorfindel, Erestor, Galdor of the Havens and Legolas.
+            person(c, *p, low, turn, 1.95, {1: (0.62, 0.60, 0.50), 2: (0.12, 0.18, 0.30), 10: (0.42, 0.46, 0.50), 11: (0.15, 0.28, 0.11)}[k], FAIR if k in (1, 11) else DARK)
+        elif k in (3, 4):
+            dwarf(c, *p, z - 0.05, turn, rng)
+        elif k == 5:
+            fellowship(c, [None, (*p, turn)], rng, low)
+        elif k == 6:
+            fellowship(c, [(*p, turn)], rng, low)
+        elif k == 9:
+            wizard(c, *p, low, turn, light=False, hat=False)
+        else:
+            hobbit(c, *p, z + 0.12, turn, rng, (0.36, 0.30, 0.09) if k == 7 else (0.16, 0.22, 0.13), hair=(0.55, 0.53, 0.50) if k == 7 else None)
+    for u, v in ((-52, -33), (54, -32)):
+        table(c, x + u, y + v, 0.04, 7, z - 2.2, rng)
+
+
 FORD = (3200.0, 0.0)
+
+
+def pursuit(c, road, climb):
+    """Frodo on Asfaloth turns on the far bank; the Nine are at the Ford and the flood takes the first of them."""
+    ox, oy = FORD
+    rng = np.random.default_rng(303)
+    black = (0.018, 0.017, 0.020)
+    def nazgul(x, y, z, a):
+        rider(c, x, y, z, a, 1.75, rng, (0.030, 0.028, 0.030), black, black, 2.15)
+        # A hood without a face.
+        c.lathe(x, y, [(0.42, z + 1.95), (0.27, z + 2.5), (0.20, z + 2.95), (0.17, z + 3.15), (0, z + 3.32)], black, PLASTER, 8)
+        q = polar(0.35, a - 0.9, x, y)
+        c.tube([(*q, z + 2.4), (*polar(0.9, a, *q), z + 3.5)], 0.035, (0.52, 0.56, 0.60), METAL, 4, 0.008)
+    for u, v, a in ((-7, 6, 0.4), (3, -3, 0.1), (12, 9, 0.5)):
+        nazgul(ox + u, oy + v, -0.55, a)
+    for u, v, a in ((-37, -5, 0.1), (-44, 5, 0.2), (-51, -8, 0.0), (-60, 3, 0.1), (-69, -4, 0.0), (-46, -15, 0.4)):
+        nazgul(ox + u, oy + v, c.at(ox + u, oy + v) + 0.1, a)
+    # Glorfindel and Strider come up behind with burning brands.
+    for k, (u, v) in enumerate(((-88, 5), (-92, -3), (-98, 2), (-100, -4), (-101, 4))):
+        x, y = ox + u, oy + v
+        z = c.at(x, y) + 0.1
+        if k < 2:
+            person(c, x, y, z, 0.1, 1.98, ((0.62, 0.61, 0.56), (0.12, 0.15, 0.10))[k], (FAIR, DARK)[k])
+        else:
+            hobbit(c, x, y, z, 0.1, rng)
+        q = polar(0.4, -0.5, x, y)
+        c.tube([(*q, z + 1.0), (*q, z + 1.75)], 0.035, OAK, TIMBER, 4)
+        c.flame(*q, z + 1.7, 0.7, 4)
+    x, y = climb[7][:2]
+    z = c.at(x, y)
+    rider(c, x, y, z + 0.1, math.atan2(oy - y, ox - x), 1.75, rng, (0.80, 0.79, 0.75), (0.16, 0.22, 0.13), (0.17, 0.09, 0.04), 1.25)
 
 
 def ford(c):
@@ -245,6 +326,7 @@ def ford(c):
         k = int(np.argmin(np.abs(river[:, 1] - (oy + v))))
         if abs(v) > 11:
             c.boulder(river[k, 0] + u, oy + v, rng.uniform(0.6, 2.6), color=(0.25, 0.235, 0.21))
+    pursuit(c, road, climb)
     clear = lambda x, y: gap(x, y, river)[0] > 38 and gap(x, y, road)[0] > 9 and gap(x, y, climb)[0] > 7
     c.spread(260, (ox - 260, ox - 40, oy - 240, oy + 300), lambda x, y: clear(x, y) and noise(x, y, 60) > 0.15, (3, 5.5), 0.5, detail=1)
     c.spread(900, (ox - 800, ox + 700, oy - 800, oy + 800), lambda x, y: clear(x, y) and noise(x, y, 110) > (0.35 if x < ox and x > ox - 330 else -0.25) and c.at(x, y) < 260, (4, 7.5), 0.9, steep=1.3)

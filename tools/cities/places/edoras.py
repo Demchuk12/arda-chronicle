@@ -12,7 +12,10 @@ import math
 
 import numpy as np
 
+from folk import FAIR, fellowship, strewn, thinned, wizard
 from kit import *
+from lamps import beast, person
+from lamps import rider as horseman
 
 GATE = -1.26
 WALL = [(-0.3, 214), (0.35, 205), (0.95, 212), (1.6, 202), (2.2, 215), (2.85, 206), (3.45, 214), (4.1, 204), (4.6, 212), (5.05, 211), (5.6, 205)]
@@ -151,6 +154,8 @@ def build():
 
     meduseld(c)
     golden_hall(c)
+    audience(c)
+    people(c, way, lanes)
     paddocks(c, way, mounds)
     # Herds graze on the plain, and willows stand along the Snowbourn.
     for _ in range(150):
@@ -284,12 +289,7 @@ def homestead(c, x, y, a, l, w, side):
 def horse(c, x, y, a):
     z = c.at(x, y)
     coat = [(0.55, 0.52, 0.46), (0.13, 0.065, 0.03), (0.07, 0.045, 0.03), (0.24, 0.14, 0.06)][c.rng.integers(4)]
-    c.box(x, y, a, 1.7, 0.6, z + 0.85, z + 1.6, coat, PLASTER)
-    c.box(*polar(1.05, a, x, y), a, 0.45, 0.35, z + 1.2, z + 2.2, coat, PLASTER)
-    c.box(*polar(1.4, a, x, y), a, 0.7, 0.3, z + 1.85, z + 2.2, coat, PLASTER)
-    for u in (-0.7, 0.7):
-        for v in (-0.2, 0.2):
-            c.box(*polar(v, a + math.pi / 2, *polar(u, a, x, y)), a, 0.16, 0.16, z - 0.1, z + 0.9, coat, PLASTER)
+    beast(c, x, y, z, a, 1.6, "horse", own_numbers(x, y), coat)
 
 
 def meduseld(c):
@@ -395,6 +395,79 @@ def meduseld(c):
     for side in (-1, 1):
         c.banner(*put(38, side * 9), z, 15, (0.09, 0.22, 0.09), -0.5, 8)
         c.house(*put(-6, side * 24), a, 26, 9, z - 3.2, 3.6, 5, STRAW, oak, TIMBER, THATCH, storeys=1, chimney=0, gable=oak)
+
+
+GREEN = (0.07, 0.17, 0.07)
+
+
+def spearman(c, x, y, z, a):
+    """A guard of the Mark with helm, spear and round shield."""
+    person(c, x, y, z, a, 1.9, GREEN, FAIR)
+    c.lathe(x, y, [(0.16, z + 1.68), (0.17, z + 1.80), (0.10, z + 1.98), (0, z + 2.08)], (0.52, 0.42, 0.20), METAL, 8)
+    q = polar(0.42, a - 1.1, x, y)
+    c.tube([(*q, z), (*q, z + 2.7)], 0.03, OAK, TIMBER, 4, 0.02)
+    p = polar(0.36, a + 0.8, x, y)
+    m, out, along = np.array([*p, z + 1.05]), np.array([*polar(1, a), 0]), np.array([*polar(1, a + math.pi / 2), 0])
+    t = np.linspace(0, TAU, 13)[:, None]
+    disc = lambda r, o: m + out * o + r * (np.cos(t) * along + np.sin(t) * np.array([0, 0, 1]))
+    c.surface(np.stack([disc(0.42, 0), disc(0.36, 0.06), disc(0.01, 0.16)]), (0.10, 0.24, 0.11), METAL, True)
+
+
+def people(c, way, lanes):
+    """The folk of the Mark in their town, guards at the gate and the stair, and an eored that rides out."""
+    rng = np.random.default_rng(321)
+    robes = ((0.38, 0.30, 0.17), (0.13, 0.25, 0.12), (0.30, 0.17, 0.09), (0.46, 0.42, 0.32), (0.36, 0.12, 0.07), (0.17, 0.21, 0.27))
+    town = np.array([p for p in way if float(spread(*p)) < 205])
+    spots = strewn(c, rng, town, 95, 2.4, 0.4)
+    for lane in lanes:
+        spots += strewn(c, rng, lane, 20, 1.4)
+    thinned(c, rng, spots, robes, 1.82)
+    put = lambda u, v: polar(v, FRONT + math.pi / 2, *polar(u, FRONT))
+    z = c.at(0, 0) + 2.1
+    for side in (-1, 1):
+        for u, v in ((39.6, 7.6), (38, 3.4), (41, 9.8)):
+            spearman(c, *put(u, side * v), z, FRONT)
+        q = polar(side * 4.6, GATE + math.pi / 2, *place(219, GATE))
+        spearman(c, *q, c.at(*q) + 0.2, GATE)
+    out = way if float(spread(*way[0])) < float(spread(*way[-1])) else way[::-1]
+    out = np.array([p for p in out if 238 < float(spread(*p)) < 420])
+    length = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(out, axis=0).T))])
+    along = lambda s: np.array([np.interp(s, length, out[:, 0]), np.interp(s, length, out[:, 1])])
+    for k in range(36):
+        # Two by two, with tall ash spears.
+        s = 92 - 3.6 * (k // 2)
+        x, y = along(s)
+        u, v = along(s + 3) - (x, y)
+        a = math.atan2(v, u)
+        q = polar(1.5 * (1 if k % 2 else -1), a + math.pi / 2, x, y)
+        h = c.at(*q) + 0.35
+        horseman(c, *q, h, a, 1.65, rng, c.tint(((0.52, 0.50, 0.45), (0.16, 0.09, 0.05), (0.28, 0.17, 0.08))[k % 3], 0.15), GREEN, FAIR, 1.95)
+        p = polar(0.36, a - 1.2, *q)
+        c.tube([(*p, h + 1.3), (*polar(-0.3, a, *p), h + 4.6)], 0.032, OAK, TIMBER, 4, 0.015)
+        c.lathe(*q, [(0.16, h + 2.72), (0.17, h + 2.85), (0.09, h + 3.02), (0, h + 3.12)], (0.52, 0.42, 0.20), METAL, 7)
+        if k in (0, 14, 28):
+            c.banner(*polar(-0.3, a, *p), h + 1.2, 4.2, (0.09, 0.24, 0.09), a + math.pi, 2.2)
+
+
+def audience(c):
+    """Theoden in his chair with Grima at his feet and Eowyn behind him; the four travellers stand before the dais."""
+    x, y = 3000.0, 0.0
+    rng = np.random.default_rng(323)
+    person(c, x + 24.75, y, 1.42, math.pi, 1.75, (0.24, 0.08, 0.05), (0.72, 0.71, 0.67))
+    c.lathe(x + 24.55, y, [(0.02, 2.05), (0.17, 2.55), (0.12, 2.90), (0, 2.92)], (0.72, 0.71, 0.67), PLASTER, 7)
+    c.lathe(x + 24.75, y, [(0.15, 3.06), (0.17, 3.12), (0.15, 3.15)], (0.80, 0.58, 0.18), METAL, 9)
+    person(c, x + 22.9, y - 1.7, 0.45, math.pi - 0.3, 1.62, (0.035, 0.033, 0.036), DARK_)
+    person(c, x + 25.7, y + 1.75, 1.05, math.pi, 1.76, (0.74, 0.73, 0.68), (0.66, 0.49, 0.18))
+    wizard(c, x + 15.6, y + 0.4, 0.06, 0.0, light=False)
+    fellowship(c, [(x + 13.8, y + 2.1, 0), None, (x + 13.6, y - 1.0, 0), (x + 13.2, y + 0.6, 0)], rng, 0.06)
+    for s in (-1, 1):
+        for u in (19.0, 16.4, -20, -26):
+            spearman(c, x + u, y + s * 6.9, 0.05, math.pi if u > 0 else -s * math.pi / 2)
+    robes = ((0.38, 0.30, 0.17), (0.13, 0.25, 0.12), (0.30, 0.17, 0.09), (0.36, 0.12, 0.07))
+    thinned(c, rng, [(x + u + e, y + s * (9 + v), -math.copysign(math.pi / 2, v) * 1.0, -0.42) for u in (-19, -8, 3) for s in (-1, 1) for v in (-1.2, 1.2) for e in rng.choice(np.arange(-3, 3.1, 1.2), 3, replace=False)], robes, 1.85)
+
+
+DARK_ = (0.05, 0.045, 0.04)
 
 
 def paddocks(c, way, mounds):
