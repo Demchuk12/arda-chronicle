@@ -15,7 +15,7 @@ import numpy as np
 import elven
 from kit import *
 from lamps import beast, crowd, guard, table
-from places.menegroth import lamp, lantern
+from places.menegroth import lamp, lantern, true_size
 
 WATER_ = -23.0
 GOLDEN = (0.62, 0.555, 0.435)
@@ -27,6 +27,11 @@ RINGWIL = spline([(-900, 420), (-640, 330), (-440, 350), (-260, 250), (-130, 205
 ROAD = spline([(98, 0), (140, 4), (230, -40), (360, 10), (560, -60), (900, 20)], 8)
 HALL = (0.0, -1750.0)
 ARMOURY = (0.0, -1860.0)
+# The gorge, the hills and the front are drawn small and grow this many times, the halls below them less;
+# people, beasts, tables and the wood keep their size.
+WIDE = 1.8
+DEEP = 1.35
+FOLK = 1.95 / WIDE
 OAKS = ((0.10, 0.15, 0.04), (0.085, 0.13, 0.04), (0.125, 0.155, 0.045), (0.07, 0.115, 0.04))
 
 
@@ -35,8 +40,7 @@ def build():
     c.proud = 0.12
     noise, rng = c.noise, c.rng
 
-    def height(x, y):
-        x, y = np.asarray(x, float), np.asarray(y, float)
+    def shape(x, y):
         river, _ = gap(x, y, RIVER)
         middle = np.interp(y, RIVER[::-1, 1], RIVER[::-1, 0])
         open_ = smooth(120, 76, np.abs(y))
@@ -56,60 +60,68 @@ def build():
         bank = 11 + 5 * noise(x, y, 40) * smooth(60, 90, np.abs(y))
         return np.where(river < 60, carve(z, river, WATER_ - 3, 13, bank), z)
 
+    height = lambda x, y: WIDE * shape(np.asarray(x, float) / WIDE, np.asarray(y, float) / WIDE)
+
     def extra(x, y, z, slope):
+        x, y, z = x / WIDE, y / WIDE, z / WIDE
         yield 0.8 * smooth(0.42, 0.24, slope) * smooth(80, 70, np.abs(y)) * smooth(36, 30, x) * smooth(-6, 0, x), (0.43, 0.40, 0.33), PAVING
         yield 0.5 * smooth(0.1, 0.6, noise(x, y, 24)) * smooth(0.5, 0.9, slope) * smooth(-4, 8, z), (0.11, 0.14, 0.05), GRASS
         yield 0.35 * smooth(0, 0.6, noise(x, y, 60)) * smooth(110, 170, x), (0.24, 0.22, 0.085), GRASS
 
-    fine = np.arange(-84, 121, 4.0)
+    fine = np.arange(-84, 121, 3.2)
     xs = np.concatenate([np.arange(-920, -400, 40), np.arange(-400, -90, 13), fine, np.arange(130, 400, 18), np.arange(410, 930, 40)])
-    ys = np.concatenate([np.arange(-920, -260, 40), np.arange(-250, -120, 10), np.arange(-114, 235, 4.6), np.arange(244, 420, 16), np.arange(430, 930, 40)])
-    c.ground(xs, ys, height, c.land((0.13, 0.155, 0.05), (0.33, 0.30, 0.245), extra=extra, steep=(0.7, 1.15)))
-    c.river(np.column_stack([RIVER, np.full(len(RIVER), WATER_)]), 32, color=(0.04, 0.085, 0.085))
-    for k in range(4, len(RIVER) - 14, 3):
-        n = int(rng.integers(6, 13))
-        side = np.gradient(RIVER[k : k + n], axis=0)
-        side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
-        p = RIVER[k : k + n] + side * rng.uniform(-10, 10)
-        c.river(np.column_stack([p, np.full(n, WATER_ + 0.14)]), 0.1 + rng.uniform(0.8, 3) * np.sin(np.linspace(0, math.pi, n)) ** 0.7, color=(0.36, 0.43, 0.43), kind=FALLS)
-    c.road(ROAD, 7, (0.38, 0.34, 0.26), lift=0.3)
-    # Ringwil runs quiet through the hills, then leaps down the wall of the gorge.
-    brink = int(np.argmax(RINGWIL[:, 0] > -60))
-    bed = np.minimum.accumulate(height(RINGWIL[:, 0], RINGWIL[:, 1]))
-    c.river(np.column_stack([RINGWIL[: brink + 1], bed[: brink + 1] + 1.5]), 11, color=(0.05, 0.10, 0.095))
-    c.fall(RINGWIL[brink - 1 :], 12, lift=2.2)
-    c.fall(RINGWIL[brink + 1 :] + (0, 4), 5, lift=3.0)
+    ys = np.concatenate([np.arange(-920, -260, 40), np.arange(-250, -176, 9), np.arange(-172, 235, 3.8), np.arange(244, 420, 16), np.arange(430, 930, 40)])
+    c.ground(xs * WIDE, ys * WIDE, height, c.land((0.13, 0.155, 0.05), (0.33, 0.30, 0.245), extra=extra, steep=(0.7, 1.15)))
+    with c.grown(0, 0, 0, WIDE):
+        c.river(np.column_stack([RIVER, np.full(len(RIVER), WATER_)]), 32, color=(0.04, 0.085, 0.085))
+        for k in range(4, len(RIVER) - 14, 11):
+            n = int(rng.integers(4, 8))
+            side = np.gradient(RIVER[k : k + n], axis=0)
+            side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
+            p = RIVER[k : k + n] + side * rng.uniform(-10, 10)
+            c.river(np.column_stack([p, np.full(n, WATER_ + 0.14)]), 0.1 + rng.uniform(0.8, 3) * np.sin(np.linspace(0, math.pi, n)) ** 0.7, color=(0.36, 0.43, 0.43), kind=FALLS)
+        c.road(ROAD, 5, (0.38, 0.34, 0.26), lift=0.3)
+        # Ringwil runs quiet through the hills, then leaps down the wall of the gorge.
+        brink = int(np.argmax(RINGWIL[:, 0] > -60))
+        bed = np.minimum.accumulate(shape(RINGWIL[:, 0], RINGWIL[:, 1]))
+        c.river(np.column_stack([RINGWIL[: brink + 1], bed[: brink + 1] + 1.5]), 11, color=(0.05, 0.10, 0.095))
+        c.fall(RINGWIL[brink - 1 :], 12, lift=2.2)
+        c.fall(RINGWIL[brink + 1 :] + (0, 4), 5, lift=3.0)
 
-    doors(c)
-    balconies(c)
-    busy = [ROAD]
+        doors(c)
+        balconies(c)
+        life(c)
+        for _ in range(170):
+            k = rng.integers(4, len(RIVER) - 4)
+            x, y = RIVER[k] + rng.normal(0, 11, 2)
+            if abs(y) > 10:
+                c.boulder(x, y, rng.uniform(0.9, 3.4), WATER_ - 0.4, (0.32, 0.295, 0.245))
 
     def clear(x, y):
+        x, y = x / WIDE, y / WIDE
         if gap(x, y, RIVER)[0] < 26 or gap(x, y, RINGWIL)[0] < 10 or gap(x, y, ROAD)[0] < 9:
             return False
         return not (-26 < x < 125 and abs(y) < 92)
 
-    for count, reach, size, detail in ((1500, 330, (4, 7), 0), (3000, 900, (9, 14), -1)):
+    for count, reach, size, detail in ((2700, 330 * WIDE, (5, 9), 0), (3300, 900 * WIDE, (13, 20), -1)):
         for _ in range(count):
             x, y = rng.uniform(-reach, reach, 2)
-            if not clear(x, y) or (detail < 0 and max(abs(x), abs(y)) < 325):
+            if not clear(x, y) or (detail < 0 and max(abs(x), abs(y)) < 325 * WIDE):
                 continue
             # Thick woods on the Faroth, open grass of the Guarded Plain in the east.
-            if x > 60 and noise(x, y, 90) < 0.42:
+            if x > 60 * WIDE and noise(x, y, 150) < 0.42:
                 continue
             z = c.at(x, y)
             if abs(c.at(x + 3, y) - z) + abs(c.at(x, y + 3) - z) > 5:
                 continue
             pine = x < 0 and rng.random() < 0.22
             c.tree(x, y, rng.uniform(*size) * (0.75 if pine else 1), z - 0.4, PINE if pine else OAKS[rng.integers(4)], pine, detail=detail)
-    for _ in range(170):
-        k = rng.integers(4, len(RIVER) - 4)
-        x, y = RIVER[k] + rng.normal(0, 11, 2)
-        if abs(y) > 10:
-            c.boulder(x, y, rng.uniform(0.9, 3.4), WATER_ - 0.4, (0.32, 0.295, 0.245))
-    hall(c)
-    armoury(c)
-    life(c)
+    with c.grown(*HALL, 0, DEEP):
+        hall(c)
+        feast(c)
+    with c.grown(*ARMOURY, 0, DEEP):
+        armoury(c)
+        smiths(c)
     c.reach = 18
     return c
 
@@ -213,7 +225,7 @@ def doors(c):
         # Clipped trees and a long pool lighten the terrace.
         c.box(20, side * 34, NORTH_, 22, 5.5, 0, 0.9, GOLDEN, ASHLAR, top_color=(0.05, 0.12, 0.12), top_kind=WATER)
         for v in (18, 50):
-            c.tree(22, side * v, 3.4, 0.2, OAKS[2], tall=1.25, detail=2)
+            c.tree(22, side * v, 2.8, 0.2, OAKS[2], tall=1.25, detail=2)
     # The bridge that opened the hidden city to its foes.
     c.bridge((36, 0, 0.25), (100, 0, 1.6), 11, 2.0, GOLDEN, 3, 1.6, 0, foot=WATER_ - 4, pier=5)
     t = np.linspace(0, 1, 13)
@@ -232,51 +244,84 @@ def doors(c):
 NORTH_ = math.pi / 2
 
 
+ROBES = ((0.10, 0.24, 0.15), (0.52, 0.42, 0.20), (0.56, 0.54, 0.47), (0.12, 0.17, 0.32), (0.34, 0.12, 0.09), (0.30, 0.32, 0.30))
+
+
+def sentry(c, x, y, z, a, times=WIDE):
+    with true_size(c, x, y, z, times):
+        guard(c, x, y, z, a, GREEN_)
+
+
 def life(c):
-    """The people of Finrod before the doors, on the bridge and in the hall, smiths in the armoury."""
+    """The people of Finrod before the doors, on the bridge and on the road."""
     rng = np.random.default_rng(76)
-    robes = ((0.10, 0.24, 0.15), (0.52, 0.42, 0.20), (0.56, 0.54, 0.47), (0.12, 0.17, 0.32), (0.34, 0.12, 0.09), (0.30, 0.32, 0.30))
-    spots = [(rng.uniform(7, 15), rng.choice((-1, 1)) * rng.uniform(4, 66), rng.uniform(0, TAU), 0.3) for _ in range(44)]
-    spots += [(rng.uniform(25, 31.5), rng.choice((-1, 1)) * rng.uniform(14, 56), rng.uniform(0, TAU), 0.3) for _ in range(20)]
-    for _ in range(20):
+    spots = [(rng.uniform(7, 15), rng.choice((-1, 1)) * rng.uniform(4, 66), rng.uniform(0, TAU), 0.3) for _ in range(130)]
+    spots += [(rng.uniform(25, 31.5), rng.choice((-1, 1)) * rng.uniform(14, 56), rng.uniform(0, TAU), 0.3) for _ in range(60)]
+    for _ in range(60):
         t = rng.random()
         spots.append((36 + 64 * t, rng.uniform(-3.8, 3.8), rng.choice((0, math.pi)), 0.35 + 1.35 * t + 1.6 * math.sin(math.pi * t)))
-    for _ in range(18):
+    for _ in range(50):
         k = rng.integers(3, len(ROAD) - 14)
-        q = ROAD[k] + rng.uniform(-2.5, 2.5, 2)
-        spots.append((*q, rng.choice((0, math.pi)), c.at(*q) + 0.3))
+        q = ROAD[k] + rng.uniform(-1.8, 1.8, 2)
+        spots.append((*q, rng.choice((0, math.pi)), c.at(*q) + 0.2))
+    crowd(c, rng, spots, ROBES, FOLK)
     for s in (-1, 1):
-        for k in range(4):
-            guard(c, 6.5 + 4.4 * k, s * 6.6, 0.3, -s * NORTH_, GREEN_)
-        for k in range(3):
-            guard(c, 106 + 4 * k, s * 6.4, c.at(106 + 4 * k, s * 6.4), 0, GREEN_)
-    for x, y, a in ((126, 14, 2.8), (131, 17, 3.4), (134, -12, 2.6), (140, -15, 3.0), (150, 22, 1.0), (156, 27, 0.4), (147, 30, 5.0)):
-        beast(c, x, y, c.at(x, y), a, 1.65, "horse", rng, c.tint(((0.30, 0.19, 0.10), (0.52, 0.49, 0.43), (0.12, 0.08, 0.05))[rng.integers(3)], 0.15))
-    # Long tables stand in the side aisles, and people talk along the nave.
+        for k in range(7):
+            sentry(c, 5.5 + 2.4 * k, s * 6.6, 0.3, -s * NORTH_)
+        for k in range(5):
+            sentry(c, 106 + 2.4 * k, s * 5.4, c.at(106 + 2.4 * k, s * 5.4), 0)
+    for x, y, a in ((126, 14, 2.8), (129, 16, 3.4), (134, -12, 2.6), (137, -14, 3.0), (150, 22, 1.0), (154, 25, 0.4), (147, 28, 5.0), (160, 20, 2.0), (158, 30, 0.9)):
+        beast(c, x, y, c.at(x, y), a, 1.65 / WIDE, "horse", rng, c.tint(((0.30, 0.19, 0.10), (0.52, 0.49, 0.43), (0.12, 0.08, 0.05))[rng.integers(3)], 0.15))
+
+
+def feast(c):
+    """Long tables stand in the side aisles, and people talk along the nave."""
+    rng = np.random.default_rng(78)
+    spots = []
     X, Y = HALL
     for s in (-1, 1):
         for k, u in enumerate((-37, -7.4, 22.3, 51.5)):
-            table(c, X + u, Y + s * 14, 0, 9.5, 0.06, rng, ((0.52, 0.50, 0.42), (0.10, 0.20, 0.14))[k % 2])
+            x, y = X + u, Y + s * 14
+            with true_size(c, x, y, 0.06, DEEP):
+                table(c, x, y, 0, 14, 0.06, rng, ((0.52, 0.50, 0.42), (0.10, 0.20, 0.14))[k % 2])
             for v in (-1, 1):
-                for m in np.linspace(-3.9, 3.9, 5):
+                for m in np.linspace(-6, 6, 8) / DEEP:
                     if rng.random() < 0.8:
-                        spots.append((X + u + m, Y + s * 14 + v * 1.75, -v * NORTH_, -0.42))
-        for _ in range(26):
+                        spots.append((x + m, y + v * 1.75 / DEEP, -v * NORTH_, 0.06 - 0.48 / DEEP))
+        for _ in range(50):
             spots.append((X + rng.uniform(-42, 58), Y + s * rng.uniform(4.5, 9.6), rng.uniform(0, TAU), 0.12))
         for k in range(3):
-            guard(c, X - 45 + 0.5 * k, Y + s * (9.4 + 2.4 * k), 0.06, 0, GREEN_)
+            sentry(c, X - 45 + 0.5 * k, Y + s * (9.4 + 2.4 * k), 0.06, 0, DEEP)
+    crowd(c, rng, spots, ROBES, 1.95 / DEEP)
+
+
+def smiths(c):
     X, Y = ARMOURY
-    for u, v, a in ((-12, 2.6, -1.5), (-6, -2.6, 1.6), (9, 2.7, -1.6), (13, -2.6, 1.4), (22, 1.0, 3.1), (-20, 4.6, 1.2)):
-        spots.append((X + u, Y + v, a, 0.08))
-    crowd(c, rng, spots, robes, 1.95)
+    spots = [(X + u, Y + v, a, 0.08) for u, v, a in ((-12, 2.6, -1.5), (-6, -2.6, 1.6), (9, 2.7, -1.6), (13, -2.6, 1.4), (22, 1.0, 3.1), (-20, 4.6, 1.2), (-1, 1.4, 0.4), (3, -1.8, 2.2), (17, 2.4, -2.2))]
+    crowd(c, np.random.default_rng(79), spots, ROBES, 1.95 / DEEP)
 
 
 def balconies(c):
-    for y, z in ((-52, 46), (52, 47), (-88, 24), (-96, 44), (-118, 12), (-74, 40), (76, 38), (92, 20), (104, 40), (122, 14), (-142, 32), (-160, 10), (136, 34)):
+    """Galleries run along the wall of the gorge in tiers, and lit balconies look out between them."""
+    spot = lambda u, v: (v, u)
+    taken = [(0, 28, 34), *((s * y, z, r) for s in (-1, 1) for y, z, r in ((50, 16, 21), (69, 16, 10), (30, 30, 10))), *((172, z, 15) for z in (-10, 5, 20, 35, 50))]
+    for low, high, z, h in ((-26, 26, 60, 5.4), (38, 66, 44, 5.0), (-66, -38, 44, 5.0), (78, 146, 27, 5.0), (-150, -78, 27, 5.0), (72, 122, 44, 4.8), (-132, -72, 46, 4.8), (80, 128, 9, 4.6), (-138, -80, 9, 4.6)):
+        path = elven.brink(c, np.linspace(low, high, max(3, round((high - low) / 9))), z, spot)
+        if path:
+            elven.gallery(c, path[::-1], z, h, 3.0, GOLDEN, lit=(0.62, 0.38, 0.12))
+            taken += [(q[1], z + 2, 11) for q in path]
+    rng = np.random.default_rng(80)
+    for _ in range(600):
+        y, z = rng.uniform(-190, 215), rng.uniform(-8, 78)
+        if any(math.hypot(y - u, z - v) < m for u, v, m in taken):
+            continue
         xs = np.arange(60, -140, -1.0)
-        above = np.nonzero(c.height(xs, np.full(len(xs), float(y))) > z)[0]
-        if len(above):
-            elven.loggia(c, xs[above[0]] + 1.5, y, z, 0, 8, 6.8, GOLDEN, deep=18, lit=(0.62, 0.38, 0.12))
+        above = np.nonzero(c.height(xs, np.full(len(xs), y)) > z)[0]
+        # A balcony needs a steep face under it and over it.
+        if not len(above) or c.at(xs[above[0]] - 7, y) < z + 6:
+            continue
+        elven.loggia(c, xs[above[0]] + 1.2, y, z, 0, rng.uniform(4.4, 6.4), rng.uniform(4.2, 5.6), GOLDEN, deep=14, lit=(0.62, 0.38, 0.12))
+        taken.append((y, z, 12))
 
 
 # The halls
@@ -440,6 +485,10 @@ def chest(c, x, y, z, a, rng):
         c.blob(*q, h, rng.uniform(0.12, 0.24), tone, METAL, 0.7, 0.2, 2, 5, base=-1)
 
 
+# Weapons, harness and their tables were drawn for the walls and stand this many times smaller.
+ARMS = 0.55
+
+
 def armoury(c):
     """Racks of bright weapons between short pillars."""
     X, Y = ARMOURY
@@ -462,20 +511,28 @@ def armoury(c):
                 shield(c, x, wall - side * 0.35, 8.2, face, 2.0, (GREEN_, (0.05, 0.08, 0.22), (0.30, 0.05, 0.05))[k // 2 % 3])
                 for d in (-1, 1):
                     blade(c, x, wall - side * 0.25, 8.2, face, d * 0.75, 6.2, steel)
-                armour(c, x, wall - side * 3.0, face, steel if k % 4 else (0.60, 0.44, 0.16))
+                for d in (-1.5, 1.5):
+                    with c.grown(x + d, wall - side * 2.4, 0, ARMS):
+                        armour(c, x + d, wall - side * 2.4, face, steel if (k // 2 + (d > 0)) % 3 else (0.60, 0.44, 0.16))
             else:
                 # Spears stand in a rack.
-                c.box(x, wall - side * 1.0, 0, 4.6, 0.8, 0, 0.5, OAK, TIMBER)
-                c.box(x, wall - side * 0.7, 0, 4.6, 0.2, 3.2, 3.5, OAK, TIMBER)
-                for d in np.linspace(-1.9, 1.9, 7):
-                    top = 8 + rng.uniform(-0.3, 0.3)
-                    c.tube([(x + d, wall - side * 1.15, 0.4), (x + d, wall - side * 0.55, top)], 0.06, (0.30, 0.20, 0.10), TIMBER, 4)
-                    elven.slab(c, x + d, wall - side * 0.53, top - 0.1, face, elven.leaf(0.17, 1.4), 0.07, steel, METAL)
-        c.box(X + side * 11, Y, 0, 12, 2.6, 1.4, 1.65, (0.24, 0.14, 0.07), TIMBER)
-        for d in (-5, 5):
-            c.box(X + side * 11 + d, Y, 0, 0.5, 2.2, 0, 1.4, (0.24, 0.14, 0.07), TIMBER)
-        for d in np.linspace(-4.8, 4.8, 7):
-            sword(c, X + side * 11 + d, Y - 1.0, 1.7, steel)
+                for near in (-1.4, 1.4):
+                    x = X + u + near
+                    with c.grown(x, wall, 0, ARMS):
+                        c.box(x, wall - side * 1.0, 0, 4.6, 0.8, 0, 0.5, OAK, TIMBER)
+                        c.box(x, wall - side * 0.7, 0, 4.6, 0.2, 3.2, 3.5, OAK, TIMBER)
+                        for d in np.linspace(-1.9, 1.9, 7):
+                            top = 8 + rng.uniform(-0.3, 0.3)
+                            c.tube([(x + d, wall - side * 1.15, 0.4), (x + d, wall - side * 0.55, top)], 0.06, (0.30, 0.20, 0.10), TIMBER, 4)
+                            elven.slab(c, x + d, wall - side * 0.53, top - 0.1, face, elven.leaf(0.17, 1.4), 0.07, steel, METAL)
+        for u in (6, 14, 22):
+            x = X + side * u
+            with c.grown(x, Y, 0, ARMS):
+                c.box(x, Y, 0, 12, 2.6, 1.4, 1.65, (0.24, 0.14, 0.07), TIMBER)
+                for d in (-5, 5):
+                    c.box(x + d, Y, 0, 0.5, 2.2, 0, 1.4, (0.24, 0.14, 0.07), TIMBER)
+                for d in np.linspace(-4.8, 4.8, 7):
+                    sword(c, x + d, Y - 1.0, 1.7, steel)
     for end, face in ((-l / 2, 0), (l / 2, math.pi)):
         c.window(X + end, Y, 0, face, 5.5, 9.5, color=(0.015, 0.015, 0.017), frame=0.24, out=0.2, pointed=True)
         for v in (-9.5, 9.5):

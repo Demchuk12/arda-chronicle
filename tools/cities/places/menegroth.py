@@ -25,7 +25,14 @@ RIVER = spline([(900, 250), (640, 190), (420, 120), (240, 86), (110, 50), (0, 46
 ROAD = spline([(0, 78), (4, 120), (-24, 190), (30, 300), (-10, 460), (60, 900)], 8)
 HIRILORN = (-112.0, 128.0)
 HALL = (0.0, -1750.0)
+# The lesser doors stand at this distance on both sides, on this line.
+LESSER = (113.0, -10.0)
 BEECH = ((0.115, 0.18, 0.045), (0.14, 0.195, 0.05), (0.095, 0.155, 0.045), (0.17, 0.19, 0.05))
+# The hill, the river and the front are drawn small and grow this many times, the hall below them less;
+# people, beasts, tables and the wood keep their size.
+WIDE = 1.8
+DEEP = 1.35
+FOLK = 1.95 / WIDE
 HOLLY = ((0.04, 0.085, 0.035), (0.055, 0.105, 0.04), (0.05, 0.075, 0.035))
 
 
@@ -34,12 +41,15 @@ def build():
     c.proud = 0.12
     noise, rng = c.noise, c.rng
 
-    def height(x, y):
-        x, y = np.asarray(x, float), np.asarray(y, float)
+    def shape(x, y):
         rr = np.hypot((x - 8) / 235, (y + 150) / 150) + 0.10 * noise(x, y, 85) + 0.05 * noise(x, y, 32)
         round_ = (1 - rr) * 150
         # The rock is cut straight where the front stands.
         e = round_ + (-(y + 3) * 1.4 - round_) * smooth(78, 46, np.abs(x)) * smooth(-70, -30, y)
+        # Beyond the falls the lesser doors have their own cuts.
+        for side in (-1, 1):
+            near = smooth(30, 20, np.abs(x - side * LESSER[0])) * smooth(-90, -50, y)
+            e = e + (-(y - LESSER[1] - 1) * 1.4 - e) * near
         wild = noise.broken(x, y, 70, 4)
         in_ = np.maximum(e, 0)
         hill = 80 * (1 - np.exp(-in_ / 13)) * (0.86 + 0.3 * wild) + 34 * smooth(18, 125, e) + 22 * (wild - 0.45) * smooth(8, 60, e)
@@ -48,54 +58,60 @@ def build():
         river, _ = gap(x, y, RIVER)
         return np.where(river < 40, carve(z, river, WATER_ - 3, 11, 9 + 5 * smooth(40, 120, np.abs(x))), z)
 
+    height = lambda x, y: WIDE * shape(np.asarray(x, float) / WIDE, np.asarray(y, float) / WIDE)
+
     def extra(x, y, z, slope):
+        x, y, z = x / WIDE, y / WIDE, z / WIDE
         yield 0.85 * smooth(3, 0, np.abs(y - 13) - 14) * smooth(46, 40, np.abs(x)), (0.40, 0.39, 0.35), PAVING
         # Beech mast and old leaves lie under the northern wood.
         yield 0.45 * smooth(-0.1, 0.6, noise(x, y, 33)) * smooth(60, 90, y) * smooth(0.5, 0.2, slope), (0.20, 0.135, 0.055), GRASS
         yield 0.45 * smooth(0.1, 0.6, noise(x, y, 21)) * smooth(0.5, 0.9, slope) * smooth(2, 10, z), (0.10, 0.14, 0.055), GRASS
 
-    fine = np.arange(-208, 209, 4.6)
+    fine = np.arange(-208, 209, 3.6)
     far = np.concatenate([np.arange(-920, -400, 40), np.arange(-400, -210, 15)])
     xs = np.concatenate([far, fine, -far[::-1]])
-    ys = np.concatenate([np.arange(-920, -330, 40), np.arange(-330, -80, 9), np.arange(-80, 175, 4.2), np.arange(180, 400, 15), np.arange(410, 930, 40)])
-    c.ground(xs, ys, height, c.land((0.105, 0.145, 0.045), (0.27, 0.265, 0.235), extra=extra, steep=(0.7, 1.15)))
-    c.river(np.column_stack([RIVER, np.full(len(RIVER), WATER_)]), 27, color=(0.04, 0.09, 0.085))
-    for k in range(5, len(RIVER) - 14, 4):
-        n = int(rng.integers(6, 12))
-        side = np.gradient(RIVER[k : k + n], axis=0)
-        side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
-        p = RIVER[k : k + n] + side * rng.uniform(-8, 8)
-        c.river(np.column_stack([p, np.full(n, WATER_ + 0.14)]), 0.1 + rng.uniform(0.7, 2.2) * np.sin(np.linspace(0, math.pi, n)) ** 0.7, color=(0.36, 0.43, 0.43), kind=FALLS)
-    c.road(ROAD, 7, (0.38, 0.35, 0.28), lift=0.3)
-    gates(c)
-    balconies(c)
-    hirilorn(c)
+    ys = np.concatenate([np.arange(-920, -330, 40), np.arange(-330, -80, 7), np.arange(-80, 175, 3.4), np.arange(180, 400, 15), np.arange(410, 930, 40)])
+    c.ground(xs * WIDE, ys * WIDE, height, c.land((0.105, 0.145, 0.045), (0.27, 0.265, 0.235), extra=extra, steep=(0.7, 1.15)))
+    with c.grown(0, 0, 0, WIDE):
+        c.river(np.column_stack([RIVER, np.full(len(RIVER), WATER_)]), 27, color=(0.04, 0.09, 0.085))
+        for k in range(5, len(RIVER) - 14, 13):
+            n = int(rng.integers(4, 8))
+            side = np.gradient(RIVER[k : k + n], axis=0)
+            side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
+            p = RIVER[k : k + n] + side * rng.uniform(-8, 8)
+            c.river(np.column_stack([p, np.full(n, WATER_ + 0.14)]), 0.1 + rng.uniform(0.7, 2.2) * np.sin(np.linspace(0, math.pi, n)) ** 0.7, color=(0.36, 0.43, 0.43), kind=FALLS)
+        c.road(ROAD, 5, (0.38, 0.35, 0.28), lift=0.3)
+        gates(c)
+        balconies(c)
+        hirilorn(c)
+        life(c)
+        for _ in range(130):
+            k = rng.integers(4, len(RIVER) - 4)
+            x, y = RIVER[k] + rng.normal(0, 9, 2)
+            if abs(x) > 14:
+                c.boulder(x, y, rng.uniform(0.8, 3), WATER_ - 0.4, (0.27, 0.265, 0.24))
 
     def clear(x, y):
+        x, y = x / WIDE, y / WIDE
         if gap(x, y, RIVER)[0] < 21 or gap(x, y, ROAD)[0] < 7 or math.hypot(x - HIRILORN[0], y - HIRILORN[1]) < 27:
             return False
-        return not (abs(x) < 64 and -34 < y < 96) and not (abs(x) < 26 and 0 < y < 150)
+        return not (abs(x) < 142 and -34 < y < 40) and not (abs(x) < 64 and y < 96 and y > -34) and not (abs(x) < 26 and 0 < y < 150)
 
     # Beeches of Neldoreth in the north, hollies and oaks of Region in the south.
-    for count, reach, size, detail in ((1450, 330, (5, 8.8), 0), (2700, 900, (10, 15.5), -1)):
+    for count, reach, size, detail in ((2500, 330 * WIDE, (6, 10.5), 0), (3000, 900 * WIDE, (14, 22), -1)):
         for _ in range(count):
             x, y = rng.uniform(-reach, reach, 2)
-            if not clear(x, y) or (detail < 0 and max(abs(x), abs(y)) < 325):
+            if not clear(x, y) or (detail < 0 and max(abs(x), abs(y)) < 325 * WIDE):
                 continue
             z = c.at(x, y)
             if abs(c.at(x + 3, y) - z) + abs(c.at(x, y + 3) - z) > 5:
                 continue
-            north = y > float(np.interp(x, RIVER[::-1, 0], RIVER[::-1, 1]))
+            north = y > WIDE * float(np.interp(x / WIDE, RIVER[::-1, 0], RIVER[::-1, 1]))
             tone = BEECH[rng.integers(4)] if north else HOLLY[rng.integers(3)]
             c.tree(x, y, rng.uniform(*size) * (1 if north else 0.72), z - 0.4, tone, tall=1.5 if north else 0.95, trunk=(0.27, 0.27, 0.25) if north else OAK, detail=detail)
-    for _ in range(130):
-        k = rng.integers(4, len(RIVER) - 4)
-        x, y = RIVER[k] + rng.normal(0, 9, 2)
-        if abs(x) > 14:
-            c.boulder(x, y, rng.uniform(0.8, 3), WATER_ - 0.4, (0.27, 0.265, 0.24))
-    hall(c)
-    life(c)
-    feast(c)
+    with c.grown(*HALL, 0, DEEP):
+        hall(c)
+        feast(c)
     c.reach = 18
     return c
 
@@ -112,7 +128,7 @@ def gates(c):
         level = np.max([c.height(line[:, 0], line[:, 1] + d) for d in (-4.5, 0, 4.5)], axis=0)
         level = np.maximum(np.maximum.accumulate(level[::-1])[::-1], WATER_ - 0.9)
         c.fall(np.column_stack([line, level]), 6, lift=1.2)
-        c.tree(side * 19, 15, 4.4, 0, BEECH[1], tall=1.5, trunk=(0.30, 0.30, 0.28), detail=2)
+        c.tree(side * 19, 15, 3.4, 0, BEECH[1], tall=1.5, trunk=(0.30, 0.30, 0.28), detail=2)
     # A revetment holds the terrace over the water.
     p = [(-45, 27.5), (-18, 29.5), (18, 29.5), (45, 27.5)]
     c.prism([(-45, 2), (45, 2), (45, 27.5), (18, 29.5), (-18, 29.5), (-45, 27.5)], WATER_ - 4, 0.15, STONE_, ASHLAR, top_color=(0.44, 0.43, 0.38), top_kind=PAVING)
@@ -132,6 +148,34 @@ def gates(c):
             lantern(c, side * 5.0, y, h, 3.4)
         elven.tower(c, side * 9, 83, 0.4, 2.9, 17, STONE_, MOSS, levels=1, lamp=True, foot=7)
     elven.gate(c, 0, 83, 0.4, NORTH, 8, 12, 2, STONE_)
+    for side in (-1, 1):
+        # Lesser doors beyond the falls, each with a court over the bank and a bridge across the brook.
+        x, y = side * LESSER[0], LESSER[1]
+        low = court(c, side)
+        elven.front(c, x, y, low, NORTH, 34, 27, (6.4, 11.5), STONE_, leafs=(0.36, 0.36, 0.33), deep=24, bays=2)
+        c.prism([(x - 21, y - 4), (x + 21, y - 4), (x + 19, y + 17), (x, y + 20), (x - 19, y + 17)], low - 14, low + 0.15, STONE_, ASHLAR, top_color=(0.44, 0.43, 0.38), top_kind=PAVING)
+        elven.rail(c, [(x + 19, y + 17), (x, y + 20), (x - 19, y + 17)], low + 0.15, STONE_)
+        for d, h in ((-21, 36), (21, 30)):
+            elven.tower(c, x + d, y, low, 3.6, h, STONE_, MOSS, levels=3, foot=16, fins=6)
+        for d in (-9, 9):
+            lantern(c, x + d, y + 14, low, 4.2)
+        c.bridge((side * 44, 14, 0.2), (side * (LESSER[0] - 18), y + 10, low + 0.1), 4.4, 2.2, STONE_, 2, 1.0, 0, foot=WATER_ - 3, pier=2.2)
+
+
+def court(c, side):
+    """The level before the lesser doors, clear of the grass."""
+    x, y = side * LESSER[0], LESSER[1]
+    return float(np.max(c.height(*np.meshgrid(x + np.linspace(-17, 17, 7), y + np.linspace(6, 17, 4))))) + 0.2
+
+
+def true_size(c, x, y, z, times=WIDE):
+    """Undoes the growth of the place for something that stands at one point."""
+    return c.grown(x, y, z, 1 / times)
+
+
+def sentry(c, x, y, z, a, times=WIDE):
+    with true_size(c, x, y, z, times):
+        guard(c, x, y, z, a, (0.10, 0.17, 0.11))
 
 
 ROBES = ((0.44, 0.46, 0.44), (0.14, 0.24, 0.12), (0.26, 0.30, 0.33), (0.36, 0.28, 0.14), (0.12, 0.20, 0.30), (0.52, 0.50, 0.44))
@@ -140,25 +184,29 @@ ROBES = ((0.44, 0.46, 0.44), (0.14, 0.24, 0.12), (0.26, 0.30, 0.33), (0.36, 0.28
 def life(c):
     """Grey-elves on the bridge and the terrace, guards by the gate, deer in the glades."""
     rng = np.random.default_rng(74)
-    spots = [(rng.uniform(-40, 40), rng.uniform(9, 26), rng.uniform(0, TAU), 0.2) for _ in range(34)]
-    for _ in range(10):
+    spots = [(rng.uniform(-40, 40), rng.uniform(9, 26), rng.uniform(0, TAU), 0.2) for _ in range(120)]
+    for _ in range(34):
         t = rng.random()
         spots.append((rng.uniform(-3, 3), 29 + 50 * t, rng.choice((-1, 1)) * NORTH, 0.35 + 0.2 * t + 2.4 * math.sin(math.pi * t)))
-    for _ in range(22):
+    for _ in range(60):
         k = rng.integers(3, len(ROAD) - 12)
-        q = ROAD[k] + rng.uniform(-2.5, 2.5, 2)
-        spots.append((*q, rng.choice((-1, 1)) * NORTH, c.at(*q) + 0.3))
-    crowd(c, rng, [p for p in spots if abs(abs(p[0]) - 19) > 3.4], ROBES, 1.95)
+        q = ROAD[k] + rng.uniform(-1.8, 1.8, 2)
+        spots.append((*q, rng.choice((-1, 1)) * NORTH, c.at(*q) + 0.2))
+    for side in (-1, 1):
+        x, y = side * LESSER[0], LESSER[1]
+        for _ in range(26):
+            spots.append((x + rng.uniform(-16, 16), y + rng.uniform(4, 15), rng.uniform(0, TAU), court(c, side) + 0.2))
+    crowd(c, rng, [p for p in spots if abs(abs(p[0]) - 19) > 3.4], ROBES, FOLK)
     for s in (-1, 1):
         for k in range(4):
-            guard(c, s * (6.4 + 3.2 * k), 5.5, 0.2, NORTH, (0.10, 0.17, 0.11))
+            sentry(c, s * (6.4 + 2 * k), 5.5, 0.2, NORTH)
         for k in range(3):
-            guard(c, s * 6.6, 87 + 5 * k, c.at(s * 6.6, 87 + 5 * k), NORTH, (0.10, 0.17, 0.11))
+            sentry(c, s * 5.4, 87 + 3 * k, c.at(s * 5.4, 87 + 3 * k), NORTH)
     for x, y, a in ((46, 92, 2.6), (52, 97, 2.2), (41, 98, 3.3), (-62, 84, 0.4), (-70, 90, 5.6), (-58, 93, 1.2), (72, 88, 0.6), (30, 122, 4.0)):
         if gap(x, y, RIVER)[0] > 16:
-            beast(c, x, y, c.at(x, y), a, 1.5, "elk", rng, c.tint((0.26, 0.15, 0.07), 0.15))
+            beast(c, x, y, c.at(x, y), a, 1.5 / WIDE, "elk", rng, c.tint((0.26, 0.15, 0.07), 0.15))
     for x, y in ((17, 100), (20, 104)):
-        beast(c, x, y, c.at(x, y), 2.4, 1.65, "horse", rng, (0.50, 0.48, 0.44))
+        beast(c, x, y, c.at(x, y), 2.4, 1.65 / WIDE, "horse", rng, (0.50, 0.48, 0.44))
 
 
 def feast(c):
@@ -169,32 +217,34 @@ def feast(c):
     for s in (-1, 1):
         for k, u in enumerate((-41.5, -20.5, 0, 20.5, 41.5)):
             x, y = X + u, Y + s * 15.5
-            table(c, x, y, 0, 13, 0.06, rng, ((0.50, 0.49, 0.43), (0.16, 0.25, 0.17))[k % 2])
+            with true_size(c, x, y, 0.06, DEEP):
+                table(c, x, y, 0, 18.5, 0.06, rng, ((0.50, 0.49, 0.43), (0.16, 0.25, 0.17))[k % 2])
             for v in (-1, 1):
-                for m in np.linspace(-5.4, 5.4, 6):
+                for m in np.linspace(-8.2, 8.2, 11) / DEEP:
                     if rng.random() < 0.8:
-                        spots.append((x + m, y + v * 1.75, -v * NORTH, -0.42))
-    for _ in range(46):
+                        spots.append((x + m, y + v * 1.75 / DEEP, -v * NORTH, 0.06 - 0.48 / DEEP))
+    for _ in range(90):
         # Others stand along the walls and round the great fountain.
         s = rng.choice((-1, 1))
         spots.append((X + rng.uniform(-40, 58), Y + s * rng.uniform(9.6, 12.2), rng.uniform(0, TAU), 0.08))
-    for k in range(11):
-        a = k * TAU / 11
+    for k in range(14):
+        a = k * TAU / 14
         spots.append((*polar(6.2, a, X - 33, Y), a + math.pi / 2, 0.3))
-    crowd(c, rng, spots, ROBES, 1.95)
+    crowd(c, rng, spots, ROBES, 1.95 / DEEP)
     # Luthien in blue with dark hair dances in the ring, and Daeron plays beside the steps.
-    person(c, X - 33, Y, 0.3, 0.3, 2.0, (0.06, 0.12, 0.42), (0.012, 0.010, 0.012))
-    person(c, X - 45, Y - 7.4, 0.06, 0.5, 1.95, (0.12, 0.26, 0.16), (0.06, 0.04, 0.03))
-    c.tube([(X - 44.75, Y - 7.3, 1.62), (X - 44.35, Y - 7.05, 1.48)], 0.035, elven.GILT, METAL, 5)
+    person(c, X - 33, Y, 0.3, 0.3, 2.0 / DEEP, (0.06, 0.12, 0.42), (0.012, 0.010, 0.012))
+    with true_size(c, X - 45, Y - 7.4, 0.06, DEEP):
+        person(c, X - 45, Y - 7.4, 0.06, 0.5, 1.95, (0.12, 0.26, 0.16), (0.06, 0.04, 0.03))
+        c.tube([(X - 44.75, Y - 7.3, 1.62), (X - 44.35, Y - 7.05, 1.48)], 0.035, elven.GILT, METAL, 5)
     # Thingol the tall, with silver hair, and Melian beside him.
     x = X - 66 + 6.5
-    person(c, x, Y - 3.2, 3.5, 0, 3.0, (0.30, 0.32, 0.34), (0.55, 0.56, 0.56))
-    person(c, x, Y + 3.2, 3.5, 0, 2.7, (0.12, 0.24, 0.17), (0.05, 0.04, 0.035))
-    for v, h in ((-3.2, 3.0), (3.2, 2.7)):
+    person(c, x, Y - 3.2, 3.5, 0, 2.6, (0.30, 0.32, 0.34), (0.55, 0.56, 0.56))
+    person(c, x, Y + 3.2, 3.5, 0, 2.35, (0.12, 0.24, 0.17), (0.05, 0.04, 0.035))
+    for v, h in ((-3.2, 2.6), (3.2, 2.35)):
         c.lathe(x, Y + v, [(0.105 * h, 3.5 + 0.955 * h), (0.115 * h, 3.5 + 1.01 * h)], (0.70, 0.72, 0.74), METAL, 9)
     for s in (-1, 1):
         for k in range(3):
-            guard(c, X - 49 - 2.6 * k, Y + s * (12.8 + 0.6 * k), 0.06, 0, (0.10, 0.17, 0.11))
+            sentry(c, X - 49 - 2.6 * k, Y + s * (12.8 + 0.6 * k), 0.06, 0, DEEP)
 
 
 FLAME = (0.95, 0.56, 0.16)
@@ -213,21 +263,37 @@ def lamp(c, x, y, z, r, color=FLAME):
 
 
 def balconies(c):
-    """Lit balconies look out of the crags on both sides of the front."""
-    for x, z in ((-84, 20), (-104, 35), (-128, 18), (-150, 30), (82, 25), (106, 14), (120, 36), (148, 22)):
-        ys = np.arange(90, -120, -1.0)
-        above = np.nonzero(c.height(np.full(len(ys), float(x)), ys) > z)[0]
-        if not len(above):
+    """Galleries run along the crags in tiers, and lit balconies look out between them."""
+    spot = lambda u, v: (u, v)
+    taken = [(0, 25, 58), *((side * LESSER[0], 14, 27) for side in (-1, 1)), *((side * 70, z, 9) for side in (-1, 1) for z in (0, 25, 50))]
+    for low, high, z, h in ((-42, 42, 60, 5.6), (-26, 26, 76, 5.0), (80, 146, 45, 5.2), (-146, -80, 45, 5.2), (86, 134, 60, 4.8), (-134, -86, 62, 4.8), (142, 186, 22, 4.8), (-190, -142, 24, 4.8)):
+        path = elven.brink(c, np.linspace(low, high, max(3, round((high - low) / 9))), z, spot)
+        if path:
+            elven.gallery(c, path, z, h, 3.0, STONE_)
+            taken += [(q[0], z + 2, 11) for q in path]
+    rng = np.random.default_rng(77)
+    for _ in range(600):
+        x, z = rng.uniform(-205, 205), rng.uniform(9, 88)
+        if any(math.hypot(x - u, z - v) < m for u, v, m in taken):
             continue
-        y = ys[above[0]]
+        ys = np.arange(90, -130, -1.0)
+        above = np.nonzero(c.height(np.full(len(ys), x), ys) > z)[0]
+        # A balcony needs a steep face under it and over it.
+        if not len(above) or c.at(x, ys[above[0]] - 7) < z + 6:
+            continue
         a = NORTH - x * 0.0022
-        elven.loggia(c, *polar(1.5, a, x, y), z, a, 7.5, 6.4, STONE_, deep=16)
+        elven.loggia(c, *polar(1.2, a, x, ys[above[0]]), z, a, rng.uniform(4.4, 6.2), rng.uniform(4.2, 5.4), STONE_, deep=14)
+        taken.append((x, z, 12))
 
 
 def hirilorn(c):
     """The queen of the northern wood: three smooth trunks and one crown, with Luthien's house."""
     x, y = HIRILORN
-    z = c.at(x, y)
+    with c.grown(x, y, float(c.at(x, y)), 1.4 / WIDE):
+        great_beech(c, x, y, c.at(x, y))
+
+
+def great_beech(c, x, y, z):
     bark = (0.31, 0.31, 0.285)
     rng = np.random.default_rng(19)
     tops = []
@@ -249,8 +315,8 @@ def hirilorn(c):
             tops.append(tip)
         tops.append(line[-1])
     for p in tops:
-        for _ in range(3):
-            q = p + rng.normal(0, 3.6, 3)
+        for _ in range(5):
+            q = p + rng.normal(0, 4.0, 3)
             c.blob(*q, rng.uniform(4.6, 7.8), c.tint(BEECH[rng.integers(4)], 0.2), tall=0.72, rough=0.3, rings=4, sides=8)
     # The house of wood hangs between the shafts, far above the ground.
     h = z + 31

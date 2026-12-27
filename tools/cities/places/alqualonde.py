@@ -23,8 +23,10 @@ LIT = (0.62, 0.40, 0.16)
 R = 178.0
 LAND = 6.0
 # The haven is drawn small and grows this many times, its people do not.
-WIDE = 1.45
+WIDE = 2.0
 FOLK = 1.95 / WIDE
+# Houses, ships and lamps grow less than the haven, so that there are more of them.
+HOME = 0.73
 
 
 def shore(a):
@@ -86,7 +88,7 @@ def haven(c):
     town(c, placed)
     ships(c)
     gems(c)
-    c.spread(900, (-900, -60, -900, 900), lambda x, y: math.hypot(x, y) - float(shore(math.atan2(y, x))) > 158 and c.at(x, y) > 9 and noise(x, y, 110) > 0.0, (4, 7.5), 0.4, color=(0.075, 0.125, 0.06), detail=-1)
+    c.spread(1300, (-900, -60, -900, 900), lambda x, y: math.hypot(x, y) - float(shore(math.atan2(y, x))) > 158 and c.at(x, y) > 9 and noise(x, y, 110) > 0.0, (3, 5.6), 0.4, color=(0.075, 0.125, 0.06), detail=-1)
     life(c)
 
 
@@ -127,7 +129,7 @@ def quays(c):
     for p, q in zip(line[::3], line[1::3]):
         face = math.atan2(*(q - p)[::-1]) - math.pi / 2
         c.window(*polar(4.55, face, *p), 0.5, face, 4, 4.6, color=np.asarray(white) * 0.6, frame=0.2, out=0.3, pointed=True)
-    for k, p in enumerate(line[2::5]):
+    for k, p in enumerate(line[2::3]):
         lampost(c, *(p * 1.0), LAND + 1.2, 4.6)
     for a in PIERS:
         q = polar(float(shore(a)), a)
@@ -145,9 +147,10 @@ PIERS = (1.95, 2.45, 2.92, 3.36, 3.83, 4.33)
 
 
 def lampost(c, x, y, z, h):
-    c.lathe(x, y, [(0.4, z), (0.16, z + 0.8), (0.12, z + h)], elven.GILT, METAL, 6)
-    c.blob(x, y, z + h + 0.55, 0.62, LAMP, GLOW, 1.15, 0, 3, 7, base=-1)
-    c.lathe(x, y, [(0.6, z + h + 1.05), (0, z + h + 1.9)], elven.GILT, METAL, 6)
+    h *= HOME
+    c.lathe(x, y, [(0.3, z), (0.12, z + 0.8), (0.09, z + h)], elven.GILT, METAL, 6)
+    c.blob(x, y, z + h + 0.4, 0.46, LAMP, GLOW, 1.15, 0, 3, 7, base=-1)
+    c.lathe(x, y, [(0.45, z + h + 0.78), (0, z + h + 1.4)], elven.GILT, METAL, 6)
 
 
 def level(c, x, y, r=8):
@@ -210,7 +213,7 @@ def town(c, placed):
             placed.append((*polar(8, a, *q), 11))
             for side in (-1, 1):
                 lampost(c, *polar(side * 5.4, a + math.pi / 2, *q), low + 0.2, 4.4)
-    for a in (2.04, 2.32, 2.78, 3.5, 3.95, 4.22):
+    for a in (2.04, 2.18, 2.32, 2.52, 2.78, 2.94, 3.34, 3.5, 3.76, 3.95, 4.1, 4.22):
         q = polar(float(shore(a)) + 62, a)
         elven.tower(c, *q, level(c, *q, 5), 4, 34 + 7 * (int(a * 10) % 3), PEARL, NACRE[int(a * 10) % 4], levels=3, lamp=int(a * 10) % 2 == 0)
         placed.append((*q, 9))
@@ -231,13 +234,13 @@ def town(c, placed):
         if rng.random() < 0.24:
             elven.dome(c, x, y, z, w * 0.42, w * 0.6, stone, tiles, bays=8, lit=LIT)
             return
-        elven.house(c, x, y, a, l, w, z + 0.5, rng.uniform(5.5, 9), tiles, stone, lit=LIT if rng.random() < 0.7 else None)
+        elven.house(c, x, y, a, l, w, z + 0.5, HOME * rng.uniform(6.5, 11.5), tiles, stone, lit=LIT if rng.random() < 0.7 else None)
         if rng.random() < 0.5:
             lampost(c, *polar(w / 2 + 2, a - math.pi / 2, *polar(l * 0.36, a, x, y)), z, 3.8)
 
-    c.settle(streets, ok, home, size=(10, 15), aspect=(0.58, 0.74), setback=3.8, spacing=(1.5, 6), skip=0.12, placed=placed)
+    c.settle(streets, ok, home, size=(7.6, 12), aspect=(0.58, 0.76), setback=3.2, spacing=(0.8, 3.4), skip=0.07, placed=placed)
     clear = lambda x, y: ok(x, y, 2) and min(gap(x, y, s)[0] for s in streets) > 5 and all(math.hypot(x - u, y - v) > m + 2 for u, v, m in placed)
-    c.spread(420, (-340, -40, -330, 330), clear, (2, 3.6), 0.0, color=(0.085, 0.14, 0.065), detail=1)
+    c.spread(560, (-340, -40, -330, 330), clear, (1.5, 2.7), 0.0, color=(0.085, 0.14, 0.065), detail=1)
 
 
 def ships(c):
@@ -255,46 +258,47 @@ def ships(c):
 
     for k, a in enumerate(PIERS):
         d = a + math.pi
-        q = polar(float(shore(a)) - 50, a)
-        for side in (-1, 1):
-            ship(*polar(side * 11, d + math.pi / 2, *q), d, 36 + 3 * (k % 3), True)
+        for out in (28, 66):
+            q = polar(float(shore(a)) - out, a)
+            for side in (-1, 1):
+                ship(*polar(side * 9, d + math.pi / 2, *q), d, 28 + 2.5 * (k % 3), True)
     for x, y, a, l in ((-20, 30, 0.12, 50), (36, -78, -0.5, 46), (104, -40, 0.3, 54), (330, 40, 0.3, 54), (470, -90, -0.2, 54), (640, 130, 0.4, 54), (-60, 92, 0.9, 40), (118, 84, -0.7, 44), (400, 150, 0.1, 54), (560, -10, 0.2, 54), (820, -120, 0.0, 54), (930, 60, 0.1, 54)):
-        ship(x, y, a, l, False)
+        ship(x, y, a, 0.8 * l, False)
     for x, y, a in ((20, 96, 1.0), (-52, -84, 2.3), (70, 60, 0.4), (4, -20, 2.9)):
-        c.boat(x, y, 0.4, a, 9, (0.62, 0.60, 0.57), prow=0.24)
+        c.boat(x, y, 0.4, a, 6.6, (0.62, 0.60, 0.57), prow=0.24)
 
 
 def life(c):
     """The Teleri on the quays, a concert before the mansions, swans on the still water."""
     rng = np.random.default_rng(72)
     spots = []
-    for _ in range(170):
+    for _ in range(320):
         a = rng.uniform(1.9, TAU - 1.9)
         q = polar(float(shore(a)) + rng.uniform(0, 9), a)
         spots.append((*q, a + rng.choice((-1, 1)) * math.pi / 2 + rng.normal(0, 0.5), max(LAND + 0.15, c.at(*q)) + 0.05))
     for a in PIERS:
         q = polar(float(shore(a)), a)
-        for _ in range(11):
+        for _ in range(22):
             u = polar(rng.uniform(-2.6, 2.6), a + math.pi / 2, *polar(rng.uniform(8, 80), a + math.pi, *q))
             spots.append((*u, rng.uniform(0, TAU), 4.25))
         for k in range(9):
             # Baskets, jars and coils of rope wait by the ships.
             u = polar(rng.choice((-2.8, 2.8)), a + math.pi / 2, *polar(rng.uniform(8, 78), a + math.pi, *q))
-            r = rng.uniform(0.3, 0.6)
+            r = rng.uniform(0.2, 0.44)
             c.lathe(*u, [(r * 0.8, 4.2), (r, 4.2 + r * 0.8), (r * 0.7, 4.2 + r * 1.5), (0, 4.2 + r * 1.3)], c.tint(((0.36, 0.25, 0.13), (0.52, 0.49, 0.47), (0.30, 0.36, 0.42))[k % 3], 0.15), PLASTER, 8)
     for e in (26, 73, 122):
-        for _ in range(60):
+        for _ in range(130):
             a = rng.uniform(1.98, TAU - 1.98)
             q = polar(float(shore(a)) + e + rng.uniform(-2.4, 2.4), a)
             spots.append((*q, a + rng.choice((-1, 1)) * math.pi / 2, c.at(*q) + 0.3))
     # Harpers and singers in the court of Olwe, listeners in a half ring.
     x, y, z = -283.0, 0.0, 30.1
     for k in (-1, 0, 1):
-        q = (x - 1.5 * abs(k), y + 2.6 * k)
-        with c.grown(*q, z, 0.24):
+        q = (x - 1.1 * abs(k), y + 1.9 * k)
+        with c.grown(*q, z, 0.175):
             harp(c, *q, z)
-        spots.append((q[0] - 0.7, q[1] + 0.2, 0.0, z))
-    for r, n in ((6.5, 11), (8, 13), (9.5, 15)):
+        spots.append((q[0] - 0.5, q[1] + 0.15, 0.0, z))
+    for r, n in ((5.4, 12), (6.5, 14), (7.6, 17), (8.7, 19)):
         for k in range(n):
             a = -1.25 + 2.5 * k / (n - 1)
             q = polar(r, a + math.pi, x + 2, y)
@@ -309,7 +313,7 @@ def life(c):
         way = rng.uniform(0, TAU)
         for _ in range(rng.integers(3, 8)):
             q = (m[0] + rng.normal(0, 4.5), m[1] + rng.normal(0, 4.5))
-            living_swan(c, *q, way + rng.normal(0, 0.4), rng.uniform(1.0, 1.25))
+            living_swan(c, *q, way + rng.normal(0, 0.4), HOME * rng.uniform(1.0, 1.25))
 
 
 def living_swan(c, x, y, a, s):

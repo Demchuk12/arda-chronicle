@@ -530,3 +530,16 @@
 - **Furniture of the Elvenking's halls** was twice too large for its users; it is now drawn at 0.56 to 0.62 of the old size.
 - **Windows inside `grown`.** Their shape is counted in the UV and the marks, so like leaves they are left alone when a part is
   enlarged; before, the opening shrank inside its frame. Models built earlier with `grown` get this with their next build.
+- **Downs worn by streams.** The plains used to be shaded by plain noise and looked like crumpled cloth up close. `tools/bake-downs.py`
+  wears one seamless tile with the same river model as the mountains; the shader lays it twice, bent and turned, so that the repeat
+  is not seen. It gives slopes and streambeds, trees follow the beds, and Gorgoroth gets ravines instead of cracks. The tile
+  (330 KB) replaces six noise lookups with two, so a frame costs the same. These hills are ours and carry no names.
+  Emyn Muil has a height tile of its own (`muil`), low and bare, without snow.
+- **Strongholds of the First Age are larger than any later one.** The owner asked for it, and the books compare
+  Gondolin with Tirion itself (chapter 15) and give the strongholds of Morgoth years of delving. Minas Tirith stays at the measure of its book, 800 m across.
+  Gondolin now covers a hill of 2.2 by 1.5 km, the gate of Angband grew 1.7 times and has a citadel of three walls over it, Utumno grew
+  1.55 times and has towers and barracks round its shaft, Menegroth and Nargothrond 1.8 times with tiers of galleries in the rock,
+  Tirion and Alqualondë are at 2.1 and 2.0 times their first plans. Houses, trees and tables grow less or not at all and people keep
+  their height, so there are more of them. Citadel, towers, galleries, lesser doors and all sizes are ours, and the captions say so.
+- **Fire, smoke and water inside `grown`.** Flames and smoke grow with the part that carries them. Water is sounded over the
+  enlarged ground; before, a river built inside read the depth in the wrong place and showed its bed instead of its colour.

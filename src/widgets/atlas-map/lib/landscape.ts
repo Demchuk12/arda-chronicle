@@ -163,7 +163,7 @@ vec4 terrain(vec2 p){
     float rockWeight=smoothstep(17.,60.,h)*(1.-.85*weight);
     float fissure=texture2D(noiseMap,(face+crag*1.8)/vec2(64.,129.)).r;
     float cleft=1.-smoothstep(.0,.079,abs(fissure-.51));
-    h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.44+crag.y*.3+
+    h+=closeUp*smoothstep(0.,8.,h)*(crag.x*.24+crag.y*.16+
        rockWeight*(crag.y*3.8+crag.x*1.7-cleft*2.8));
   }
   if(h>0.){
@@ -226,7 +226,8 @@ export const groundFragment =
   `
 varying vec2 coord;
 varying vec3 sphere;
-uniform sampler2D crownMap;
+uniform sampler2D crownMap, downsMap;
+uniform float downsReady;
 // Signed distance across a cooling tongue, tapered from vent to tip.
 float lavaRun(vec2 q,vec2 endPoint,float width){
   float t=clamp(dot(q,endPoint)/dot(endPoint,endPoint),0.,1.);
@@ -452,11 +453,22 @@ void main(){
   grass=mix(grass,vec3(.57,.52,.36),.42*smoothstep(.03,.4,sun.g));
   float straw=smoothstep(.39,.69,.6*tussock.r+.4*grit.g);
   float swale=1.-smoothstep(.014,.082,abs(.65*n.g+.35*grit.r-.48));
-  // Thickets follow the damp hollows of the plains and leave lone trees on the slopes above.
+  // Hills and streambeds worn into the plains, see tools/bake-downs.py. A turned finer copy
+  // over a bent one keeps the tile from repeating in sight.
+  vec3 worn=vec3(0.);
+  if(fine>0.){
+    vec2 lie=p+13.*(n.rg-.5);
+    vec3 broad=texture2D(downsMap,lie/152.).rgb-vec3(.494,.494,0.);
+    vec3 small=texture2D(downsMap,mat2(.8,-.6,.6,.8)*lie/67.).rgb-vec3(.494,.494,0.);
+    small.xy=mat2(.8,.6,-.6,.8)*small.xy;
+    worn=downsReady*vec3(broad.xy+.5*small.xy,max(broad.z,.55*small.z));
+  }
+  float beds=smoothstep(.12,.62,worn.z);
+  // Thickets follow the streambeds of the plains and leave lone trees on the slopes above.
   // The Field of Celebrant stays open.
   float bareLand=falloff(hills,vec2(1118.,650.),34.)*(1.-lamps)*(1.-trees);
   wood=max(wood,fine*flats*(1.-dry)*(1.-.8*rohan)*(1.-.92*min(1.,1.6*bareLand))
-    *(.34*swale*smoothstep(.44,.60,tussock.g)+.06*smoothstep(.5,.66,grit.b)));
+    *(.62*smoothstep(.04,.40,worn.z)*smoothstep(.34,.50,tussock.g)+.06*smoothstep(.5,.66,grit.b)));
   vec3 herbs=mix(vec3(.25,.33,.15),vec3(.66,.59,.35),straw);
   herbs=mix(herbs,vec3(.56,.52,.30),steppe);
   herbs=mix(herbs,vec3(.58,.40,.24),desert);
@@ -515,6 +527,9 @@ void main(){
     }
   }
   vec3 foliage=mix(vec3(.045,.098,.052),vec3(.135,.205,.085),grit.b);
+  // Up close a forest is a quilt of stands: sunlit beech, dull oak, dark wet hollows.
+  foliage*=1.+fine*(1.5*clamp(tussock.r-.45,-.22,.24)+1.1*clamp(grit.g-.45,-.2,.2)-.30*beds);
+  foliage=mix(foliage,vec3(.20,.225,.075),.5*fine*smoothstep(.48,.62,.6*tussock.b+.4*grit.r));
   float goldwood=falloff(hills,vec2(1075.,589.),63.)*field.y;
   float pine=smoothstep(.39,.72,.45*grit.g+.42*n.r+.39*upland+.37*north+.14*deepwood)
     *(1.-goldwood)*(1.-.65*floodplain);
@@ -529,14 +544,11 @@ void main(){
   grass=mix(grass,vec3(.68,.61,.5),north);
   vec3 cinder=vec3(.118,.092,.114)+.11*n.r;
   if(ash>.01){
-    // Gorgoroth: pale ash in drifts, dark slag and dry cracks across the plain.
+    // Gorgoroth: pale ash in drifts, dark slag and dry ravines across the plain.
     float drifts=texture2D(noiseMap,(mat2(.9,.43,-.43,.9)*p+22.*(n.rg-.5))/vec2(196.,71.)).g;
     cinder=mix(cinder,vec3(.29,.245,.24),.78*smoothstep(.41,.60,.75*drifts+.25*grit.g));
     cinder=mix(cinder,vec3(.17,.105,.085),.34*smoothstep(.50,.66,grit.r));
-    vec2 parched=texture2D(noiseMap,(p+7.*(grit.rg-.5))/137.).rg;
-    float thin=1.-smoothstep(.0,.010+.010*(1.-fine),abs(parched.r-.47));
-    thin=max(thin,1.-smoothstep(.0,.008+.010*(1.-fine),abs(parched.g-.5)));
-    cinder*=1.-(.30+.34*fine)*thin*(1.-smoothstep(24.,34.,h));
+    cinder*=1.-.38*fine*beds*(1.-smoothstep(24.,34.,h));
     // Nurn, round its bitter sea, is dry but tilled.
     float nurn=smoothstep(.22,.58,falloff(hills,vec2(1655.,1068.),150.)+.4*(n.b-.4))*(1.-smoothstep(26.,36.,h));
     nurn*=smoothstep(985.,1035.,hills.y);
@@ -694,10 +706,13 @@ void main(){
       }
     }
     // Low swells and rills catch the light, so that a plain is land and not a wash of colour.
-    vec2 rise=p+5.*(grit.rg-.5);
-    float rolling=.62*(texture2D(noiseMap,rise/61.).r-texture2D(noiseMap,(rise-vec2(1.7,1.2))/61.).r)
-      +.38*(texture2D(noiseMap,rise/23.).g-texture2D(noiseMap,(rise-vec2(.7,.5))/23.).g);
-    land*=1.+fine*flats*clamp(rolling*2.2,-.22,.22);
+    float lowland=smoothstep(1.,7.,h)*(1.-smoothstep(18.,32.,h))*(1.-field.z);
+    // Whole provinces lie nearly flat between the downs.
+    float downs=smoothstep(.36,.58,.6*realm.b+.4*n.g);
+    float rolling=dot(worn.xy,vec2(.83,.56));
+    land*=1.+fine*lowland*clamp(rolling*mix(.72*mix(.35,1.,downs),1.,ash)*(1.+.35*wood),-.42,.5);
+    // Damp turf in the beds of the green country, pale gravel in those of the dry.
+    land=mix(land,land*mix(vec3(.80,.93,.70),vec3(1.24,1.17,1.05),dry),fine*flats*beds*.6);
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
     land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.20);
   }
@@ -743,6 +758,10 @@ void main(){
     channel=mix(channel,vec3(.046,.14,.168),smoothstep(.4,.95,deep));
     channel=mix(channel,mix(vec3(.36,.38,.30),vec3(.55,.52,.42),chips.y),
       gravel*(1.-smoothstep(.05,.4,deep))*.7);
+    // Shoals show through where the stream spreads out, and the deep thread wanders between them.
+    float shoal=smoothstep(.36,.66,.85*texture2D(noiseMap,p/71.).g+.15*grit.r);
+    channel=mix(channel,vec3(.23,.34,.28),.5*shoal);
+    channel*=1.-.24*smoothstep(.55,.35,n.g)*(1.-shoal);
     // Current lines and a soft reflection of the sky.
     float current=texture2D(noiseMap,(p+3.*(grit.rg-.5)+vec2(0.,-time*.5))/vec2(9.,23.)).b;
     channel*=.93+.17*current;

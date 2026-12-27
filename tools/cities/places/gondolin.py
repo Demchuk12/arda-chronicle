@@ -28,6 +28,10 @@ AINION = (48.0, -225.0)
 LOW, HIGH, COURT, HOLY = 84.0, 148.0, 186.0, 199.0
 FOOT = 150.0
 RISER = 9.4
+# The valley, the hill and the city are drawn small and grow this many times; people do not, and houses grow less.
+WIDE = 1.75
+FOLK = 1.95 / WIDE
+HOUSE = 0.68
 WALL = 34.0
 
 # Squares as (x, y, radius, height).
@@ -104,13 +108,13 @@ def lanes():
             run = run[fine[run]]
             if len(run) > 4:
                 out.append(line[run])
-    for n, back in enumerate(np.arange(24, 460, 35.0)):
-        wave = back + 5 * np.sin(5 * turns + 1.7 * n) * min(1, n)
+    for n, back in enumerate(np.arange(22, 460, 26.0)):
+        wave = back + 4 * np.sin(5 * turns + 1.7 * n) * min(1, n)
         k = np.array([np.flatnonzero(depth[:, j] >= wave[j])[-1] if (depth[:, j] >= wave[j]).any() else 0 for j in range(len(turns))])
         j = np.arange(len(turns))
         keep(np.column_stack([x[k, j], y[k, j]]), good[k, j] & (k > 0))
-    for n in range(34):
-        j = (n * 240 // 34 + 3) % 240
+    for n in range(46):
+        j = (n * 240 // 46 + 3) % 240
         span = np.flatnonzero(good[:, j] & (depth[:, j] > 24))
         if len(span) < 8:
             continue
@@ -152,7 +156,7 @@ def build():
         d, high = on(RAMP, x, y)
         return z + (high - z) * smooth(19, 9, d)
 
-    def height(x, y):
+    def shape(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         r = np.hypot(x, y)
         within = inside(x, y, BROW)
@@ -193,34 +197,47 @@ def build():
         z = np.where(walls_ > 1, np.maximum(z, walls_ * (0.7 + 0.6 * spur)), z)
         return z + (floor - z) * smooth(wide, 36, d) * smooth(0.0, 0.03, t)
 
+    height = lambda x, y: WIDE * shape(np.asarray(x, float) / WIDE, np.asarray(y, float) / WIDE)
+
     def soil(x, y):
         """Fields lie in the south and the east; the western road crosses a level lawn."""
+        x, y = np.asarray(x, float) / WIDE, np.asarray(y, float) / WIDE
         out = gap(x, y, BROW)[0]
         r = np.hypot(x, y) + 110 * noise(x, y, 380)
         lawn = smooth(-260, -120, x + 0.35 * y + 90 * noise(x, y, 300))
         return ~inside(x, y, BROW) * smooth(196, 212, out) * (r < 1210) * lawn * (np.hypot((x - MERE[0]) / 200, (y - MERE[1]) / 130) > 1)
 
     def extra(x, y, z, slope):
+        tilled = soil(x, y)
+        x, y = x / WIDE, y / WIDE
         within = inside(x, y, BROW)
         out = gap(x, y, BROW)[0]
         # Whole stretches of the fields are ripe.
-        yield 0.75 * soil(x, y) * smooth(-0.1, 0.35, noise(x, y, 170)), (0.30, 0.245, 0.055), SOIL
+        yield 0.75 * tilled * smooth(-0.1, 0.35, noise(x, y, 170)), (0.30, 0.245, 0.055), SOIL
         # Caragdur is black among the grey crags.
         yield 0.93 * (~within) * smooth(60, 170, y) * smooth(90, 62, out) * smooth(-10, 50, x) * smooth(330, 260, x) * (slope > 0.5), (0.035, 0.035, 0.04), ROCK
         yield 0.9 * within * smooth(0.66, 0.46, slope) * smooth(-0.55, -0.35, noise(x, y, 70)), PAVE, PAVING
 
     def loose(x, y):
+        x, y = np.asarray(x, float) / WIDE, np.asarray(y, float) / WIDE
         roads = np.min([gap(x, y, line)[0] for line in (CAUSEWAY, RAVINE, SHELF[:, :2], [(-1120, -930), (-1110, -800), (-1130, -690), (-1085, -585)])], axis=0)
         return ~inside(x, y, BROW) & (gap(x, y, BROW)[0] > 150) & (roads > 60)
 
     xs = np.concatenate([np.arange(-2600, -1640, 70), np.arange(-1640, -1200, 27), np.arange(-1200, -810, 36), np.arange(-810, 811, 9.4), np.arange(850, 1300, 45), np.arange(1300, 2650, 72)])
     ys = np.concatenate([np.arange(-2600, -1430, 70), np.arange(-1430, -960, 27), np.arange(-960, -610, 36), np.arange(-610, 561, 9.4), np.arange(600, 1200, 45), np.arange(1200, 2650, 72)])
-    c.ground(xs, ys, height, c.land((0.105, 0.170, 0.045), (0.29, 0.29, 0.28), snow=560, extra=extra, soil=soil, steep=(0.5, 0.9)), loose=loose)
+    c.ground(xs * WIDE, ys * WIDE, height, c.land((0.105, 0.170, 0.045), (0.29, 0.29, 0.28), snow=560 * WIDE, extra=extra, soil=soil, steep=(0.5, 0.9)), loose=loose)
     # Everything stands on the ground as it is meshed.
     c.height = lambda x, y: -c.sounding(np.asarray(x, float), np.asarray(y, float), 0.0)
     span = np.arange(-1140, 1141, 76.0)
-    c.sea(span, span, -0.8, (0.045, 0.10, 0.115), step=12)
+    c.sea(span * WIDE, span * WIDE, -0.8 * WIDE, (0.045, 0.10, 0.115), step=12)
+    with c.grown(0, 0, 0, WIDE):
+        city(c)
+    c.reach = 20
+    return c
 
+
+def city(c):
+    noise, rng = c.noise, c.rng
     pave(c)
     walls(c)
     approach(c)
@@ -234,12 +251,12 @@ def build():
     rock = lambda x, y: float(swell(np.float64(x), np.float64(y)))
     square = lambda x, y: min(math.hypot(x - u, y - v) - r for u, v, r, _ in SQUARES.values())
     spires = 0
-    for _ in range(1500):
+    for _ in range(4000):
         # Thin spires rise everywhere between the roofs.
         x, y = rng.uniform(-620, 660), rng.uniform(-450, 390)
-        if spires > 58 or not inside(x, y, BROW) or brow(x, y) < 16 or rock(x, y) < FOOT + 10 or square(x, y) < 5 or distance(x, y) < 6:
+        if spires > 96 or not inside(x, y, BROW) or brow(x, y) < 16 or rock(x, y) < FOOT + 10 or square(x, y) < 5 or distance(x, y) < 6:
             continue
-        if any(math.hypot(x - u, y - v) < m + 22 for u, v, m in placed):
+        if any(math.hypot(x - u, y - v) < m + 17 for u, v, m in placed):
             continue
         needle(c, x, y, c.at(x, y), rng.uniform(1.8, 3.0), rng.uniform(26, 58))
         placed.append((x, y, 5))
@@ -257,7 +274,7 @@ def build():
                     c.tree(*q, rng.uniform(2.6, 4.2), z + 0.4, (0.10, 0.165, 0.045), detail=-1)
         elif kind < 0.15:
             c.box(x, y, a, l + 1, w + 1, z - 8, z + 0.5, PAVE, ASHLAR)
-            elven.house(c, x, y, a, l, w, z + 0.5, rng.uniform(7, 11), ROOFS[rng.integers(4)], WHITE_)
+            elven.house(c, x, y, a, l, w, z + 0.5, HOUSE * rng.uniform(8, 12), ROOFS[rng.integers(4)], WHITE_)
         elif kind < 0.42:
             hipped(c, x, y, a, l, w, z)
         else:
@@ -270,7 +287,7 @@ def build():
         return max(z) - min(z) < 7.5
 
     lined = [line[:, :2] for line in MAIN]
-    c.settle([*lined, *STREETS], ok, home, size=(10, 17), aspect=(0.6, 0.85), setback=2.8, spacing=(0.3, 2.6), skip=0.03, placed=placed)
+    c.settle([*lined, *STREETS], ok, home, size=(7.6, 13), aspect=(0.6, 0.85), setback=2.6, spacing=(0.2, 1.8), skip=0.03, placed=placed)
     # Gardens fill the courts between the houses.
     spots = np.array([(u, v) for u, v, _ in placed])
     sizes = np.array([m for *_, m in placed])
@@ -295,8 +312,16 @@ def build():
         for k in range(2):
             c.tree(*polar(m * 1.9, rng.uniform(0, TAU), u, v), rng.uniform(4.5, 7), detail=0)
     life(c)
-    c.reach = 14
-    return c
+
+
+def true_size(c, x, y, z):
+    """Undoes the growth of the city for a figure that stands at one point."""
+    return c.grown(x, y, z, 1 / WIDE)
+
+
+def sentry(c, x, y, z, a, cloak):
+    with true_size(c, x, y, z):
+        guard(c, x, y, z, a, cloak)
 
 
 def life(c):
@@ -309,17 +334,17 @@ def life(c):
             q, a = polar(rng.uniform(r0, r1), rng.uniform(0, TAU), x, y), rng.uniform(0, TAU)
             for k in range(rng.integers(1, 4)):
                 b = a + k * 2.1
-                spots.append((*polar(0.9, b, *q), b + math.pi, z))
-    for name, r0, r1, count in (("market", 10, 44, 90), ("lesser", 5, 25, 40), ("well", 10, 24, 34), ("south", 10, 30, 30), ("gate", 4, 30, 30), ("stair", 4, 28, 34), ("roses", 7, 15, 16)):
+                spots.append((*polar(0.9 / WIDE, b, *q), b + math.pi, z))
+    for name, r0, r1, count in (("market", 10, 44, 200), ("lesser", 5, 25, 90), ("well", 10, 24, 70), ("south", 10, 30, 60), ("gate", 4, 30, 60), ("stair", 4, 28, 70), ("roses", 7, 15, 16)):
         x, y, _, z = SQUARES[name]
         about(x, y, r0, r1, z + 0.5, count)
     court = COURT + 0.6
-    for _ in range(90):
+    for _ in range(200):
         x, y = CRAG[0] - rng.uniform(18, 96), CRAG[1] + rng.uniform(-18, 18)
         if math.dist((x, y), (CRAG[0] - 46, CRAG[1])) > 18 and min(math.dist((x, y), (CRAG[0] - 14, CRAG[1] + s * 20)) for s in (-1, 1)) > 9:
             about(x, y, 0, 1, court, 1)
     about(*AINION, 28, 32, HOLY + 0.8, 12)
-    for line, count in ((AVENUE, 90), (ARCHES, 40), (NORTH, 30), (WATERS, 50), (EAST, 50), (ROSES, 24), (RAMP, 24)):
+    for line, count in ((AVENUE, 200), (ARCHES, 90), (NORTH, 60), (WATERS, 110), (EAST, 110), (ROSES, 50), (RAMP, 50)):
         for _ in range(count):
             k = rng.integers(0, len(line) - 1)
             d = line[k + 1] - line[k]
@@ -329,26 +354,28 @@ def life(c):
     robes = ((0.66, 0.65, 0.62), (0.10, 0.20, 0.42), (0.44, 0.09, 0.08), (0.58, 0.42, 0.12), (0.12, 0.28, 0.14), (0.36, 0.42, 0.50), (0.32, 0.16, 0.36))
     for k in range(4):
         with c.spare(k > 0):
-            crowd(c, rng, spots[k::4], robes, 1.95)
+            crowd(c, rng, spots[k::4], robes, FOLK)
     # Guards in white and blue at the gates and before the King's house.
     blue = (0.10, 0.18, 0.36)
     for k in range(7):
         for s in (-1, 1):
-            guard(c, CRAG[0] - 60 - 5.5 * k, CRAG[1] + s * 19.6, court, -s * math.pi / 2, blue)
-            guard(c, -566 + 6 * k, -62 + s * 6.4, LOW + 1, -s * math.pi / 2, blue)
+            sentry(c, CRAG[0] - 60 - 5.5 * k, CRAG[1] + s * 19.6, court, -s * math.pi / 2, blue)
+            sentry(c, -566 + 6 * k, -62 + s * 6.4, LOW + 1, -s * math.pi / 2, blue)
     a = math.atan2(RAVINE[1][1] - LAST_GATE[1], RAVINE[1][0] - LAST_GATE[0])
     for k in range(5):
         for s in (-1, 1):
             for way in (-1, 1):
                 q = polar(s * (9 + 4 * k), a + math.pi / 2, *polar(way * 16, a, *LAST_GATE[:2]))
-                guard(c, *q, c.at(*q), a + (0 if way > 0 else math.pi), (0.42, 0.44, 0.48))
+                sentry(c, *q, c.at(*q), a + (0 if way > 0 else math.pi), (0.42, 0.44, 0.48))
     for x, y, s in ((352, 44, 1), (330, 96, 2), (-112, -170, 3)):
-        cart(c, x, y, SQUARES["market" if x > 0 else "lesser"][3] + 0.5, s, rng)
+        z = SQUARES["market" if x > 0 else "lesser"][3] + 0.5
+        with true_size(c, x, y, z):
+            cart(c, x, y, z, s, rng)
     for x, y in ((-560, -420), (-820, 60), (-700, -640), (-480, 560), (120, -640), (420, 640)):
         for _ in range(9):
             q = (x + rng.normal(0, 26), y + rng.normal(0, 22))
             if c.at(*q) > -0.3 and gap(*q, BROW)[0] > 150:
-                beast(c, *q, c.at(*q), rng.uniform(0, TAU), 1.7, "horse", rng, c.tint(((0.58, 0.55, 0.50), (0.16, 0.10, 0.06), (0.30, 0.20, 0.12))[rng.integers(3)], 0.15))
+                beast(c, *q, c.at(*q), rng.uniform(0, TAU), 1.7 / WIDE, "horse", rng, c.tint(((0.58, 0.55, 0.50), (0.16, 0.10, 0.06), (0.30, 0.20, 0.12))[rng.integers(3)], 0.15))
 
 
 def pave(c):
@@ -400,24 +427,24 @@ def terrace(c, x, y, a, l, w, z):
     """A white house of two or three stepped blocks with flat roofs, balconies and gardens on top."""
     rng = c.rng
     tone = c.tint(WHITE_, 0.09)
-    floors = [(0.0, l, w, z - 8, z, z + rng.uniform(5.5, 9))]
+    floors = [(0.0, l, w, z - 8, z, z + HOUSE * rng.uniform(6.5, 10.5))]
     shift = rng.choice([-1, 1]) * l * 0.18
     top = floors[0][5]
-    floors.append((shift, l * 0.62, w * 0.8, top, top, top + rng.uniform(3.4, 6)))
+    floors.append((shift, l * 0.62, w * 0.8, top, top, top + HOUSE * rng.uniform(4, 7)))
     if rng.random() < 0.28:
         top = floors[1][5]
-        floors.append((shift, l * 0.34, w * 0.5, top, top, top + rng.uniform(3, 6)))
+        floors.append((shift, l * 0.34, w * 0.5, top, top, top + HOUSE * rng.uniform(3.6, 7)))
     for k, (off, length, width, foot, low, high) in enumerate(floors):
         spot = polar(off, a, x, y)
         c.box(*spot, a, length, width, foot, high, tone, PLASTER, top_color=np.asarray(ROOFS[2]) * 0.95, top_kind=PAVING)
         # A cornice of marble gives every roof an edge.
         with c.spare():
-            c.prism(c.corners(*spot, a, length + 0.5, width + 0.5), high - 0.45, high + 0.5, MARBLE, PLASTER, top=False)
+            c.prism(c.corners(*spot, a, length + 0.5, width + 0.5), high - 0.3, high + 0.35, MARBLE, PLASTER, top=False)
         for n, (reach, run) in enumerate(((width / 2, length), (length / 2, width), (width / 2, length), (length / 2, width))):
             if k == 2 and n % 2:
                 continue
             face = a - math.pi / 2 + n * math.pi / 2
-            bays(c, *polar(reach, face, *spot), face, run, low, high - low, door=k == 0 and n % 2 == 0, thin=n % 2 or k > 0)
+            bays(c, *polar(reach, face, *spot), face, run, low, high - low, door=k == 0 and n % 2 == 0, thin=n % 2 or k > 0, step=3.6 * HOUSE, wide=1.25 * HOUSE)
     extra = rng.random()
     spot = polar(shift, a, x, y)
     if extra < 0.2 and len(floors) == 2:
@@ -434,13 +461,13 @@ def terrace(c, x, y, a, l, w, z):
 def hipped(c, x, y, a, l, w, z):
     """A taller house under a pale hipped roof, with a round turret on some."""
     rng = c.rng
-    wall = rng.uniform(7.5, 12)
+    wall = HOUSE * rng.uniform(8.5, 15)
     c.house(x, y, a, l, w, z, wall, rise=w * 0.62, roof=ROOFS[rng.integers(4)], color=WHITE_, hip=0.85, eaves=0.7, windows=False, chimney=0, sunk=8)
     for n, (reach, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
         face = a - math.pi / 2 + n * math.pi / 2
         q = polar(reach, face, x, y)
-        bays(c, *q, face, run, z, wall * 0.5, door=n % 2 == 0, thin=n % 2)
-        bays(c, *q, face, run, z + wall * 0.5, wall * 0.5, thin=True)
+        bays(c, *q, face, run, z, wall * 0.5, door=n % 2 == 0, thin=n % 2, step=3.6 * HOUSE, wide=1.25 * HOUSE)
+        bays(c, *q, face, run, z + wall * 0.5, wall * 0.5, thin=True, step=3.6 * HOUSE, wide=1.25 * HOUSE)
     if rng.random() < 0.3:
         q = c.corners(x, y, a, l, w)[rng.integers(4)]
         r = w * 0.17
@@ -835,7 +862,7 @@ def crown(c):
         c.lathe(tx, ty, [(r * 1.14, z + 42 + h + 9.4), (r * 0.84, z + 42 + h + 13)], ROOFS[0], TILES, 24)
     for u, color in ((-20, (0.78, 0.50, 0.12)), (20, (0.66, 0.70, 0.74))):
         tree(c, *put(u, 14), z, color)
-    springs_of_light(c, *put(0, 46), z, 15, 49.4)
+    springs_of_light(c, *put(0, 46), z, 15, 49.4 / WIDE + 6)
     # The great stair climbs the crag from the west, another from the Alley of Roses in the north.
     for q, width in ((face, 24), (math.pi / 2, 12)):
         out = lambda u, v: polar(v, q, *polar(u, q - math.pi / 2, x, y))

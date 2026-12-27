@@ -34,6 +34,7 @@ Run it from the repository root after `npm ci`. The second example rebuilds only
 ```sh
 python3 tools/bake-terrain.py
 python3 tools/bake-terrain.py gondor mordor
+python3 tools/bake-downs.py
 ```
 
 The script reads coasts, ranges and rivers of the atlas through export-geography.mjs. It raises the ground

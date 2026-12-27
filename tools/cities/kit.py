@@ -220,6 +220,8 @@ class City:
         # How far an opening stands out from its wall.
         self.proud = 0.07
         self.bits = 0
+        # Where a point that is being built will stand once the parts round it are enlarged.
+        self.world = lambda x, y, z: (x, y, z)
         self.height = lambda x, y: np.zeros(np.broadcast(x, y).shape)
 
     # Raw faces
@@ -243,13 +245,24 @@ class City:
         if own_at:
             # Without an override `at` reads `height`, which is already remapped.
             self.at = lambda u, v: z + (own_at(x + (u - x) * times, y + (v - y) * times) - z) / times
+        own_world = self.world
+        self.world = lambda u, v, w: own_world(x + (u - x) * times, y + (v - y) * times, z + (w - z) * times)
         yield
-        self.height = own_height
+        self.height, self.world = own_height, own_world
         if own_at:
             self.at = own_at
         middle = np.array([x, y, z], float)
         for k in range(first, len(self.parts)):
             p, n, uv, color, marks = self.parts[k]
+            sort = marks.flat[2] % 8 if marks.flat[0] == LEAVES and marks.flat[1] else None
+            if sort in (FLAME, SMOKE):
+                # Fire and smoke grow with what burns.
+                marks = marks.copy()
+                size = np.clip(np.round(marks[..., 1:2] * (times**0.5 if sort == SMOKE else times)), 1, 255)
+                uv = np.sign(uv) * (0.01 * size**2 if sort == SMOKE else size * SPRAY_STEP)
+                marks[..., 1:2] = size
+                self.parts[k] = (middle + (p - middle) * times, n, uv, color, marks)
+                continue
             # Leaves keep the size of their squares in the UV and the marks, windows the shape of their arch.
             self.parts[k] = (middle + (p - middle) * times, n, uv if marks.flat[0] in (LEAVES, WINDOW) else uv * times, color, marks)
 
@@ -381,7 +394,7 @@ class City:
         cells = []
         for y in fine(ys):
             for x in fine(xs):
-                depth = self.sounding(*np.meshgrid(x, y), level)
+                depth = self.sounding(*self.world(*np.meshgrid(x, y), level))
                 if depth.max() < -0.5:
                     continue
                 if depth.min() > 5:
@@ -529,7 +542,7 @@ class City:
         across = np.linspace(0.5, -0.5, 9 if kind == WATER else 5)
         g = np.stack([np.column_stack([p[:, :2] + side * w * e, z + lift]) for e in across])
         uv = np.stack([np.column_stack([np.full(len(p), e * w.mean()), run]) for e in across])
-        mark = depth_mark(self.sounding(g[..., 0], g[..., 1], g[..., 2])) if kind == WATER else foam_mark(np.broadcast_to(1 - np.abs(2 * across)[:, None], g.shape[:2]))
+        mark = depth_mark(self.sounding(*self.world(g[..., 0], g[..., 1], g[..., 2]))) if kind == WATER else foam_mark(np.broadcast_to(1 - np.abs(2 * across)[:, None], g.shape[:2]))
         self.surface(g, color, kind, uv=uv, mark=mark)
 
     # Blocks

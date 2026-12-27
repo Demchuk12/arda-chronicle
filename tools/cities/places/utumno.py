@@ -27,6 +27,8 @@ FROZEN = (0.50, 0.60, 0.66)
 BROKEN = (0.155, 0.145, 0.155)
 RUST = (0.085, 0.076, 0.078)
 STEEL = (0.15, 0.155, 0.17)
+# The whole stronghold is drawn small and grows this many times; its soldiers keep their size.
+LAND = 1.55
 RIM = 320.0
 STOREYS = 9
 STOREY = 66.0
@@ -46,6 +48,14 @@ def build():
     c = City(900)
     c.proud = 0.3
     ground(c)
+    with c.grown(0, 0, 0, LAND):
+        stronghold(c)
+    c.reach = 90
+    return c
+
+
+def stronghold(c):
+    strew(c)
     shaft(c)
     pillar(c)
     claws(c)
@@ -57,16 +67,15 @@ def build():
         outworks(c)
     yard(c)
     tackle(c)
+    horns(c)
     after(c)
     uttermost(c)
-    c.reach = 70
-    return c
 
 
 def ground(c):
-    noise, rng = c.noise, c.rng
+    noise = c.noise
 
-    def height(x, y):
+    def shape(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         z = 7 * noise.soft(x, y, 260) + 9 * noise(x, y, 520)
         # The Iron Mountains fence the hollow on three sides.
@@ -94,7 +103,10 @@ def ground(c):
             z = np.where(np.hypot(x - u, y - v) < 1200, -900, z)
         return z
 
+    height = lambda x, y: LAND * shape(np.asarray(x, float) / LAND, np.asarray(y, float) / LAND)
+
     def extra(x, y, z, slope):
+        x, y = x / LAND, y / LAND
         yield smooth(0.75, 0.4, slope), SNOW, PLASTER
         # Wind has swept the ice bare in long streaks.
         yield smooth(0.05, 0.4, noise(x * 0.35, y, 120)) * smooth(0.35, 0.1, slope) * smooth(420, 520, np.hypot(x, y)) * 0.8, ICE, PLASTER
@@ -106,9 +118,14 @@ def ground(c):
     near = np.arange(-700, 701, 13.0)
     xs = np.concatenate([-out[::-1], near, out])
     ys = np.concatenate([-out[::-1], np.arange(-700, 330, 13.0), np.arange(334, 470, 8), np.arange(480, 1000, 18), np.arange(1010, 2300, 32), np.arange(2340, 4400, 130)])
-    turf = c.land(SNOW, ROCK_, snow=40, steep=(0.55, 0.95), extra=extra)
-    c.ground(xs, ys, height, turf, skip=lambda x, y: np.hypot(x, y) < RIM - 2)
+    turf = c.land(SNOW, ROCK_, snow=40 * LAND, steep=(0.55, 0.95), extra=extra)
+    c.ground(xs * LAND, ys * LAND, height, turf, skip=lambda x, y: np.hypot(x, y) < (RIM - 2) * LAND)
     c.at = lambda x, y: -float(c.sounding(x, y, 0.0))
+
+
+def strew(c):
+    """Fire in the pits, boulders and shards of ice, and the road from the gate."""
+    rng = c.rng
     for px, py, q in PITS:
         z = c.at(px, py) + 20
         c.lathe(px, py, [(q, z), (0, z)], FIRE, GLOW, 18)
@@ -444,6 +461,57 @@ def soldier(c, x, y, z, a, rng):
     c.tube([(*q, z), (*q, z + 2.2 * h)], 0.022 * h, (0.10, 0.07, 0.05), TIMBER, 3, 0.012 * h)
 
 
+def horns(c):
+    """The upper stronghold: great horned towers on the brow over the gate and round the shaft, with black halls between."""
+    rng = np.random.default_rng(58)
+
+    def great(x, y, r, tall, a):
+        ground = [c.at(x + u, y + v) for u, v in ((r, 0), (-r, 0), (0, r), (0, -r), (0, 0))]
+        z = min(ground) - 20
+        high = max(ground) - z + tall
+        bastion(c, x, y, a, z, r, high, 9, 0.6)
+        top = z + high * 0.92
+        c.lathe(x, y, [(r * 0.8, top), (r * 0.7, top + tall * 0.24), (r * 0.95, top + tall * 0.29), (r * 0.95, top + tall * 0.33), (0, top + tall * 0.62)], IRON, BASALT, 8, flat=True, turn=a)
+        for k in range(4):
+            b = a + math.pi / 4 + k * math.pi / 2
+            hook(c, [(*polar(r * 0.9, b, x, y), top - 4), (*polar(r * 1.7, b, x, y), top + tall * 0.16), (*polar(r * 1.5, b, x, y), top + tall * 0.38), (*polar(r * 0.7, b, x, y), top + tall * 0.54)], r * 0.13)
+            c.window(*polar(r * 0.70, a + k * math.pi / 2, x, y), top + tall * 0.06, a + k * math.pi / 2, r * 0.22, tall * 0.13, color=FIRE, frame=0, out=1.8, pointed=True, glow=True)
+
+    # On the brow the towers climb towards the middle, behind the crowned head.
+    for k, x in enumerate(np.linspace(-560, 560, 11)):
+        t = 1 - abs(x) / 640
+        great(x, 560 + 60 * abs(x / 560) + (k % 2) * 46, 24 + 16 * t, 150 + 230 * t**1.4, SOUTH)
+    line = np.array([(x, 548 + 52 * abs(x / 560)) for x in np.linspace(-590, 590, 70)])
+    low = np.array([c.at(*p) for p in line])
+    smoothed = np.convolve(np.pad(low, 5, mode="edge"), np.ones(11) / 11, "valid")
+    c.wall(line, low - 30, smoothed + 60, 13, HEWN, BASALT, batter=0.12, merlons=9, tall=8)
+    # Twelve stand round the shaft, away from the gate and the road.
+    for b in np.linspace(math.pi * 0.93, math.pi * 2.07, 12):
+        if away(b, SOUTH) > 0.15:
+            x, y = polar(452, b)
+            if min(math.dist((x, y), p[:2]) - p[2] * 1.4 for p in PITS) > 24:
+                great(x, y, 19, 172 if away(b, SOUTH) < 0.6 else 205, b)
+    # Halls of the garrison crowd under the walls of the hollow.
+    taken = []
+    for _ in range(900):
+        b, q = rng.uniform(math.pi * 0.94, math.pi * 2.06), rng.uniform(540, 940)
+        x, y = polar(q, b)
+        if len(taken) > 105 or abs(x) < 150 or min(math.dist((x, y), p[:2]) - p[2] * 1.6 for p in PITS) < 22 or any(math.dist((x, y), p) < 46 for p in taken):
+            continue
+        near = [c.at(x + u, y + v) for u, v in ((16, 0), (-16, 0), (0, 16), (0, -16))]
+        if np.ptp(near) > 22 or min(near) < -20:
+            continue
+        taken.append((x, y))
+        z, l, w, h = min(near), rng.uniform(20, 38), rng.uniform(13, 20), rng.uniform(18, 46)
+        c.box(x, y, b, l, w, z - 8, z + h, (IRON, HEWN)[rng.integers(2)], BASALT, taper=0.88)
+        c.box(x, y, b, l * 0.8, w * 0.8, z + h, z + h + 1.2, SNOW, PLASTER)
+        for p in c.corners(x, y, b, l * 0.82, w * 0.82):
+            spike(c, *p, z + h - 1, 1.7, rng.uniform(9, 22), sides=4)
+        for face, reach, span_ in ((b, l / 2, w), (b + math.pi, l / 2, w), (b - math.pi / 2, w / 2, l), (b + math.pi / 2, w / 2, l)):
+            for v in (-0.22, 0.22):
+                c.window(*polar(v * span_, face + math.pi / 2, *polar(reach * 0.96, face, x, y)), z + h * 0.35, face, 1.8, 7, color=FIRE if rng.random() < 0.6 else (0.006, 0.006, 0.008), frame=0, out=1.0, glow=True)
+
+
 def yard(c):
     """Barracks, forges, engines and the host itself, between the wall and the shaft."""
     rng = np.random.default_rng(44)
@@ -451,10 +519,12 @@ def yard(c):
     for x, y in ((-120, -520), (120, -520), (-120, -610), (120, -610), (-225, -560), (225, -520), (-225, -470), (300, -440), (-340, -430), (-130, -900), (130, -900), (-130, -1010), (130, -1010), (-250, -1080), (250, -1080), (330, -1000)):
         if not free(x, y, 18):
             continue
-        for i in range(13):
-            for j in range(8):
-                u, v = x + (i - 6) * 3.8 + rng.normal(0, 0.35), y + (j - 3.5) * 4.0 + rng.normal(0, 0.35)
-                soldier(c, u, v, c.at(u, v), SOUTH, rng)
+        for i in range(18):
+            for j in range(10):
+                u, v = x + (i - 8.5) * 2.7 + rng.normal(0, 0.3), y + (j - 4.5) * 3.0 + rng.normal(0, 0.3)
+                z = c.at(u, v)
+                with c.spare(j % 2 == 1), c.grown(u, v, z, 1 / LAND):
+                    soldier(c, u, v, z, SOUTH, rng)
         q = (x + 30, y - 16)
         z = c.at(*q)
         c.tube([(*q, z), (*q, z + 24)], 0.6, IRON, METAL, 5)

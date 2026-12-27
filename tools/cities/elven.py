@@ -327,6 +327,58 @@ def front(c, x, y, z, a, w, h, door, color=IVORY, leafs=(0.30, 0.22, 0.10), deep
             slab(c, *put(u, 1.2), z + h + 0.3, a, leaf(w / m * 0.40, h * (0.09 + 0.12 * t)), 0.9, pale)
 
 
+def brink(c, stations, z, spot, reach=(110, -150)):
+    """Where a cliff first rises over `z` at each station, evened out for a gallery.
+
+    Only the longest run with rock over the gallery counts; None if there is hardly any.
+
+    `spot(u, v)` gives the point `v` before the cliff at the station `u`.
+    """
+    v = np.arange(*reach, -1.0)
+    runs, found = [], []
+    for u in stations:
+        above = np.nonzero(c.height(*spot(np.full(len(v), float(u)), v)) > z)[0]
+        if len(above) and c.at(*spot(float(u), v[above[0]] - 9.0)) > z + 5:
+            found.append((u, v[above[0]]))
+        else:
+            runs.append(found)
+            found = []
+    stations, found = np.array(max([*runs, found], key=len) or [(0, 0)]).T
+    if len(found) < 3:
+        return None
+    wide = np.max([np.r_[found[:1], found[:-1]], found, np.r_[found[1:], found[-1:]]], axis=0)
+    even = np.convolve(np.r_[wide[:1], wide, wide[-1:]], (0.25, 0.5, 0.25), "valid")
+    return [tuple(float(q) for q in spot(u, w)) for u, w in zip(stations, even)]
+
+
+def gallery(c, path, z, h=5.0, bay=3.0, color=IVORY, deep=11.0, lit=(0.55, 0.32, 0.10)):
+    """A long gallery hewn along a cliff: lit doorways behind arches, a rail and a crest of leaves.
+
+    The open side is on the left of the path.
+    """
+    p = np.asarray(path, float)[:, :2]
+    pale = np.asarray(color)
+    d = np.gradient(p, axis=0)
+    out = np.column_stack([-d[:, 1], d[:, 0]]) / np.linalg.norm(d, axis=1, keepdims=True)
+    for a, b in zip(p, p[1:]):
+        run = b - a
+        t, length = math.atan2(run[1], run[0]), float(np.hypot(*run))
+        face = t + math.pi / 2
+        c.box(*polar(-deep / 2, face, *((a + b) / 2)), t, length + 0.8, deep, z - 0.7, z + h, pale * 0.94, ASHLAR)
+        c.box(*polar(1.1, face, *((a + b) / 2)), t, length + 0.9, 2.6, z - 0.7, z, pale, ASHLAR, top_kind=PAVING)
+        c.box(*polar(0.9, face, *((a + b) / 2)), t, length + 0.9, 1.7, z + h - 0.1, z + h + 0.5, pale, ASHLAR)
+        n = max(1, round(length / bay))
+        for k in range(n):
+            q = a + run * (k + 0.5) / n
+            glow = (k * 7 + int(abs(a[0]) + abs(a[1]))) % 5 < 3
+            c.window(*q, z, face, 0.44 * length / n, h * 0.62, color=lit if glow else (0.05, 0.045, 0.04), frame=0.16, pointed=True, glow=glow)
+            foot = a + run * k / n
+            c.tube([(*polar(0.1, face, *foot), z - 2.8), (*polar(1.0, face, *foot), z - 1.5), (*polar(2.1, face, *foot), z - 0.5)], 0.34, pale, PLASTER, 5, 0.26)
+            slab(c, *polar(1.4, face, *q), z + h + 0.4, face, leaf(length / n * 0.36, h * (0.34 if k % 2 else 0.24)), 0.5, pale)
+    arcade(c, p + out * 1.5, z, bay, h * 0.84, 0.15, pale, beam=h * 0.16, depth=0.6)
+    rail(c, p + out * 2.15, z, pale, 0.8)
+
+
 def loggia(c, x, y, z, a, w=7.0, h=6.0, color=IVORY, deep=9.0, lit=(0.55, 0.32, 0.10)):
     """A small balcony with three arches in the face of a cliff."""
     put = lambda u, v: polar(v, a, *polar(u, a + math.pi / 2, x, y))

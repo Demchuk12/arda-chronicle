@@ -58,6 +58,7 @@ Each milestone ends with a working deploy.
         pits) and Armenelos (the Temple). Read again and left as they are: Dale, Osgiliath, Umbar, Menegroth,
         Nargothrond, Angband, Tirion, Alqualonde.
   - [x] People, guards and feasts in the cities of the First Age; Angband, Tirion and Alqualondë half as large again.
+  - [x] First Age strongholds larger than any later one (2026-12-26): Gondolin, Angband, Utumno, Menegroth, Nargothrond, Tirion and Alqualondë.
   - [x] The first Elves and Men at the two Awakenings; people, markets, the prayer of spring and the forge of Annatar in the Second Age.
   - [x] The story in six places of the Third Age: Hobbiton, Rivendell, Moria, Lothlórien, Edoras, the Grey Havens.
   - [x] Seven more: the siege of Helm's Deep, the host at the Black Gate, the Prancing Pony, Dale, Osgiliath, the Elvenking's halls, the Crack of Doom.
@@ -77,6 +78,7 @@ Each milestone ends with a working deploy.
   - [x] Audit against the text and well-known illustrations (2026-12-26): Isengard, Minas Tirith, Helm's Deep, the Black Gate, Angband and Erebor rebuilt to a larger scale
   - [x] Second part of that audit (2026-12-26): Barad-dûr, Osgiliath, the Grey Havens, Edoras, Nargothrond, the Great Gates of Moria, Rómenna and Dale enlarged or filled in
   - [x] Years of the Lamps and the Trees (2026-12-26): models of Utumno, Illuin, Ormal, Almaren, Valmar, Taniquetil and Formenos; woods, rivers, the Iron Mountains and the blight of Utumno on the map; seven more events
+  - [x] Downs and streambeds under the plains, stands in the forests and shoals in the rivers of the map (2026-12-26)
 
 ## M6 atlas progress
 
