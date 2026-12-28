@@ -1,6 +1,7 @@
 import type { WorldTransition } from '@entities/atlas';
 import { ease } from './atmosphere';
 import { localStageWindow, localSceneFor } from './local-mordor/transition';
+import { LAMPS_STORY_CHECKPOINTS } from './local-lamps/timing';
 
 /** A long driver/main-thread stall is not an intentional jump in the story. Healthy frames
  * retain their real duration; only excess time above this gap is eligible for absorption. */
@@ -124,6 +125,9 @@ export function chapterCheckpoints(
           // The new island needs visible submerged, emerging, and dry-land
           // poses even when a slow GPU leaps through most of its chapter.
           ...(sceneId === 'numenor-rise-local' ? [window.reveal, 0.48, 0.72] : []),
+          // A second optical cut separates two distant Lamp sites. Paint
+          // both impacts and the fully covered edit even on a slow GPU.
+          ...(sceneId === 'lamps-local' ? LAMPS_STORY_CHECKPOINTS : []),
           window.exit,
         ].map((phase) => timing.lead + timing.action * phase)
       : []),

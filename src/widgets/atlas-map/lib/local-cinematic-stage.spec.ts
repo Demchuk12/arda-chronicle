@@ -3,6 +3,8 @@ import {
   BasicShadowMap,
   Color,
   Group,
+  Mesh,
+  ShaderMaterial,
   NoToneMapping,
   PCFShadowMap,
   Vector4,
@@ -81,6 +83,34 @@ describe('shared local cinematic renderer', () => {
     });
     expect(raw.debug.onShaderError).toBe(originalShaderHandler);
     expect(raw.setClearColor).toHaveBeenLastCalledWith(expect.any(Color), 0.75);
+    stage.dispose();
+  });
+
+  it('draws an authored internal optical cut on the same context without clearing its local picture', () => {
+    const { raw, shared } = renderer();
+    const stage = createLocalCinematicStage({
+      ...options(),
+      internalVeil: (phase) => (phase === 0.47 ? 1 : 0),
+    });
+    let overlays = 0;
+    raw.render.mockImplementation((scene: Scene) => {
+      if (scene.name === 'test-local') {
+        expect(raw.autoClear).toBe(true);
+      } else {
+        expect(raw.autoClear).toBe(false);
+        const mesh = scene.children[0] as Mesh;
+        expect(mesh.material).toBeInstanceOf(ShaderMaterial);
+        expect((mesh.material as ShaderMaterial).uniforms['cover'].value).toBe(1);
+        overlays++;
+      }
+    });
+    stage.draw(shared, 0.41, 4, 1);
+    expect(raw.render).toHaveBeenCalledTimes(1);
+    stage.draw(shared, 0.47, 5, 1);
+    expect(raw.render).toHaveBeenCalledTimes(3);
+    expect(overlays).toBe(1);
+    expect(raw.autoClear).toBe(true);
+    expect(raw.toneMapping).toBe(NoToneMapping);
     stage.dispose();
   });
 

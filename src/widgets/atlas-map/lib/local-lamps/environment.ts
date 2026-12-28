@@ -1,0 +1,772 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DataTexture,
+  DoubleSide,
+  Group,
+  IcosahedronGeometry,
+  InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Mesh,
+  MeshStandardMaterial,
+  NoColorSpace,
+  Object3D,
+  RepeatWrapping,
+  RGBAFormat,
+  UnsignedByteType,
+} from 'three';
+
+const TAU = Math.PI * 2;
+const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const smooth = (a: number, b: number, v: number) => {
+  const t = clamp((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+export type LampSite = 0 | 1;
+export const LAMP_SITE_ORIGINS = [-3500, 3500] as const;
+const direction = (site: LampSite) => (site === 0 ? 1 : -1);
+
+function hash(x: number, z: number) {
+  let n = Math.imul(x, 374761393) + Math.imul(z, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+function noise(x: number, z: number) {
+  const ix = Math.floor(x),
+    iz = Math.floor(z),
+    u = smooth(0, 1, x - ix),
+    v = smooth(0, 1, z - iz);
+  return lerp(
+    lerp(hash(ix, iz), hash(ix + 1, iz), u),
+    lerp(hash(ix, iz + 1), hash(ix + 1, iz + 1), u),
+    v,
+  );
+}
+function fractal(x: number, z: number) {
+  return (
+    noise(x, z) * 0.55 +
+    noise(x * 2.13 + 31, z * 2.13) * 0.29 +
+    noise(x * 4.71, z * 4.71 - 17) * 0.16
+  );
+}
+function ellipse(
+  x: number,
+  z: number,
+  cx: number,
+  cz: number,
+  long: number,
+  short: number,
+  a: number,
+) {
+  const dx = x - cx,
+    dz = z - cz,
+    u = dx * Math.cos(a) + dz * Math.sin(a),
+    v = -dx * Math.sin(a) + dz * Math.cos(a);
+  return Math.exp(-((u / long) ** 2 + (v / short) ** 2));
+}
+
+const PONDS = [
+  { x: -445, z: 285, rx: 125, rz: 78, y: -2.8 },
+  { x: 405, z: 335, rx: 174, rz: 103, y: -1.8 },
+] as const;
+
+function pondRadius(site: LampSite, x: number, z: number) {
+  const p = PONDS[site];
+  const u = (x - p.x) / p.rx,
+    v = (z - p.z) / p.rz,
+    a = Math.atan2(v, u);
+  return Math.hypot(u, v) / (1 + 0.075 * Math.sin(a * 4 + 0.4) + 0.046 * Math.cos(a * 7 - 0.5));
+}
+function fallClearance(site: LampSite, x: number, z: number) {
+  const d = x * direction(site);
+  const foundation = 1 - smooth(90, 128, Math.hypot(x, z));
+  const corridor =
+    smooth(-100, 0, d) * (1 - smooth(572, 670, d)) * (1 - smooth(68, 126, Math.abs(z)));
+  return Math.max(foundation, corridor);
+}
+
+/** Relative coordinates; each lamp remains rooted on a broad, nearly level shelf. */
+export function lampSiteHeight(site: LampSite, x: number, z: number): number {
+  const seed = site * 29;
+  const low =
+    4 + 12 * (fractal(x / 175 + seed, z / 175) - 0.45) + 7 * (fractal(x / 48, z / 48 + seed) - 0.5);
+  let land = low;
+  if (site === 0) {
+    // Far north: irregular dark mountains, nearer rocky moraine-like ridges.
+    const ridgeZ = -1080 + 137 * Math.sin(x / 410) + 63 * Math.sin(x / 167);
+    const mountains =
+      418 * Math.exp(-(((z - ridgeZ) / 315) ** 2)) * (0.36 + 0.64 * fractal(x / 154, z / 172));
+    const spurs =
+      145 * ellipse(x, z, -795, -580, 390, 105, -0.63) +
+      118 * ellipse(x, z, 807, -750, 400, 128, 0.58);
+    const foothill =
+      49 * ellipse(x, z, -600, -225, 320, 122, -0.67) +
+      48 * ellipse(x, z, 700, -300, 330, 143, 0.4);
+    land +=
+      mountains + spurs + foothill + (mountains + spurs) * 0.26 * (fractal(x / 43, z / 43) - 0.5);
+  } else {
+    // The warmer spring-land is broader and rounded rather than a copy of the north.
+    const hills =
+      76 * ellipse(x, z, -880, -865, 440, 255, 0.39) +
+      94 * ellipse(x, z, 705, -905, 450, 245, -0.55) +
+      62 * ellipse(x, z, 1070, -340, 390, 190, 0.41) +
+      37 * ellipse(x, z, 515, 650, 390, 245, 0.7) +
+      52 * ellipse(x, z, -1110, 250, 440, 174, -0.4);
+    const ridge =
+      172 *
+      Math.exp(-(((z + 1475 + 110 * Math.sin(x / 420)) / 340) ** 2)) *
+      (0.45 + 0.58 * fractal(x / 235, z / 230));
+    land += hills + ridge + (hills + ridge) * 0.19 * (fractal(x / 61, z / 61) - 0.5);
+  }
+  const pond = pondRadius(site, x, z);
+  const p = PONDS[site];
+  land = lerp(land, p.y - 8.5 + 2.2 * fractal(x / 44, z / 44), 1 - smooth(0.65, 1.16, pond));
+  // The foundation is level, and the inward fall corridor is open, but the
+  // surrounding geology remains continuous (no platform edge or flat disc).
+  const clear = fallClearance(site, x, z);
+  const corridorLevel = 2.2 * smooth(92, 250, Math.abs(x)) * (0.6 + 0.4 * noise(x / 80, z / 80));
+  return lerp(land, corridorLevel, clear);
+}
+
+export function lampDamageProgress(site: LampSite, phase: number): number {
+  return site === 0 ? smooth(0.388, 0.445, phase) : smooth(0.674, 0.735, phase);
+}
+function ruptureMask(site: LampSite, x: number, z: number) {
+  const u = (x * direction(site) - 492) / 210,
+    v = (z - 9 * direction(site)) / 150;
+  return 1 - smooth(0.22, 1.1, Math.hypot(u, v));
+}
+function ruptureHeight(site: LampSite, x: number, z: number) {
+  const dx = x * direction(site) - 492;
+  const localZ = z - 9 * direction(site);
+  const mask = ruptureMask(site, x, z);
+  const primary = 1 - smooth(2.3, 9.3, Math.abs(localZ - 0.19 * dx - 9 * Math.sin(dx / 26)));
+  const branch =
+    1 - smooth(1.2, 6.4, Math.abs(localZ + 0.54 * dx + 17 - 6 * Math.sin(dx / 21 + 1.2)));
+  const raised = 0.5 + 0.5 * Math.sin(dx * 0.079 + z * 0.035 + noise(x / 28, z / 28) * 1.8);
+  return mask * (-8.7 * primary - 5.3 * branch + 3.9 * raised * (1 - Math.max(primary, branch)));
+}
+export function lampSiteAftermathHeight(site: LampSite, x: number, z: number): number {
+  return lampSiteHeight(site, x, z) + ruptureHeight(site, x, z);
+}
+export function lampSiteHeightAt(site: LampSite, x: number, z: number, phase: number): number {
+  return lampSiteHeight(site, x, z) + ruptureHeight(site, x, z) * lampDamageProgress(site, phase);
+}
+
+function texture() {
+  const size = 128,
+    data = new Uint8Array(size * size * 4);
+  const tile = (x: number, z: number, period: number) => {
+    const u = (x * period) / size,
+      v = (z * period) / size,
+      ix = Math.floor(u),
+      iz = Math.floor(v);
+    const a = smooth(0, 1, u - ix),
+      b = smooth(0, 1, v - iz);
+    const h = (i: number, j: number) => hash((i + period) % period, (j + period) % period);
+    return lerp(lerp(h(ix, iz), h(ix + 1, iz), a), lerp(h(ix, iz + 1), h(ix + 1, iz + 1), a), b);
+  };
+  for (let z = 0; z < size; z++)
+    for (let x = 0; x < size; x++) {
+      const broad = tile(x, z, 5),
+        coarse = tile(x, z, 13),
+        grain = tile(x, z, 37),
+        fine = tile(x, z, 64);
+      const band =
+        0.5 +
+        0.29 * Math.sin(TAU * ((z * 6) / size + broad * 1.2)) +
+        0.21 * Math.sin(TAU * ((z * 11) / size - coarse * 0.72));
+      const fault = smooth(0.02, 0.15, Math.abs(tile(x, z, 9) - tile(x + 19, z + 31, 9)));
+      const rock = clamp(
+        0.21 + 0.25 * broad + 0.17 * grain + 0.12 * fine + 0.13 * band + 0.12 * fault,
+      );
+      const moss = clamp(0.26 + 0.29 * coarse + 0.24 * grain + 0.21 * fine);
+      const i = (z * size + x) * 4;
+      data[i] = Math.round(rock * 255);
+      data[i + 1] = Math.round(moss * 255);
+      data[i + 2] = Math.round(broad * 255);
+      data[i + 3] = 255;
+    }
+  const tex = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
+  tex.colorSpace = NoColorSpace;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.magFilter = LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+const NORTH_GROVES = [
+  [505, 155, 64],
+  [520, -153, 65],
+  [-290, 280, 88],
+  [-580, 425, 140],
+  [-700, 80, 135],
+  [-380, -280, 125],
+  [-585, -390, 142],
+  [260, -270, 111],
+  [580, -235, 151],
+  [680, 270, 130],
+  [340, 380, 104],
+  [-170, 590, 125],
+] as const;
+const SOUTH_GROVES = [
+  [-500, 155, 71],
+  [-515, -160, 76],
+  [-280, 280, 121],
+  [-660, 400, 155],
+  [-725, -155, 165],
+  [-340, -275, 155],
+  [-620, -415, 150],
+  [280, -225, 143],
+  [565, -290, 165],
+  [650, 170, 120],
+  [140, 490, 160],
+  [430, 585, 172],
+  [-235, 660, 145],
+] as const;
+function groves(site: LampSite) {
+  return site === 0 ? NORTH_GROVES : SOUTH_GROVES;
+}
+function groveDensity(site: LampSite, x: number, z: number) {
+  let density = 0;
+  for (const [cx, cz, r] of groves(site)) {
+    const q = ((x - cx) / r) ** 2 + ((z - cz) / r) ** 2;
+    if (q < 4.5) density = Math.max(density, Math.exp(-q));
+  }
+  return density;
+}
+
+function terrainGeometry(site: LampSite, compact: boolean) {
+  const n = compact ? 216 : 328,
+    count = (n + 1) ** 2;
+  const positions = new Float32Array(count * 3),
+    colors = new Float32Array(count * 3),
+    uv = new Float32Array(count * 2);
+  const grid = new Float32Array(count),
+    morph = new Float32Array(count * 3),
+    indices: number[] = [];
+  // Dense near the lamp and impact, looser near the distant mountain silhouette.
+  const axis = (i: number) => {
+    const u = (2 * i) / n - 1;
+    return 2050 * (0.34 * u + 0.66 * u ** 3);
+  };
+  const coords = Array.from({ length: n + 1 }, (_, i) => axis(i));
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) {
+      const k = j * (n + 1) + i,
+        x = coords[i],
+        z = coords[j] - 120;
+      const y = lampSiteHeight(site, x, z);
+      grid[k] = y;
+      positions.set([x, y, z], k * 3);
+      uv.set([x / 15, z / 15], k * 2);
+      morph[k * 3 + 1] = ruptureHeight(site, x, z);
+      if (i < n && j < n) {
+        const q = k + n + 1;
+        indices.push(k, q, k + 1, k + 1, q, q + 1);
+      }
+    }
+  const sample = (i: number, j: number) => grid[clamp(j, 0, n) * (n + 1) + clamp(i, 0, n)];
+  const grass = new Color(site === 0 ? '#53684f' : '#818857'),
+    moss = new Color(site === 0 ? '#788064' : '#a0a268');
+  const woods = new Color(site === 0 ? '#304836' : '#47613a'),
+    rock = new Color(site === 0 ? '#5d6369' : '#8d8170');
+  const slate = new Color(site === 0 ? '#343c44' : '#605c50'),
+    shore = new Color(site === 0 ? '#697a70' : '#8f9578');
+  const c = new Color(),
+    r = new Color();
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) {
+      const k = j * (n + 1) + i,
+        x = coords[i],
+        z = coords[j] - 120,
+        y = grid[k];
+      const slope = Math.hypot(
+        (sample(i + 1, j) - sample(i - 1, j)) /
+          (coords[Math.min(n, i + 1)] - coords[Math.max(0, i - 1)]),
+        (sample(i, j + 1) - sample(i, j - 1)) /
+          (coords[Math.min(n, j + 1)] - coords[Math.max(0, j - 1)]),
+      );
+      const variation = fractal(x / 57 + site * 9, z / 52),
+        wood = groveDensity(site, x, z) * (1 - fallClearance(site, x, z));
+      c.copy(grass)
+        .lerp(moss, 0.16 + 0.62 * variation)
+        .lerp(woods, 0.72 * wood);
+      r.copy(slate).lerp(rock, 0.2 + 0.8 * fractal(x / 39, z / 43 + site));
+      c.lerp(r, clamp(smooth(0.22, 0.97, slope) * 0.8 + smooth(65, 240, y) * 0.23));
+      c.lerp(shore, (1 - smooth(0.82, 1.18, pondRadius(site, x, z))) * 0.55);
+      c.multiplyScalar(0.84 + 0.23 * variation);
+      colors.set([c.r, c.g, c.b], k * 3);
+    }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(positions, 3));
+  g.setAttribute('color', new BufferAttribute(colors, 3));
+  g.setAttribute('uv', new BufferAttribute(uv, 2));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  const originalNormal = g.attributes['normal'].array as Float32Array,
+    target = new Float32Array(positions.length);
+  for (let i = 0; i < target.length; i++) target[i] = positions[i] + morph[i];
+  const tmp = new BufferGeometry();
+  tmp.setAttribute('position', new BufferAttribute(target, 3));
+  tmp.setIndex(g.index);
+  tmp.computeVertexNormals();
+  const normal = tmp.attributes['normal'].array as Float32Array,
+    delta = new Float32Array(normal.length);
+  for (let i = 0; i < delta.length; i++) delta[i] = normal[i] - originalNormal[i];
+  tmp.dispose();
+  g.morphAttributes['position'] = [new BufferAttribute(morph, 3)];
+  g.morphAttributes['normal'] = [new BufferAttribute(delta, 3)];
+  g.morphTargetsRelative = true;
+  return g;
+}
+
+function terrainMaterial(site: LampSite, tex: DataTexture) {
+  const damage = { value: 0 },
+    fallDirection = { value: direction(site) };
+  const mat = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.96,
+    metalness: 0,
+    bumpMap: tex,
+    bumpScale: 1.0,
+  });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms['lampsDetail'] = { value: tex };
+    shader.uniforms['lampsDamage'] = damage;
+    shader.uniforms['lampsDirection'] = fallDirection;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 lampsPoint; varying vec3 lampsNormal;',
+      )
+      .replace(
+        '#include <morphnormal_vertex>',
+        '#include <morphnormal_vertex>\nlampsNormal=objectNormal;',
+      )
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nlampsPoint=position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D lampsDetail; uniform float lampsDamage; uniform float lampsDirection; varying vec3 lampsPoint; varying vec3 lampsNormal;',
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 w=pow(abs(normalize(lampsNormal)),vec3(3.));w/=max(dot(w,vec3(1.)),.001);
+        vec3 p=lampsPoint/15.;vec3 rockP=lampsPoint/vec3(22.1,11.3,19.7);
+        float stone=texture2D(lampsDetail,rockP.yz).r*w.x+texture2D(lampsDetail,p.xz).r*w.y+texture2D(lampsDetail,rockP.xy).r*w.z;
+        float moss=texture2D(lampsDetail,p.xz).g;
+        float broad=texture2D(lampsDetail,lampsPoint.xz/83.3).b;
+        float detailField=texture2D(lampsDetail,lampsPoint.xz/31.9+vec2(.47,.28)).r;
+        float side=smoothstep(.07,.39,1.-abs(normalize(lampsNormal).y));
+        float band=.5+.27*sin(lampsPoint.y*.43+broad*6.2+lampsPoint.x*.024)+.23*sin(lampsPoint.y*.91-detailField*7.1+lampsPoint.z*.018);
+        diffuseColor.rgb*=mix((.66+.57*moss)*(.74+.38*broad),(.54+.76*stone)*(.80+.19*band+.24*broad),side);
+        // Localized impact scar only. The mountain horizon and remote woods do
+        // not burn or sink; larger changes are depicted by the atlas afterward.
+        float dx=lampsPoint.x*lampsDirection-492.;
+        float localZ=lampsPoint.z-9.*lampsDirection;
+        float distanceToImpact=length(vec2(dx/222.,localZ/158.));
+        float injured=(1.-smoothstep(.19,1.04,distanceToImpact+(detailField-.5)*.15))*lampsDamage;
+        float crack1=1.-smoothstep(1.2,5.8,abs(localZ-.19*dx-9.*sin(dx/26.)));
+        float crack2=1.-smoothstep(.7,4.,abs(localZ+.54*dx+17.-6.*sin(dx/21.+1.2)));
+        float darkFissure=max(crack1,crack2)*injured;
+        vec3 charcoal=vec3(.045,.043,.038)*(.75+.45*stone);
+        diffuseColor.rgb=mix(diffuseColor.rgb,charcoal,injured*.78);
+        diffuseColor.rgb*=1.-darkFissure*.67;
+      `,
+      );
+  };
+  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v1';
+  return {
+    mat,
+    update(progress: number) {
+      damage.value = progress;
+    },
+  };
+}
+
+/** Primitive tall fern crown: no flowers or modern broadleaf planting. */
+function fernGeometry(tall: boolean) {
+  const positions: number[] = [],
+    colors: number[] = [];
+  const triangle = (a: number[], b: number[], c: number[], shade: number[]) => {
+    positions.push(...a, ...b, ...c);
+    colors.push(...shade, ...shade, ...shade);
+  };
+  if (tall) {
+    for (let i = 0; i < 5; i++) {
+      const a = (TAU * i) / 5,
+        b = (TAU * (i + 1)) / 5;
+      const p0 = [Math.cos(a) * 0.055, 0, Math.sin(a) * 0.055],
+        p1 = [Math.cos(b) * 0.055, 0, Math.sin(b) * 0.055];
+      const p2 = [Math.cos(a) * 0.025, 0.78, Math.sin(a) * 0.025],
+        p3 = [Math.cos(b) * 0.025, 0.78, Math.sin(b) * 0.025];
+      triangle(p0, p2, p1, [0.35, 0.26, 0.16]);
+      triangle(p1, p2, p3, [0.35, 0.26, 0.16]);
+    }
+  }
+  const fronds = tall ? 7 : 6,
+    rootY = tall ? 0.76 : 0.05;
+  for (let i = 0; i < fronds; i++) {
+    const a = (TAU * i) / fronds + hash(i, 31) * 0.28,
+      span = (tall ? 0.43 : 0.58) * (0.8 + 0.32 * hash(i, 7));
+    const xx = Math.cos(a),
+      zz = Math.sin(a),
+      wx = -zz,
+      wz = xx;
+    const base = [0, rootY, 0];
+    const middle = [xx * span * 0.55, rootY + (tall ? 0.22 : 0.5), zz * span * 0.55];
+    const tip = [xx * span, rootY + (tall ? 0.04 : 0.3), zz * span];
+    const left = [middle[0] + wx * span * 0.19, middle[1] - 0.06, middle[2] + wz * span * 0.19];
+    const right = [middle[0] - wx * span * 0.19, middle[1] - 0.06, middle[2] - wz * span * 0.19];
+    triangle(base, middle, left, [0.69, 0.82, 0.6]);
+    triangle(base, right, middle, [0.61, 0.74, 0.53]);
+    triangle(middle, tip, left, [0.78, 0.91, 0.67]);
+    triangle(middle, right, tip, [0.72, 0.86, 0.6]);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Stout ancestral tree with irregular, layered conifer-like whorls. */
+function ancientTreeGeometry() {
+  const positions: number[] = [],
+    colors: number[] = [];
+  const triangle = (a: number[], b: number[], c: number[], shade: number[]) => {
+    positions.push(...a, ...b, ...c);
+    colors.push(...shade, ...shade, ...shade);
+  };
+  for (let i = 0; i < 5; i++) {
+    const a = (TAU * i) / 5,
+      b = (TAU * (i + 1)) / 5;
+    const p0 = [Math.cos(a) * 0.071, 0, Math.sin(a) * 0.071],
+      p1 = [Math.cos(b) * 0.071, 0, Math.sin(b) * 0.071];
+    const p2 = [Math.cos(a) * 0.035, 0.92, Math.sin(a) * 0.035],
+      p3 = [Math.cos(b) * 0.035, 0.92, Math.sin(b) * 0.035];
+    triangle(p0, p2, p1, [0.4, 0.3, 0.22]);
+    triangle(p1, p2, p3, [0.4, 0.3, 0.22]);
+  }
+  for (let tier = 0; tier < 3; tier++) {
+    const y = 0.46 + tier * 0.17,
+      r = 0.37 - tier * 0.082;
+    for (let i = 0; i < 7; i++) {
+      const a = (TAU * i) / 7 + tier * 0.6,
+        b = (TAU * (i + 1)) / 7 + tier * 0.6;
+      const p0 = [
+        Math.cos(a) * r * (0.86 + 0.19 * hash(i, tier)),
+        y - 0.04,
+        Math.sin(a) * r * (0.86 + 0.19 * hash(i, tier)),
+      ];
+      const p1 = [
+        Math.cos(b) * r * (0.86 + 0.19 * hash(i + 1, tier)),
+        y - 0.04,
+        Math.sin(b) * r * (0.86 + 0.19 * hash(i + 1, tier)),
+      ];
+      const apex = [0, y + 0.28, 0],
+        base = [0, y - 0.065, 0];
+      const shade = [0.7 + tier * 0.075, 0.82 + tier * 0.055, 0.59 + tier * 0.07];
+      triangle(p0, apex, p1, shade);
+      triangle(p0, p1, base, [0.51, 0.64, 0.43]);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+interface Plant {
+  x: number;
+  z: number;
+  y: number;
+  h: number;
+  yaw: number;
+  wide: number;
+  injury: number;
+  id: number;
+}
+function vegetation(site: LampSite, compact: boolean) {
+  const group = new Group();
+  const trees = ancientTreeGeometry(),
+    ferns = fernGeometry(true),
+    low = fernGeometry(false);
+  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.99, side: DoubleSide });
+  const amount = compact ? (site === 0 ? 205 : 255) : site === 0 ? 550 : 790;
+  const lowAmount = compact ? 380 : 920;
+  const treeMesh = new InstancedMesh(trees, mat, amount);
+  const fernMesh = new InstancedMesh(ferns, mat, amount);
+  const lowMesh = new InstancedMesh(low, mat, lowAmount);
+  const obj = new Object3D(),
+    c = new Color();
+  const dark = new Color(site === 0 ? '#48664b' : '#5a733e'),
+    leaf = new Color(site === 0 ? '#82906a' : '#9ca765');
+  const charred = new Color('#34312b');
+  const byType: Plant[][] = [[], [], []];
+  const centers = groves(site);
+  const add = (type: number, x: number, z: number, h: number, seed: number) => {
+    const y = lampSiteHeight(site, x, z);
+    const injury = ruptureMask(site, x, z);
+    byType[type].push({
+      x,
+      y,
+      z,
+      h,
+      yaw: hash(seed, 49) * TAU,
+      wide: 0.78 + 0.29 * hash(seed, 51),
+      injury,
+      id: seed,
+    });
+  };
+  for (let i = 0; i < amount * 5 && byType[0].length + byType[1].length < amount; i++) {
+    const [cx, cz, r] = centers[i % centers.length],
+      a = hash(i, 7) * TAU,
+      d = Math.sqrt(hash(i, 13)) * r;
+    const x = cx + Math.cos(a) * d,
+      z = cz + Math.sin(a) * d;
+    if (fallClearance(site, x, z) > 0.15 || pondRadius(site, x, z) < 1.16 || Math.hypot(x, z) < 135)
+      continue;
+    const slope =
+      Math.hypot(
+        lampSiteHeight(site, x + 3, z) - lampSiteHeight(site, x - 3, z),
+        lampSiteHeight(site, x, z + 3) - lampSiteHeight(site, x, z - 3),
+      ) / 6;
+    if (slope > 0.48) continue;
+    const isFern = hash(i, 21) < (site === 0 ? 0.39 : 0.65);
+    add(isFern ? 1 : 0, x, z, site === 0 ? 13 + 18 * hash(i, 31) : 18 + 26 * hash(i, 31), i);
+  }
+  for (let i = 0; i < lowAmount * 5 && byType[2].length < lowAmount; i++) {
+    const a = hash(i, 71) * TAU,
+      r = 100 + 610 * Math.sqrt(hash(i, 67));
+    const x = Math.cos(a) * r,
+      z = Math.sin(a) * r;
+    if (
+      fallClearance(site, x, z) > 0.38 ||
+      pondRadius(site, x, z) < 1.08 ||
+      hash(i, 13) > 0.48 + 0.39 * groveDensity(site, x, z)
+    )
+      continue;
+    add(2, x, z, 1.9 + 3.8 * hash(i, 83), i + 3000);
+  }
+  const meshes = [treeMesh, fernMesh, lowMesh];
+  for (let i = 0; i < meshes.length; i++) {
+    meshes[i].count = byType[i].length;
+    meshes[i].frustumCulled = false;
+    group.add(meshes[i]);
+  }
+  group.name = 'Moss, primitive fern crowns and ancient woodland; no blossoms';
+  let previous = -1;
+  return {
+    group,
+    update(phase: number) {
+      const damage = lampDamageProgress(site, phase);
+      if (Math.abs(damage - previous) < 0.00001) return;
+      previous = damage;
+      for (let type = 0; type < meshes.length; type++) {
+        const mesh = meshes[type];
+        for (let i = 0; i < byType[type].length; i++) {
+          const p = byType[type][i];
+          const burned = clamp(p.injury * 1.4) * damage;
+          const tilt = (0.32 + 1.08 * hash(p.id, 97)) * burned;
+          obj.position.set(p.x, p.y + ruptureHeight(site, p.x, p.z) * damage - 0.12, p.z);
+          obj.rotation.set(0.16 * Math.sin(p.id) * tilt, p.yaw, -direction(site) * tilt);
+          obj.scale.set(p.h * p.wide, p.h, p.h);
+          obj.updateMatrix();
+          mesh.setMatrixAt(i, obj.matrix);
+          c.copy(dark)
+            .lerp(leaf, hash(p.id, 59))
+            .lerp(charred, burned * 0.92);
+          mesh.setColorAt(i, c);
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+    },
+    dispose() {
+      for (const m of meshes) m.dispose();
+      trees.dispose();
+      ferns.dispose();
+      low.dispose();
+      mat.dispose();
+    },
+  };
+}
+
+function pond(site: LampSite) {
+  const p = PONDS[site],
+    positions: number[] = [p.x, p.y, p.z],
+    indices: number[] = [];
+  const n = 64;
+  for (let i = 0; i < n; i++) {
+    const a = (i * TAU) / n,
+      rad = 0.99 * (1 + 0.075 * Math.sin(a * 4 + 0.4) + 0.046 * Math.cos(a * 7 - 0.5));
+    positions.push(p.x + Math.cos(a) * rad * p.rx, p.y, p.z + Math.sin(a) * rad * p.rz);
+    indices.push(0, ((i + 1) % n) + 1, i + 1);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const clock = { value: 0 };
+  const mat = new MeshStandardMaterial({
+    color: site === 0 ? '#506e77' : '#608178',
+    roughness: 0.32,
+    metalness: 0.08,
+    side: DoubleSide,
+  });
+  mat.onBeforeCompile = (s) => {
+    s.uniforms['pondClock'] = clock;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 pondPoint;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\npondPoint=position.xz;');
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform float pondClock; varying vec2 pondPoint;',
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float ripple=.5+.26*sin(pondPoint.x*.37+pondPoint.y*.12+pondClock*.55)
+          +.24*sin(pondPoint.y*.24-pondPoint.x*.09-pondClock*.39);
+        diffuseColor.rgb*=.89+.18*ripple;`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'spring-quiet-pond-v1';
+  const mesh = new Mesh(geo, mat);
+  mesh.name = 'Ancient quiet inland water';
+  return {
+    mesh,
+    update(time: number) {
+      clock.value = time;
+    },
+    dispose() {
+      geo.dispose();
+      mat.dispose();
+    },
+  };
+}
+
+function stones(site: LampSite, compact: boolean) {
+  const count = compact ? 165 : 440,
+    geo = new IcosahedronGeometry(1, 0);
+  const p = geo.attributes['position'];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      deform = 0.82 + 0.22 * Math.abs(Math.sin(x * 13 + y * 9 + z * 11));
+    p.setXYZ(i, x * deform, y * deform, z * deform);
+  }
+  geo.computeVertexNormals();
+  const mat = new MeshStandardMaterial({ flatShading: true, roughness: 0.98 });
+  const mesh = new InstancedMesh(geo, mat, count),
+    obj = new Object3D(),
+    c = new Color();
+  const dark = new Color(site === 0 ? '#454d54' : '#665e50'),
+    light = new Color(site === 0 ? '#757a7c' : '#937f68');
+  let used = 0;
+  for (let i = 0; i < count * 3 && used < count; i++) {
+    const a = hash(i, 17) * TAU,
+      r = 150 + 690 * Math.sqrt(hash(i, 21));
+    const x = Math.cos(a) * r,
+      z = Math.sin(a) * r;
+    if (
+      fallClearance(site, x, z) > 0.25 ||
+      pondRadius(site, x, z) < 1.1 ||
+      ruptureMask(site, x, z) > 0.13
+    )
+      continue;
+    const size = (site === 0 ? 1.4 : 1.0) + (site === 0 ? 9.6 : 6.4) * hash(i, 25) ** 2;
+    obj.position.set(x, lampSiteHeight(site, x, z) - size * 0.24, z);
+    obj.rotation.set(hash(i, 31) * TAU, hash(i, 37) * TAU, hash(i, 41) * TAU);
+    obj.scale.set(size, size * (0.39 + 0.44 * hash(i, 53)), size * (0.65 + 0.44 * hash(i, 61)));
+    obj.updateMatrix();
+    mesh.setMatrixAt(used, obj.matrix);
+    c.copy(dark).lerp(light, hash(i, 71));
+    mesh.setColorAt(used, c);
+    used++;
+  }
+  mesh.count = used;
+  return {
+    mesh,
+    dispose() {
+      mesh.dispose();
+      geo.dispose();
+      mat.dispose();
+    },
+  };
+}
+
+function createSite(site: LampSite, compact: boolean) {
+  const root = new Group();
+  root.position.x = LAMP_SITE_ORIGINS[site];
+  root.name =
+    site === 0 ? 'Illuin: rugged northern spring-land' : 'Ormal: warmer southern spring-land';
+  const tex = texture(),
+    geo = terrainGeometry(site, compact),
+    surface = terrainMaterial(site, tex);
+  const ground = new Mesh(geo, surface.mat);
+  ground.name = 'Local terrain with bounded impact rupture';
+  ground.receiveShadow = true;
+  const plants = vegetation(site, compact),
+    water = pond(site),
+    rocks = stones(site, compact);
+  root.add(ground, plants.group, water.mesh, rocks.mesh);
+  return {
+    root,
+    update(phase: number, time: number) {
+      const progress = lampDamageProgress(site, phase);
+      if (ground.morphTargetInfluences) ground.morphTargetInfluences[0] = progress;
+      surface.update(progress);
+      plants.update(phase);
+      water.update(time);
+    },
+    dispose() {
+      geo.dispose();
+      surface.mat.dispose();
+      tex.dispose();
+      plants.dispose();
+      water.dispose();
+      rocks.dispose();
+      root.clear();
+    },
+  };
+}
+
+export function createLampsEnvironment(compact: boolean): {
+  root: Group;
+  update(phase: number, time: number): void;
+  dispose(): void;
+} {
+  const root = new Group();
+  root.name = 'Two separate spring landscapes before the Sun';
+  const north = createSite(0, compact),
+    south = createSite(1, compact);
+  root.add(north.root, south.root);
+  const update = (phase: number, time: number) => {
+    north.root.visible = phase < 0.47;
+    south.root.visible = phase >= 0.47;
+    (north.root.visible ? north : south).update(phase, time);
+  };
+  update(0.24, 0);
+  return {
+    root,
+    update,
+    dispose() {
+      north.dispose();
+      south.dispose();
+      root.clear();
+    },
+  };
+}

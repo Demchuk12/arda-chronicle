@@ -344,15 +344,17 @@ export function createRelief(
     localScene.prepare(
       async (current) => {
         const create =
-          id === 'two-trees-local'
-            ? (await import('./local-trees/stage')).createValinorStage
-            : id === 'wrath-local'
-              ? (await import('./local-wrath/stage')).createWrathStage
-              : id === 'numenor-rise-local'
-                ? (await import('./local-numenor-rise/stage')).createRiseStage
-                : id === 'numenor-local'
-                  ? (await import('./local-numenor/stage')).createNumenorStage
-                  : (await import('./local-mordor/stage')).createMordorStage;
+          id === 'lamps-local'
+            ? (await import('./local-lamps/stage')).createLampsStage
+            : id === 'two-trees-local'
+              ? (await import('./local-trees/stage')).createValinorStage
+              : id === 'wrath-local'
+                ? (await import('./local-wrath/stage')).createWrathStage
+                : id === 'numenor-rise-local'
+                  ? (await import('./local-numenor-rise/stage')).createRiseStage
+                  : id === 'numenor-local'
+                    ? (await import('./local-numenor/stage')).createNumenorStage
+                    : (await import('./local-mordor/stage')).createMordorStage;
         // A skip, reverse trip or route replacement can arrive during chunk loading.
         if (!current() || disposed) return;
         return create(compact || !!software);

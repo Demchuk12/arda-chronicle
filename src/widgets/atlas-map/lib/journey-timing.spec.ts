@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSITIONS } from '@entities/atlas';
 import { localSceneFor, localStageFrame, localStageWindow } from './local-mordor/transition';
+import { lampSiteAt, lampsInternalVeil, LAMPS_STORY_CHECKPOINTS } from './local-lamps/timing';
 import {
   AmbientClock,
   archivePhase,
@@ -63,6 +64,7 @@ describe('cinematic timing', () => {
   it.each(
     TRANSITIONS.filter(
       ({ to }) =>
+        to === 'trees' ||
         to === 'beleriand' ||
         to === 'remnants' ||
         to === 'numenor' ||
@@ -87,6 +89,15 @@ describe('cinematic timing', () => {
         const actual = sample();
         expect(actual).toBeCloseTo(phase);
         expect(localStageFrame(actual, window)).toEqual({ local: true, veil: 0 });
+      }
+    }
+    if (event.to === 'trees') {
+      for (const phase of LAMPS_STORY_CHECKPOINTS) {
+        const actual = sample();
+        expect(actual).toBeCloseTo(phase);
+        expect(localStageFrame(actual, window)).toEqual({ local: true, veil: 0 });
+        expect(lampsInternalVeil(actual)).toBeCloseTo(phase === 0.47 ? 1 : 0);
+        expect(lampSiteAt(actual)).toBe(phase < 0.47 ? 0 : 1);
       }
     }
     const exit = sample();

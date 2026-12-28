@@ -115,3 +115,19 @@ reconstruction therefore excludes the late royal capital, harbour works,
 cultivated fields and fleets. Geometry, dawn-like lighting, runoff and the
 uplift curve are artistic interpretations of the narrated raising, not claims
 about physical geologic rates or exact appearance.
+
+## Dedicated Fall of the Lamps passage
+
+The separate northern Illuin and southern Ormal locations are inspired by
+_The Silmarillion_, “Of the Beginning of Days,” and the project's place
+entries. They stand amid the primeval Spring of Arda, without later human
+settlements, flowering gardens, birds or solar illumination. The column
+and vessel forms are original interpretations of the project's existing
+Lamp designs.
+
+Each vessel's light follows its falling structure. Independently moving
+rigid lengths, localized masonry, rupture, spilled illumination and
+settling dust give the impact weight. The two sites do not share a
+geographic landscape: an opaque internal dust cut conceals the edit
+between their separate coordinates in the same renderer. The original
+atlas handles the world-scale aftermath.

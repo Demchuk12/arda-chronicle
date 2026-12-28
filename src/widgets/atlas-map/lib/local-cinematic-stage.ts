@@ -33,6 +33,8 @@ export interface LocalStageOptions {
   fogDensity: number;
   far?: number;
   veilColor?: number;
+  /** Same shared optical cut for an authored change of local camera/site. */
+  internalVeil?: (phase: number) => number;
   spray?: boolean;
   shadow?: boolean;
   exposure?: number;
@@ -209,7 +211,11 @@ export function createLocalCinematicStage(options: LocalStageOptions) {
       },
       draw(renderer: WebGLRenderer, phase: number, time: number, aspect: number) {
         pose(phase, time, aspect);
-        withLocalRenderer(renderer, () => renderer.render(scene, camera));
+        withLocalRenderer(renderer, () => {
+          renderer.render(scene, camera);
+          const cover = options.internalVeil?.(phase) ?? 0;
+          if (cover > 0) cut.draw(renderer, Math.min(1, cover), time);
+        });
       },
       veil(renderer: WebGLRenderer, opacity: number, time: number) {
         if (opacity > 0) withLocalRenderer(renderer, () => cut.draw(renderer, opacity, time));

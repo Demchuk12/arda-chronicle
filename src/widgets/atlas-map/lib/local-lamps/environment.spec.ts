@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { Mesh, InstancedMesh } from 'three';
+import {
+  createLampsEnvironment,
+  lampDamageProgress,
+  lampSiteHeight,
+  lampSiteAftermathHeight,
+  lampSiteHeightAt,
+  LAMP_SITE_ORIGINS,
+} from './environment';
+
+describe('two local Spring of Arda lamp landscapes', () => {
+  it('has stable level foundations and unobstructed inward fall corridors matching both lamps', () => {
+    for (const site of [0, 1] as const) {
+      const sign = site === 0 ? 1 : -1;
+      for (const [x, z] of [
+        [0, 0],
+        [90, 0],
+        [-90, 0],
+        [0, 90],
+        [0, -90],
+      ]) {
+        expect(lampSiteHeight(site, x, z)).toBeCloseTo(0, 1);
+        expect(lampSiteAftermathHeight(site, x, z)).toBeCloseTo(0, 1);
+      }
+      for (const x of [110, 342, 492, 560, 570]) {
+        expect(lampSiteHeight(site, sign * x, sign * 9)).toBeLessThan(4);
+        expect(lampSiteHeight(site, sign * x, sign * 65)).toBeLessThan(4);
+      }
+    }
+    expect(lampSiteHeight(0, 0, -1000)).toBeGreaterThan(200);
+    expect(lampSiteHeight(1, 0, -1000)).toBeLessThan(100);
+  });
+  it('fractures only a bounded area near each bowl impact at distinct times', () => {
+    expect(lampDamageProgress(0, 0.36)).toBe(0);
+    expect(lampDamageProgress(0, 0.45)).toBe(1);
+    expect(lampDamageProgress(1, 0.63)).toBe(0);
+    expect(lampDamageProgress(1, 0.75)).toBe(1);
+    for (const site of [0, 1] as const) {
+      const sign = site === 0 ? 1 : -1;
+      const x = sign * 492,
+        z = sign * 9;
+      expect(lampSiteAftermathHeight(site, x, z)).toBeLessThan(lampSiteHeight(site, x, z) - 6);
+      expect(lampSiteHeightAt(site, 0, -1000, 0.76)).toBeCloseTo(lampSiteHeight(site, 0, -1000));
+      expect(lampSiteHeightAt(site, x, z, 0.76)).toBeCloseTo(lampSiteAftermathHeight(site, x, z));
+    }
+  });
+  it('separates site transforms, only renders one at a time and applies the local terrain morph', () => {
+    const env = createLampsEnvironment(true);
+    expect(env.root.children).toHaveLength(2);
+    const [north, south] = env.root.children;
+    expect(north.position.x).toBe(LAMP_SITE_ORIGINS[0]);
+    expect(south.position.x).toBe(LAMP_SITE_ORIGINS[1]);
+    const ng = north.getObjectByName('Local terrain with bounded impact rupture') as Mesh;
+    const sg = south.getObjectByName('Local terrain with bounded impact rupture') as Mesh;
+    expect(ng.geometry.morphAttributes['position']).toHaveLength(1);
+    env.update(0.42, 4);
+    expect(north.visible).toBe(true);
+    expect(south.visible).toBe(false);
+    expect(ng.morphTargetInfluences?.[0]).toBeGreaterThan(0.3);
+    env.update(0.52, 5);
+    expect(north.visible).toBe(false);
+    expect(south.visible).toBe(true);
+    expect(sg.morphTargetInfluences?.[0]).toBe(0);
+    env.update(0.76, 9);
+    expect(sg.morphTargetInfluences?.[0]).toBe(1);
+    for (const group of [north, south]) {
+      let tris = 0;
+      group.traverse((child) => {
+        if (!(child instanceof Mesh)) return;
+        const g = child.geometry;
+        const size = g.index ? g.index.count / 3 : g.attributes['position'].count / 3;
+        tris += size * (child instanceof InstancedMesh ? child.count : 1);
+      });
+      expect(tris).toBeLessThan(130_000);
+    }
+    env.dispose();
+    expect(env.root.children).toHaveLength(0);
+  });
+});

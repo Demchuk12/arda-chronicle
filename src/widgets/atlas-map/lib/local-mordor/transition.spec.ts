@@ -13,13 +13,14 @@ const flush = async () => {
 };
 
 describe('optional historical local scenes', () => {
-  it('arms only the five authored local chapter endpoints', () => {
+  it('arms only the six authored local chapter endpoints', () => {
+    expect(localSceneFor('trees')).toBe('lamps-local');
     expect(localSceneFor('beleriand')).toBe('two-trees-local');
     expect(localSceneFor('remnants')).toBe('wrath-local');
     expect(localSceneFor('numenor')).toBe('numenor-rise-local');
     expect(localSceneFor('exile')).toBe('numenor-local');
     expect(localSceneFor('renewed')).toBe('barad-dur-local');
-    for (const state of ['lamps', 'trees', undefined] as const) {
+    for (const state of ['lamps', undefined] as const) {
       expect(localSceneFor(state)).toBeUndefined();
     }
   });
