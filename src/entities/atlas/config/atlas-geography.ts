@@ -133,11 +133,14 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     {
       id: 'numenor-roads',
-      exists: NUMENOR.exists,
+      exists: span(at('SA', 32), at('SA', 3319)),
       d:
-        'M-621 712 Q-601 708 -575 720 T-527 734 Q-510 748 -511 765 T-521 779 ' +
-        'M-511 765 Q-496 777 -478 782 T-455 794 Q-442 807 -430 795 T-413 788 ' +
-        'M-455 794 Q-448 811 -446 832 Q-449 846 -444 854',
+        // Main road through Ondosto on the southern edge of Forostar, past
+        // Meneltarma to Armenelos, then the south shore of the firth.
+        'M-628 716 Q-592 709 -557 724 Q-530 735 -505 707 Q-492 699 -485 705 ' +
+        'Q-452 717 -450 743 Q-438 771 -430 795 Q-424 786 -412 779 ' +
+        'M-557 724 Q-537 742 -518 765 Q-521 769 -525 777 ' +
+        'M-430 795 Q-448 811 -446 832 Q-449 846 -436 858',
     },
 
     {

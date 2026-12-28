@@ -27,7 +27,9 @@ REGIONS = [
         (88, "ered-engrin"), (72, "ered-wethrin"), (58, "echoriath ered-gorgoroth"),
         (48, "west-hithlum nevrast"), (36, "dorthonion himring"),
         (30, "mithrim-mountains"), (26, "andram falas-hills taur-en-faroth")]),
-    ("numenor", "SA-3300", -688, 544, 480, 448, 2, [(80, "meneltarma")]),
+    ("numenor", "SA-3300", -688, 544, 480, 448, 2, [
+        (80, "meneltarma"), (52, "sorontil"),
+        (30, "tarmasundar-n tarmasundar-ne tarmasundar-se tarmasundar-sw tarmasundar-w")]),
     ("aman", "SA-3300", -1248, 0, 800, 1728, 1, [
         (96, "pelori-north pelori-south"), (112, "taniquetil"),
         (42, "pelori-northern-spurs pelori-southern-spurs")]),
@@ -43,10 +45,11 @@ REGIONS = [
     ("sun", "SA-3300", 2496, -32, 448, 1696, 1, [(94, "walls-of-sun")]),
 ]
 # Isolated summits stay on their labelled point.
-SUMMITS = ("erebor", "meneltarma", "orodruin", "taniquetil")
+SUMMITS = ("erebor", "meneltarma", "orodruin", "taniquetil", "sorontil")
 # Level ground between the slopes: x, y and radius of Tumladen, Edoras, Helm's Deep and Dale.
 VALES = {
     "beleriand": [(84, 335, 21)],
+    "numenor": [(-474, 782, 8)],
     "gondor": [(970, 889, 21), (877, 893, 9)],
     "north": [(1528, 176, 12)],
 }

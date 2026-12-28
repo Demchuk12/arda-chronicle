@@ -568,3 +568,30 @@
   in FA 455 and the green mound after FA 472; the War of Wrath transition uses its pre-flood
   surface. See _The Silmarillion_ chapters 18 and 20. The name Taur-nu-Fuin replaces Dorthonion on
   the atlas after FA 455, while the new pine groves represent the geographical woodland.
+
+## Númenor: waters, northern peak and central ridges (28 December 2026)
+
+The island geography is an original schematic reconstruction, not a traced map. We retain the
+existing outline and its scale but make local relationships described in **Unfinished Tales** more
+legible:
+
+- Part II, chapter 1, _A Description of the Island of Númenor_: Nísinen is a narrow inland lake
+  through which the lower Nunduinë flows before reaching Eldalondë. Nísimaldar borders the haven.
+  Its exact outline, coordinates and the distribution of the scented trees are interpretive.
+- The Meneltarma has five grassy roots, the Tarmasundar, and Noirinan, the valley of the royal
+  tombs, opens south between the two southern roots. The Siril begins there. The relief is
+  therefore rebuilt with five lower branches and a valley; no height is asserted as canonical.
+- Sorontil rises near the northern cape in rocky Forostar, where eagles lived. Meneldur's
+  observatory was in the vicinity, but its exact site is unknown (also Part II, chapter 2,
+  _Aldarion and Erendis: The Mariner's Wife_). The new mountain and woodland are approximate.
+- The main road passes Andúnië, Ondosto in southern Forostar, Meneltarma, Armenelos and Rómenna
+  in that order. The minor road network, exact curves and settlement coordinates remain conjectural.
+  The road is absent before the assumed first settlement in S.A. 32.
+- Part II, chapter 2: Tol Uinen is a small detached island within the Bay of Rómenna and not a
+  peninsula. Aldarion later raised the light-tower Calmindon there. Its exact position and shape
+  are unknown; the place description distinguishes the island from the later tower, and does
+  not invent a date for the original islet.
+- The geographic features end in S.A. 3319, with the island destroyed in the Downfall
+  (_The Silmarillion_, _Akallabêth_). We do not depict a surviving island of Meneltarma as fact.
+
+The material changes require regenerating both Númenor height tiles from tools/bake-terrain.py.

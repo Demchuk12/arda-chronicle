@@ -110,3 +110,10 @@ sources and original artwork rules.
   gold on black, emoji or generic icons as decor, centered hero with a call to action.
 - Every e2e test runs axe in light and dark. Run before every push:
   `npm run lint && npm run format:check && npm test && npm run build && npm run e2e`.
+
+### Númenor geography follow-up
+
+Nísinen, the Nunduinë valley, the five Tarmasundar ridges, Noirinan, Sorontil, Ondosto and Tol Uinen
+are represented from the descriptions in _Unfinished Tales_. Exact coordinates and shapes remain
+interpretive. The Númenor height tiles are regenerated; the important relationships are covered by
+a coast/road regression in e2e/atlas.spec.ts. No new 3D city model was introduced.

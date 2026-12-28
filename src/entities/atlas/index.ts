@@ -1,7 +1,7 @@
 export type * from './model/atlas.types';
 export { battleShownAt, existsAt } from './lib/existence';
 export { ATLAS_GEOGRAPHY } from './config/atlas-geography';
-export { AMAN } from './config/west';
+export { AMAN, NUMENOR_LAKES } from './config/west';
 export { BELERIAND, BELERIAND_LAKES } from './config/beleriand';
 export { LAKES, WORLD } from './config/world';
 export {

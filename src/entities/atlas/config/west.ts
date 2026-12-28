@@ -80,6 +80,12 @@ export const ERESSEA: Coast = {
     'Q-863 753 -871 753 Q-880 757 -888 755 Q-894 743 -900 729 Z',
 };
 
+// Nísinen is the long lake along the lower Nunduinë. Its outline is an
+// independent reconstruction from the textual description, not a traced map.
+export const NUMENOR_LAKES =
+  'M-519 779 Q-516 776 -513 778 Q-509 777 -507 780 Q-508 783 -511 783 ' +
+  'Q-514 782 -516 783 Q-519 782 -519 779Z ';
+
 export const NUMENOR: Coast = {
   id: 'numenor',
   exists: [{ from: { era: 'SA', year: 1 }, to: { era: 'SA', year: 3319 } }],
@@ -113,7 +119,10 @@ export const NUMENOR: Coast = {
     'Q-633 709 -637 714 L-642 715 Q-648 713 -653 714 L-659 709 Q-657 704 -652 701 ' +
     'L-654 690 -640 683 -620 685 -608 671 -593 675 -585 668 -563 678 ' +
     'Q-549 673 -538 690 L-523 699 -514 691 -515 677 -504 666 -510 652 ' +
-    'L-502 645 -506 631 -495 626 -491 612 -480 608 Z',
+    'L-502 645 -506 631 -495 626 -491 612 -480 608 Z ' +
+    // Tol Uinen, detached from both shores in the wider part of Rómenna's bay.
+    'M-339 759 Q-336 755 -333 756 L-330 760 Q-331 763 -334 764 Q-337 764 -339 759Z ' +
+    NUMENOR_LAKES,
 };
 
 export const WEST_RANGES: MountainRange[] = [
@@ -186,6 +195,66 @@ export const WEST_RANGES: MountainRange[] = [
     ],
   },
   { id: 'meneltarma', exists: NUMENOR.exists, size: 19, points: [[-474, 765]] },
+  // The Tarmasundar are five gentler roots of the Pillar, not five summits.
+  {
+    id: 'tarmasundar-n',
+    exists: NUMENOR.exists,
+    size: 9,
+    points: [
+      [-474, 759],
+      [-469, 741],
+      [-476, 717],
+    ],
+  },
+  {
+    id: 'tarmasundar-ne',
+    exists: NUMENOR.exists,
+    size: 9,
+    points: [
+      [-468, 761],
+      [-451, 751],
+      [-431, 743],
+    ],
+  },
+  {
+    id: 'tarmasundar-se',
+    exists: NUMENOR.exists,
+    size: 9,
+    points: [
+      [-470, 770],
+      [-458, 790],
+      [-441, 817],
+    ],
+  },
+  {
+    id: 'tarmasundar-sw',
+    exists: NUMENOR.exists,
+    size: 9,
+    points: [
+      [-478, 769],
+      [-489, 792],
+      [-512, 818],
+    ],
+  },
+  {
+    id: 'tarmasundar-w',
+    exists: NUMENOR.exists,
+    size: 9,
+    points: [
+      [-480, 761],
+      [-498, 749],
+      [-520, 735],
+    ],
+  },
+  {
+    id: 'sorontil',
+    exists: NUMENOR.exists,
+    size: 16,
+    points: [
+      [-474, 616],
+      [-477, 629],
+    ],
+  },
 ];
 
 export const WEST_FORESTS: Forest[] = [
@@ -289,11 +358,30 @@ export const WEST_FORESTS: Forest[] = [
   {
     id: 'nisimaldar',
     exists: NUMENOR.exists,
+    reach: 11,
     points: [
       [-603, 724],
       [-580, 736],
       [-567, 748],
       [-544, 737],
+      [-539, 753],
+      [-519, 765],
+      [-526, 792],
+      [-531, 806],
+      [-551, 829],
+      [-572, 848],
+    ],
+  },
+  {
+    id: 'forostar-woods',
+    exists: NUMENOR.exists,
+    reach: 8,
+    points: [
+      [-482, 642],
+      [-478, 654],
+      [-469, 666],
+      [-461, 647],
+      [-455, 660],
     ],
   },
 ];
@@ -305,13 +393,18 @@ export const WEST_RIVERS: River[] = [
     width: 1.5,
     d: 'M-1056 765 C-1048 770 -1042 778 -1031 776 Q-1020 774 -1013 777 T-999 772',
   },
-  { id: 'nunduin', exists: NUMENOR.exists, width: 2, d: 'M-490 775 Q-502 781 -515 781 T-527 778' },
+  {
+    id: 'nunduin',
+    exists: NUMENOR.exists,
+    width: 2,
+    d: 'M-490 775 Q-499 772 -508 780 Q-514 781 -519 780 Q-523 781 -527 778',
+  },
   {
     id: 'siril',
     exists: NUMENOR.exists,
     width: 2.6,
     d:
-      'M-474 779 C-472 784 -465 785 -470 789 Q-478 797 -471 804 ' +
+      'M-474 782 C-472 784 -465 785 -470 789 Q-478 797 -471 804 ' +
       'T-466 820 C-461 823 -453 827 -461 835 Q-465 839 -463 842 ' +
       'C-461 848 -465 849 -462 854 Q-461 858 -463 866',
   },
@@ -372,6 +465,38 @@ export const WEST_LABELS: MapLabel[] = [
     x: -552,
     y: 868,
     kind: 'local',
+    exists: NUMENOR.exists,
+  },
+  {
+    id: 'arandor-land',
+    text: NAMES.arandor.uk,
+    x: -438,
+    y: 773,
+    kind: 'near',
+    exists: [{ from: { era: 'SA', year: 32 }, to: { era: 'SA', year: 3319 } }],
+  },
+  {
+    id: 'tarmasundar-land',
+    text: NAMES.tarmasundar.uk,
+    x: -493,
+    y: 758,
+    kind: 'near',
+    exists: NUMENOR.exists,
+  },
+  {
+    id: 'nunduine-river',
+    text: NAMES.nunduine.uk,
+    x: -497,
+    y: 786,
+    kind: 'near',
+    exists: NUMENOR.exists,
+  },
+  {
+    id: 'romenna-bay',
+    text: 'Затока Роменни',
+    x: -307,
+    y: 753,
+    kind: 'near',
     exists: NUMENOR.exists,
   },
   {

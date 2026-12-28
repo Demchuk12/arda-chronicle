@@ -21,6 +21,7 @@ import {
 import {
   LAKES,
   BELERIAND_LAKES,
+  NUMENOR_LAKES,
   WORLD,
   type CameraKeyframe,
   battleShownAt,
@@ -61,7 +62,7 @@ const SETTLEMENTS = new Set([
 // Their ruins stay on the map after the fall, as the books describe them.
 const RUINS = new Set(['barad-dur', 'black-gate', 'weathertop', 'fornost']);
 // These rivers are drawn through a lake, where the water of the lake covers their course.
-const LAKE_RIVERS = new Set(['forest-river', 'running-river', 'baranduin', 'narog']);
+const LAKE_RIVERS = new Set(['forest-river', 'running-river', 'baranduin', 'narog', 'nunduin']);
 // Caras Galadhon is drawn from the year Galadriel and Celeborn took up the rule of Lórien.
 const GALADHRIM: ArdaDate = { era: 'TA', year: 1981 };
 // Minas Ithil fell to the Nazgûl and became Minas Morgul.
@@ -117,7 +118,7 @@ export class AtlasMap {
         clip: LAKE_RIVERS.has(river.id) ? 'url(#outside-lakes)' : null,
       })),
   );
-  protected readonly outsideLakes = `M-4000-4000H8000V8000H-4000Z${LAKES}${BELERIAND_LAKES}`;
+  protected readonly outsideLakes = `M-4000-4000H8000V8000H-4000Z${LAKES}${BELERIAND_LAKES}${NUMENOR_LAKES}`;
   protected readonly mountains = computed(() =>
     this.ranges()
       .filter((range) => existsAt(range.exists, this.date()))
