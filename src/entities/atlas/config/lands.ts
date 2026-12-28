@@ -10,30 +10,6 @@ const LATER = span(at('SA', 1));
 /** Lands, hills, marshes and rivers of the later ages, by region from the north-west. */
 export const LAND_LABELS: MapLabel[] = [
   {
-    id: 'arthedain-land',
-    text: NAMES.arthedain.uk,
-    x: 560,
-    y: 430,
-    kind: 'detail',
-    exists: span(at('TA', 861), at('TA', 1974)),
-  },
-  {
-    id: 'cardolan-land',
-    text: NAMES.cardolan.uk,
-    x: 640,
-    y: 650,
-    kind: 'detail',
-    exists: span(at('TA', 861), at('TA', 1409)),
-  },
-  {
-    id: 'rhudaur-land',
-    text: NAMES.rhudaur.uk,
-    x: 815,
-    y: 395,
-    kind: 'detail',
-    exists: span(at('TA', 861), at('TA', 1409)),
-  },
-  {
     id: 'minhiriath-land',
     text: NAMES.minhiriath.uk,
     x: 596,

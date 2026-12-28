@@ -201,6 +201,22 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'unfinished-tales', section: 'Част. III, розд. 1 «Лихо на Ірисних полях»' }],
   },
   {
+    slug: 'event-arnor-division',
+    name: NAMES['event-arnor-division'],
+    date: at('TA', 861),
+    placeSlug: 'arnor',
+    summary:
+      'Після смерті короля Еарендура його сини розділили [[arnor|Арнор]] між трьома державами: [[arthedain|Артедайном]], [[cardolan|Кардоланом]] і [[rhudaur|Рудауром]].',
+    figures: [],
+    sources: [
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iii) «Еріадор, Арнор і спадкоємці Ісілдура»',
+      },
+      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 861)' },
+    ],
+  },
+  {
     slug: 'event-istari-arrival',
     name: NAMES['event-istari-arrival'],
     date: at('TA', 1000),
@@ -215,6 +231,38 @@ export const EVENTS: readonly ChronicleEvent[] = [
     ],
   },
   {
+    slug: 'event-rise-of-angmar',
+    name: NAMES['event-rise-of-angmar'],
+    date: at('TA', 1300),
+    placeSlug: 'angmar',
+    summary:
+      'Близько цього року [[witch-king|Король-чарівник]] заснував державу [[angmar|Анґмар]] на півночі, щоб покласти край державам спадкоємців Ісілдура.',
+    figures: ['witch-king'],
+    sources: [
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iii) «Еріадор, Арнор і спадкоємці Ісілдура»',
+      },
+      { book: 'lotr-appendices', section: 'Додаток Б (бл. ТЕ 1300)' },
+    ],
+  },
+  {
+    slug: 'event-fall-of-amon-sul',
+    name: NAMES['event-fall-of-amon-sul'],
+    date: at('TA', 1409),
+    placeSlug: 'weathertop',
+    summary:
+      'Військо [[angmar|Анґмара]] спалило вежу [[weathertop|Амон-Сул]]. Король Арвелег I та останній князь [[cardolan|Кардолану]] загинули; палантір вежі вдалося врятувати й доправити до [[fornost|Форноста]].',
+    figures: ['witch-king'],
+    sources: [
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iii) «Еріадор, Арнор і спадкоємці Ісілдура»',
+      },
+      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 1409)' },
+    ],
+  },
+  {
     slug: 'event-shire-founding',
     name: NAMES['event-shire-founding'],
     date: at('TA', 1601),
@@ -224,12 +272,28 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 1601)' }],
   },
   {
+    slug: 'event-fall-of-fornost',
+    name: NAMES['event-fall-of-fornost'],
+    date: at('TA', 1974),
+    placeSlug: 'fornost',
+    summary:
+      '[[witch-king|Король-чарівник]] захопив [[fornost|Форност]]. Арведуї, останній король [[arthedain|Артедайну]], був змушений відступити на північ до Форохелю.',
+    figures: ['witch-king'],
+    sources: [
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iii) «Еріадор, Арнор і спадкоємці Ісілдура»',
+      },
+      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 1974)' },
+    ],
+  },
+  {
     slug: 'event-fall-of-angmar',
     name: NAMES['event-fall-of-angmar'],
     date: at('TA', 1975),
     placeSlug: 'fornost',
     summary:
-      'Військо Ґондору під проводом [[earnur|Еарнура]] разом з ельфами Ліндону й рештками дунедайн знищило царство Анґмар у [[battle-of-fornost|битві при Форності]], вигнавши [[witch-king|Короля-чарівника]] з Півночі.',
+      'Військо Ґондору під проводом [[earnur|Еарнура]] разом з ельфами Ліндону й рештками дунедайн знищило царство [[angmar|Анґмар]] у [[battle-of-fornost|битві при Форності]], вигнавши [[witch-king|Короля-чарівника]] з Півночі.',
     figures: ['earnur', 'witch-king'],
     battleSlug: 'battle-of-fornost',
     sources: [{ book: 'lotr-appendices', section: 'Додаток А, част. I (iv) «Ґондор»' }],

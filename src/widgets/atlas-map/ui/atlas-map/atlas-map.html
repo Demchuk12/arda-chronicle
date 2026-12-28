@@ -46,7 +46,12 @@
           </g>
         }
         @for (realm of realms(); track realm.id) {
-          <path [attr.d]="realm.d" class="feature realm" [class.gone]="!realm.shown" />
+          <path
+            [attr.d]="realm.d"
+            [attr.data-realm]="realm.id"
+            class="feature realm"
+            [class.gone]="!realm.shown"
+          />
         }
         @if (farmsVisible()) {
           <image

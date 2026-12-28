@@ -19,6 +19,7 @@ import {
   BELERIAND_SHORE,
 } from './beleriand';
 import { LAND_LABELS } from './lands';
+import { NORTHERN_LABELS, NORTHERN_REALMS } from './northern-realms';
 import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
@@ -188,6 +189,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
   ],
   realms: [
+    ...NORTHERN_REALMS,
     {
       id: 'rohan',
       d:
@@ -800,6 +802,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...WORLD_LABELS,
     ...BELERIAND_LABELS,
     ...LAND_LABELS,
+    ...NORTHERN_LABELS,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
     {
@@ -844,22 +847,6 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     { id: 'sea-of-rhun', text: 'Море Рун', x: 1831, y: 576, kind: 'detail' },
     { id: 'dorwinion', text: 'Дорвініон', x: 1742, y: 604, kind: 'local' },
     { id: 'evendim-label', text: 'Озеро Евендім', x: 588, y: 292, kind: 'local' },
-    {
-      id: 'angmar-label',
-      text: 'Анґмар',
-      x: 874,
-      y: 138,
-      kind: 'detail',
-      exists: [{ from: { era: 'TA', year: 1300 }, to: { era: 'TA', year: 1975 } }],
-    },
-    {
-      id: 'carn-dum-label',
-      text: 'Карн-Дум',
-      x: 896,
-      y: 96,
-      kind: 'local',
-      exists: [{ from: { era: 'TA', year: 1300 }, to: { era: 'TA', year: 1975 } }],
-    },
     { id: 'weathertop-label', text: 'Амон-Сул', x: 756, y: 472, kind: 'local' },
     { id: 'baranduin-label', text: 'Барандуїн', x: 633, y: 454, kind: 'local' },
     {
