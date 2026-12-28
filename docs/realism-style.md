@@ -70,3 +70,20 @@ Local geometry is lazy and uses the existing atlas renderer. If the asset misses
 approach deadline or its draw fails, the global terrain animation remains available.
 Reverse, reduced-motion, pause and skip must keep their original meaning; the local scene
 never adds a second canvas or WebGL context.
+
+## Dedicated Ezellohar passage
+
+Ezellohar is a grassy hill west of Valimar in the project's place index
+(_The Silmarillion_, “Of the Beginning of Days” and “Of the Darkening of
+Valinor”). The local reconstruction adds the two rooted trees, a low meadow,
+distant Pelóri, a west-facing gate and a restrained interpretation of
+Máhanaxar; exact dimensions and the palace plans are invented for this atlas.
+
+The opening uses a mingling of silver and golden illumination, not sunlight
+or moonlight. Distinct tree forms and individually animated leaves express
+the wounding and consumption of their light, with restrained abstract shadow
+rather than a reproduction of Ungoliant's appearance. Their roots stay
+planted. The later Sun and Moon are left to the world-scale chronology;
+the local scene does not invent the timing or exact appearance of their
+creation. The drain order, illumination, camera poses and leaf motion are
+authored for legibility and are explicitly interpretive.

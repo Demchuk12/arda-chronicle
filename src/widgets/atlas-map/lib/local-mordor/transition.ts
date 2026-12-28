@@ -1,7 +1,8 @@
 import type { GeographyState } from '@entities/atlas';
 
-export type LocalSceneId = 'numenor-local' | 'barad-dur-local';
+export type LocalSceneId = 'two-trees-local' | 'numenor-local' | 'barad-dur-local';
 export function localSceneFor(state?: GeographyState): LocalSceneId | undefined {
+  if (state === 'beleriand') return 'two-trees-local';
   if (state === 'exile') return 'numenor-local';
   if (state === 'renewed') return 'barad-dur-local';
   return;

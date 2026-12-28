@@ -18,6 +18,20 @@ describe('models of the elder days', () => {
       expect(growTree(habit, 400).leaves).toEqual(leaves);
     });
 
+  it('thickens only the local-stage wood without shifting terminal foliage', () => {
+    const standard = growTree(TELPERION, 400);
+    const mature = growTree(TELPERION, 400, 1.3);
+    expect(mature.leaves).toEqual(standard.leaves);
+    expect(mature.wood.getAttribute('position').count).toBe(
+      standard.wood.getAttribute('position').count,
+    );
+    expect(mature.wood.getAttribute('position').array).not.toEqual(
+      standard.wood.getAttribute('position').array,
+    );
+    standard.wood.dispose();
+    mature.wood.dispose();
+  });
+
   it('sets the vessel of each lamp inside its cage', () => {
     for (const which of ['illuin', 'ormal'] as const) {
       const { foundation, sections, vessel } = raiseLamp(which);

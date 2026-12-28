@@ -11,17 +11,11 @@ const flush = async () => {
 };
 
 describe('optional historical local scenes', () => {
-  it('arms only the two authored local chapter endpoints', () => {
+  it('arms only the three authored local chapter endpoints', () => {
+    expect(localSceneFor('beleriand')).toBe('two-trees-local');
     expect(localSceneFor('exile')).toBe('numenor-local');
     expect(localSceneFor('renewed')).toBe('barad-dur-local');
-    for (const state of [
-      'lamps',
-      'trees',
-      'beleriand',
-      'remnants',
-      'numenor',
-      undefined,
-    ] as const) {
+    for (const state of ['lamps', 'trees', 'remnants', 'numenor', undefined] as const) {
       expect(localSceneFor(state)).toBeUndefined();
     }
   });

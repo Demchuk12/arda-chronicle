@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CameraKeyframe } from '@entities/atlas';
+import type { CameraKeyframe, WorldTransition } from '@entities/atlas';
 import { Journey, type SceneCaption } from './journey';
 import type { Relief } from './relief';
 import { MAX_VISUAL_STEP } from './journey-timing';
@@ -16,6 +16,7 @@ describe('rendered journey continuity', () => {
   let draws: Draw[];
   let captions: (SceneCaption | null)[];
   let journey: Journey;
+  let prepared: WorldTransition[];
   const view: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
   const visible = new Set<string>();
 
@@ -37,6 +38,7 @@ describe('rendered journey continuity', () => {
     nextFrame = 0;
     draws = [];
     captions = [];
+    prepared = [];
     frames = new Map();
     motions = new Set();
     vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -59,7 +61,7 @@ describe('rendered journey continuity', () => {
     const relief = {
       ambientMotion: false,
       load: vi.fn(async () => ({})),
-      prepare: vi.fn(),
+      prepare: vi.fn((event: WorldTransition) => prepared.push(event)),
       use: vi.fn(),
       draw: vi.fn((...args: Draw) => draws.push(args)),
       dispose: vi.fn(),
@@ -122,6 +124,29 @@ describe('rendered journey continuity', () => {
     journey.redraw();
     frame(80);
     expect(painted()[5] - lastTime).toBeCloseTo(0.08);
+  });
+
+  it('prepares the Two Trees chapter only for forward animated travel', async () => {
+    const trees = { era: 'YT', year: 1495 } as const;
+    const firstAge = { era: 'FA', year: 472 } as const;
+    journey.show(firstAge, trees, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(prepared.map(({ to }) => to)).toEqual(['beleriand']);
+    expect(painted()[4]?.to).toBe('beleriand');
+
+    journey.show(trees, firstAge, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(prepared).toHaveLength(1);
+    expect(painted()[4]).toBeUndefined();
+
+    reduced = true;
+    journey.show(firstAge, trees, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(prepared).toHaveLength(1);
+    expect(painted()[4]).toBeUndefined();
   });
 
   it('samples the fully covered reverse cut and paints a terminal pose, even with sparse frames', async () => {

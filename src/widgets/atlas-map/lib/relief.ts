@@ -344,9 +344,11 @@ export function createRelief(
     localScene.prepare(
       async (current) => {
         const create =
-          id === 'numenor-local'
-            ? (await import('./local-numenor/stage')).createNumenorStage
-            : (await import('./local-mordor/stage')).createMordorStage;
+          id === 'two-trees-local'
+            ? (await import('./local-trees/stage')).createValinorStage
+            : id === 'numenor-local'
+              ? (await import('./local-numenor/stage')).createNumenorStage
+              : (await import('./local-mordor/stage')).createMordorStage;
         // A skip, reverse trip or route replacement can arrive during chunk loading.
         if (!current() || disposed) return;
         return create(compact || !!software);

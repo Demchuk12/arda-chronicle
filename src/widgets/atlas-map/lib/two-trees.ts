@@ -61,7 +61,7 @@ const RANKS: readonly LimbRank[] = [
 ];
 
 /** A tree of unit height: roots, a fluted trunk, great limbs, boughs and twigs with leaves. */
-export function growTree(habit: TreeHabit, leafCount: number): TreeShape {
+export function growTree(habit: TreeHabit, leafCount: number, woodGirth = 1): TreeShape {
   const random = chance(habit.seed);
   const positions: number[] = [];
   const normals: number[] = [];
@@ -154,7 +154,8 @@ export function growTree(habit: TreeHabit, leafCount: number): TreeShape {
       );
     }
   }
-  limb([0, -0.01, 0], [0.015, 1, 0.01], 0.56, 0.043, 0);
+  // Optional local-stage girth only changes tube widths, not paths or tips.
+  limb([0, -0.01, 0], [0.015, 1, 0.01], 0.56, 0.043 * woodGirth, 0);
   for (let i = 0; i < 9; i++) {
     const angle = (i / 9) * Math.PI * 2 + 0.4 * random();
     const reach = 0.13 + 0.09 * random();
@@ -167,7 +168,7 @@ export function growTree(habit: TreeHabit, leafCount: number): TreeShape {
         Math.sin(bend) * distance,
       ];
     });
-    tube(path, (t) => 0.026 * (1 - 0.86 * Math.sqrt(t)), 7);
+    tube(path, (t) => 0.026 * woodGirth * (1 - 0.86 * Math.sqrt(t)), 7);
   }
 
   const wood = new BufferGeometry();

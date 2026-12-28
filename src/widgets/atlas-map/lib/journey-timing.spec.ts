@@ -60,7 +60,7 @@ describe('cinematic timing', () => {
     expect(clock.advance(500_000, checkpoints)).toBe(timing.total);
   });
 
-  it.each(TRANSITIONS.slice(-2))(
+  it.each(TRANSITIONS.filter(({ to }) => to === 'beleriand' || to === 'exile' || to === 'renewed'))(
     'paints both covered cuts for $title even when a slow draw jumps',
     (event) => {
       const timing = chapterTiming(event, false, false, true);
