@@ -10,6 +10,19 @@ describe('city models', () => {
     for (const view of city.views) expect(view.note).not.toBe('');
   });
 
+  it('keeps the burial valley and sacred mountain accessible before the final years', () => {
+    const city = CITIES.find((entry) => entry.slug === 'armenelos')!;
+    const mountain = city.views.find((view) => view.id === 'meneltarma')!;
+    const valley = city.views.find((view) => view.id === 'noirinan')!;
+    const prayer = city.views.find((view) => view.id === 'prayer')!;
+    expect(valley.apart).toBeUndefined();
+    expect(valley.at[1]).toBeLessThan(mountain.at[1]);
+    expect(valley.note).toContain('Сіріл');
+    expect(valley.note).toContain('реконструкцією');
+    expect(prayer.apart).toBeUndefined();
+    expect(modelFile('armenelos', true)).toBe('models/armenelos.phone.glb.gz');
+  });
+
   it('gives phones the lighter copy of a heavy model only', () => {
     expect(modelFile('minas-tirith', true)).toBe('models/minas-tirith.phone.glb.gz');
     expect(modelFile('minas-tirith', false)).toBe('models/minas-tirith.glb.gz');

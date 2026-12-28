@@ -2,7 +2,9 @@
 
 Akallabeth and Unfinished Tales, part II, chapter 1. A hill not far from the Meneltarma, the tower and
 the citadel of Elros upon it, Nimloth in the courts of the King; the mountain with its five ridges,
-the winding road and the flat hollow summit; the road that leaves eastward for Romenna. The walls,
+the winding road from the southwestern root to the northern lip of the flat hollow summit; Noirinan between
+the two southern roots, with the royal tombs and the source of Siril; the eastern road to Romenna.
+The valley profile, tomb entrances, stream course, and mountain dimensions are reconstructed. The walls,
 terraces, streets, statues and roofs are ours, and the mountain stands nearer than it should.
 The Temple stands apart, as it was in the last years: a circle five hundred feet across, walls fifty
 feet thick and five hundred high, a dome of silver gone black, a louver with a great smoke.
@@ -38,11 +40,21 @@ AVENUE = 13.0
 def winding():
     """The road that winds up the Meneltarma."""
     t = np.linspace(0, 1, 700)
-    a, r = -0.28 + t * 2.4 * TAU, 640 - 545 * t**0.8
+    a, r = -0.7 * math.pi - t * 4.8 * math.pi, 640 - 545 * t**0.8
+    # The approach runs on the southwestern root before the spiral begins.
+    a = np.r_[np.full(60, a[0]), a]
+    r = np.r_[np.linspace(1040, r[0], 60, endpoint=False), r]
     return np.column_stack([MOUNT[0] + r * np.cos(a), MOUNT[1] + r * np.sin(a)])
 
 
 MOUNTAIN_WAY = winding()
+# The headwater winds south between the two southern roots. Only these relationships
+# are recorded, not the exact bends or the size and placement of each tomb.
+SIRIL_BENDS = np.array([(-1420, -125), (-1433, -205), (-1412, -300), (-1441, -425),
+                  (-1418, -550), (-1450, -715), (-1415, -940), (-1455, -1240), (-1410, -1770)], float)
+SIRIL = spline(SIRIL_BENDS, 36)
+TOMBS = ((-1540, -215, -0.48), (-1538, -250, -0.55), (-1310, -235, math.pi + 0.52),
+         (-1310, -275, math.pi + 0.58))
 
 
 def rim():
@@ -75,13 +87,18 @@ def build():
         # The Meneltarma: long roots in five ridges, a steep cone and a flat hollow top.
         u, v = x - MOUNT[0], y - MOUNT[1]
         d, a = np.hypot(u, v), np.arctan2(v, u)
-        ridge = 0.5 + 0.5 * np.cos(5 * (a + 0.23) + 0.25 * noise(x, y, 400))
-        root = 95 * smooth(1080, 300, d) * ridge**2
-        cone = 620 * np.clip(1 - (d - 78) / 560, 0, 1) ** 2.0
+        ridge = 0.5 + 0.5 * np.cos(5 * (a + 0.3 * math.pi) + 0.25 * noise(x, y, 400))
+        root = 118 * smooth(1220, 310, d) * smooth(230, 560, d) * ridge**1.6
+        cone = 620 * np.clip(1 - (d - 78) / 730, 0, 1) ** 2.3
         wild = noise.broken(x, y, 210, 5)
-        z = z + root + cone * (0.86 + 0.14 * smooth(500, 90, d)) + smooth(90, 210, d) * smooth(720, 330, d) * 120 * (wild - 0.4)
+        z = z + root + cone * (0.86 + 0.14 * smooth(500, 90, d)) + smooth(90, 210, d) * smooth(720, 330, d) * 52 * (wild - 0.4)
         z = np.minimum(z, 612 + 6 * wild)
         z = np.where(d < 104, z + (610 - 6 * smooth(80, 20, d) - z) * smooth(104, 84, d), z)
+        # A continuous south-facing valley opens between the two southern ridges.
+        off, along = gap(x, y, SIRIL)
+        valley = smooth(95, 14, off) * smooth(0, -120, y)
+        bed = 3 + 48 * np.exp(-15 * along) + 5 * smooth(10, 30, off)
+        z += (bed - z) * valley
         # The hill of the city falls in rough banks under its walls.
         top = crest(x)
         reach = 16 + 1.15 * (top - 6) * (1 + 0.35 * noise(x, y, 70))
@@ -89,22 +106,37 @@ def build():
         return bank + (z - bank) * smooth(3, reach, out)
 
     # The road up the Meneltarma is cut into the slope and never goes down.
-    climb = np.column_stack([MOUNTAIN_WAY, np.maximum.accumulate(land(*MOUNTAIN_WAY.T))])
+    radius = np.hypot(*(MOUNTAIN_WAY - MOUNT).T)
+    angle = np.linspace(0, TAU, 24, endpoint=False)
+    surrounding = land(MOUNT[0] + radius[:, None] * np.cos(angle),
+                       MOUNT[1] + radius[:, None] * np.sin(angle))
+    profile = np.mean(surrounding, axis=1)
+    approach = smooth(575, 800, radius)
+    profile += (land(*MOUNTAIN_WAY.T) - profile) * approach
+    climb = np.column_stack([MOUNTAIN_WAY, np.maximum.accumulate(profile)])
     climb[:, 2] = np.convolve(np.pad(climb[:, 2], 12, "edge"), np.ones(25) / 25, "valid")
+    tomb_bases = [float(land(*polar(5, a, x, y))) for x, y, a in TOMBS]
 
     def height(x, y):
         z = np.array(land(x, y))
         x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
-        near = np.hypot(x - MOUNT[0], y - MOUNT[1]) < 700
-        if not near.any():
-            return z
+        near = np.hypot(x - MOUNT[0], y - MOUNT[1]) < 1070
         p = np.column_stack([x[near], y[near]])
         off, level_ = np.empty(len(p)), np.empty(len(p))
         for i in range(0, len(p), 4000):
             d = np.hypot(p[i : i + 4000, 0, None] - climb[:, 0], p[i : i + 4000, 1, None] - climb[:, 1])
             k = d.argmin(1)
             off[i : i + 4000], level_[i : i + 4000] = d[np.arange(len(k)), k], climb[k, 2]
-        z[near] += (level_ - z[near]) * smooth(24, 11, off)
+        road_width = 26 + 0.055 * np.hypot(p[:, 0] - MOUNT[0], p[:, 1] - MOUNT[1])
+        z[near] += (level_ - z[near]) * smooth(road_width, 9, off)
+        # The doorways are set into natural-looking rock mounds, not freestanding mausoleums.
+        for (tx, ty, a), base in zip(TOMBS, tomb_bases):
+            u = (x - tx) * math.cos(a) + (y - ty) * math.sin(a)
+            v = -(x - tx) * math.sin(a) + (y - ty) * math.cos(a)
+            mound = smooth(24, 2, np.hypot((u + 13) / 1.1, v)) * smooth(-2, -7, u)
+            z += (np.maximum(z, base + 15) - z) * mound
+            front = smooth(17, 8, np.abs(v)) * smooth(-6, -2, u) * smooth(22, 7, u)
+            z += (base - z) * front
         return z
 
     def extra(x, y, z, slope):
@@ -114,13 +146,15 @@ def build():
         r = gap(x, y, RIM)[0]
         far = np.hypot(x - MOUNT[0], y - MOUNT[1])
         farm = (~within) * smooth(110, 170, r) * smooth(1050, 1150, far) * smooth(0.22, 0.12, slope) * smooth(-0.25, 0.0, noise(x, y, 330))
+        stream = gap(x, y, SIRIL)[0]
+        yield 0.80 * smooth(37, 5, stream), (0.105, 0.19, 0.07), GRASS
         yield 0.85 * farm, (0.29, 0.255, 0.085), GRASS
         yield 0.9 * farm * smooth(0.25, 0.4, noise(x + 900, y, 120)), (0.22, 0.17, 0.085), SOIL
 
-    left = np.concatenate([np.arange(-2300, -2060, 40), np.arange(-2060, -780, 14), np.arange(-780, -390, 13)])
+    left = np.concatenate([np.arange(-3300, -2300, 95), np.arange(-2300, -2060, 40), np.arange(-2060, -1580, 14), np.arange(-1580, -1260, 6), np.arange(-1260, -780, 14), np.arange(-780, -390, 13)])
     xs = np.concatenate([left, np.arange(-390, 541, 6.8), np.arange(560, 800, 26), np.arange(800, 1900, 70)])
     fine = np.arange(-330, 331, 6.8)
-    south = np.concatenate([np.arange(340, 1000, 27), np.arange(1000, 1900, 70)])
+    south = np.concatenate([np.arange(340, 1000, 18), np.arange(1000, 1900, 70)])
     north = np.concatenate([np.arange(340, 960, 14), np.arange(960, 1900, 60)])
     c.ground(xs, np.concatenate([-south[::-1], fine, north]), height, c.land((0.150, 0.215, 0.065), (0.37, 0.36, 0.335), extra=extra, steep=(0.75, 1.15)))
 
@@ -154,10 +188,11 @@ def build():
     free = lambda x, y: ok(x, y, 2) and min(gap(x, y, s)[0] for s in streets) > 5 and all(math.hypot(x - u, y - v) > m + 2 for u, v, m in placed)
     c.spread(420, (24, 420, -236, 214), free, (2, 3.8), 0.15, color=(0.12, 0.17, 0.05), detail=1)
     ways = roads(c)
-    wide = lambda x, y: not inside(x, y, RIM) and gap(x, y, RIM)[0] > 60 and noise(x, y, 150) > 0.12 and c.at(x, y) < 330 and min(gap(x, y, w)[0] for w in ways) > 9
+    wide = lambda x, y: not inside(x, y, RIM) and gap(x, y, RIM)[0] > 60 and noise(x, y, 150) > 0.12 and c.at(x, y) < 330 and min(gap(x, y, w)[0] for w in ways) > 9 and gap(x, y, SIRIL)[0] > 20 and all(math.hypot(x-u, y-v) > 28 for u,v,_ in TOMBS)
     c.spread(1900, (-2000, 1300, -1200, 1300), wide, (4, 7.5), 0.25, color=(0.115, 0.17, 0.045), detail=-1, steep=0.9)
     people(c, ways)
     prayer(c)
+    noirinan(c)
     temple(c)
     c.reach = 18
     return c
@@ -265,6 +300,22 @@ def prayer(c):
         # Three eagles, the Witnesses of Manwe, watch over the mountain.
         x, y = polar(r, a, *MOUNT)
         eagle(c, x, y, 612 + up, a + math.pi / 2, 15, bank, 0.22)
+
+
+def noirinan(c):
+    """Original restrained reconstruction of the royal burial valley."""
+    water = dense(SIRIL, 5)
+    # The mesh bed is used here so the narrow spring follows the actual relief.
+    levels = -c.sounding(water[:, 0], water[:, 1], 0) + 0.9
+    width = np.linspace(5, 13, len(water)) * smooth(0, 20, np.hypot(*(water - water[0]).T))
+    c.river(np.column_stack([water, levels]), width, color=(0.065, 0.155, 0.15))
+    for x, y, facing in TOMBS:
+        front = polar(4.4, facing, x, y)
+        z = c.at(*front) + 0.4
+        # Recessed stone doorway, with a stone-black closure, against the hillside.
+        c.arch(x, y, facing, 6.8, 8.4, 5.5, 15, 10.5, z - 0.2,
+               color=(0.49, 0.48, 0.43), door=(0.065, 0.06, 0.055))
+        c.box(*front, facing, 6, 13, z - 4.0, z, (0.46, 0.45, 0.41), PAVING)
 
 
 def rotunda(c, x, y, z, r, h, cover=GOLD, stars=True):
