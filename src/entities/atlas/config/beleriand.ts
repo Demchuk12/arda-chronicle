@@ -31,7 +31,9 @@ export const BELERIAND_LAKES =
   'Q-107 280 -116 279 Q-123 284 -134 280 L-145 282 Q-152 281 -155 274Z ' +
   'M-156 416 Q-154 411 -149 412 L-144 414 Q-140 417 -144 420 Q-149 423 -154 421Z ' +
   'M-164 409 Q-162 406 -158 407 Q-155 410 -159 412 Q-163 412 -164 409Z ' +
-  'M190 308 Q192 304 196 305 Q201 306 202 310 L198 314 Q193 316 190 312Z ';
+  'M190 308 Q192 304 196 305 Q201 306 202 310 L198 314 Q193 316 190 312Z ' +
+  // Helevorn: a mountain lake below Rerir, with an outlet to Greater Gelion.
+  'M346 319 Q348 313 356 311 Q364 309 367 315 Q369 320 361 325 L355 326 Q349 326 346 323Z ';
 
 export const BELERIAND_RIVERS: River[] = [
   {
@@ -110,7 +112,7 @@ export const BELERIAND_RIVERS: River[] = [
     id: 'gelion',
     width: 3.8,
     exists: BELERIAND,
-    d: 'M267 313 Q293 334 277 375 T274 439 Q244 476 264 510 T253 569 Q270 599 243 638 T237 707 Q210 743 231 787 T220 870 Q249 912 240 966 T244 1082 M389 298 Q319 310 309 348 T277 375',
+    d: 'M267 313 Q293 334 277 375 T274 439 Q244 476 264 510 T253 569 Q270 599 243 638 T237 707 Q210 743 231 787 T220 870 Q249 912 240 966 T244 1082 M363 292 Q343 302 335 320 Q324 336 309 348 T277 375 M346 323 Q340 326 335 320',
   },
   // The six tributaries of Gelion, in order from north to south.
   {
@@ -152,7 +154,7 @@ export const BELERIAND_RANGES: MountainRange[] = [
       [101, 676],
       [123, 666],
       [162, 675],
-      [197, 680],
+      [190, 678],
     ],
   },
   {
@@ -180,6 +182,31 @@ export const BELERIAND_RANGES: MountainRange[] = [
     ],
   },
   { id: 'himring', exists: BELERIAND, size: 12, points: [[251, 336]] },
+  // Rough uplands run toward Aglon, ending short of Dorthonion's eastern escarpment.
+  {
+    id: 'himring-uplands',
+    exists: BELERIAND,
+    size: 8,
+    points: [
+      [245, 308],
+      [240, 325],
+      [251, 336],
+      [260, 345],
+    ],
+  },
+  // Rerir and its northern spur close the eastern side of Maglor's broad gap.
+  {
+    id: 'rerir',
+    exists: BELERIAND,
+    size: 16,
+    points: [
+      [352, 271],
+      [366, 281],
+      [370, 291],
+      [383, 296],
+    ],
+  },
+  { id: 'amon-ereb', exists: BELERIAND, size: 9, points: [[218, 680]] },
   { id: 'amon-rudh', exists: BELERIAND, size: 8, points: [[-24, 588]] },
   {
     id: 'thangorodrim',
@@ -276,9 +303,16 @@ export const BELERIAND_RANGES: MountainRange[] = [
       [121, 338],
       [165, 346],
       [192, 331],
-      [229, 345],
+      [210, 341],
     ],
   },
+  {
+    id: 'dolmed',
+    exists: BELERIAND,
+    size: 15,
+    points: [[386, 337]],
+  },
+  // The southern ridge was continuous before the Gulf of Lune opened.
   {
     id: 'ered-luin-pass',
     exists: BELERIAND,

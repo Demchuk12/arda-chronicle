@@ -123,8 +123,18 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       id: 'beleriand-roads',
       exists: BELERIAND,
       d:
-        'M395 512 Q324 532 256 565 Q176 594 114 606 T32 618 Q-14 646 -62 677 T-172 676 ' +
+        'M256 565 Q176 594 114 606 T32 618 Q-14 646 -62 677 T-172 676 ' +
         'M-4 329 Q14 388 30 448 Q56 498 126 492',
+    },
+    {
+      id: 'beleriand-dwarf-road',
+      // The road follows the northern bank of Ascar; the stony ford is on Gelion
+      // just upstream of the confluence. Both eastern branch approaches are reconstructed.
+      exists: [{ from: at('YT', 1250), to: at('FA', 587) }],
+      d:
+        'M414 319 Q418 337 402 349 M425 391 Q427 365 402 349 ' +
+        'Q395 347 388 350 Q367 378 343 388 Q336 391 328 390 Q301 387 271.7 434.2 ' +
+        'Q246 433 226 447 Q195 464 168 478 Q149 488 128 491',
     },
     {
       id: 'eldamar-road',

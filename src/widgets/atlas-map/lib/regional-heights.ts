@@ -16,7 +16,16 @@ const tiles: Tile[] = [
   { name: 'gondor', x: 672, y: 808, width: 608, height: 320 },
   { name: 'mordor', x: 1280, y: 608, width: 688, height: 672 },
   { name: 'north', x: 1024, y: -96, width: 896, height: 416 },
-  { name: 'lindon', x: 288, y: 128, width: 384, height: 688 },
+  // The modern Lindon tile includes the flooded coast, not Rerir/Dolmed's First Age land.
+  // Use procedural ridges beyond the Beleriand tile before the inundation.
+  {
+    name: 'lindon',
+    x: 288,
+    y: 128,
+    width: 384,
+    height: 688,
+    states: ['remnants', 'numenor', 'exile', 'renewed'],
+  },
   { name: 'harad', x: 1376, y: 1280, width: 544, height: 864 },
   { name: 'east', x: 1968, y: -96, width: 528, height: 1248 },
   { name: 'sun', x: 2496, y: -32, width: 448, height: 1696, states: west },
