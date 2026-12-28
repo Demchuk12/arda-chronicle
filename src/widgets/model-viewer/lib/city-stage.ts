@@ -17,7 +17,6 @@ import {
   Vector3,
   WebGLRenderer,
   type BufferGeometry,
-  type Material,
   type WebGLRenderTarget,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -26,6 +25,7 @@ import type { City, CityView, Weather } from '../config/cities';
 import { modelFile } from '../config/modelled-places';
 import { AIR, STARS, cityMaterial, dropsOf, type Air } from './city-material';
 import { leafShadow, leafSheet } from './foliage';
+import { disposeParsedCityModel, loadCityModel } from './city-model-loader';
 
 const FIELD = 34;
 const REACH = Math.tan(MathUtils.degToRad(FIELD / 2));
@@ -263,14 +263,6 @@ void main(){
   });
 }
 
-async function fetchModel(path: string): Promise<ArrayBuffer> {
-  const response = await fetch(path);
-  if (!response.ok || !response.body) throw new Error(`No model at ${path}: ${response.status}`);
-  // A host that sets Content-Encoding has already unpacked the body.
-  if (response.headers.get('content-encoding')) return response.arrayBuffer();
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-}
-
 /** Shows a city from the air. Nothing is drawn while nothing moves. */
 export async function createCityStage(
   canvas: HTMLCanvasElement,
@@ -278,13 +270,23 @@ export async function createCityStage(
   calm: boolean,
   arrival = false,
   onScale?: (scale: ModelScale | undefined) => void,
+  signal?: AbortSignal,
 ) {
   const phone = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 900;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const file = await loader.parseAsync(await fetchModel(modelFile(city.slug, phone)), '');
+  const file = await loadCityModel(modelFile(city.slug, phone), loader, signal);
 
   // Smooth outlines of leaves leave an alpha behind that must not let the page through.
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
+  // There may have been an abort between the loader's final check and this
+  // continuation. Do not allocate a renderer for an abandoned decoded model.
+  let renderer: WebGLRenderer;
+  try {
+    signal?.throwIfAborted();
+    renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
+  } catch (error) {
+    disposeParsedCityModel(file);
+    throw error;
+  }
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -359,7 +361,8 @@ export async function createCityStage(
   const meshes: Mesh<BufferGeometry>[] = [];
   file.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
-    (object.material as Material).dispose();
+    for (const source of Array.isArray(object.material) ? object.material : [object.material])
+      source.dispose();
     object.material = material;
     object.castShadow = object.receiveShadow = true;
     object.customDepthMaterial = shadow;

@@ -9,6 +9,7 @@ import type {
 } from './terrain-field';
 import { TerrainQueue, type TerrainPriority } from './terrain-queue';
 import { FrameBudget } from './frame-budget';
+import { compactLocalStage } from './local-stage-budget';
 import {
   localStageWindow,
   localSceneFor,
@@ -357,7 +358,7 @@ export function createRelief(
                     : (await import('./local-mordor/stage')).createMordorStage;
         // A skip, reverse trip or route replacement can arrive during chunk loading.
         if (!current() || disposed) return;
-        return create(compact || !!software);
+        return create(compactLocalStage(canvas, !!software));
       },
       (asset) =>
         asset.warm(renderer, Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight)),

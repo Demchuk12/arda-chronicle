@@ -10,6 +10,8 @@ import {
   linkedSignal,
   signal,
   viewChild,
+  type OnChanges,
+  type SimpleChanges,
 } from '@angular/core';
 import { openStage, type Model, type ModelView, type Stage } from '../../lib/open-stage';
 import { formatModelScale, type ModelScale } from '../../lib/model-scale';
@@ -32,7 +34,7 @@ interface Finger {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:fullscreenchange)': 'onFullscreen()' },
 })
-export class ModelViewer {
+export class ModelViewer implements OnChanges {
   readonly model = input.required<Model>();
   /** The viewer fills its parent and opens at once: the reader comes from the map above. */
   readonly arrival = input(false);
@@ -68,46 +70,98 @@ export class ModelViewer {
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly destroy = inject(DestroyRef);
   private stage?: Stage;
+  private request?: AbortController;
+  private disposeStage?: () => void;
+  private rendered = false;
   private readonly fingers = new Map<number, Finger>();
 
   constructor() {
+    // Register cleanup before any asynchronous imports or requests, so even
+    // a route change during a large download or decode cancels the selection.
+    this.destroy.onDestroy(() => this.releaseStage());
     afterNextRender(() => {
-      // A city weighs a megabyte or more, so it waits for a tap.
-      if (this.model().kind === 'city' && !this.arrival()) this.state.set('closed');
-      else void this.open();
+      this.rendered = true;
+      this.selectModel();
     });
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (this.rendered && (changes['model'] || changes['arrival'])) this.selectModel();
+  }
+
+  private releaseStage() {
+    const request = this.request;
+    this.request = undefined;
+    request?.abort();
+    const dispose = this.disposeStage;
+    this.disposeStage = undefined;
+    this.stage = undefined;
+    this.fingers.clear();
+    dispose?.();
+  }
+
+  private selectModel() {
+    this.releaseStage();
+    this.scale.set(undefined);
+    // A city weighs a megabyte or more, so it waits for a tap unless the
+    // reader arrived from the map. The same rule applies to a new selection.
+    if (this.model().kind === 'city' && !this.arrival()) this.state.set('closed');
+    else void this.open();
+  }
+
   protected async open() {
+    this.releaseStage();
+    this.scale.set(undefined);
+    const request = new AbortController();
+    this.request = request;
+    const { signal } = request;
+    const isCurrent = () => this.request === request && !signal.aborted && !this.destroy.destroyed;
     this.state.set('loading');
     const canvas = this.canvas().nativeElement;
     try {
       if (!canvas.getContext('webgl2', { alpha: true, antialias: true })) {
+        this.releaseStage();
         this.state.set('failed');
         return;
       }
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const stage = await openStage(canvas, this.model(), calm, this.arrival(), (scale) =>
-        this.scale.set(scale),
+      const stage = await openStage(
+        canvas,
+        this.model(),
+        calm,
+        this.arrival(),
+        (scale) => {
+          if (isCurrent()) this.scale.set(scale);
+        },
+        signal,
       );
-      if (this.destroy.destroyed) {
+      if (!isCurrent()) {
         stage.dispose();
         return;
       }
       this.stage = stage;
-      const watch = new ResizeObserver(() => stage.resize());
-      const lost = () => this.state.set('failed');
+      this.disposeStage = () => stage.dispose();
+      const watch = new ResizeObserver(() => {
+        if (isCurrent()) stage.resize();
+      });
+      const lost = () => {
+        if (isCurrent()) this.state.set('failed');
+      };
       canvas.addEventListener('webglcontextlost', lost);
-      this.destroy.onDestroy(() => {
+      this.disposeStage = () => {
         watch.disconnect();
         canvas.removeEventListener('webglcontextlost', lost);
         stage.dispose();
-      });
+      };
       stage.resize();
       stage.show(this.view());
       watch.observe(canvas);
       this.state.set('ready');
     } catch (error) {
+      // An obsolete selection or a destroyed viewer owns neither the current
+      // poster nor its error state. Aborts are an expected lifecycle event.
+      if (!isCurrent()) return;
+      this.releaseStage();
       console.error(error);
       this.state.set('failed');
     }

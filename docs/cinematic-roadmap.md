@@ -13,7 +13,7 @@ screen effect, and return to the unchanged navigable atlas.
 | War of Wrath         | Northern Thangorodrim peaks and Angband; progressive rock failures, then preserve the global geographical flood                        | Implemented |
 | Rising of Númenor    | Reuse local land/ocean geometry for emergence, falling water and a changing dawn; do not place later cities on the newly raised island | Implemented |
 | Fall of the Lamps    | Distinct northern and southern landscapes and locally grounded pillar collapse; return to world-changing geography                     | Implemented |
-| Overall quality      | Review remaining scenes, landmarks, regional textures, accessibility and performance                                                   | Planned     |
+| Overall quality      | Review remaining scenes, landmarks, regional textures, accessibility and performance                                                   | Implemented |
 
 ## Per-chapter quality gate
 
@@ -35,3 +35,5 @@ screen effect, and return to the unchanged navigable atlas.
    already released scene merely because a new alternative exists.
 
 For source fidelity and interpretation rules, see [Visual realism and historical reconstruction](realism-style.md).
+
+See [the cinematic quality audit](cinematic-quality-audit.md) for the reliability improvements and next visual priorities.

@@ -24,11 +24,15 @@ export async function openStage(
   calm: boolean,
   arrival: boolean,
   onScale?: (scale: ModelScale | undefined) => void,
+  signal?: AbortSignal,
 ): Promise<Stage> {
+  signal?.throwIfAborted();
   if (model.kind === 'city') {
     const { createCityStage } = await import('./city-stage');
-    return createCityStage(canvas, model, calm, arrival, onScale);
+    signal?.throwIfAborted();
+    return createCityStage(canvas, model, calm, arrival, onScale, signal);
   }
   const { createStage } = await import('./relic-stage');
+  signal?.throwIfAborted();
   return createStage(canvas, model, calm);
 }

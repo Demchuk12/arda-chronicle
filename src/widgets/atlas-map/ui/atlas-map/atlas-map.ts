@@ -6,6 +6,7 @@ import { DEFAULT_LAYERS, MapZoom, type MapLayer, type MapStyle } from '../map-zo
 import { MapLegend } from '../map-legend/map-legend';
 import { MapReference } from '../map-reference/map-reference';
 import { Journey, type SceneCaption } from '../../lib/journey';
+import { RendererInitialization } from '../../lib/renderer-initialization';
 import {
   Component,
   ElementRef,
@@ -346,51 +347,81 @@ export class AtlasMap {
         cancelAnimationFrame(this.layoutFrame);
       });
       const canvas = this.canvas().nativeElement;
-      const fail = () => {
-        this.journey()?.dispose();
+      const initialization = new RendererInitialization();
+      const clearJourney = () => {
+        const previous = this.journey();
         this.journey.set(undefined);
+        previous?.dispose();
         this.setCaption(null);
         this.reliefReady.set(false);
+      };
+      const fail = () => {
+        initialization.cancel();
+        clearJourney();
         this.reliefAvailable.set(false);
       };
       const lost = (event: Event) => {
         event.preventDefault();
         fail();
       };
-      const init = async () => {
-        if (!canvas.getContext('webgl2', { antialias: true, alpha: false })) {
+      const init = () => {
+        // Invalidate earlier imports and callbacks before disposing their
+        // journey, including a restore arriving during the first import.
+        initialization.cancel();
+        clearJourney();
+        const context = canvas.getContext('webgl2', { antialias: true, alpha: false });
+        if (!context || context.isContextLost()) {
           this.reliefAvailable.set(false);
           return;
         }
         this.reliefAvailable.set(true);
-        try {
-          const { createRelief } = await import('../../lib/relief');
-          if (destroy.destroyed) return;
-          const relief = createRelief(canvas, this.atlas(), fail, () => this.journey()?.redraw());
-          this.journey.set(
-            new Journey(
-              relief,
-              () => this.view,
-              () => canvas.clientWidth / Math.max(1, canvas.clientHeight),
-              (v) => this.setCaption(v),
-              (v) => this.reliefReady.set(v),
-              (error) => {
-                console.error(error);
-                fail();
-              },
-            ),
-          );
-        } catch (error) {
-          console.error(error);
-          fail();
-        }
+        void initialization.run({
+          usable: () => !destroy.destroyed && !context.isContextLost(),
+          load: () => import('../../lib/relief'),
+          create: ({ createRelief }, current) => {
+            const failCurrent = () => {
+              if (current()) fail();
+            };
+            const relief = createRelief(canvas, this.atlas(), failCurrent, () => {
+              if (current()) this.journey()?.redraw();
+            });
+            try {
+              return new Journey(
+                relief,
+                () => this.view,
+                () => canvas.clientWidth / Math.max(1, canvas.clientHeight),
+                (v) => {
+                  if (current()) this.setCaption(v);
+                },
+                (v) => {
+                  if (current()) this.reliefReady.set(v);
+                },
+                (error) => {
+                  if (!current()) return;
+                  console.error(error);
+                  failCurrent();
+                },
+              );
+            } catch (error) {
+              relief.dispose();
+              throw error;
+            }
+          },
+          publish: (journey) => this.journey.set(journey),
+          failed: (error) => {
+            if (error) console.error(error);
+            fail();
+          },
+        });
       };
       canvas.addEventListener('webglcontextlost', lost);
       canvas.addEventListener('webglcontextrestored', init);
-      void init();
+      init();
       destroy.onDestroy(() => {
+        initialization.close();
         canvas.removeEventListener('webglcontextlost', lost);
         canvas.removeEventListener('webglcontextrestored', init);
+        // Do not emit Angular state changes while tearing down the route.
         this.journey()?.dispose();
       });
     });
