@@ -47,3 +47,26 @@ building foundations and vegetation overlap. Test atlas transitions, direct page
 dated historical state selection and fallback. For map changes, test both painted relief and
 engraved SVG modes, keyboard, narrow display, layer visibility and restoration of the atlas
 URL. Do not claim more source accuracy or device performance than those checks establish.
+
+## Dedicated Númenor passage
+
+The forward Downfall chapter now uses a separate local scene between two opaque atmospheric
+cuts. The five unequal headlands, Meneltarma and the relative locations of Armenelos, Rómenna
+and Tol Uinen follow the geography recorded in _Unfinished Tales_, Part II, chapter 1, and the
+project's place index. The royal capital, late Second Age temple, harbour light and the nine
+escaping ships draw on _Unfinished Tales_, Part II, chapters 1–3, and _The Silmarillion_,
+“Akallabêth.” These are original interpretive reconstructions, not surveyed positions,
+canonical building plans or exact ship dimensions.
+
+The water and island displacement use a deterministic story clock: three asymmetric swell
+fronts travel across the local terrain, shallow-water foam follows the moving coastline,
+and the terrain and masonry share one continuous subsidence curve. Exposed tower shafts hinge and shed small fragments before inundation, while their foundations
+remain connected to the moving terrain; this specific failure motion is artistic. The vessels
+remain on the sea surface using the same height function. The chronology depicts the narrated
+catastrophe, not a physical simulation of the world's transformation, and does not claim
+a canonical wave direction, crest count, height or velocity.
+
+Local geometry is lazy and uses the existing atlas renderer. If the asset misses its
+approach deadline or its draw fails, the global terrain animation remains available.
+Reverse, reduced-motion, pause and skip must keep their original meaning; the local scene
+never adds a second canvas or WebGL context.

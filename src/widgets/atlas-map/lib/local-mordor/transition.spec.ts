@@ -1,21 +1,41 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mordorFrame, MORDOR_WINDOW, OptionalLocalStage } from './transition';
+import {
+  localSceneFor,
+  localStageFrame,
+  LOCAL_STAGE_WINDOW,
+  OptionalLocalStage,
+} from './transition';
 
 const flush = async () => {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 };
 
-describe('the optional Mordor scene', () => {
+describe('optional historical local scenes', () => {
+  it('arms only the two authored local chapter endpoints', () => {
+    expect(localSceneFor('exile')).toBe('numenor-local');
+    expect(localSceneFor('renewed')).toBe('barad-dur-local');
+    for (const state of [
+      'lamps',
+      'trees',
+      'beleriand',
+      'remnants',
+      'numenor',
+      undefined,
+    ] as const) {
+      expect(localSceneFor(state)).toBeUndefined();
+    }
+  });
+
   it('covers the change of renderer direction with an identical opaque cloud', () => {
-    const { approach, enter, reveal, departure, exit, clear } = MORDOR_WINDOW;
-    expect(mordorFrame(approach)).toEqual({ local: false, veil: 0 });
-    expect(mordorFrame(enter)).toEqual({ local: true, veil: 1 });
-    expect(mordorFrame(enter - 0.00001).veil).toBeCloseTo(1);
-    expect(mordorFrame(reveal)).toEqual({ local: true, veil: 0 });
-    expect(mordorFrame(departure)).toEqual({ local: true, veil: 0 });
-    expect(mordorFrame(exit - 0.00001).veil).toBeCloseTo(1);
-    expect(mordorFrame(exit)).toEqual({ local: false, veil: 1 });
-    expect(mordorFrame(clear)).toEqual({ local: false, veil: 0 });
+    const { approach, enter, reveal, departure, exit, clear } = LOCAL_STAGE_WINDOW;
+    expect(localStageFrame(approach)).toEqual({ local: false, veil: 0 });
+    expect(localStageFrame(enter)).toEqual({ local: true, veil: 1 });
+    expect(localStageFrame(enter - 0.00001).veil).toBeCloseTo(1);
+    expect(localStageFrame(reveal)).toEqual({ local: true, veil: 0 });
+    expect(localStageFrame(departure)).toEqual({ local: true, veil: 0 });
+    expect(localStageFrame(exit - 0.00001).veil).toBeCloseTo(1);
+    expect(localStageFrame(exit)).toEqual({ local: false, veil: 1 });
+    expect(localStageFrame(clear)).toEqual({ local: false, veil: 0 });
   });
 
   it('uses a preloaded scene for the whole window and disposes it on the next chapter', async () => {
@@ -41,7 +61,7 @@ describe('the optional Mordor scene', () => {
     let resolve!: (value: typeof asset) => void;
     loader.prepare(() => new Promise((done) => (resolve = done)));
     await flush();
-    expect(loader.frame(MORDOR_WINDOW.approach)).toBeUndefined();
+    expect(loader.frame(LOCAL_STAGE_WINDOW.approach)).toBeUndefined();
     expect(loader.state).toBe('fallback');
     resolve(asset);
     await flush();

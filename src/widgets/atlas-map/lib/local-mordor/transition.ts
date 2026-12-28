@@ -1,7 +1,16 @@
+import type { GeographyState } from '@entities/atlas';
+
+export type LocalSceneId = 'numenor-local' | 'barad-dur-local';
+export function localSceneFor(state?: GeographyState): LocalSceneId | undefined {
+  if (state === 'exile') return 'numenor-local';
+  if (state === 'renewed') return 'barad-dur-local';
+  return;
+}
+
 /** The atlas and the dedicated scene share one fully opaque cloud at each cut.
  * The optional scene must be ready before the first cloud starts; late imports
  * never replace an animation already in progress. */
-export const MORDOR_WINDOW = {
+export const LOCAL_STAGE_WINDOW = {
   approach: 0.16,
   enter: 0.2,
   reveal: 0.24,
@@ -15,8 +24,8 @@ const smooth = (a: number, b: number, phase: number) => {
   return x * x * (3 - 2 * x);
 };
 
-export function mordorFrame(phase: number) {
-  const { approach, enter, reveal, departure, exit, clear } = MORDOR_WINDOW;
+export function localStageFrame(phase: number) {
+  const { approach, enter, reveal, departure, exit, clear } = LOCAL_STAGE_WINDOW;
   const veil =
     phase < enter
       ? smooth(approach, enter, phase)
@@ -78,12 +87,12 @@ export class OptionalLocalStage<T extends { dispose(): void }> {
 
   frame(phase: number): { asset: T; local: boolean; veil: number } | undefined {
     if (this.status === 'idle') return;
-    if (phase >= MORDOR_WINDOW.approach && this.choice === undefined) {
+    if (phase >= LOCAL_STAGE_WINDOW.approach && this.choice === undefined) {
       this.choice = this.status === 'ready';
       if (!this.choice) this.abandon();
     }
-    if (!this.choice || !this.asset || phase > MORDOR_WINDOW.clear) return;
-    return { asset: this.asset, ...mordorFrame(phase) };
+    if (!this.choice || !this.asset || phase > LOCAL_STAGE_WINDOW.clear) return;
+    return { asset: this.asset, ...localStageFrame(phase) };
   }
 
   /** A rejected local draw should fail open to the regular atlas. */
@@ -106,3 +115,7 @@ export class OptionalLocalStage<T extends { dispose(): void }> {
     asset?.dispose();
   }
 }
+
+/** Backward-compatible names for the original Mordor stage window. */
+export const MORDOR_WINDOW = LOCAL_STAGE_WINDOW;
+export const mordorFrame = localStageFrame;
