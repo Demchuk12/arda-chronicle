@@ -11,7 +11,7 @@ screen effect, and return to the unchanged navigable atlas.
 | Downfall of Númenor  | Original island relief, moving coastline, sequential sea swells, settlement failure and independent escape fleet                       | Implemented |
 | Darkening of Valinor | Ezellohar, individual silver/golden crowns, actual local illumination, wounded rooted trees and gradual consumption of light           | Implemented |
 | War of Wrath         | Northern Thangorodrim peaks and Angband; progressive rock failures, then preserve the global geographical flood                        | Implemented |
-| Rising of Númenor    | Reuse local land/ocean geometry for emergence, falling water and a changing dawn; do not place later cities on the newly raised island | Planned     |
+| Rising of Númenor    | Reuse local land/ocean geometry for emergence, falling water and a changing dawn; do not place later cities on the newly raised island | Implemented |
 | Fall of the Lamps    | Distinct northern and southern landscapes and locally grounded pillar collapse; return to world-changing geography                     | Planned     |
 | Overall quality      | Review remaining scenes, landmarks, regional textures, accessibility and performance                                                   | Planned     |
 

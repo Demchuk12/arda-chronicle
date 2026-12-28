@@ -101,3 +101,17 @@ separately fractured masonry. After the local destruction, the stage returns
 early to the atlas to preserve its existing continental flood, coastal recession
 and the surviving islands of Himling, Tol Fuin and Tol Morwen. The local scenery
 does not replace or alter that historical geography.
+
+## Dedicated rising of Númenor
+
+The geographic chapter at the beginning of the Second Age depicts the island
+being raised. It reuses the same original coastline and Meneltarma terrain
+as the Downfall, not a reversed disaster film. The island rises continuously
+through a gentler sea, water drains along sampled slopes, and wet natural
+rock and meadow become visible under clearing maritime light.
+
+The atlas records the people's arrival after the island's formation. The local
+reconstruction therefore excludes the late royal capital, harbour works,
+cultivated fields and fleets. Geometry, dawn-like lighting, runoff and the
+uplift curve are artistic interpretations of the narrated raising, not claims
+about physical geologic rates or exact appearance.

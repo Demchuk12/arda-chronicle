@@ -118,9 +118,14 @@ export function chapterCheckpoints(
     timing.lead,
     ...(reverse ? [timing.lead + timing.action / 2] : []),
     ...(!reverse && sceneId
-      ? [window.approach, window.enter, window.exit].map(
-          (phase) => timing.lead + timing.action * phase,
-        )
+      ? [
+          window.approach,
+          window.enter,
+          // The new island needs visible submerged, emerging, and dry-land
+          // poses even when a slow GPU leaps through most of its chapter.
+          ...(sceneId === 'numenor-rise-local' ? [window.reveal, 0.48, 0.72] : []),
+          window.exit,
+        ].map((phase) => timing.lead + timing.action * phase)
       : []),
     // After Angband's local prologue, do not jump from the covered cut
     // straight to the final shore on an overloaded renderer.

@@ -13,12 +13,13 @@ const flush = async () => {
 };
 
 describe('optional historical local scenes', () => {
-  it('arms only the four authored local chapter endpoints', () => {
+  it('arms only the five authored local chapter endpoints', () => {
     expect(localSceneFor('beleriand')).toBe('two-trees-local');
     expect(localSceneFor('remnants')).toBe('wrath-local');
+    expect(localSceneFor('numenor')).toBe('numenor-rise-local');
     expect(localSceneFor('exile')).toBe('numenor-local');
     expect(localSceneFor('renewed')).toBe('barad-dur-local');
-    for (const state of ['lamps', 'trees', 'numenor', undefined] as const) {
+    for (const state of ['lamps', 'trees', undefined] as const) {
       expect(localSceneFor(state)).toBeUndefined();
     }
   });
@@ -43,7 +44,12 @@ describe('optional historical local scenes', () => {
     expect(localStageFrame(0.6, window)).toEqual({ local: true, veil: 0 });
     expect(localStageFrame(0.64, window)).toEqual({ local: false, veil: 1 });
     expect(localStageFrame(0.68, window)).toEqual({ local: false, veil: 0 });
-    for (const id of ['two-trees-local', 'numenor-local', 'barad-dur-local'] as const)
+    for (const id of [
+      'two-trees-local',
+      'numenor-rise-local',
+      'numenor-local',
+      'barad-dur-local',
+    ] as const)
       expect(localStageWindow(id)).toBe(LOCAL_STAGE_WINDOW);
     expect(localStageFrame(0.64)).toEqual({ local: true, veil: 0 });
 

@@ -129,6 +129,7 @@ describe('rendered journey continuity', () => {
   it.each([
     { start: { era: 'YT', year: 1495 }, end: { era: 'FA', year: 472 }, to: 'beleriand' },
     { start: { era: 'FA', year: 587 }, end: { era: 'FA', year: 588 }, to: 'remnants' },
+    { start: { era: 'FA', year: 588 }, end: { era: 'SA', year: 1 }, to: 'numenor' },
   ] as const)('prepares $to only for forward animated travel', async ({ start, end, to }) => {
     journey.show(end, start, visible, () => visible);
     await flush();
