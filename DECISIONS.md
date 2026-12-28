@@ -568,3 +568,22 @@
   in FA 455 and the green mound after FA 472; the War of Wrath transition uses its pre-flood
   surface. See _The Silmarillion_ chapters 18 and 20. The name Taur-nu-Fuin replaces Dorthonion on
   the atlas after FA 455, while the new pine groves represent the geographical woodland.
+
+## Tol Sirion model (2026-12-28)
+
+The original watchtower of Minas Tirith on Tol Sirion is shown before Sauron
+took it. _The Silmarillion_, chapters 14, 18 and 19, places it on the river
+island in a steep pine-clad vale and describes its capture and the bridge
+visited by Lúthien. The narrow road on the west bank is an additional
+geographical detail from _The Children of Húrin_, “The Battle of Unnumbered
+Tears.” [Tol Sirion](https://www.encyclopedia-of-arda.com/t/tolsirion.html),
+[Minas Tirith](<https://tolkiengateway.net/wiki/Minas_Tirith_(Beleriand)>), and
+[the Pass of Sirion](https://tolkiengateway.net/wiki/Pass_of_Sirion) provide
+cross-references to these passages. No illustration or map was traced.
+
+The modest oblong island splits the river into two courses, with one dominant
+tower and a low defensive ward. The size, materials, bridge position and
+architectural plan, including all its outbuildings, are artistic estimates.
+The four stops and place note mark them as such. The model uses the shared
+procedural city kit, baked ambient occlusion, mesh compression and generated
+poster, without downloading third-party geometry or adding dependencies.

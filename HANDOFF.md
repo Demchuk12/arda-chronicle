@@ -9,12 +9,14 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
   M2 (typed data model, names dictionary, Third Age content, integrity test), M3 (figure, artifact,
   place, era, battle pages, filters, place side panel, "show on map"), M4 (interactive tactical SVG
   battle maps for all 8 Third Age battles).
-- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 44 places and
+- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 45 places and
   23 artifacts in 3D, painted ground under the 16 tactical maps. ROADMAP.md lists what each milestone holds.
 - **Beleriand follow-up (2026-12-28):** three inland waters, the Rivil, Ringwil, six named tributaries of Gelion,
   the divided Adurant, hills, woods, seven place pages, and date-sensitive Ard-galen/Anfauglith. The
   Beleriand height tiles have been regenerated; the maps and positions remain original reconstructions.
   No 3D city meshes have been changed in this pass.
+- **Tol Sirion (2026-12-28):** one original First Age watchtower model, four camera stops and a poster.
+  The model is the fortress before Sauron took it, with its water, bridge and pine-clad pass.
 - **Open:** the speed on a real phone was never measured, only with software rendering. The owner reported
   a slow map once, so compare a resting frame at phone size before adding load.
 - **Branches:** `main` deploys to production (https://arda-chronicle.vercel.app), so a merge needs the owner's

@@ -23,6 +23,7 @@ const MODELLED_PLACES = [
   'gondolin',
   'menegroth',
   'nargothrond',
+  'tol-sirion',
   'angband',
   'tirion',
   'alqualonde',
