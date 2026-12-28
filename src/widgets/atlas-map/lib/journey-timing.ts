@@ -1,6 +1,6 @@
 import type { WorldTransition } from '@entities/atlas';
 import { ease } from './atmosphere';
-import { LOCAL_STAGE_WINDOW, localSceneFor } from './local-mordor/transition';
+import { localStageWindow, localSceneFor } from './local-mordor/transition';
 
 /** A long driver/main-thread stall is not an intentional jump in the story. Healthy frames
  * retain their real duration; only excess time above this gap is eligible for absorption. */
@@ -112,13 +112,20 @@ export function chapterCheckpoints(
   reverse: boolean,
   event?: WorldTransition,
 ): readonly number[] {
+  const sceneId = localSceneFor(event?.to);
+  const window = localStageWindow(sceneId);
   return [
     timing.lead,
     ...(reverse ? [timing.lead + timing.action / 2] : []),
-    ...(!reverse && localSceneFor(event?.to)
-      ? [LOCAL_STAGE_WINDOW.approach, LOCAL_STAGE_WINDOW.enter, LOCAL_STAGE_WINDOW.exit].map(
+    ...(!reverse && sceneId
+      ? [window.approach, window.enter, window.exit].map(
           (phase) => timing.lead + timing.action * phase,
         )
+      : []),
+    // After Angband's local prologue, do not jump from the covered cut
+    // straight to the final shore on an overloaded renderer.
+    ...(!reverse && sceneId === 'wrath-local'
+      ? [window.clear, 0.82].map((phase) => timing.lead + timing.action * phase)
       : []),
     timing.lead + timing.action,
     ...(timing.restore ? [timing.total - timing.restore] : []),

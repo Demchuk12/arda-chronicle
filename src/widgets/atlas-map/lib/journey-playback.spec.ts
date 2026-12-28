@@ -126,23 +126,24 @@ describe('rendered journey continuity', () => {
     expect(painted()[5] - lastTime).toBeCloseTo(0.08);
   });
 
-  it('prepares the Two Trees chapter only for forward animated travel', async () => {
-    const trees = { era: 'YT', year: 1495 } as const;
-    const firstAge = { era: 'FA', year: 472 } as const;
-    journey.show(firstAge, trees, visible, () => visible);
+  it.each([
+    { start: { era: 'YT', year: 1495 }, end: { era: 'FA', year: 472 }, to: 'beleriand' },
+    { start: { era: 'FA', year: 587 }, end: { era: 'FA', year: 588 }, to: 'remnants' },
+  ] as const)('prepares $to only for forward animated travel', async ({ start, end, to }) => {
+    journey.show(end, start, visible, () => visible);
     await flush();
     frame(16);
-    expect(prepared.map(({ to }) => to)).toEqual(['beleriand']);
-    expect(painted()[4]?.to).toBe('beleriand');
+    expect(prepared.map((event) => event.to)).toEqual([to]);
+    expect(painted()[4]?.to).toBe(to);
 
-    journey.show(trees, firstAge, visible, () => visible);
+    journey.show(start, end, visible, () => visible);
     await flush();
     frame(16);
     expect(prepared).toHaveLength(1);
     expect(painted()[4]).toBeUndefined();
 
     reduced = true;
-    journey.show(firstAge, trees, visible, () => visible);
+    journey.show(end, start, visible, () => visible);
     await flush();
     frame(16);
     expect(prepared).toHaveLength(1);

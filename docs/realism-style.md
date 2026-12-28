@@ -87,3 +87,17 @@ planted. The later Sun and Moon are left to the world-scale chronology;
 the local scene does not invent the timing or exact appearance of their
 creation. The drain order, illumination, camera poses and leaf motion are
 authored for legibility and are explicitly interpretive.
+
+## Dedicated War of Wrath passage
+
+The northern local prologue interprets Thangorodrim, the slag peaks above Angband,
+and the fall of Ancalagon described in _The Silmarillion_, “Of the Voyage of
+Eärendil and the War of Wrath.” The fortress gate, peaks, distant dragon
+silhouette, fractures and precise movements are original artistic models; their
+scale, silhouette and timing are not claimed as Tolkien's exact dimensions.
+
+The visible collapse is staggered, with grounded falling ridge slabs and
+separately fractured masonry. After the local destruction, the stage returns
+early to the atlas to preserve its existing continental flood, coastal recession
+and the surviving islands of Himling, Tol Fuin and Tol Morwen. The local scenery
+does not replace or alter that historical geography.

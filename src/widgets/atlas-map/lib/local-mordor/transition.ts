@@ -1,8 +1,9 @@
 import type { GeographyState } from '@entities/atlas';
 
-export type LocalSceneId = 'two-trees-local' | 'numenor-local' | 'barad-dur-local';
+export type LocalSceneId = 'two-trees-local' | 'wrath-local' | 'numenor-local' | 'barad-dur-local';
 export function localSceneFor(state?: GeographyState): LocalSceneId | undefined {
   if (state === 'beleriand') return 'two-trees-local';
+  if (state === 'remnants') return 'wrath-local';
   if (state === 'exile') return 'numenor-local';
   if (state === 'renewed') return 'barad-dur-local';
   return;
@@ -20,13 +21,35 @@ export const LOCAL_STAGE_WINDOW = {
   clear: 0.84,
 } as const;
 
+interface LocalStageWindow {
+  readonly approach: number;
+  readonly enter: number;
+  readonly reveal: number;
+  readonly departure: number;
+  readonly exit: number;
+  readonly clear: number;
+}
+
+/** Angband is the northern local prologue; return early enough to witness
+ * the still-progressing continent-wide flood on its actual geography. */
+export const WRATH_STAGE_WINDOW = {
+  ...LOCAL_STAGE_WINDOW,
+  departure: 0.6,
+  exit: 0.64,
+  clear: 0.68,
+} as const;
+
+export function localStageWindow(id?: LocalSceneId): LocalStageWindow {
+  return id === 'wrath-local' ? WRATH_STAGE_WINDOW : LOCAL_STAGE_WINDOW;
+}
+
 const smooth = (a: number, b: number, phase: number) => {
   const x = Math.max(0, Math.min(1, (phase - a) / (b - a)));
   return x * x * (3 - 2 * x);
 };
 
-export function localStageFrame(phase: number) {
-  const { approach, enter, reveal, departure, exit, clear } = LOCAL_STAGE_WINDOW;
+export function localStageFrame(phase: number, window: LocalStageWindow = LOCAL_STAGE_WINDOW) {
+  const { approach, enter, reveal, departure, exit, clear } = window;
   const veil =
     phase < enter
       ? smooth(approach, enter, phase)
@@ -86,14 +109,17 @@ export class OptionalLocalStage<T extends { dispose(): void }> {
       });
   }
 
-  frame(phase: number): { asset: T; local: boolean; veil: number } | undefined {
+  frame(
+    phase: number,
+    window: LocalStageWindow = LOCAL_STAGE_WINDOW,
+  ): { asset: T; local: boolean; veil: number } | undefined {
     if (this.status === 'idle') return;
-    if (phase >= LOCAL_STAGE_WINDOW.approach && this.choice === undefined) {
+    if (phase >= window.approach && this.choice === undefined) {
       this.choice = this.status === 'ready';
       if (!this.choice) this.abandon();
     }
-    if (!this.choice || !this.asset || phase > LOCAL_STAGE_WINDOW.clear) return;
-    return { asset: this.asset, ...localStageFrame(phase) };
+    if (!this.choice || !this.asset || phase > window.clear) return;
+    return { asset: this.asset, ...localStageFrame(phase, window) };
   }
 
   /** A rejected local draw should fail open to the regular atlas. */

@@ -10,7 +10,7 @@ import type {
 import { TerrainQueue, type TerrainPriority } from './terrain-queue';
 import { FrameBudget } from './frame-budget';
 import {
-  LOCAL_STAGE_WINDOW,
+  localStageWindow,
   localSceneFor,
   OptionalLocalStage,
   type LocalSceneId,
@@ -346,9 +346,11 @@ export function createRelief(
         const create =
           id === 'two-trees-local'
             ? (await import('./local-trees/stage')).createValinorStage
-            : id === 'numenor-local'
-              ? (await import('./local-numenor/stage')).createNumenorStage
-              : (await import('./local-mordor/stage')).createMordorStage;
+            : id === 'wrath-local'
+              ? (await import('./local-wrath/stage')).createWrathStage
+              : id === 'numenor-local'
+                ? (await import('./local-numenor/stage')).createNumenorStage
+                : (await import('./local-mordor/stage')).createMordorStage;
         // A skip, reverse trip or route replacement can arrive during chunk loading.
         if (!current() || disposed) return;
         return create(compact || !!software);
@@ -830,10 +832,12 @@ export function createRelief(
     // Only prepare() for a forward chapter can arm this optional scene.
     // Archival/reduced-motion draws have no event and cannot enter it.
     const sceneId = localSceneFor(event?.to);
-    if (!sceneId || localSceneId !== sceneId || phase > LOCAL_STAGE_WINDOW.clear) {
+    const cutWindow = localStageWindow(sceneId);
+    if (!sceneId || localSceneId !== sceneId || phase > cutWindow.clear) {
       if (localScene.state !== 'idle') clearLocalScene();
     }
-    const chapterScene = sceneId && sceneId === localSceneId ? localScene.frame(phase) : undefined;
+    const chapterScene =
+      sceneId && sceneId === localSceneId ? localScene.frame(phase, cutWindow) : undefined;
     if (chapterScene?.local) {
       try {
         chapterScene.asset.draw(renderer, phase, time, aspect);

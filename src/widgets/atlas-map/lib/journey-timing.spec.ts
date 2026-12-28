@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSITIONS } from '@entities/atlas';
-import { localStageFrame, LOCAL_STAGE_WINDOW } from './local-mordor/transition';
+import { localSceneFor, localStageFrame, localStageWindow } from './local-mordor/transition';
 import {
   AmbientClock,
   archivePhase,
@@ -60,24 +60,36 @@ describe('cinematic timing', () => {
     expect(clock.advance(500_000, checkpoints)).toBe(timing.total);
   });
 
-  it.each(TRANSITIONS.filter(({ to }) => to === 'beleriand' || to === 'exile' || to === 'renewed'))(
-    'paints both covered cuts for $title even when a slow draw jumps',
-    (event) => {
-      const timing = chapterTiming(event, false, false, true);
-      const checkpoints = chapterCheckpoints(timing, false, event);
-      const clock = new PlaybackClock(0, true, 0);
-      expect(clock.advance(100_000, checkpoints)).toBe(timing.lead);
-      const approach = chapterPhase(timing, clock.advance(200_000, checkpoints));
-      expect(approach).toBeCloseTo(LOCAL_STAGE_WINDOW.approach);
-      const enter = chapterPhase(timing, clock.advance(300_000, checkpoints));
-      expect(enter).toBeCloseTo(LOCAL_STAGE_WINDOW.enter);
-      expect(localStageFrame(enter).veil).toBeCloseTo(1);
-      const exit = chapterPhase(timing, clock.advance(400_000, checkpoints));
-      expect(exit).toBeCloseTo(LOCAL_STAGE_WINDOW.exit);
-      expect(localStageFrame(exit).veil).toBeCloseTo(1);
+  it.each(
+    TRANSITIONS.filter(
+      ({ to }) => to === 'beleriand' || to === 'remnants' || to === 'exile' || to === 'renewed',
+    ),
+  )('paints both covered cuts for $title even when a slow draw jumps', (event) => {
+    const window = localStageWindow(localSceneFor(event.to));
+    const timing = chapterTiming(event, false, false, true);
+    const checkpoints = chapterCheckpoints(timing, false, event);
+    const clock = new PlaybackClock(0, true, 0);
+    expect(clock.advance(100_000, checkpoints)).toBe(timing.lead);
+    const approach = chapterPhase(timing, clock.advance(200_000, checkpoints));
+    expect(approach).toBeCloseTo(window.approach);
+    const enter = chapterPhase(timing, clock.advance(300_000, checkpoints));
+    expect(enter).toBeCloseTo(window.enter);
+    expect(localStageFrame(enter, window).veil).toBeCloseTo(1);
+    const exit = chapterPhase(timing, clock.advance(400_000, checkpoints));
+    expect(exit).toBeCloseTo(window.exit);
+    expect(localStageFrame(exit, window).veil).toBeCloseTo(1);
+    if (event.to === 'remnants') {
+      const clear = chapterPhase(timing, clock.advance(500_000, checkpoints));
+      expect(clear).toBeCloseTo(0.68);
+      expect(localStageFrame(clear, window)).toEqual({ local: false, veil: 0 });
+      const activeFlood = chapterPhase(timing, clock.advance(600_000, checkpoints));
+      expect(activeFlood).toBeCloseTo(0.82);
+      expect(localStageFrame(activeFlood, window)).toEqual({ local: false, veil: 0 });
+      expect(clock.advance(700_000, checkpoints)).toBe(timing.lead + timing.action);
+    } else {
       expect(clock.advance(500_000, checkpoints)).toBe(timing.lead + timing.action);
-    },
-  );
+    }
+  });
 
   it('keeps shader time continuous across motion, preparation, pause and the resting atlas', () => {
     const ambient = new AmbientClock();
