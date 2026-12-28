@@ -93,6 +93,7 @@ Each milestone ends with a working deploy.
 - [x] Beleriand water and terrain pass: Mithrim, Ivrin, Aeluin, Rivil, Ringwil, named tributaries of Gelion, Tol Galen, seven place pages and the changing surface of Ard-galen (2026-12-28).
 - [x] Dimrill Dale and Moria follow-up: four place pages, lake and source hydrology, local routes and labels, updated Misty Mountains tile and Moria spring view (2026-12-28).
 - [x] Nen Hithoel: lake and outlet, island, two Edges of Emyn Muil, eight linked pages, Breaking of the Fellowship and Boromir location fix (2026-12-28).
+- [x] Argonath: two original stone sculptures, the channel and northern lake slopes in a new 3D scene (2026-12-28).
 - [ ] Validate labels on physical devices.
 - [ ] Cartographic review against the books, especially the scale of the West, the
       conjectural coastlines and local detail at high zoom.

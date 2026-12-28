@@ -615,3 +615,23 @@
   [Tol Brandir](https://tolkiengateway.net/wiki/Tol_Brandir),
   [Parth Galen](https://tolkiengateway.net/wiki/Parth_Galen),
   [Rauros](https://tolkiengateway.net/wiki/Rauros).
+
+- **Argonath model (2026-12-28).** The northern gorge of Nen Hithoel has an original
+  3D scene, rather than a copy of a film or illustration. _The Fellowship of the Ring_,
+  Book II, chapter 9 describes two weathered kings (Isildur and Anárion) facing north on
+  pedestals in the river, both with raised left palms, right-hand axes, crowned helms
+  and stern faces; the chasm beyond bends west and opens onto a lake between wooded
+  slopes and bare grey summits. Cross-checked the source references in
+  [Tolkien Gateway](https://tolkiengateway.net/wiki/Argonath) and
+  [The Encyclopedia of Arda](https://www.encyclopedia-of-arda.com/a/argonath.php);
+  Appendix A (I, iv) identifies Rómendacil II as the builder.
+  The separate 58 and 60 m figure heights, their placement and exact carving are
+  interpretive. The helmets, crowns, faces, joined hands, drapery and patina are
+  original procedural meshes. The three small river boats supply scale. The
+  northern lake opening is a local scene, not the whole twenty-mile lake in
+  miniature. Five views (gateway, two statues, canyon and lake shore) keep the
+  important features readable; the model uses the existing engine, material
+  and foliage system with no new dependencies. The single lightweight model is
+  shared by desktop and phone, with a separate portrait render of the opening
+  poster so neither king is cropped out. The distant canopy sprites each have a
+  lightweight trunk rooted on the triangulated terrain.

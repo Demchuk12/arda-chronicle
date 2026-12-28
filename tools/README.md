@@ -91,6 +91,8 @@ TOOLS=~/gltf-tools python3 tools/cities/build.py edoras --quick
 TOOLS=~/gltf-tools python3 tools/cities/build.py edoras
 TOOLS=~/gltf-tools node tools/cities/lighten.mjs edoras
 node tools/cities/posters.mjs edoras
+# With portraitPoster: true in the city config, also render its portrait opening.
+node tools/cities/posters.mjs --portrait argonath
 ```
 
 `--quick` skips the baked light, which takes up to a minute per city. Seeds are fixed. Faces carry only a

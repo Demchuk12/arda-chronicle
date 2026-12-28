@@ -2,6 +2,7 @@
 const MODELLED_PLACES = [
   'minas-tirith',
   'moria',
+  'argonath',
   'edoras',
   'erebor',
   'isengard',
