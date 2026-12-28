@@ -71,7 +71,7 @@
 .land {
   fill: var(--ac-paper);
   stroke: var(--ac-ink);
-  stroke-width: 2.8px;
+  stroke-width: calc(3px * var(--type-scale));
 }
 
 .realm {
@@ -92,7 +92,7 @@
 .place-label,
 .battle-label {
   stroke: var(--ac-paper);
-  stroke-width: 8px;
+  stroke-width: calc(6px * var(--type-scale));
   paint-order: stroke;
 }
 
@@ -106,9 +106,13 @@
   letter-spacing: 0.38em;
 }
 
-.label-feature {
+.label-feature,
+.label-sea {
   font-size: calc(30px * var(--type-scale));
   font-style: italic;
+}
+
+.label-feature {
   letter-spacing: 0.13em;
 }
 
@@ -128,8 +132,6 @@
 }
 
 .label-sea {
-  font-size: calc(30px * var(--type-scale));
-  font-style: italic;
   letter-spacing: 0.24em;
   fill: var(--ac-water);
   stroke: var(--ac-sea);

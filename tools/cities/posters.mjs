@@ -1,4 +1,4 @@
-// Opening pictures of the city models: node tools/cities/posters.mjs [slug…]
+// Opening pictures of the city models: node tools/cities/posters.mjs [--portrait] [slug…]
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, '../../public');
-const asked = process.argv.slice(2);
+const portrait = process.argv.includes('--portrait');
+const asked = process.argv.slice(2).filter((arg) => arg !== '--portrait');
+const size = portrait ? { width: 480, height: 800 } : { width: 1200, height: 640 };
 const all = readFileSync(
   join(HERE, '../../src/widgets/model-viewer/config/modelled-places.ts'),
   'utf8',
@@ -27,7 +29,7 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 for (const slug of asked.length ? asked : all) {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 640 } });
+  const page = await browser.newPage({ viewport: size });
   page.on('pageerror', (error) => console.error(slug, error.message));
   await page.route('http://site/**', (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -39,8 +41,15 @@ for (const slug of asked.length ? asked : all) {
   });
   await page.goto('http://site/');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  const url = await page.evaluate((name) => window.poster(name, 1200, 640), slug);
-  writeFileSync(join(PUBLIC, 'models', `${slug}.webp`), Buffer.from(url.split(',')[1], 'base64'));
+  const url = await page.evaluate(({ name, width, height }) => window.poster(name, width, height), {
+    name: slug,
+    ...size,
+  });
+  const suffix = portrait ? '.portrait' : '';
+  writeFileSync(
+    join(PUBLIC, 'models', `${slug}${suffix}.webp`),
+    Buffer.from(url.split(',')[1], 'base64'),
+  );
   await page.close();
   console.log(slug);
 }

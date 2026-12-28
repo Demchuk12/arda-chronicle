@@ -21,7 +21,7 @@ uniform float phase;
 uniform vec2 centre, extent, beacons, strike;
 uniform vec3 globe;
 uniform float flash, veil;
-uniform float tilt,meres,beleriandScorched,hillOfSlain;
+uniform float tilt,meres,beleriandScorched,hillOfSlain,ivrinDefiled;
 // Fields around the towns that stand at this date: the Shire, Dale, lower Anduin.
 uniform vec3 tilled;
 
@@ -401,7 +401,9 @@ void main(){
   // Fangorn ends at the open grass.
   wood*=1.-.94*rohan*(1.-smoothstep(.55,1.,field.y+.55*(grit.g-.5)+.4*(n.b-.45)));
   float serech=falloff(p,vec2(-15.,303.),19.)*meres*(1.-smoothstep(8.,20.,h));
-  float marsh=max(falloff(p,vec2(51.,632.),49.)*meres,serech);
+  // Glaurung smashed Ivrin's basin and ruined its wooded hollow in FA 495.
+  float ivrinMire=falloff(p,vec2(-149.,418.),13.)*meres*ivrinDefiled;
+  float marsh=max(max(falloff(p,vec2(51.,632.),49.)*meres,serech),ivrinMire);
   // Broad patches of pasture give way to smaller tufts at regional zoom.
   // Warp the grain across the wind, keeping every patch anchored to the map.
   vec2 ground=p+26.*(n.rg-.5)+4.*(grit.rg-.5);
@@ -414,7 +416,8 @@ void main(){
   wood=max(wood,thicket*upland*(1.-dry)*.58);
   // The Dead Marshes, a treeless fen between the Emyn Muil and the Black Gate.
   float deadMarsh=smoothstep(.25,.7,falloff(p,vec2(1346.,738.),44.)+.5*(grit.r-.45))*(1.-lamps)*(1.-trees);
-  wood*=1.-.9*deadMarsh;
+  float swanfleet=falloff(p,vec2(767.,664.),29.)*(1.-lamps)*(1.-trees)*(1.-smoothstep(7.,21.,h));
+  wood*=1.-.9*max(deadMarsh,swanfleet);
   // Ezellohar, the green mound under the Two Trees, is open lawn.
   float mound=trees>0.||eventId==2?ezellohar(p+9.*(grit.rg-.5)):0.;
   wood*=1.-mound;
@@ -514,16 +517,17 @@ void main(){
   float burned=ardGalen*beleriandScorched*(1.-moundGreen);
   grass=mix(grass,mix(vec3(.21,.39,.13),vec3(.49,.58,.25),meadow),ardGalen*.85);
   grass=mix(grass,vec3(.27,.22,.19)+.08*n.r,burned*.95);
-  wood*=1.-.95*ardGalen;
+  wood*=1.-.95*max(ardGalen,ivrinMire);
   grass=mix(grass,vec3(.23,.43,.13),moundGreen*.85);
 
   float wilderMarsh=max(max(falloff(p,vec2(1528.,224.),24.),falloff(p,vec2(1742.,545.),28.))
     *(1.-smoothstep(5.,15.,h)),deadMarsh*(1.-smoothstep(18.,26.,h)));
-  wilderMarsh=max(wilderMarsh,serech);
+  wilderMarsh=max(max(wilderMarsh,serech),swanfleet);
   grass=mix(grass,mix(reeds,vec3(.27,.27,.19),deadMarsh),wilderMarsh*.72);
   // Standing water between the tussocks of a bog.
   float pools=smoothstep(.56,.64,.55*grit.r+.45*tussock.b)*wilderMarsh;
   grass=mix(grass,vec3(.075,.12,.12),.85*pools);
+  grass=mix(grass,mix(vec3(.22,.19,.16),vec3(.37,.35,.27),grit.g),ivrinMire*.85);
   if(tilled.x+tilled.y+tilled.z>0. && dry<.9){
     float farms=max(max(tilled.x*max(falloff(p,vec2(540.,512.),46.),.8*falloff(p,vec2(690.,494.),17.)),
       tilled.y*falloff(p,vec2(1516.,196.),16.)),
@@ -544,6 +548,10 @@ void main(){
     *(1.-goldwood)*(1.-.65*floodplain);
   foliage=mix(foliage,vec3(.043,.118,.083),.67*pine);
   foliage=mix(foliage,vec3(.032,.116,.084),deepwood*(.78-.53*glade));
+  // The pines of Dorthonion remain, but after the Bragollach the forest
+  // becomes the dark, fearful Taur-nu-Fuin of the later tales.
+  float dreadWood=falloff(p,vec2(168.,282.),47.)*meres*beleriandScorched;
+  foliage=mix(foliage,vec3(.026,.048,.042),dreadWood*.82);
   // Stands of beech, oak and old dark wood.
   foliage*=.80+.62*smoothstep(.30,.66,.6*realm.r+.4*n.g);
   foliage=mix(foliage,vec3(.175,.205,.075),.42*smoothstep(.50,.64,.55*n.b+.45*realm.b));

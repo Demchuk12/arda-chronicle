@@ -21,6 +21,7 @@ import {
 import {
   LAKES,
   BELERIAND_LAKES,
+  NUMENOR_LAKES,
   WORLD,
   type CameraKeyframe,
   battleShownAt,
@@ -61,11 +62,22 @@ const SETTLEMENTS = new Set([
 // Their ruins stay on the map after the fall, as the books describe them.
 const RUINS = new Set(['barad-dur', 'black-gate', 'weathertop', 'fornost']);
 // These rivers are drawn through a lake, where the water of the lake covers their course.
-const LAKE_RIVERS = new Set(['forest-river', 'running-river', 'baranduin', 'narog']);
+const LAKE_RIVERS = new Set([
+  'forest-river',
+  'running-river',
+  'baranduin',
+  'narog',
+  'nunduin',
+  'anduin',
+]);
 // Caras Galadhon is drawn from the year Galadriel and Celeborn took up the rule of Lórien.
 const GALADHRIM: ArdaDate = { era: 'TA', year: 1981 };
 // Minas Ithil fell to the Nazgûl and became Minas Morgul.
 const ITHIL_TAKEN: ArdaDate = { era: 'TA', year: 2002 };
+// The published tale places the capture after the Dagor Bragollach. The
+// approximate years follow its usual chronology, with liberation shown in 465.
+const TOL_SIRION_TAKEN: ArdaDate = { era: 'FA', year: 457 };
+const TOL_SIRION_FREED: ArdaDate = { era: 'FA', year: 465 };
 
 @Component({
   selector: 'ac-atlas-map',
@@ -117,7 +129,7 @@ export class AtlasMap {
         clip: LAKE_RIVERS.has(river.id) ? 'url(#outside-lakes)' : null,
       })),
   );
-  protected readonly outsideLakes = `M-4000-4000H8000V8000H-4000Z${LAKES}${BELERIAND_LAKES}`;
+  protected readonly outsideLakes = `M-4000-4000H8000V8000H-4000Z${LAKES}${BELERIAND_LAKES}${NUMENOR_LAKES}`;
   protected readonly mountains = computed(() =>
     this.ranges()
       .filter((range) => existsAt(range.exists, this.date()))
@@ -183,9 +195,17 @@ export class AtlasMap {
       const remains =
         RUINS.has(p.slug) && !intact && compareDates(this.date(), { era: 'TA', year: 1 }) >= 0;
       const ithil = p.slug === 'minas-morgul' && compareDates(this.date(), ITHIL_TAKEN) < 0;
+      const werewolves =
+        p.slug === 'tol-sirion' &&
+        compareDates(this.date(), TOL_SIRION_TAKEN) >= 0 &&
+        compareDates(this.date(), TOL_SIRION_FREED) < 0;
       return {
         ...p,
-        name: ithil ? NAMES['minas-morgul'].aliases[0].uk : p.name,
+        name: werewolves
+          ? NAMES['tol-sirion'].aliases[1].uk
+          : ithil
+            ? NAMES['minas-morgul'].aliases[0].uk
+            : p.name,
         art: ithil ? 'minas-ithil' : remains && !fortress ? p.slug + '-ruins' : p.slug,
         remains,
         fortress,

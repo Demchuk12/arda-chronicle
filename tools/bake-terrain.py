@@ -25,14 +25,16 @@ REGIONS = [
         (92, "misty"), (50, "angmar northern-spur southern-spur")]),
     ("beleriand", "FA-450", -448, -64, 768, 864, 2, [
         (88, "ered-engrin"), (72, "ered-wethrin"), (58, "echoriath ered-gorgoroth"),
-        (48, "west-hithlum nevrast"), (36, "dorthonion himring"),
+        (48, "west-hithlum nevrast"), (36, "dorthonion himring himring-uplands"), (18, "amon-ereb"),
         (30, "mithrim-mountains"), (26, "andram falas-hills taur-en-faroth")]),
-    ("numenor", "SA-3300", -688, 544, 480, 448, 2, [(80, "meneltarma")]),
+    ("numenor", "SA-3300", -688, 544, 480, 448, 2, [
+        (80, "meneltarma"), (52, "sorontil"),
+        (30, "tarmasundar-n tarmasundar-ne tarmasundar-se tarmasundar-sw tarmasundar-w")]),
     ("aman", "SA-3300", -1248, 0, 800, 1728, 1, [
         (96, "pelori-north pelori-south"), (112, "taniquetil"),
         (42, "pelori-northern-spurs pelori-southern-spurs")]),
-    ("muil", "TA-3019", 1040, 688, 304, 192, 2, [(24, "emyn-muil")]),
-    ("gondor", "TA-3019", 672, 808, 608, 320, 2, [(80, "white")]),
+    ("muil", "TA-3019", 1040, 688, 304, 192, 2, [(24, "emyn-muil emyn-muil-east"), (26, "tol-brandir")]),
+    ("gondor", "TA-3019", 672, 808, 608, 544, 2, [(80, "white"), (26, "belfalas-hills"), (18, "pinnath-gelin"), (14, "ciril-source")]),
     ("mordor", "TA-3019", 1280, 608, 688, 672, 2, [(72, "ash shadow"), (56, "orodruin")]),
     ("north", "TA-3019", 1024, -96, 896, 416, 2, [
         (68, "grey"), (84, "erebor"), (40, "iron-hills")]),
@@ -43,10 +45,12 @@ REGIONS = [
     ("sun", "SA-3300", 2496, -32, 448, 1696, 1, [(94, "walls-of-sun")]),
 ]
 # Isolated summits stay on their labelled point.
-SUMMITS = ("erebor", "meneltarma", "orodruin", "taniquetil")
+SUMMITS = ("erebor", "meneltarma", "orodruin", "taniquetil", "amon-ereb", "sorontil", "tol-brandir")
 # Level ground between the slopes: x, y and radius of Tumladen, Edoras, Helm's Deep and Dale.
 VALES = {
-    "beleriand": [(84, 335, 21)],
+    "beleriand": [(84, 335, 21), (225, 314, 9), (225, 326, 10), (226, 338, 9), (224, 351, 10),
+                  (307, 301, 22), (310, 320, 19), (203, 678, 9)],
+    "numenor": [(-474, 782, 8)],
     "gondor": [(970, 889, 21), (877, 893, 9)],
     "north": [(1528, 176, 12)],
 }

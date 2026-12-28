@@ -45,6 +45,26 @@ test('the model of a city opens on a tap and stops at its parts', async ({ page 
   await expect(page.locator('ac-model-viewer')).toHaveCount(0);
 });
 
+test('Armenelos has separate views of the sacred mountain and the royal burial valley', async ({
+  page,
+}) => {
+  await page.goto('/mistsia/noirinan');
+  await page.getByRole('link', { name: 'Арменелоса', exact: true }).click();
+  await expect(page).toHaveURL(/\/mistsia\/armenelos$/);
+  await page.getByRole('button', { name: 'Роздивитися у 3D' }).click();
+  await expect(page.getByRole('button', { name: 'Повернути праворуч' })).toBeVisible({
+    timeout: 60_000,
+  });
+  const mountain = page.getByRole('button', { name: 'Менельтарма', exact: true });
+  const valley = page.getByRole('button', { name: 'Ноірінан — Долина гробниць' });
+  await mountain.click();
+  await expect(mountain).toHaveAttribute('aria-pressed', 'true');
+  await valley.click();
+  await expect(valley).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Тут починався Сіріл/)).toBeVisible();
+  await expect(mountain).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('artifacts list filters by kind', async ({ page }) => {
   await page.goto('/artefakty');
   await page.getByRole('button', { name: 'Перстень' }).click();

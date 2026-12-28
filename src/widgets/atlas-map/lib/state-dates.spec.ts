@@ -6,11 +6,13 @@ describe('Beleriand surface through the First Age', () => {
     expect(beleriandSurface({ era: 'YT', year: 1000 })).toEqual({
       scorched: false,
       hillOfSlain: false,
+      ivrinDefiled: false,
     });
     expect(beleriandSurface({ era: 'FA', year: 454 }).scorched).toBe(false);
     expect(beleriandSurface({ era: 'FA', year: 455 })).toEqual({
       scorched: true,
       hillOfSlain: false,
+      ivrinDefiled: false,
     });
   });
 
@@ -19,11 +21,15 @@ describe('Beleriand surface through the First Age', () => {
     expect(beleriandSurface({ era: 'FA', year: 472 })).toEqual({
       scorched: true,
       hillOfSlain: true,
+      ivrinDefiled: false,
     });
     expect(beleriandSurface({ era: 'FA', year: 587 }).hillOfSlain).toBe(true);
+    expect(beleriandSurface({ era: 'FA', year: 494 }).ivrinDefiled).toBe(false);
+    expect(beleriandSurface({ era: 'FA', year: 495 }).ivrinDefiled).toBe(true);
     expect(beleriandSurface({ era: 'FA', year: 588 })).toEqual({
       scorched: false,
       hillOfSlain: false,
+      ivrinDefiled: false,
     });
     expect(beleriandSurface({ era: 'SA', year: 455 }).scorched).toBe(false);
   });

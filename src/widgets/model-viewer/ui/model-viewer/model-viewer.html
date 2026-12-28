@@ -20,7 +20,15 @@
     ></canvas>
     @switch (state()) {
       @case ('closed') {
-        <img class="poster" [src]="'models/' + model().slug + '.webp'" alt="" />
+        <picture>
+          @if (portraitPoster()) {
+            <source
+              media="(max-width: 47.99rem)"
+              [srcset]="'models/' + model().slug + '.portrait.webp'"
+            />
+          }
+          <img class="poster" [src]="'models/' + model().slug + '.webp'" alt="" />
+        </picture>
         <button type="button" class="open" (click)="open()">Роздивитися у 3D</button>
       }
       @case ('loading') {

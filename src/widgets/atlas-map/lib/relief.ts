@@ -348,6 +348,7 @@ export function createRelief(
     meres: { value: 0 },
     beleriandScorched: { value: 0 },
     hillOfSlain: { value: 0 },
+    ivrinDefiled: { value: 0 },
     tilled: { value: new Vector3() },
     eventId: { value: 0 },
     beacons: { value: new Vector2() },
@@ -673,6 +674,7 @@ export function createRelief(
     const earlySurface = beleriandSurface(event ? STATE_DATES[event.from] : date);
     uniforms.beleriandScorched.value = +earlySurface.scorched;
     uniforms.hillOfSlain.value = +earlySurface.hillOfSlain;
+    uniforms.ivrinDefiled.value = +(event?.from === 'beleriand' || earlySurface.ivrinDefiled);
     uniforms.time.value = time;
     uniforms.phase.value = phase;
     uniforms.storm.value = sceneAir.storm;

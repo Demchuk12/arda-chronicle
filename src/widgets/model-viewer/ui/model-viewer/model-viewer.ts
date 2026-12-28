@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -34,6 +35,10 @@ export class ModelViewer {
   protected readonly state = signal<'closed' | 'loading' | 'ready' | 'failed'>('loading');
   protected readonly wide = signal(false);
   protected readonly canWiden = !!document.fullscreenEnabled;
+  protected readonly portraitPoster = computed(() => {
+    const model = this.model();
+    return model.kind === 'city' && model.portraitPoster;
+  });
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');

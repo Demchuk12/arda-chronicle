@@ -567,8 +567,232 @@
   The two relief programs now use the actual date of the resting map for the burning of Ard-galen
   in FA 455 and the green mound after FA 472; the War of Wrath transition uses its pre-flood
   surface. See _The Silmarillion_ chapters 18 and 20. The name Taur-nu-Fuin replaces Dorthonion on
-  the atlas after FA 455, while the new pine groves represent the geographical woodland.
+  the atlas after FA 455; its pine groves darken into a forest of dread while still representing the geographical woodland.
 
 - **Map legend layout.** Opening or closing the native details control changes the space available
   to the atlas labels even when the map itself has not moved. Re-run the same collision layout after
   its toggle event, rather than allowing the enlarged legend to obscure the western settlements.
+
+## Númenor: waters, northern peak and central ridges (28 December 2026)
+
+The island geography is an original schematic reconstruction, not a traced map. We retain the
+existing outline and its scale but make local relationships described in **Unfinished Tales** more
+legible:
+
+- Part II, chapter 1, _A Description of the Island of Númenor_: Nísinen is a narrow inland lake
+  through which the lower Nunduinë flows before reaching Eldalondë. Nísimaldar borders the haven.
+  Its exact outline, coordinates and the distribution of the scented trees are interpretive.
+- The Meneltarma has five grassy roots, the Tarmasundar, and Noirinan, the valley of the royal
+  tombs, opens south between the two southern roots. The Siril begins there. The relief is
+  therefore rebuilt with five lower branches and a valley; no height is asserted as canonical.
+- Sorontil rises near the northern cape in rocky Forostar, where eagles lived. Meneldur's
+  observatory was in the vicinity, but its exact site is unknown (also Part II, chapter 2,
+  _Aldarion and Erendis: The Mariner's Wife_). The new mountain and woodland are approximate.
+- The main road passes Andúnië, Ondosto in southern Forostar, Meneltarma, Armenelos and Rómenna
+  in that order. The minor road network, exact curves and settlement coordinates remain conjectural.
+  The road is absent before the assumed first settlement in S.A. 32.
+- Part II, chapter 2: Tol Uinen is a small detached island within the Bay of Rómenna and not a
+  peninsula. Aldarion later raised the light-tower Calmindon there. Its exact position and shape
+  are unknown; the place description distinguishes the island from the later tower, and does
+  not invent a date for the original islet.
+- The geographic features end in S.A. 3319, with the island destroyed in the Downfall
+  (_The Silmarillion_, _Akallabêth_). We do not depict a surviving island of Meneltarma as fact.
+
+The material changes require regenerating both Númenor height tiles from tools/bake-terrain.py.
+
+- **Ivrin and Tol Galen follow the story, not just the outline.** Adurant's two arms must follow
+  the fixed centreline at both shared junctions, since even a slight meander can disconnect the
+  island's enclosing river. Ivrin's wooded hollow is visible before FA 495; when Glaurung defiles
+  the pools (_Unfinished Tales_, Part I, “Of Tuor and His Coming to Gondolin”), the relief suppresses
+  the grove and shades the same schematic basin as mud and reedy mire. The height-field outline
+  remains shared across this age; the changed water condition is a visual interpretation.
+
+- **Rivers of Eriador (2026-12-28).** From _The Fellowship of the Ring_ I.12 and II.1, and
+  _Unfinished Tales_ Part II.4, appendix D (“The Port of Lond Daer”), the Last Bridge is on
+  Mitheithel between Amon Sûl and Imladris; the road later crosses the Bruinen before Imladris.
+  Mitheithel rises in the Ettenmoors, meets the Bruinen and then the Glanduin just north-east of
+  Tharbad. We name the downstream watercourse Gwathló after the latter junction, following the
+  account in _Unfinished Tales_, despite less precise use of the name in the narrative and
+  Appendix A. Glanduin leaves the western slopes south of Moria and spreads into the fenland
+  Nîn-in-Eilph; the new banks and reedbeds are original and approximate. Cross-checked the citations
+  in [Hoarwell](https://tolkiengateway.net/wiki/Hoarwell),
+  [Last Bridge](https://tolkiengateway.net/wiki/Last_Bridge),
+  [Bruinen](https://tolkiengateway.net/wiki/Bruinen),
+  [Glanduin](https://tolkiengateway.net/wiki/Glanduin),
+  [Swanfleet](https://tolkiengateway.net/wiki/Swanfleet) and
+  [Gwathló](https://tolkiengateway.net/wiki/Gwathl%C3%B3).
+  The east road, river junctions and Tharbad pin share the same coordinates.
+
+## Northern kingdoms of the Dúnedain
+
+The atlas now has political overlays for the unified northern kingdom (SA 3320 through TA 860), Arthedain, Cardolan and Rhudaur (from the division in TA 861), and Angmar (approximately TA 1300 through its fall in TA 1975). The annual timeline shows the successor realms until their effective defeat (Cardolan and Rhudaur through TA 1409; Arthedain through TA 1974); this is the end of their independent polities, not a claim that their lands became uninhabited immediately. After Amon Sûl falls, the atlas does not assign all the former lands of Cardolan or Rhudaur to Angmar: occupation and surviving inhabitants fluctuated. Arnor returns as a broad northern region in FO 1, representing restoration under Elessar rather than a surveyed boundary in the coronation year TA 3019.
+
+The original SVG outlines use the atlas's own Lhûn, Brandywine, East Road, Coast of Minhiriath and Greyflood geometry, with shared edges for the divided realms and an approximate disputed Amon Sûl / Weather Hills line. The northeastern limits remain approximate; the shared Cardolan/Rhudaur edge now follows the reconstructed Mitheithel from the Last Bridge, and the eastern edge follows Bruinen, enclosing the Angle while leaving Imladris and the Grey Havens outside. Angmar extends across the northern mountains without a claim to exact extent. No Tolkien, Fonstad or third-party map or artwork was copied. The generic dashed realm style communicates political areas, and the six new location pages explicitly describe the conjectural boundaries and dates.
+
+Source basis: _The Lord of the Rings_, Appendix A, I (iii), "Eriador, Arnor, and the Heirs of Isildur"; Appendix A, I (iv), "Gondor"; Appendix B, TA 861, c. 1300, 1409, 1636, 1974–1975 and fourth-age chronology. For the Barrow-downs and Bree-region history see _The Fellowship of the Ring_, I.8, I.11 and I.12. Geographic and chronological cross-checks (secondary references, not geometry): [Arnor](https://tolkiengateway.net/wiki/Arnor), [Arthedain](https://tolkiengateway.net/wiki/Arthedain), [Cardolan](https://tolkiengateway.net/wiki/Cardolan), [Rhudaur](https://tolkiengateway.net/wiki/Rhudaur), [Angmar](https://tolkiengateway.net/wiki/Angmar), [Carn Dûm](https://tolkiengateway.net/wiki/Carn_D%C3%BBm), [Hoarwell](https://tolkiengateway.net/wiki/Hoarwell), [Last Bridge](https://tolkiengateway.net/wiki/Last_Bridge). No terrain or model assets changed in this political overlay pass.
+
+## Tol Sirion model (2026-12-28)
+
+The original watchtower of Minas Tirith on Tol Sirion is shown before Sauron
+took it. _The Silmarillion_, chapters 14, 18 and 19, places it on the river
+island in a steep pine-clad vale and describes its capture and the bridge
+visited by Lúthien. The narrow road on the west bank is an additional
+geographical detail from _The Children of Húrin_, “The Battle of Unnumbered
+Tears.” [Tol Sirion](https://www.encyclopedia-of-arda.com/t/tolsirion.html),
+[Minas Tirith](<https://tolkiengateway.net/wiki/Minas_Tirith_(Beleriand)>), and
+[the Pass of Sirion](https://tolkiengateway.net/wiki/Pass_of_Sirion) provide
+cross-references to these passages. No illustration or map was traced.
+
+The modest oblong island splits the river into two courses, with one dominant
+tower and a low defensive ward. The size, materials, bridge position and
+architectural plan, including all its outbuildings, are artistic estimates.
+The four stops and place note mark them as such. The model uses the shared
+procedural city kit, baked ambient occlusion, mesh compression and generated
+poster, without downloading third-party geometry or adding dependencies.
+
+- **Dimrill Dale hydrology (2026-12-28).** The old atlas omitted Mirrormere and placed the
+  start of the Silverlode high in the Misty Mountains. The lake now sits below the Great Gates,
+  with its narrow northern tip receiving the Dimrill Stair torrent. The Silverlode rises
+  separately south of the lake; the Nimrodel still flows in from the western foothills and
+  joins it near Lothlórien. The pass of the Redhorn, the stair, the lake and the source have
+  linked place pages and the reconstructed pass route is dated by the existing Moria convention.
+  The three peaks have distinct labels, with Caradhras north and Celebdil south. Based on
+  _The Fellowship of the Ring_, Book II, chapters 3, 4 and 6; chapter references cross-checked in
+  [Dimrill Dale](https://tolkiengateway.net/wiki/Dimrill_Dale),
+  [Mirrormere](https://tolkiengateway.net/wiki/Mirrormere),
+  [Dimrill Stair](https://tolkiengateway.net/wiki/Dimrill_Stair),
+  [Celebrant](https://tolkiengateway.net/wiki/Celebrant) and
+  [Nimrodel](https://tolkiengateway.net/wiki/Nimrodel_%28river%29).
+  Lake and stream widths are interpretive and exaggerated at atlas scale to remain legible.
+  The rebuilt Misty Mountains height tile includes the new water mask and valleys.
+  The existing Moria model also now has a separate natural source, deliberately below the
+  level of Mirrormere, and a continuous descending stream in its channel. Its outline, sizes and
+  stone lip are artistic reconstruction. A separate camera stop makes the spring visible without
+  adding a new mesh loader or shader. The closed oval water surface ends at the spillway; the
+  adjacent ground and stones use existing WHOLE marks so phone mesh simplification cannot flatten
+  the source.
+
+- **One Ring inscription texture.** Compose the hundreds of red glyph strokes into one transparent
+  mask first, then blur that entire mask once onto the emissive texture. The sharp gold strokes
+  are still drawn on top with the same seed, shape and texture resolution. Applying a canvas blur
+  to each stroke made the inspection and accessibility scan of the ring especially slow in a
+  software renderer; this retains the same original decorative script without the repeated filter
+  passes.
+
+- **The island of Tol Sirion on the timeline.** The map names it Tol-in-Gaurhoth only during
+  Sauron's occupation, approximately FA 457–464, then returns to Tol Sirion in the year of its
+  liberation (FA 465). The published _Silmarillion_ chapters 18–19 place the capture after the
+  Dagor Bragollach; dates are conventions, since the earlier annalistic versions vary. The
+  location's 3D view remains explicitly a reconstruction of Finrod's original watchtower,
+  not a model of the fortress during Sauron's occupation or a claim about its later state.
+
+- **Surviving islands of Beleriand.** The original atlas already drew the three remnants after
+  FA 587. They now have separate, linked location pages: Himling, Tol Fuin and Tol Morwen.
+  The introduction to _Unfinished Tales_ explains the first two in relation to Himring and
+  Dorthonion, while _The Silmarillion_ chapter 21 gives the survival of Morwen's memorial.
+  The exact island shores, especially the uncharted Tol Morwen position, remain conjectural;
+  no claim is made that structures of the old fortress survived.
+
+## Himring model (2026-12-28)
+
+The stronghold of Maedhros is represented on a broad, flat, treeless hill,
+surrounded by lesser hills with open foothills east and north. The shape and
+regional relationship come from _The Silmarillion_, chapter 14; the fortress
+survives the Dagor Bragollach (chapter 18), and the model represents its
+First Age appearance before that battle (not the later island of Himling).
+See the chapter references collected in
+[Himring](https://tolkiengateway.net/wiki/Himring),
+[the Pass of Aglon](https://tolkiengateway.net/wiki/Pass_of_Aglon), and
+[Maglor's Gap](https://tolkiengateway.net/wiki/Maglor%27s_Gap).
+The defeat in chapter 20 supplies the subsequent historical context.
+No illustration or game model was copied.
+
+The broad summit, conspicuous angular curtain, compact towers, great hall
+and guard quarters are original interpretations. The wall layout, local hill
+heights and distances, road, roofs and well are not given in the books. The
+local mesh does not purport to depict the distant Aglon pass or Maglor's
+Gap itself. The four stops mark the artistic choices. It uses the shared
+procedural geometry, compressed mesh, baked AO and its own generated poster.
+
+## Southern Gondor: named drainage and the Grey Company's crossings
+
+The old `gondor-rivers` feature was five disconnected, unnamed symbolic paths. Nine original named SVG courses now differentiate Lefnui, the linked Morthond–Ringló–Ciril basin, Gilrain–Serni and all five rivers of Lebennin, including Celos, Sirith and Erui. The Ciril meets Ringló before Ringló enters Morthond; Morthond reaches Cobas Haven north of the Dol Amroth promontory. Celos enters Sirith from the **west** (the large-scale map and Tolkien's later geographic description, correcting the smaller-scale map). Serni retains its own name downstream of the Gilrain junction, following Tolkien's later account instead of the small-scale map's label. Sirith and Erui use the existing Anduin centerline at Pelargir and upstream respectively. Lefnui stays west of Pinnath Gelin. Every shared junction is a literal common coordinate rather than a visually near miss. The rendered channels of receiving rivers keep the source centerline so the optional decorative SVG meander does not disconnect small tributaries.
+
+The eastern road toward Osgiliath and the main Anduin/Pelargir coordinates are unchanged. The former straight-through generic road over the southern fiefs is replaced with the route Erech → Ciril/Calembel → Ringló/Ethring → Gilrain/Serni/Linhir → Pelargir, with a schematic branch toward Dol Amroth. The precise paths, river meanders and positions of crossings are editorial estimates within the project's existing projection, not surveyed measurements or traced Tolkien/Fonstad/third-party maps. The source of Ciril is shown as a minor isolated summit, the Green Hills (Pinnath Gelin) lie east of Lefnui and west of Morthond, and a modest coastal ridge shapes the Belfalas promontory. These ridges prevent the expanded tile from flattening the documented hilly regions; their heights and individual peaks are not canon. The Gondor relief tile now extends south to y=1352 (808 + 544), keeping those junctions and the coast within the baked region. Detail and overview dimensions match the same bounds.
+
+The six new places describe their source chronology. Erech is represented from Gondor's founding; Calembel, Ethring and Linhir use the beginning of the Third Age as an explicit provisional display date, not a foundation date. Edhellond is displayed as a historical site from SA 1 (alternative late First Age/early Second Age origins), not an occupied port after TA 1981. The name Dol Amroth is displayed from TA 1981, acknowledging that the stronghold and its ruling family predated the name.
+
+Source basis: _The Return of the King_, V.2 “The Passing of the Grey Company,” V.4 “The Siege of Gondor,” V.9 “The Last Debate,” Appendix A (I.iv) and Appendix B (TA 1981 and 8–13 March 3019), and geographic relationships described in the accompanying maps; _Unfinished Tales_, II.4, “The History of Galadriel and Celeborn” (Amroth and Nimrodel), and the index entries Gilrain and Serni; Tolkien's later “The Rivers and Beacon-hills of Gondor” (Vinyar Tengwar 42) for the river nomenclature. Secondary cross-checks (no geometry copied): [Morthond](https://tolkiengateway.net/wiki/Morthond), [Ringló](https://tolkiengateway.net/wiki/Ringl%C3%B3), [Ciril](https://tolkiengateway.net/wiki/Ciril), [Cobas Haven](https://tolkiengateway.net/wiki/Cobas_Haven), [Gilrain](https://tolkiengateway.net/wiki/Gilrain), [Serni](https://tolkiengateway.net/wiki/Serni), [Celos](https://tolkiengateway.net/wiki/Celos), [Sirith](https://tolkiengateway.net/wiki/Sirith), [Erui](https://tolkiengateway.net/wiki/Erui), [Rivers of Gondor](https://tolkiengateway.net/wiki/Rivers_of_Gondor), [Erech](https://tolkiengateway.net/wiki/Erech), [Calembel](https://tolkiengateway.net/wiki/Calembel), [Ethring](https://tolkiengateway.net/wiki/Ethring), [Linhir](https://tolkiengateway.net/wiki/Linhir), [Edhellond](https://tolkiengateway.net/wiki/Edhellond), [Dol Amroth](https://tolkiengateway.net/wiki/Dol_Amroth), [Pinnath Gelin](https://tolkiengateway.net/wiki/Pinnath_Gelin), [Belfalas](https://tolkiengateway.net/wiki/Belfalas), [Dor-en-Ernil](https://tolkiengateway.net/wiki/Dor-en-Ernil).
+
+- **Ring texture measurement.** In one isolated software Canvas2D benchmark at 4096×512, building and reading back the same inscription texture went from 18,331 ms to 84 ms. The glyph positions and sharp strokes are unchanged, with a slightly different blended halo. This is a measurement of one texture operation, not the whole page or an actual phone.
+
+- **Nen Hithoel and the Rauros reach (2026-12-28).** Restore the approximately 2:1
+  north–south lake, its upstream gorge at Argonath and its two southern arms around
+  Tol Brandir. The original even-odd outline keeps the island land and the banks dry.
+  The Anduin has separate upstream and downstream reaches, with its inlet and outlet
+  clipped at the lake boundary. Bank width is continuous across the lake; downstream
+  tributary junctions remain in their original places. Split the Emyn Muil spine into
+  two shores and give the island its own summit. The close-zoom SVG fallback now scales
+  engraved strokes and hides the broad continental ripples that obscured small waters.
+  Rebuild the muil height tiles (the
+  Gondor tile starts below the modified lake outline, and its lower river remains
+  unchanged). The atlas's geography is interpretive, not a traced map or a hydraulic
+  simulation of the waterfall's elevation. Eight source-backed linked place entries
+  and a new Breaking of the Fellowship event make the region navigable. Boromir's
+  death now points to Amon Hen rather than Osgiliath. The sources are _The Fellowship
+  of the Ring_, Book II chapters 9–10, _The Two Towers_, Book III chapter 1 and Book
+  IV chapter 1, and Appendices A–B. Cross-checked chapter references:
+  [Nen Hithoel](https://tolkiengateway.net/wiki/Nen_Hithoel),
+  [Argonath](https://tolkiengateway.net/wiki/Argonath),
+  [Emyn Muil](https://tolkiengateway.net/wiki/Emyn_Muil),
+  [Amon Hen](https://tolkiengateway.net/wiki/Amon_Hen),
+  [Amon Lhaw](https://tolkiengateway.net/wiki/Amon_Lhaw),
+  [Tol Brandir](https://tolkiengateway.net/wiki/Tol_Brandir),
+  [Parth Galen](https://tolkiengateway.net/wiki/Parth_Galen),
+  [Rauros](https://tolkiengateway.net/wiki/Rauros).
+
+## Vinyamar model (2026-12-28)
+
+The model represents Vinyamar around the arrival of Tuor (FA 495), after
+Turgon led his people away around FA 116. The account in _Unfinished Tales_,
+Part I, “Of Tuor and His Coming to Gondolin” describes the high sea-facing
+terraces beneath Mount Taras, the intact but deserted shingled hall covered
+in grey-green plants, broad steps to its west door, its pillared aisles and
+eastern stone high seat. Turgon's abandoned arms include a silver-coloured
+hauberk, a helm and sword, and a long blue shield with a white wing. Seven
+swans guide Tuor to the hall, and the north stair leads to the shore where
+Ulmo appears to him. _The Silmarillion_ chapters 15 and 23 supply the history
+of Turgon's dwelling and Tuor's journey. Cross-references:
+[Vinyamar](https://tolkiengateway.net/wiki/Vinyamar),
+[Taras](https://tolkiengateway.net/wiki/Taras),
+[Of Tuor and His Coming to Gondolin](https://tolkiengateway.net/wiki/Of_Tuor_and_his_Coming_to_Gondolin)
+and [Heraldry](https://tolkiengateway.net/wiki/Heraldry#Unfinished_Tales).
+The hall is not represented as destroyed; the atlas retains its marker through
+its last narrated appearance (FA 495), not just the end of habitation.
+
+The exact plan, height and measurements of the mountain, terraces, hall and
+seawall, materials, design of the arms, and other ornaments are original
+interpretations, not copied from book illustrations or adaptations. A
+separate full-scale roofless interior makes the pillared hall and the four
+arms inspectable. No scene depicts the appearance of Ulmo. The asset uses
+the existing geometry, compression, baked AO and poster pipeline.
+
+- **Argonath model (2026-12-28).** The northern gorge of Nen Hithoel has an original
+  3D scene, rather than a copy of a film or illustration. _The Fellowship of the Ring_,
+  Book II, chapter 9 describes two weathered kings (Isildur and Anárion) facing north on
+  pedestals in the river, both with raised left palms, right-hand axes, crowned helms
+  and stern faces; the chasm beyond bends west and opens onto a lake between wooded
+  slopes and bare grey summits. Cross-checked the source references in
+  [Tolkien Gateway](https://tolkiengateway.net/wiki/Argonath) and
+  [The Encyclopedia of Arda](https://www.encyclopedia-of-arda.com/a/argonath.php);
+  Appendix A (I, iv) identifies Rómendacil II as the builder.
+  The separate 58 and 60 m figure heights, their placement and exact carving are
+  interpretive. The helmets, crowns, faces, joined hands, drapery and patina are
+  original procedural meshes. The three small river boats supply scale. The
+  northern lake opening is a local scene, not the whole twenty-mile lake in
+  miniature. Five views (gateway, two statues, canyon and lake shore) keep the
+  important features readable; the model uses the existing engine, material
+  and foliage system with no new dependencies. The single lightweight model is
+  shared by desktop and phone, with a separate portrait render of the opening
+  poster so neither king is cropped out. The distant canopy sprites each have a
+  lightweight trunk rooted on the triangulated terrain.

@@ -19,6 +19,13 @@ import {
   BELERIAND_SHORE,
 } from './beleriand';
 import { LAND_LABELS } from './lands';
+import { NORTHERN_LABELS, NORTHERN_REALMS } from './northern-realms';
+import {
+  GONDOR_CROSSINGS_ROAD,
+  GONDOR_RANGES,
+  GONDOR_RIVER_LABELS,
+  GONDOR_RIVERS,
+} from './southern-gondor';
 import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
@@ -123,8 +130,18 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       id: 'beleriand-roads',
       exists: BELERIAND,
       d:
-        'M395 512 Q324 532 256 565 Q176 594 114 606 T32 618 Q-14 646 -62 677 T-172 676 ' +
+        'M256 565 Q176 594 114 606 T32 618 Q-14 646 -62 677 T-172 676 ' +
         'M-4 329 Q14 388 30 448 Q56 498 126 492',
+    },
+    {
+      id: 'beleriand-dwarf-road',
+      // The road follows the northern bank of Ascar; the stony ford is on Gelion
+      // just upstream of the confluence. Both eastern branch approaches are reconstructed.
+      exists: [{ from: at('YT', 1250), to: at('FA', 587) }],
+      d:
+        'M414 319 Q418 337 402 349 M425 391 Q427 365 402 349 ' +
+        'Q395 347 388 350 Q367 378 343 388 Q336 391 328 390 Q301 387 271.7 434.2 ' +
+        'Q246 433 226 447 Q195 464 168 478 Q149 488 128 491',
     },
     {
       id: 'eldamar-road',
@@ -133,11 +150,14 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     {
       id: 'numenor-roads',
-      exists: NUMENOR.exists,
+      exists: span(at('SA', 32), at('SA', 3319)),
       d:
-        'M-621 712 Q-601 708 -575 720 T-527 734 Q-510 748 -511 765 T-521 779 ' +
-        'M-511 765 Q-496 777 -478 782 T-455 794 Q-442 807 -430 795 T-413 788 ' +
-        'M-455 794 Q-448 811 -446 832 Q-449 846 -444 854',
+        // Main road through Ondosto on the southern edge of Forostar, past
+        // Meneltarma to Armenelos, then the south shore of the firth.
+        'M-628 716 Q-592 709 -557 724 Q-530 735 -505 707 Q-492 699 -485 705 ' +
+        'Q-452 717 -450 743 Q-438 771 -430 795 Q-424 786 -412 779 ' +
+        'M-557 724 Q-537 742 -518 765 Q-521 769 -525 777 ' +
+        'M-430 795 Q-448 811 -446 832 Q-449 846 -436 858',
     },
 
     {
@@ -155,8 +175,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       exists: [{ from: { era: 'SA', year: 3320 } }],
       d:
         'M1266 982 Q1256 1038 1245 1094 Q1237 1131 1219 1163 ' +
-        'Q1165 1168 1112 1184 Q1072 1198 1038 1212',
+        'M1132 1188 Q1090 1178 1076 1196 T1040 1206',
     },
+    GONDOR_CROSSINGS_ROAD,
     {
       id: 'harad-road',
       exists: [{ from: { era: 'SA', year: 3320 } }],
@@ -164,7 +185,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     {
       id: 'east-road',
-      d: 'M433 511 Q447 505 461 511 L524 524 548 532 Q621 497 660 496 L736 480 Q829 496 864 444',
+      // The Last Bridge crosses Mitheithel before the road reaches the Ford of Bruinen.
+      d: 'M433 511 Q447 505 461 511 L524 524 548 532 Q621 497 660 496 L736 480 Q775 490 806 480 Q835 474 850 451 Q854 447 864 444',
       exists: span(at('TA', 1)),
     },
     {
@@ -181,13 +203,20 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       d: 'M1432 744 Q1435 770 1452 794 C1474 825 1515 814 1538 835 S1584 842 1610 857 Q1646 877 1700 864 M1700 864 C1667 885 1669 901 1641 910 Q1612 916 1601 936 C1598 941 1593 941 1596 938 L1600 930 Q1601 927 1598 929 L1591 937 Q1589 939 1592 939 L1594 939 1588 942',
       exists: span(at('SA', 1000), at('TA', 3019)),
     },
+    // A book-described route: the pass and the path beside the torrent, then the old road from Moria.
+    {
+      id: 'redhorn-path',
+      exists: span(at('YT', 1250)),
+      d: 'M950 530 Q963 528 980 532 Q989 536 995 542 Q1001 548 1003 555 M999 560 Q1001 569 1002 576 Q1004 580 1007 586 Q1017 599 1027 608 T1058 629',
+    },
     {
       id: 'gondor-road',
-      d: 'M1236 940 C1250 939 1268 958 1280 950 L1286 945.5 M1290 942.5 L1296 938 Q1304 932 1324 944 T1372 956 M1236 940 Q1174 1042 1004 1018 T796 1096',
+      d: 'M1236 940 C1250 939 1268 958 1280 950 L1286 945.5 M1290 942.5 L1296 938 Q1304 932 1324 944 T1372 956',
       exists: span(at('SA', 3320)),
     },
   ],
   realms: [
+    ...NORTHERN_REALMS,
     {
       id: 'rohan',
       d:
@@ -250,16 +279,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'M1360 73 Q1344 112 1377 140 T1409 208 Q1440 224 1454 208 T1516 216 L1548 224 ' +
         'M1304 215 Q1341 192 1359 211 T1409 208',
     },
-    {
-      id: 'gondor-rivers',
-      width: 2.1,
-      d:
-        'M857 939 Q872 966 845 1001 T831 1051 Q848 1081 855 1112 ' +
-        'M941 928 Q918 949 940 983 T939 1045 Q908 1082 916 1158 ' +
-        'M1022 945 Q1036 985 1004 1013 T991 1084 Q1019 1117 1005 1169 ' +
-        'M1070 925 Q1096 967 1072 1004 T1084 1086 Q1145 1116 1219 1163 ' +
-        'M1152 915 Q1133 951 1154 979 T1178 1040 Q1208 1079 1251 1095',
-    },
+    ...GONDOR_RIVERS,
     {
       id: 'carnen',
       width: 2.3,
@@ -286,12 +306,34 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       width: 1.4,
       d: 'M1414 1369 Q1403 1368 1393 1374 M1414 1369 Q1406 1378 1398 1387',
     },
+    // Mitheithel from the Ettenmoors to the Last Bridge, and on to Tharbad.
     {
+      id: 'hoarwell',
+      width: 2.5,
+      d: 'M900 313 Q874 335 855 358 T813 408 Q801 441 806 480 Q820 501 825 523 T844 552 Q824 570 783 595 Q773 631 758 650 T731 677',
+    },
+    {
+      id: 'bruinen',
+      width: 2.1,
+      // The northern stream passes west of Imladris; a smaller stream comes out of its valley.
+      d: 'M947 388 Q900 389 873 420 Q850 433 850 451 Q851 478 864 497 Q870 522 844 552 M930 443 Q904 454 880 449 T850 451',
+    },
+    {
+      id: 'glanduin',
+      width: 1.9,
+      d: 'M941 607 Q918 615 899 624 T856 631 Q831 650 806 652 T770 660 Q750 658 731 677 L730.4 677.6',
+    },
+    {
+      id: 'glanduin-delta',
+      width: 1.15,
+      d: 'M770 660 Q758 650 749 661 T731 677 M806 652 Q789 667 778 669 Q759 667 745.58 665.59',
+    },
+    {
+      // The name Gwathló is used below the meeting of Glanduin and Mitheithel.
       id: 'greyflood',
       width: 3.2,
-      d: 'M952 432 Q915 503 864 510 T783 595 Q765 671 712 693 T683 827 Q664 878 619 889 T523 968',
+      d: 'M731 677 Q724 684 712 693 Q659 715 683 827 Q664 878 619 889 T523 968',
     },
-    { id: 'bruinen', width: 2.1, d: 'M947 388 Q901 403 881 443 T864 510' },
     {
       id: 'harad-south',
       width: 3,
@@ -310,7 +352,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'C1185 545 1173 550 1183 558 S1189 574 1181 579 Q1174 584 1180 591 ' +
         'C1188 602 1175 605 1179 615 S1173 626 1178 634 Q1186 643 1183 652 ' +
         'Q1189 662 1181 677 T1184 702 Q1177 712 1187 723 T1192 750 ' +
-        'Q1182 764 1199 781 T1187 805 Q1184 818 1210 840 T1230 877 Q1233 900 1261 918 ' +
+        // The upper Anduin opens into Nen Hithoel. The separate lower reach starts
+        // in its southern outlet; no centreline crosses the island of Tol Brandir.
+        'Q1182 760 1190 767 M1187 802 L1187 805 Q1184 818 1210 840 T1230 877 Q1233 900 1261 918 ' +
         'Q1274 926 1288 944 Q1299 957 1288 968 T1280 985 Q1265 1000 1274 1023 T1265 1051 C1250 1062 1268 1070 1257 1078 Q1250 1085 1251 1095 ' +
         'C1254 1130 1213 1137 1219 1163 S1176 1218 1179 1242 C1181 1259 1194 1257 1187 1272 Q1184 1277 1188 1289',
       width: 4.8,
@@ -350,7 +394,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'nimrodel',
       width: 1.35,
-      d: 'M965 555 Q1006 558 1013 582 T1060 625',
+      d: 'M971 599 Q995 604 1014 613 T1060 625',
     },
     {
       id: 'entwash',
@@ -366,8 +410,15 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'C1050 857 1042 850 1053 848 Q1062 846 1064.125 835.75',
     },
     {
+      // The torrent descends from the Redhorn Gate into the northern tip of Mirrormere.
+      id: 'dimrill-torrent',
+      width: 1.3,
+      d: 'M984 533 Q994 538 998 545 T1007 560',
+    },
+    {
       id: 'celebrant',
-      d: 'M976 576 Q991 578 997 589 T1020 604 Q1037 603 1045 615 T1060 625 Q1072 623 1085 626 T1115 615 Q1139 604 1152 612 T1179 615',
+      // Its spring is below Mirrormere; keep a dry interval between lake and river.
+      d: 'M1010 583 Q1010 592 1020 604 Q1037 603 1045 615 T1060 625 Q1072 623 1085 626 T1115 615 Q1139 604 1152 612 T1179 615',
       width: 2.2,
     },
     {
@@ -386,6 +437,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...WORLD_RANGES,
     ...BELERIAND_RANGES,
     ...WEST_RANGES,
+    ...GONDOR_RANGES,
     {
       id: 'angmar',
       size: 13,
@@ -422,12 +474,23 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       size: 8,
       points: [
         [1113, 794],
-        [1152, 780],
-        [1187, 805],
-        [1223, 790],
+        [1144, 775],
+        [1161, 766],
+        [1167, 791],
+        [1169, 800],
+      ],
+    },
+    {
+      id: 'emyn-muil-east',
+      size: 8,
+      points: [
+        [1208, 798],
+        [1217, 767],
+        [1238, 768],
         [1257, 798],
       ],
     },
+    { id: 'tol-brandir', size: 2.5, points: [[1191, 794]] },
     {
       id: 'emyn-uial',
       size: 9,
@@ -595,6 +658,20 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   ],
   forests: [
     ...BELERIAND_FORESTS,
+    // Groves on the slopes of Nen Hithoel, with exposed ridgelines and the clearing at Parth Galen.
+    {
+      id: 'nen-hithoel-slopes',
+      reach: 5,
+      points: [
+        [1174, 770],
+        [1173, 779],
+        [1172, 785],
+        [1177, 801],
+        [1207, 774],
+        [1207, 782],
+        [1204, 790],
+      ],
+    },
     {
       id: 'dorwinion-woods',
       points: [
@@ -800,6 +877,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...WORLD_LABELS,
     ...BELERIAND_LABELS,
     ...LAND_LABELS,
+    ...NORTHERN_LABELS,
+    ...GONDOR_RIVER_LABELS,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
     {
@@ -844,31 +923,15 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     { id: 'sea-of-rhun', text: 'Море Рун', x: 1831, y: 576, kind: 'detail' },
     { id: 'dorwinion', text: 'Дорвініон', x: 1742, y: 604, kind: 'local' },
     { id: 'evendim-label', text: 'Озеро Евендім', x: 588, y: 292, kind: 'local' },
-    {
-      id: 'angmar-label',
-      text: 'Анґмар',
-      x: 874,
-      y: 138,
-      kind: 'detail',
-      exists: [{ from: { era: 'TA', year: 1300 }, to: { era: 'TA', year: 1975 } }],
-    },
-    {
-      id: 'carn-dum-label',
-      text: 'Карн-Дум',
-      x: 896,
-      y: 96,
-      kind: 'local',
-      exists: [{ from: { era: 'TA', year: 1300 }, to: { era: 'TA', year: 1975 } }],
-    },
     { id: 'weathertop-label', text: 'Амон-Сул', x: 756, y: 472, kind: 'local' },
     { id: 'baranduin-label', text: 'Барандуїн', x: 633, y: 454, kind: 'local' },
     {
       id: 'dol-amroth-label',
-      text: 'Дол-Амрот',
-      x: 1054,
-      y: 1207,
+      text: NAMES['dol-amroth'].uk,
+      x: 1040,
+      y: 1206,
       kind: 'detail',
-      exists: [{ from: { era: 'SA', year: 3320 } }],
+      exists: [{ from: { era: 'TA', year: 1981 } }],
     },
     {
       id: 'pelargir-label',
@@ -900,7 +963,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     { id: 'anduin', text: 'Андуїн', x: 1217, y: 721, kind: 'detail' },
     { id: 'celebrant', text: 'Келебрант', x: 1106, y: 640, kind: 'local' },
     { id: 'limlight', text: 'Лімлайт', x: 1066, y: 719, kind: 'local' },
-    { id: 'emyn-muil', text: 'Емін-Муїл', x: 1208, y: 775, kind: 'detail' },
+    { id: 'emyn-muil', text: 'Емін-Муїл', x: 1241, y: 783, kind: 'detail' },
     { id: 'fanwood', text: 'Фанґорн', x: 1009, y: 750, kind: 'detail' },
     { id: 'misty', text: 'Мглисті гори', x: 819, y: 240, kind: 'feature' },
     { id: 'belegaer', text: 'Белегаер', x: 200, y: 780, kind: 'sea', exists: span(at('SA', 3320)) },

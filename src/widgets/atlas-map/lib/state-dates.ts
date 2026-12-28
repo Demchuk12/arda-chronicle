@@ -15,5 +15,9 @@ export const STATE_DATES: Record<GeographyState, ArdaDate> = {
 // The ground changes within one geographical state, even when there is no coastline transition.
 export function beleriandSurface(date: ArdaDate) {
   const present = date.era === 'FA' && date.year >= 455 && date.year < 588;
-  return { scorched: present, hillOfSlain: present && date.year >= 472 };
+  return {
+    scorched: present,
+    hillOfSlain: present && date.year >= 472,
+    ivrinDefiled: present && date.year >= 495,
+  };
 }

@@ -10,30 +10,6 @@ const LATER = span(at('SA', 1));
 /** Lands, hills, marshes and rivers of the later ages, by region from the north-west. */
 export const LAND_LABELS: MapLabel[] = [
   {
-    id: 'arthedain-land',
-    text: NAMES.arthedain.uk,
-    x: 560,
-    y: 430,
-    kind: 'detail',
-    exists: span(at('TA', 861), at('TA', 1974)),
-  },
-  {
-    id: 'cardolan-land',
-    text: NAMES.cardolan.uk,
-    x: 640,
-    y: 650,
-    kind: 'detail',
-    exists: span(at('TA', 861), at('TA', 1409)),
-  },
-  {
-    id: 'rhudaur-land',
-    text: NAMES.rhudaur.uk,
-    x: 815,
-    y: 395,
-    kind: 'detail',
-    exists: span(at('TA', 861), at('TA', 1409)),
-  },
-  {
     id: 'minhiriath-land',
     text: NAMES.minhiriath.uk,
     x: 596,
@@ -125,6 +101,9 @@ export const LAND_LABELS: MapLabel[] = [
     exists: LATER,
   },
   { id: 'caradhras-land', text: NAMES.caradhras.uk, x: 966, y: 516, kind: 'near', exists: LATER },
+  { id: 'fanuidhol-land', text: NAMES.fanuidhol.uk, x: 977, y: 547, kind: 'near', exists: LATER },
+  { id: 'celebdil-land', text: NAMES.celebdil.uk, x: 958, y: 588, kind: 'near', exists: LATER },
+  { id: 'nimrodel-land', text: NAMES.nimrodel.uk, x: 1014, y: 619, kind: 'near', exists: LATER },
   {
     id: 'grey-mountains-land',
     text: NAMES['grey-mountains'].uk,
@@ -190,7 +169,6 @@ export const LAND_LABELS: MapLabel[] = [
     exists: span(at('SA', 3434)),
   },
   { id: 'nindalf-land', text: NAMES.nindalf.uk, x: 1276, y: 838, kind: 'near', exists: LATER },
-  { id: 'rauros-land', text: NAMES.rauros.uk, x: 1186, y: 812, kind: 'near', exists: LATER },
   {
     id: 'westfold-land',
     text: NAMES.westfold.uk,
@@ -338,7 +316,9 @@ export const LAND_LABELS: MapLabel[] = [
   },
   { id: 'nurnen-land', text: NAMES.nurnen.uk, x: 1672, y: 1003, kind: 'near', exists: LATER },
   { id: 'gwathlo-land', text: NAMES.gwathlo.uk, x: 650, y: 868, kind: 'local', exists: LATER },
-  { id: 'bruinen-land', text: NAMES.bruinen.uk, x: 902, y: 478, kind: 'near', exists: LATER },
+  { id: 'hoarwell-land', text: NAMES.hoarwell.uk, x: 829, y: 402, kind: 'local', exists: LATER },
+  { id: 'bruinen-land', text: NAMES.bruinen.uk, x: 871, y: 493, kind: 'near', exists: LATER },
+  { id: 'glanduin-land', text: NAMES.glanduin.uk, x: 868, y: 621, kind: 'near', exists: LATER },
   { id: 'isen-land', text: NAMES.isen.uk, x: 806, y: 926, kind: 'local', exists: LATER },
   { id: 'entwash-land', text: NAMES.entwash.uk, x: 1112, y: 828, kind: 'near', exists: LATER },
 ];

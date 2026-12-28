@@ -339,19 +339,31 @@ test('the First Age has places that rise, fall and lead to their pages', async (
 test('river banks widen downstream and preserve tributaries and underground gaps', async ({
   page,
 }) => {
+  // This is a geometric SVG regression, independent of the shaded relief and GPU.
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
   await page.goto('/?t=FA-472');
   const anduin = page.locator('[data-river="anduin"]');
   const widths = await anduin.evaluate((el) => {
     const path = el as SVGPathElement;
-    const points = path
+    const widths = path
       .getAttribute('d')!
-      .slice(1, -1)
-      .split('L')
-      .map((pair) => pair.split(' ').map(Number));
-    const widths = points.slice(0, points.length / 2).map(([x, y], i) => {
-      const [u, v] = points[points.length - 1 - i];
-      return Math.hypot(x - u, y - v);
-    });
+      .split(/(?=M)/)
+      .flatMap((reach) => {
+        const points = reach
+          .slice(1, -1)
+          .split('L')
+          .map((pair) => pair.split(' ').map(Number));
+        return points.slice(0, points.length / 2).map(([x, y], i) => {
+          const [u, v] = points[points.length - 1 - i];
+          return Math.hypot(x - u, y - v);
+        });
+      });
     const mean = (values: number[]) => values.reduce((sum, x) => sum + x, 0) / values.length;
     return {
       upper: mean(widths.slice(0, 100)),
@@ -467,9 +479,9 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
     ]),
   ).toEqual([true, false, true, true]);
   const sirilDelta = page.locator('[data-river="siril-mouth"]');
-  const numenorRoad = page.locator('svg.map path[d^="M-621 712"]');
+  const numenorRoad = page.locator('svg.map [data-road="numenor-roads"]');
   const calaciryaStream = page.locator('[data-river="calacirya-stream"]');
-  const eldamarRoad = page.locator('svg.map path[d^="M-1126 756"]');
+  const eldamarRoad = page.locator('svg.map [data-road="eldamar-road"]');
   await expect(sirilDelta).toHaveCount(1);
   await expect(numenorRoad).toHaveCount(1);
   await expect(calaciryaStream).toHaveCount(1);
@@ -523,12 +535,14 @@ test('coasts separate the western islands, ice bay and eastern sea', async ({ pa
   await expect(page.locator('[data-river="lhun"]')).toHaveCount(1);
   await page.goto('/?t=FA-472');
   await expect(label(page, 'БЕЛЕРІАНД')).toBeVisible();
-  await expect(page.locator('svg.map path[d^="M395 512"]')).toHaveCount(1);
+  await expect(page.locator('svg.map [data-road="beleriand-roads"]')).toHaveCount(1);
+  await expect(page.locator('svg.map [data-road="beleriand-dwarf-road"]')).toHaveCount(1);
   expect(await sample(west)).toEqual([true, true, true, true, true]);
   await expect(page.locator('[data-river="lhun"]')).toHaveCount(0);
   await page.goto('/?t=SA-3320');
   await expect(sirilDelta).toHaveCount(0);
   await expect(numenorRoad).toHaveCount(0);
+  await expect(page.locator('svg.map [data-road="beleriand-dwarf-road"]')).toHaveCount(0);
   await expect(calaciryaStream).toHaveCount(0);
   await expect(eldamarRoad).toHaveCount(0);
   await expect(page.locator('[data-river="celduin-delta"]')).toHaveCount(1);
@@ -639,6 +653,92 @@ test('the island and era controls fit a phone, with no labels under the frame', 
     .toEqual([]);
 });
 
+test('Eriador rivers meet below the two road crossings and flow to Tharbad', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await page.goto('/?t=TA-3018&place=last-bridge');
+  const sample = (river: string, points: number[][]) =>
+    page
+      .locator('[data-river="' + river + '"]')
+      .evaluate(
+        (path, coords) =>
+          coords.map(([x, y]) => (path as SVGPathElement).isPointInFill(new DOMPoint(x, y))),
+        points,
+      );
+  expect(
+    await sample('hoarwell', [
+      [806, 480],
+      [844, 552],
+      [731, 677],
+    ]),
+  ).toEqual([true, true, true]);
+  expect(await sample('bruinen', [[850, 451]])).toEqual([true]);
+  expect(await sample('greyflood', [[712, 693]])).toEqual([true]);
+
+  // Rounded banks may put the exact mathematical end on either side of the cap.
+  // Require actual overlapping water in a small neighbourhood of each confluence.
+  const joins = await page.locator('svg.map').evaluate((svg) => {
+    const cases = [
+      ['hoarwell', 'bruinen', 844, 552],
+      ['hoarwell', 'greyflood', 731, 677],
+      ['glanduin', 'greyflood', 731, 677],
+    ] as const;
+    return cases.map(([a, b, x, y]) => {
+      const first = svg.querySelector<SVGPathElement>('[data-river="' + a + '"]')!;
+      const second = svg.querySelector<SVGPathElement>('[data-river="' + b + '"]')!;
+      for (let dx = -1; dx <= 1.001; dx += 0.1) {
+        for (let dy = -1; dy <= 1.001; dy += 0.1) {
+          const p = new DOMPoint(x + dx, y + dy);
+          if (first.isPointInFill(p) && second.isPointInFill(p)) return true;
+        }
+      }
+      return false;
+    });
+  });
+  expect(joins).toEqual([true, true, true]);
+  const paths = await page
+    .locator('svg.map path.road')
+    .evaluateAll((roads) => roads.map((road) => road.getAttribute('d')));
+  expect(paths.some((d) => d?.includes('806 480') && d.includes('850 451'))).toBe(true);
+  await page
+    .getByRole('complementary', { name: 'Останній міст' })
+    .getByRole('link', { name: /Сторінка місця/ })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Останній міст');
+});
+
+test('the three remnants of drowned Beleriand have linked location pages', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  for (const [slug, name] of [
+    ['himling', 'Гімлінґ'],
+    ['tol-fuin', 'Тол-Фуїн'],
+    ['tol-morwen', 'Тол-Морвен'],
+  ]) {
+    await page.goto('/?t=SA-3300&place=' + slug);
+    await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page
+      .getByRole('complementary', { name })
+      .getByRole('link', { name: /Сторінка місця/ })
+      .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page.getByRole('heading', { name: 'Джерела' })).toBeVisible();
+  }
+});
+
 test('Beleriand lakes and rivers follow the First Age geography', async ({ page }) => {
   // Exercise the SVG geography independently of GPU availability.
   await page.addInitScript(() => {
@@ -687,10 +787,19 @@ test('Beleriand lakes and rivers follow the First Age geography', async ({ page 
   expect(
     await adurant.evaluate((path) => {
       const river = path as SVGPathElement;
-      // Tol Galen is enclosed by two arms but its centre is dry.
-      return river.isPointInFill(new DOMPoint(303, 711));
+      // Both river polygons meet at both ends, while Tol Galen's centre stays dry.
+      const context = document.createElement('canvas').getContext('2d')!;
+      const arms = river
+        .getAttribute('d')!
+        .match(/M[^Z]+Z/g)!
+        .map((d) => new Path2D(d));
+      return {
+        upstream: arms.every((arm) => context.isPointInPath(arm, 325, 696)),
+        downstream: arms.every((arm) => context.isPointInPath(arm, 282, 735)),
+        islandIsWet: river.isPointInFill(new DOMPoint(303, 711)),
+      };
     }),
-  ).toBe(false);
+  ).toEqual({ upstream: true, downstream: true, islandIsWet: false });
 
   await page
     .getByRole('complementary', { name: 'Озеро Мітрім' })
@@ -702,6 +811,85 @@ test('Beleriand lakes and rivers follow the First Age geography', async ({ page 
   await page.goto('/?t=SA-3300');
   await expect(page.locator('[data-river="rivil"]')).toHaveCount(0);
   await expect(page.locator('[data-river="adurant"]')).toHaveCount(0);
+});
+
+test('Númenor has Nísinen, Tol Uinen and a continuous dry road before the Downfall', async ({
+  page,
+}) => {
+  // Exercise the same source geography and clipping without depending on WebGL.
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await page.goto('/?t=SA-3300&place=nisinen');
+  const lands = page.locator('svg.map .feature:not(.gone) path.land');
+  await expect(lands.first()).toBeAttached();
+  const sampleLand = (points: number[][]) =>
+    lands.evaluateAll((paths, positions) => {
+      const context = document.createElement('canvas').getContext('2d')!;
+      const shapes = paths.map((path) => new Path2D(path.getAttribute('d')!));
+      return positions.map(([x, y]) =>
+        shapes.some((shape) => context.isPointInPath(shape, x, y, 'evenodd')),
+      );
+    }, points);
+  expect(
+    await sampleLand([
+      [-514, 780], // Nísinen
+      [-514, 786], // its southern bank
+      [-334, 760], // Tol Uinen
+      [-334, 750], // water north of the islet
+      [-334, 770], // water south of the islet
+      [-474, 616], // Sorontil
+      [-474, 782], // Noirinan
+    ]),
+  ).toEqual([false, true, true, false, false, true, true]);
+
+  await expect(page.locator('[data-river="nunduin"]')).toBeAttached();
+  const clipping = page.locator('svg.map #outside-lakes path');
+  await expect(clipping).toHaveCount(1);
+  expect(
+    await clipping.evaluate((path) => {
+      const context = document.createElement('canvas').getContext('2d')!;
+      const shape = new Path2D(path.getAttribute('d')!);
+      return [
+        context.isPointInPath(shape, -514, 780, 'evenodd'),
+        context.isPointInPath(shape, -514, 786, 'evenodd'),
+      ];
+    }),
+  ).toEqual([false, true]);
+  const road = page.locator('svg.map [data-road="numenor-roads"]');
+  await expect(road).toHaveCount(1);
+  const roadPoints = await road.evaluate((path) => {
+    const route = path as SVGPathElement;
+    const length = route.getTotalLength();
+    return Array.from({ length: Math.ceil(length) + 1 }, (_, i) => {
+      const point = route.getPointAtLength(Math.min(i, length));
+      return [point.x, point.y];
+    });
+  });
+  expect((await sampleLand(roadPoints)).every(Boolean)).toBe(true);
+
+  await page
+    .getByRole('complementary', { name: 'Нісінен' })
+    .getByRole('link', { name: /Сторінка місця/ })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Нісінен');
+  await expect(page.getByText(/Обриси й масштаб озера/)).toBeVisible();
+
+  await page.goto('/?t=SA-1');
+  await expect(road).toHaveCount(0);
+  await page.goto('/?t=SA-3320');
+  await expect(page.locator('[data-river="nunduin"]')).toHaveCount(0);
+  expect(
+    await sampleLand([
+      [-514, 786],
+      [-334, 760],
+      [-474, 616],
+    ]),
+  ).toEqual([false, false, false]);
 });
 
 test('the map leads down into a 3D city and back', async ({ page }) => {

@@ -269,6 +269,19 @@ describe('riverChannel', () => {
     expect(Math.max(...centres('snowbourn').map(Math.abs))).toBeLessThan(0.3);
   });
 
+  it('retains a broad lower Anduin reach after Nen Hithoel', () => {
+    mockSvgPathGeometry();
+    const channel = riverChannel({ id: 'anduin', width: 4.8, d: 'M0 0 L100 0 M130 0 L200 0' });
+    const [upper, lower] = parsePolygons(channel.d);
+    const endSpan = (polygon: StubPoint[]) => {
+      const mid = polygon.length / 2;
+      return polygon[mid - 1].y - polygon[mid].y;
+    };
+    expect(sourceSpanY(lower)).toBeGreaterThan(sourceSpanY(upper) * 2);
+    expect(sourceSpanY(lower)).toBeGreaterThan(endSpan(upper) * 0.7);
+    expect(sourceSpanY(lower)).toBeLessThan(endSpan(upper) * 1.4);
+  });
+
   it('falls back to an unfilled Channel when any reach has zero length', () => {
     mockSvgPathGeometry();
     const zeroLength: River = { id: 'point-river', width: 3, d: 'M5 5 L5 5' };

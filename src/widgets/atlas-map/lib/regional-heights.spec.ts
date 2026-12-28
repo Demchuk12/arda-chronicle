@@ -13,6 +13,13 @@ describe('regional relief', () => {
     expect(tilesFor('numenor', west).map((t) => t.name)).toEqual(['aman', 'numenor']);
   });
 
+  it('uses procedural eastern Beleriand before the flood instead of later Lindon coast', () => {
+    const rerir = { x: 370, y: 291, width: 1, height: 1 };
+    expect(tilesFor('beleriand', rerir)).toEqual([]);
+    expect(tilesFor('trees', rerir)).toEqual([]);
+    expect(tilesFor('remnants', rerir).map((t) => t.name)).toEqual(['lindon']);
+  });
+
   it('draws Meneltarma over the eastern margin of Aman', () => {
     const summit = { x: -474, y: 765, width: 1, height: 1 };
     expect(tilesFor('numenor', summit).at(-1)?.name).toBe('numenor');
@@ -25,6 +32,13 @@ describe('regional relief', () => {
       'gondor',
       'mordor',
     ]);
+  });
+
+  it('includes the southern Gondor river mouths and coast in the expanded relief window', () => {
+    const delta = { x: 1188, y: 1289, width: 1, height: 1 };
+    const tile = tilesFor('exile', delta).find((t) => t.name === 'gondor');
+    expect(tile).toMatchObject({ x: 672, y: 808, width: 608, height: 544 });
+    expect(tilesFor('exile', { ...delta, y: 1352 }).some((t) => t.name === 'gondor')).toBe(false);
   });
 
   it('interpolates decoded heights and keeps the lower tile under a faded margin', () => {

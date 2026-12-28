@@ -9,12 +9,37 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
   M2 (typed data model, names dictionary, Third Age content, integrity test), M3 (figure, artifact,
   place, era, battle pages, filters, place side panel, "show on map"), M4 (interactive tactical SVG
   battle maps for all 8 Third Age battles).
-- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 44 places and
+- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 48 places and
   23 artifacts in 3D, painted ground under the 16 tactical maps. ROADMAP.md lists what each milestone holds.
 - **Beleriand follow-up (2026-12-28):** three inland waters, the Rivil, Ringwil, six named tributaries of Gelion,
   the divided Adurant, hills, woods, seven place pages, and date-sensitive Ard-galen/Anfauglith. The
   Beleriand height tiles have been regenerated; the maps and positions remain original reconstructions.
   No 3D city meshes have been changed in this pass.
+- **Tol Sirion (2026-12-28):** one original First Age watchtower model, four camera stops and a poster.
+  The model is the fortress before Sauron took it, with its water, bridge and pine-clad pass.
+- **Dimrill Dale follow-up (2026-12-28):** Mirrormere, the Redhorn Pass, the Dimrill Stair and
+  the separate Silverlode spring have linked pages and atlas geometry. The Misty Mountains tile
+  and Moria model reflect the separate spring; the viewer has a new close stop at its stone lip.
+- **Himring (2026-12-28):** the broad bare hill and First Age stronghold of Maedhros, with four
+  camera stops and a generated poster; the entire architectural plan is interpretive.
+- **Nen Hithoel (2026-12-28):** the lake, solid Tol Brandir island, its two river arms, Argonath,
+  Amon Hen, Amon Lhaw, Parth Galen and Rauros are now on the atlas with linked pages. The Emyn
+  Muil tiles are rebuilt and Boromir's final event is linked to the correct location.
+- **Vinyamar (2026-12-28):** sea terraces below Taras, abandoned hall, northern stair, roofless
+  interior and arms left for Tuor. The original reconstruction represents the visit around FA 495.
+- **Atlas geography (2026-12-28):** First Age passages and slopes east of Himring, Helevorn,
+  Sarn Athrad and the Dwarf-road; the remnant islands after the inundation; Arnor and its successor
+  kingdoms through the Third Age; the Hoarwell, Bruinen and Greyflood drainage; the nine named
+  streams and Grey Company route in southern Gondor. These are original source-based reconstructions.
+- **Armenelos (2026-12-28):** the Meneltarma model adds its five roots, separate Siril stream,
+  southwestern ascent, Noirinan and rock-cut royal tomb entrances. Both desktop and phone meshes
+  were regenerated, preserving the existing approximate scale.
+- **Atlas interaction and rendering (2026-12-28):** opening the legend reflows map labels; the
+  dated Ivrin waters and Dorthonion forests change with the First Age. The One Ring inscription
+  texture composites glyphs before blurring once, rather than filtering a full canvas per glyph.
+- **Argonath (2026-12-28):** a new source-backed model of the two stone kings, the northern
+  canyon and lake opening, with five views, a baked GLB and poster. It is an original local
+  scene; the southern lake is represented on the atlas, not miniaturised in the model.
 - **Open:** the speed on a real phone was never measured, only with software rendering. The owner reported
   a slow map once, so compare a resting frame at phone size before adding load.
 - **Branches:** `main` deploys to production (https://arda-chronicle.vercel.app), so a merge needs the owner's
@@ -110,3 +135,10 @@ sources and original artwork rules.
   gold on black, emoji or generic icons as decor, centered hero with a call to action.
 - Every e2e test runs axe in light and dark. Run before every push:
   `npm run lint && npm run format:check && npm test && npm run build && npm run e2e`.
+
+### Númenor geography follow-up
+
+Nísinen, the Nunduinë valley, the five Tarmasundar ridges, Noirinan, Sorontil, Ondosto and Tol Uinen
+are represented from the descriptions in _Unfinished Tales_. Exact coordinates and shapes remain
+interpretive. The Númenor height tiles are regenerated; the important relationships are covered by
+a coast/road regression in e2e/atlas.spec.ts. No new 3D city model was introduced.

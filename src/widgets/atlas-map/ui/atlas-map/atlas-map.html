@@ -38,15 +38,23 @@
         />
         @for (coast of coasts(); track coast.id) {
           <g class="feature" [class.gone]="!coast.shown">
-            <path [attr.d]="coast.d" class="ripple" stroke-width="44" opacity=".45" />
-            <path [attr.d]="coast.d" class="ripple-gap" stroke-width="39" />
-            <path [attr.d]="coast.d" class="ripple" stroke-width="24" opacity=".6" />
-            <path [attr.d]="coast.d" class="ripple-gap" stroke-width="19" />
+            <!-- Continental engraved ripples overlap completely in small lakes. -->
+            @if (!closeView()) {
+              <path [attr.d]="coast.d" class="ripple" stroke-width="44" opacity=".45" />
+              <path [attr.d]="coast.d" class="ripple-gap" stroke-width="39" />
+              <path [attr.d]="coast.d" class="ripple" stroke-width="24" opacity=".6" />
+              <path [attr.d]="coast.d" class="ripple-gap" stroke-width="19" />
+            }
             <path [attr.d]="coast.d" class="land" fill-rule="evenodd" />
           </g>
         }
         @for (realm of realms(); track realm.id) {
-          <path [attr.d]="realm.d" class="feature realm" [class.gone]="!realm.shown" />
+          <path
+            [attr.d]="realm.d"
+            [attr.data-realm]="realm.id"
+            class="feature realm"
+            [class.gone]="!realm.shown"
+          />
         }
         @if (farmsVisible()) {
           <image
@@ -86,7 +94,13 @@
         }
         @for (road of roads(); track road.id) {
           @if (closeView() && rendered()) {
-            <g fill="none" stroke-linecap="round" pointer-events="none" [attr.data-track]="road.id">
+            <g
+              fill="none"
+              stroke-linecap="round"
+              pointer-events="none"
+              [attr.data-track]="road.id"
+              [attr.data-road]="road.id"
+            >
               <path
                 [attr.d]="road.d"
                 stroke="#493119"
@@ -116,7 +130,13 @@
               }
             </g>
           } @else {
-            <path class="road" [attr.d]="road.d" fill="none" stroke="var(--ac-ochre)" />
+            <path
+              class="road"
+              [attr.data-road]="road.id"
+              [attr.d]="road.d"
+              fill="none"
+              stroke="var(--ac-ochre)"
+            />
           }
         }
         @if (rendered()) {
@@ -163,8 +183,19 @@
             <path d="M-2.1-.53H2.1" stroke="#a48c66" stroke-width=".15" />
           </g>
         }
-        <path [attr.d]="mountains()" class="mountains" stroke-width="2.2" />
-        <path [attr.d]="forests()" class="forests" stroke-width="1.8" opacity=".8" />
+        <path
+          [attr.d]="mountains()"
+          class="mountains"
+          style="stroke-width: min(2.2px, 2.5px * var(--type-scale, 1))"
+          clip-path="url(#outside-lakes)"
+        />
+        <path
+          [attr.d]="forests()"
+          class="forests"
+          style="stroke-width: min(1.8px, 2px * var(--type-scale, 1))"
+          opacity=".8"
+          clip-path="url(#outside-lakes)"
+        />
         @for (label of labels(); track label.id) {
           @if (label.arc) {
             <defs><path [attr.id]="'arc-' + label.id" [attr.d]="label.arc" /></defs>

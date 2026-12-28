@@ -40,9 +40,16 @@ export function buildOneRing(anisotropy: number): Group {
       script(pen, { from: 20, to: 4076, y, size: 22, seed: 1600 + i });
   };
   const glow = drawn(4096, 512, '#000000', (pen) => {
+    // Build the inscription's glow mask once. Filtering each individual glyph
+    // forced hundreds of costly 4096 × 512 blur passes in a software renderer.
+    const halo = document.createElement('canvas');
+    halo.width = pen.canvas.width;
+    halo.height = pen.canvas.height;
+    letters('#b03000', 9)(halo.getContext('2d')!);
+    pen.save();
     pen.filter = 'blur(9px)';
-    letters('#b03000', 9)(pen);
-    pen.filter = 'none';
+    pen.drawImage(halo, 0, 0);
+    pen.restore();
     letters('#ffb648', 3.4)(pen);
   });
   glow.colorSpace = SRGBColorSpace;

@@ -2,6 +2,7 @@
 const MODELLED_PLACES = [
   'minas-tirith',
   'moria',
+  'argonath',
   'edoras',
   'erebor',
   'isengard',
@@ -23,6 +24,9 @@ const MODELLED_PLACES = [
   'gondolin',
   'menegroth',
   'nargothrond',
+  'vinyamar',
+  'himring',
+  'tol-sirion',
   'angband',
   'tirion',
   'alqualonde',

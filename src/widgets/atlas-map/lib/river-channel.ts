@@ -56,7 +56,7 @@ function banks(path: SVGPathElement, width: number, start: number, end: number, 
 // as does the Snowbourn with its bridge at Edoras.
 const branching = /delta|mouth|meres/;
 const fixed =
-  /^(anduin|aros|baranduin|celduin|celebrant|entwash|gelion|greyflood|lhun$|narog|running|sirion|snowbourn)/;
+  /^(adurant|anduin|aros|baranduin|bruinen|celduin|celebrant|entwash|gelion|glanduin|greyflood|hoarwell|lhun$|narog|running|sirion|snowbourn|morthond|ringlo|gilrain|serni|sirith)/;
 
 export function riverChannel(river: River): Channel {
   const cached = channels.get(river);
@@ -71,6 +71,10 @@ export function riverChannel(river: River): Channel {
     if (river.id === 'sirion' && i === 0) return banks(path, river.width, 0.32, 0.75);
     if (river.id === 'sirion' && i === 1) return banks(path, river.width, 0.75, 1);
     if (river.id === 'gelion' && i > 0) return banks(path, river.width, 0.25, 0.48);
+    if (river.id === 'greyflood') return banks(path, river.width, 0.7, 1);
+    // Maintain a broad lower reach after Nen Hithoel instead of treating its outlet as a spring.
+    if (river.id === 'anduin' && i === 0) return banks(path, river.width, 0.32, 0.8);
+    if (river.id === 'anduin' && i === 1) return banks(path, river.width, 0.8, 0.94);
     if (river.id === 'anduin-mouth') return banks(path, river.width, 0.7, 1.1);
     const sway = fixed.test(river.id) ? 0 : 1.5;
     return banks(path, river.width, river.width < 2 ? 0.12 : 0.32, 0.94, sway);
