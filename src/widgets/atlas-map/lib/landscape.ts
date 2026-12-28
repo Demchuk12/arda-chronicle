@@ -21,7 +21,7 @@ uniform float phase;
 uniform vec2 centre, extent, beacons, strike;
 uniform vec3 globe;
 uniform float flash, veil;
-uniform float tilt,meres;
+uniform float tilt,meres,beleriandScorched,hillOfSlain;
 // Fields around the towns that stand at this date: the Shire, Dale, lower Anduin.
 uniform vec3 tilled;
 
@@ -400,7 +400,8 @@ void main(){
   wood=max(wood,grove*floodplain*.84*(1.-field.z)*(1.-.72*max(rohan,desert)));
   // Fangorn ends at the open grass.
   wood*=1.-.94*rohan*(1.-smoothstep(.55,1.,field.y+.55*(grit.g-.5)+.4*(n.b-.45)));
-  float marsh=falloff(p,vec2(51.,632.),49.)*meres;
+  float serech=falloff(p,vec2(-15.,303.),19.)*meres*(1.-smoothstep(8.,20.,h));
+  float marsh=max(falloff(p,vec2(51.,632.),49.)*meres,serech);
   // Broad patches of pasture give way to smaller tufts at regional zoom.
   // Warp the grain across the wind, keeping every patch anchored to the map.
   vec2 ground=p+26.*(n.rg-.5)+4.*(grit.rg-.5);
@@ -504,13 +505,21 @@ void main(){
   grass=mix(grass,mix(vec3(.19,.37,.16),vec3(.58,.64,.27),meadow),shire*.42);
   float belfalas=falloff(p,vec2(1135.,1185.),110.)*(1.-smoothstep(12.,26.,h));
   grass=mix(grass,mix(vec3(.22,.38,.17),vec3(.66,.61,.31),straw),belfalas*.36);
-  // First Age Beleriand: emerald vale of Tumladen and the scorched plain of Anfauglith.
+  // First Age Beleriand: Tumladen, green Ard-galen and Anfauglith after FA 455.
   float tumladen=falloff(p,vec2(84.,335.),21.)*meres*(1.-smoothstep(12.,24.,h));
   grass=mix(grass,mix(vec3(.18,.41,.18),vec3(.52,.66,.28),meadow),tumladen*.75);
-  float anfauglith=falloff(p,vec2(82.,202.),74.)*meres*(1.-smoothstep(14.,30.,h));
-  grass=mix(grass,vec3(.27,.22,.19)+.08*n.r,anfauglith*.72);
+  vec2 plainOffset=(p-vec2(82.,202.))/vec2(180.,57.);
+  float ardGalen=exp(-dot(plainOffset,plainOffset))*meres*(1.-smoothstep(14.,30.,h));
+  float moundGreen=hillOfSlain*falloff(p,vec2(96.,212.),5.);
+  float burned=ardGalen*beleriandScorched*(1.-moundGreen);
+  grass=mix(grass,mix(vec3(.21,.39,.13),vec3(.49,.58,.25),meadow),ardGalen*.85);
+  grass=mix(grass,vec3(.27,.22,.19)+.08*n.r,burned*.95);
+  wood*=1.-.95*ardGalen;
+  grass=mix(grass,vec3(.23,.43,.13),moundGreen*.85);
+
   float wilderMarsh=max(max(falloff(p,vec2(1528.,224.),24.),falloff(p,vec2(1742.,545.),28.))
     *(1.-smoothstep(5.,15.,h)),deadMarsh*(1.-smoothstep(18.,26.,h)));
+  wilderMarsh=max(wilderMarsh,serech);
   grass=mix(grass,mix(reeds,vec3(.27,.27,.19),deadMarsh),wilderMarsh*.72);
   // Standing water between the tussocks of a bog.
   float pools=smoothstep(.56,.64,.55*grit.r+.45*tussock.b)*wilderMarsh;

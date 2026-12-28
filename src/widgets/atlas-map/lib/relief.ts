@@ -41,7 +41,8 @@ import { atmosphere } from './atmosphere';
 import { groundVertex, groundFragment, objectFragment, objectVertex } from './landscape';
 import { createPlumes, TREE_FEET, type Leaf } from './plumes';
 import { raiseLamp } from './lamps';
-import { STATE_DATES } from './state-dates';
+import { beleriandSurface, STATE_DATES } from './state-dates';
+import type { ArdaDate } from '@shared/lib';
 import { growTree, LAURELIN, paintFoliage, TELPERION } from './two-trees';
 import { broadleaf, conifer, plantTrees } from './woodland';
 
@@ -345,6 +346,8 @@ export function createRelief(
     renewal: { value: 0 },
     tilt: { value: 0 },
     meres: { value: 0 },
+    beleriandScorched: { value: 0 },
+    hillOfSlain: { value: 0 },
     tilled: { value: new Vector3() },
     eventId: { value: 0 },
     beacons: { value: new Vector2() },
@@ -591,6 +594,7 @@ export function createRelief(
     event: WorldTransition | undefined,
     time: number,
     visible: ReadonlySet<string>,
+    date: ArdaDate,
     veil = 0,
   ) {
     if (disposed) return;
@@ -666,6 +670,9 @@ export function createRelief(
     uniforms.veil.value = veil;
     uniforms.meres.value =
       from === 'beleriand' ? 1 - phase : from === 'trees' ? 1 : to === 'trees' ? phase : 0;
+    const earlySurface = beleriandSurface(event ? STATE_DATES[event.from] : date);
+    uniforms.beleriandScorched.value = +earlySurface.scorched;
+    uniforms.hillOfSlain.value = +earlySurface.hillOfSlain;
     uniforms.time.value = time;
     uniforms.phase.value = phase;
     uniforms.storm.value = sceneAir.storm;

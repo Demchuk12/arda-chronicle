@@ -11,3 +11,9 @@ export const STATE_DATES: Record<GeographyState, ArdaDate> = {
   exile: { era: 'TA', year: 3019 },
   renewed: { era: 'FO', year: 1 },
 };
+
+// The ground changes within one geographical state, even when there is no coastline transition.
+export function beleriandSurface(date: ArdaDate) {
+  const present = date.era === 'FA' && date.year >= 455 && date.year < 588;
+  return { scorched: present, hillOfSlain: present && date.year >= 472 };
+}

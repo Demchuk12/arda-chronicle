@@ -17,7 +17,10 @@
     </header>
 
     @if (exhibit(); as model) {
-      <ac-model-viewer [model]="model" />
+      <!-- Each artifact needs its own stage when the router reuses this page. -->
+      @for (one of [model]; track one.slug) {
+        <ac-model-viewer [model]="one" />
+      }
     }
 
     <div class="ac-split">

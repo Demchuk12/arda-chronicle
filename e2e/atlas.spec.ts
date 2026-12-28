@@ -598,6 +598,71 @@ test('the island and era controls fit a phone, with no labels under the frame', 
     .toEqual([]);
 });
 
+test('Beleriand lakes and rivers follow the First Age geography', async ({ page }) => {
+  // Exercise the SVG geography independently of GPU availability.
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await page.goto('/?t=FA-454&place=lake-mithrim');
+  const lands = page.locator('svg.map .feature:not(.gone) path.land');
+  await expect(lands.first()).toBeAttached();
+  const sampleLand = (points: number[][]) =>
+    lands.evaluateAll((paths, positions) => {
+      const context = document.createElement('canvas').getContext('2d')!;
+      const shapes = paths.map((path) => new Path2D(path.getAttribute('d')!));
+      return positions.map(([x, y]) =>
+        shapes.some((shape) => context.isPointInPath(shape, x, y, 'evenodd')),
+      );
+    }, points);
+
+  // Original inland shapes: Mithrim, Ivrin, Aeluin, and the land next to them.
+  expect(
+    await sampleLand([
+      [-126, 274],
+      [-149, 418],
+      [196, 309],
+      [-126, 287],
+      [-134, 418],
+      [208, 311],
+    ]),
+  ).toEqual([false, false, false, true, true, true]);
+  for (const name of [
+    'rivil',
+    'ringwil',
+    'ascar',
+    'thalos',
+    'legolin',
+    'brilthor',
+    'duilwen',
+    'adurant',
+  ]) {
+    await expect(page.locator('[data-river="' + name + '"]')).toBeAttached();
+  }
+  const adurant = page.locator('[data-river="adurant"]');
+  expect(
+    await adurant.evaluate((path) => {
+      const river = path as SVGPathElement;
+      // Tol Galen is enclosed by two arms but its centre is dry.
+      return river.isPointInFill(new DOMPoint(303, 711));
+    }),
+  ).toBe(false);
+
+  await page
+    .getByRole('complementary', { name: 'Озеро Мітрім' })
+    .getByRole('link', { name: /Сторінка місця/ })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Озеро Мітрім');
+  await expect(page.getByText(/Контур озера/)).toBeVisible();
+
+  await page.goto('/?t=SA-3300');
+  await expect(page.locator('[data-river="rivil"]')).toHaveCount(0);
+  await expect(page.locator('[data-river="adurant"]')).toHaveCount(0);
+});
+
 test('the map leads down into a 3D city and back', async ({ page }) => {
   await page.goto('/?t=TA-3019&place=edoras');
   await page.getByRole('button', { name: 'Спуститися сюди в 3D' }).click();

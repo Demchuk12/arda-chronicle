@@ -25,7 +25,8 @@ REGIONS = [
         (92, "misty"), (50, "angmar northern-spur southern-spur")]),
     ("beleriand", "FA-450", -448, -64, 768, 864, 2, [
         (88, "ered-engrin"), (72, "ered-wethrin"), (58, "echoriath ered-gorgoroth"),
-        (48, "west-hithlum nevrast"), (36, "dorthonion himring"), (26, "andram falas-hills")]),
+        (48, "west-hithlum nevrast"), (36, "dorthonion himring"),
+        (30, "mithrim-mountains"), (26, "andram falas-hills taur-en-faroth")]),
     ("numenor", "SA-3300", -688, 544, 480, 448, 2, [(80, "meneltarma")]),
     ("aman", "SA-3300", -1248, 0, 800, 1728, 1, [
         (96, "pelori-north pelori-south"), (112, "taniquetil"),

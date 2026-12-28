@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { beleriandSurface } from './state-dates';
+
+describe('Beleriand surface through the First Age', () => {
+  it('keeps Ard-galen unburnt before the Battle of Sudden Flame', () => {
+    expect(beleriandSurface({ era: 'YT', year: 1000 })).toEqual({
+      scorched: false,
+      hillOfSlain: false,
+    });
+    expect(beleriandSurface({ era: 'FA', year: 454 }).scorched).toBe(false);
+    expect(beleriandSurface({ era: 'FA', year: 455 })).toEqual({
+      scorched: true,
+      hillOfSlain: false,
+    });
+  });
+
+  it('only shows the green mound after the Nirnaeth, until the drowning', () => {
+    expect(beleriandSurface({ era: 'FA', year: 471 }).hillOfSlain).toBe(false);
+    expect(beleriandSurface({ era: 'FA', year: 472 })).toEqual({
+      scorched: true,
+      hillOfSlain: true,
+    });
+    expect(beleriandSurface({ era: 'FA', year: 587 }).hillOfSlain).toBe(true);
+    expect(beleriandSurface({ era: 'FA', year: 588 })).toEqual({
+      scorched: false,
+      hillOfSlain: false,
+    });
+    expect(beleriandSurface({ era: 'SA', year: 455 }).scorched).toBe(false);
+  });
+});

@@ -103,6 +103,7 @@ export class Journey {
             undefined,
             this.reduced.matches ? 0 : now / 1000,
             visible,
+            date,
           );
           this.ready(true);
           last = now;
@@ -163,7 +164,7 @@ export class Journey {
         after && cut(event, after) ? ease(0.9, 1, local) : 0,
         before && cut(before, event) ? 1 - ease(0, 0.1, local) : 0,
       );
-      this.relief.draw(view, event.from, event.to, phase, event, now / 1000, visible, veil);
+      this.relief.draw(view, event.from, event.to, phase, event, now / 1000, visible, date, veil);
       this.ready(true);
       const percent = Math.floor(progress * 100);
       if (percent !== lastPercent) {

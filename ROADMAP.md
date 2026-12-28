@@ -90,6 +90,7 @@ Each milestone ends with a working deploy.
       sea-connected inundation timing. Initial collision avoidance and mobile framing.
 - [x] Review other regions at close zoom and compare before/after at fixed landmarks.
 - [x] Names of the lands, hills and marshes of Middle-earth, in three steps of zoom.
+- [x] Beleriand water and terrain pass: Mithrim, Ivrin, Aeluin, Rivil, Ringwil, named tributaries of Gelion, Tol Galen, seven place pages and the changing surface of Ard-galen (2026-12-28).
 - [ ] Validate labels on physical devices.
 - [ ] Cartographic review against the books, especially the scale of the West, the
       conjectural coastlines and local detail at high zoom.

@@ -543,3 +543,28 @@
   their height, so there are more of them. Citadel, towers, galleries, lesser doors and all sizes are ours, and the captions say so.
 - **Fire, smoke and water inside `grown`.** Flames and smoke grow with the part that carries them. Water is sounded over the
   enlarged ground; before, a river built inside read the depth in the wrong place and showed its bed instead of its colour.
+
+- **Beleriand atlas detail (2026-12-28).** Based on the geography and events in _The Silmarillion_,
+  especially chapters 13–14 and 18–23, and _Unfinished Tales_, “Of Tuor and His Coming to Gondolin”:
+  Mithrim has an east–west lake and a mountain divide from Dor-lómin; the Pools of Ivrin feed Narog;
+  Rivil meets Sirion at the Fen of Serech; Ginglith joins Narog from the west, above the west-bank
+  Nargothrond, with Ringwil coming out of the wooded High Faroth immediately north of the city.
+  The six tributaries of Gelion are distinguished and Adurant divides around Tol Galen.
+  The Falas rivers are Brithon and Nenning, and Barad Nimras watches the cape between their havens.
+  Nan-tathren has willow groves and eastern Dorthonion includes its mountain lake of Aeluin.
+  Text references cross-checked against the chapter citations in
+  [Mithrim](https://tolkiengateway.net/wiki/Mithrim),
+  [Ivrin](https://tolkiengateway.net/wiki/Pools_of_Ivrin),
+  [Rivil](https://tolkiengateway.net/wiki/Rivil),
+  [Narog](https://tolkiengateway.net/wiki/Narog),
+  [Ginglith](https://tolkiengateway.net/wiki/Ginglith),
+  [Ossiriand](https://tolkiengateway.net/wiki/Ossiriand),
+  [Adurant](https://tolkiengateway.net/wiki/Adurant) and
+  [Tarn Aeluin](https://tolkiengateway.net/wiki/Tarn_Aeluin).
+  The exact shorelines, lake sizes and water heights, river bends, forest boundaries and placement of
+  minor features remain interpretive and are original drawings. As with the atlas's other inland
+  waters, lake masks are not a physically accurate elevation model.
+  The two relief programs now use the actual date of the resting map for the burning of Ard-galen
+  in FA 455 and the green mound after FA 472; the War of Wrath transition uses its pre-flood
+  surface. See _The Silmarillion_ chapters 18 and 20. The name Taur-nu-Fuin replaces Dorthonion on
+  the atlas after FA 455, while the new pine groves represent the geographical woodland.

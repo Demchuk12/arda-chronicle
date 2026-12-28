@@ -24,6 +24,15 @@ export const BELERIAND_SHORE =
   'L45 946 32 943 21 951 10 948 -2 961 -17 956 Z ' +
   'M-465 319 L-454 308 -439 312 -445 323 -458 327 Z';
 
+// Inland waters before the drowning. The outlines are original reconstructions,
+// not tracings; the lake of Mithrim is elongated east–west.
+export const BELERIAND_LAKES =
+  'M-155 274 Q-147 267 -138 270 Q-133 265 -123 269 L-112 267 Q-104 270 -98 275 ' +
+  'Q-107 280 -116 279 Q-123 284 -134 280 L-145 282 Q-152 281 -155 274Z ' +
+  'M-156 416 Q-154 411 -149 412 L-144 414 Q-140 417 -144 420 Q-149 423 -154 421Z ' +
+  'M-164 409 Q-162 406 -158 407 Q-155 410 -159 412 Q-163 412 -164 409Z ' +
+  'M190 308 Q192 304 196 305 Q201 306 202 310 L198 314 Q193 316 190 312Z ';
+
 export const BELERIAND_RIVERS: River[] = [
   {
     id: 'sirion',
@@ -47,7 +56,19 @@ export const BELERIAND_RIVERS: River[] = [
     id: 'ginglith',
     exists: BELERIAND,
     width: 1.8,
-    d: 'M-91 427 Q-93 457 -77 478 T-90 539 M-139 565 Q-123 578 -94 571',
+    d: 'M-213 437 Q-196 453 -180 474 T-151 505 Q-126 527 -90 539',
+  },
+  {
+    id: 'rivil',
+    exists: BELERIAND,
+    width: 1.7,
+    d: 'M125 272 Q101 279 86 288 T44 296 Q19 290 -14.64 303.36',
+  },
+  {
+    id: 'ringwil',
+    exists: BELERIAND,
+    width: 1.5,
+    d: 'M-130 629 Q-111 626 -96 638 T-59 649',
   },
   {
     id: 'mindeb',
@@ -91,18 +112,26 @@ export const BELERIAND_RIVERS: River[] = [
     exists: BELERIAND,
     d: 'M267 313 Q293 334 277 375 T274 439 Q244 476 264 510 T253 569 Q270 599 243 638 T237 707 Q210 743 231 787 T220 870 Q249 912 240 966 T244 1082 M389 298 Q319 310 309 348 T277 375',
   },
+  // The six tributaries of Gelion, in order from north to south.
   {
-    id: 'ossiriand',
+    id: 'ascar',
     width: 2.2,
     exists: BELERIAND,
-    d: 'M388 357 Q350 399 328 396 T274 439 M397 420 Q360 440 334 438 T264 510 M388 469 Q350 487 343 521 T253 569 M383 527 Q367 561 323 569 T243 638 M401 581 Q341 590 324 632 T237 707 M415 666 Q385 699 350 691 T231 787',
+    d: 'M388 357 Q350 399 328 396 T274 439',
   },
+  { id: 'thalos', width: 2.2, exists: BELERIAND, d: 'M397 420 Q360 440 334 438 T264 510' },
+  { id: 'legolin', width: 2.2, exists: BELERIAND, d: 'M388 469 Q350 487 343 521 T253 569' },
+  { id: 'brilthor', width: 2.2, exists: BELERIAND, d: 'M383 527 Q367 561 323 569 T243 638' },
+  { id: 'duilwen', width: 2.2, exists: BELERIAND, d: 'M401 581 Q341 590 324 632 T237 707' },
   {
-    id: 'falas',
-    width: 2.1,
+    id: 'adurant',
+    width: 2.2,
     exists: BELERIAND,
-    d: 'M-157 504 Q-180 535 -174 565 T-206 640 M-119 566 Q-144 588 -125 627 T-172 679',
+    // The divided stream encloses Tol Galen, not a pin in the middle of a river.
+    d: 'M415 666 Q385 699 350 691 Q337 690 325 696 Q298 692 282 735 Q252 749 231 787 M325 696 Q315 719 302 727 Q291 735 282 735',
   },
+  { id: 'brithon', width: 2.1, exists: BELERIAND, d: 'M-157 504 Q-180 535 -174 565 T-206 640' },
+  { id: 'nenning', width: 2.1, exists: BELERIAND, d: 'M-119 566 Q-144 588 -125 627 T-172 679' },
 ];
 
 export const BELERIAND_RANGES: MountainRange[] = [
@@ -124,6 +153,30 @@ export const BELERIAND_RANGES: MountainRange[] = [
       [123, 666],
       [162, 675],
       [197, 680],
+    ],
+  },
+  {
+    id: 'mithrim-mountains',
+    exists: BELERIAND,
+    size: 9,
+    points: [
+      [-197, 241],
+      [-185, 270],
+      [-191, 295],
+      [-173, 326],
+      [-155, 393],
+    ],
+  },
+  {
+    id: 'taur-en-faroth',
+    exists: BELERIAND,
+    size: 7,
+    points: [
+      [-144, 594],
+      [-128, 614],
+      [-118, 641],
+      [-94, 668],
+      [-109, 698],
     ],
   },
   { id: 'himring', exists: BELERIAND, size: 12, points: [[251, 336]] },
@@ -252,6 +305,60 @@ export const BELERIAND_RANGES: MountainRange[] = [
 ];
 
 export const BELERIAND_FORESTS: Forest[] = [
+  {
+    id: 'dorthonion-pines',
+    exists: BELERIAND,
+    reach: 11,
+    points: [
+      [107, 265],
+      [124, 254],
+      [138, 271],
+      [151, 279],
+      [164, 265],
+      [174, 286],
+      [187, 273],
+      [208, 280],
+      [215, 296],
+    ],
+  },
+  {
+    id: 'nuath',
+    exists: BELERIAND,
+    reach: 12,
+    points: [
+      [-224, 432],
+      [-211, 442],
+      [-198, 454],
+      [-221, 458],
+      [-201, 472],
+    ],
+  },
+  {
+    id: 'faroth-woods',
+    exists: BELERIAND,
+    reach: 13,
+    points: [
+      [-147, 605],
+      [-132, 614],
+      [-119, 639],
+      [-105, 650],
+      [-119, 676],
+      [-90, 682],
+    ],
+  },
+  {
+    id: 'nan-tathren-willows',
+    exists: BELERIAND,
+    reach: 8,
+    points: [
+      [23, 725],
+      [40, 738],
+      [52, 745],
+      [44, 757],
+      [54, 770],
+      [28, 750],
+    ],
+  },
   {
     id: 'nimbrethil',
     exists: BELERIAND,
@@ -438,7 +545,28 @@ export const BELERIAND_LABELS: MapLabel[] = [
     kind: 'local',
     exists: BELERIAND,
   },
-  { id: 'mithrim-land', text: NAMES.mithrim.uk, x: -128, y: 268, kind: 'near', exists: BELERIAND },
+  { id: 'mithrim-land', text: NAMES.mithrim.uk, x: -125, y: 250, kind: 'near', exists: BELERIAND },
+  {
+    id: 'mithrim-range',
+    text: NAMES['mithrim-mountains'].uk,
+    x: -186,
+    y: 298,
+    kind: 'local',
+    exists: BELERIAND,
+  },
+  { id: 'ladros-land', text: NAMES.ladros.uk, x: 207, y: 265, kind: 'near', exists: BELERIAND },
+  { id: 'rivil-land', text: NAMES.rivil.uk, x: 49, y: 287, kind: 'near', exists: BELERIAND },
+  { id: 'ringwil-land', text: NAMES.ringwil.uk, x: -95, y: 633, kind: 'near', exists: BELERIAND },
+  { id: 'brithon-land', text: NAMES.brithon.uk, x: -190, y: 552, kind: 'near', exists: BELERIAND },
+  { id: 'nenning-land', text: NAMES.nenning.uk, x: -125, y: 615, kind: 'near', exists: BELERIAND },
+  {
+    id: 'nuath-land',
+    text: NAMES['woods-of-nuath'].uk,
+    x: -219,
+    y: 451,
+    kind: 'near',
+    exists: BELERIAND,
+  },
   { id: 'nevrast-land', text: NAMES.nevrast.uk, x: -322, y: 418, kind: 'local', exists: BELERIAND },
   {
     id: 'echoriath-land',
@@ -543,9 +671,20 @@ export const BELERIAND_LABELS: MapLabel[] = [
   },
   { id: 'aros-land', text: NAMES.aros.uk, x: 204, y: 512, kind: 'near', exists: BELERIAND },
   { id: 'teiglin-land', text: NAMES.teiglin.uk, x: -62, y: 424, kind: 'near', exists: BELERIAND },
-  { id: 'ginglith-land', text: NAMES.ginglith.uk, x: -92, y: 466, kind: 'near', exists: BELERIAND },
-  { id: 'ascar-land', text: NAMES.ascar.uk, x: 352, y: 412, kind: 'near', exists: BELERIAND },
-  { id: 'adurant-land', text: NAMES.adurant.uk, x: 338, y: 694, kind: 'near', exists: BELERIAND },
+  {
+    id: 'ginglith-land',
+    text: NAMES.ginglith.uk,
+    x: -171,
+    y: 485,
+    kind: 'near',
+    exists: BELERIAND,
+  },
+  { id: 'ascar-land', text: NAMES.ascar.uk, x: 350, y: 388, kind: 'near', exists: BELERIAND },
+  { id: 'thalos-land', text: NAMES.thalos.uk, x: 352, y: 433, kind: 'near', exists: BELERIAND },
+  { id: 'legolin-land', text: NAMES.legolin.uk, x: 342, y: 509, kind: 'near', exists: BELERIAND },
+  { id: 'brilthor-land', text: NAMES.brilthor.uk, x: 327, y: 558, kind: 'near', exists: BELERIAND },
+  { id: 'duilwen-land', text: NAMES.duilwen.uk, x: 325, y: 621, kind: 'near', exists: BELERIAND },
+  { id: 'adurant-land', text: NAMES.adurant.uk, x: 345, y: 682, kind: 'near', exists: BELERIAND },
   {
     id: 'beleriand',
     text: NAMES.beleriand.uk.toUpperCase(),
@@ -584,7 +723,15 @@ export const BELERIAND_LABELS: MapLabel[] = [
     x: 175,
     y: 283,
     kind: 'detail',
-    exists: BELERIAND,
+    exists: [{ from: { era: 'YT', year: 1 }, to: { era: 'FA', year: 454 } }],
+  },
+  {
+    id: 'taur-nu-fuin',
+    text: 'Таур-ну-Фуїн',
+    x: 175,
+    y: 283,
+    kind: 'detail',
+    exists: [{ from: { era: 'FA', year: 455 }, to: { era: 'FA', year: 587 } }],
   },
   { id: 'andram', text: NAMES.andram.uk, x: 155, y: 676, kind: 'local', exists: BELERIAND },
   {

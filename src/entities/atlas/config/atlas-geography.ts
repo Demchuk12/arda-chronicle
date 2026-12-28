@@ -12,6 +12,7 @@ import {
 import {
   BELERIAND,
   BELERIAND_FORESTS,
+  BELERIAND_LAKES,
   BELERIAND_LABELS,
   BELERIAND_RANGES,
   BELERIAND_RIVERS,
@@ -73,6 +74,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         '41 -139 55 -138 72 -147 88 -154 102 -153 115 -148 ' +
         EASTERN_SHORE +
         BELERIAND_SHORE +
+        BELERIAND_LAKES +
         LAKES +
         HELCAR,
       exists: BELERIAND,

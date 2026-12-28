@@ -82,6 +82,33 @@ test('the model of Andúril turns, comes closer and stops at its parts', async (
   await changed();
 });
 
+test('following an artifact link creates a fresh canvas, including on back navigation', async ({
+  page,
+}) => {
+  // Route lifecycle is independent of GPU speed. The other viewer tests exercise real rendering.
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await page.goto('/artefakty/narsil-anduril');
+  const canvas = page.locator('ac-model-viewer canvas');
+  await expect(canvas).toHaveAttribute('aria-label', /модель Андуріла/);
+  const sword = await canvas.elementHandle();
+
+  await page.getByRole('link', { name: 'Єдиний Перстень', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/artefakty\/one-ring$/);
+  await expect(canvas).toHaveAttribute('aria-label', /модель Єдиного Персня/);
+  expect(await sword!.evaluate((element) => element.isConnected)).toBe(false);
+  const ring = await canvas.elementHandle();
+
+  await page.goBack();
+  await expect(canvas).toHaveAttribute('aria-label', /модель Андуріла/);
+  expect(await ring!.evaluate((element) => element.isConnected)).toBe(false);
+});
+
 test('a gem stands upright in its viewer, and a place without a model has none', async ({
   page,
 }) => {
