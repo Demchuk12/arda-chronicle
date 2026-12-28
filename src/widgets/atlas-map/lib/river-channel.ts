@@ -56,7 +56,7 @@ function banks(path: SVGPathElement, width: number, start: number, end: number, 
 // as does the Snowbourn with its bridge at Edoras.
 const branching = /delta|mouth|meres/;
 const fixed =
-  /^(anduin|aros|baranduin|celduin|celebrant|entwash|gelion|greyflood|lhun$|narog|running|sirion|snowbourn)/;
+  /^(anduin|aros|baranduin|celduin|celebrant|entwash|gelion|greyflood|lhun$|narog|running|sirion|snowbourn|morthond|ringlo|gilrain|serni|sirith)/;
 
 export function riverChannel(river: River): Channel {
   const cached = channels.get(river);

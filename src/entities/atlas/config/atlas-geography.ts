@@ -20,6 +20,12 @@ import {
 } from './beleriand';
 import { LAND_LABELS } from './lands';
 import { NORTHERN_LABELS, NORTHERN_REALMS } from './northern-realms';
+import {
+  GONDOR_CROSSINGS_ROAD,
+  GONDOR_RANGES,
+  GONDOR_RIVER_LABELS,
+  GONDOR_RIVERS,
+} from './southern-gondor';
 import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
@@ -156,8 +162,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       exists: [{ from: { era: 'SA', year: 3320 } }],
       d:
         'M1266 982 Q1256 1038 1245 1094 Q1237 1131 1219 1163 ' +
-        'Q1165 1168 1112 1184 Q1072 1198 1038 1212',
+        'M1132 1188 Q1090 1178 1076 1196 T1040 1206',
     },
+    GONDOR_CROSSINGS_ROAD,
     {
       id: 'harad-road',
       exists: [{ from: { era: 'SA', year: 3320 } }],
@@ -184,7 +191,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     {
       id: 'gondor-road',
-      d: 'M1236 940 C1250 939 1268 958 1280 950 L1286 945.5 M1290 942.5 L1296 938 Q1304 932 1324 944 T1372 956 M1236 940 Q1174 1042 1004 1018 T796 1096',
+      d: 'M1236 940 C1250 939 1268 958 1280 950 L1286 945.5 M1290 942.5 L1296 938 Q1304 932 1324 944 T1372 956',
       exists: span(at('SA', 3320)),
     },
   ],
@@ -252,16 +259,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'M1360 73 Q1344 112 1377 140 T1409 208 Q1440 224 1454 208 T1516 216 L1548 224 ' +
         'M1304 215 Q1341 192 1359 211 T1409 208',
     },
-    {
-      id: 'gondor-rivers',
-      width: 2.1,
-      d:
-        'M857 939 Q872 966 845 1001 T831 1051 Q848 1081 855 1112 ' +
-        'M941 928 Q918 949 940 983 T939 1045 Q908 1082 916 1158 ' +
-        'M1022 945 Q1036 985 1004 1013 T991 1084 Q1019 1117 1005 1169 ' +
-        'M1070 925 Q1096 967 1072 1004 T1084 1086 Q1145 1116 1219 1163 ' +
-        'M1152 915 Q1133 951 1154 979 T1178 1040 Q1208 1079 1251 1095',
-    },
+    ...GONDOR_RIVERS,
     {
       id: 'carnen',
       width: 2.3,
@@ -388,6 +386,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...WORLD_RANGES,
     ...BELERIAND_RANGES,
     ...WEST_RANGES,
+    ...GONDOR_RANGES,
     {
       id: 'angmar',
       size: 13,
@@ -803,6 +802,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...BELERIAND_LABELS,
     ...LAND_LABELS,
     ...NORTHERN_LABELS,
+    ...GONDOR_RIVER_LABELS,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
     {
@@ -851,11 +851,11 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     { id: 'baranduin-label', text: 'Барандуїн', x: 633, y: 454, kind: 'local' },
     {
       id: 'dol-amroth-label',
-      text: 'Дол-Амрот',
-      x: 1054,
-      y: 1207,
+      text: NAMES['dol-amroth'].uk,
+      x: 1040,
+      y: 1206,
       kind: 'detail',
-      exists: [{ from: { era: 'SA', year: 3320 } }],
+      exists: [{ from: { era: 'TA', year: 1981 } }],
     },
     {
       id: 'pelargir-label',

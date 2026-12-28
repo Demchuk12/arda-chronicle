@@ -27,6 +27,13 @@ describe('regional relief', () => {
     ]);
   });
 
+  it('includes the southern Gondor river mouths and coast in the expanded relief window', () => {
+    const delta = { x: 1188, y: 1289, width: 1, height: 1 };
+    const tile = tilesFor('exile', delta).find((t) => t.name === 'gondor');
+    expect(tile).toMatchObject({ x: 672, y: 808, width: 608, height: 544 });
+    expect(tilesFor('exile', { ...delta, y: 1352 }).some((t) => t.name === 'gondor')).toBe(false);
+  });
+
   it('interpolates decoded heights and keeps the lower tile under a faded margin', () => {
     const area = { x: 0, y: 0, width: 4, height: 2 };
     const tile = (cells: number[][]) => ({

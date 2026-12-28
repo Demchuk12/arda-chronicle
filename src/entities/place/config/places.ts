@@ -5,6 +5,7 @@ import { BELERIAND_PLACES } from './beleriand';
 import { ELDER_AND_LATER_PLACES } from './elder-and-later';
 import { FAR_PLACES } from './far-lands';
 import { NORTHERN_REALM_PLACES } from './northern-realms';
+import { SOUTHERN_GONDOR_PLACES } from './southern-gondor';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): readonly Interval[] => [{ from, to }];
@@ -550,9 +551,9 @@ export const PLACES: readonly PlaceEntry[] = [
     labelSide: 'start',
     showOnMap: 'near',
     exists: span(at('SA', 2350)),
-    summary: 'Головна гавань Вірних у Середзем’ї, на Андуїні нижче від Осґіліата.',
+    summary: 'Головна гавань Вірних, при впаданні Сіріту в Андуїн нижче від Осґіліата.',
     retelling:
-      'У 2350 році Другої епохи нуменорці збудували Пеларґір, куди могли приставати кораблі Вірних. Згодом місто стало портом Ґондору. Під час Війни Персня [[aragorn|Араґорн]] привів сюди військо мертвих і захопив флот корсарів з [[umbar|Умбара]], на якому рушив угору Андуїном на допомогу [[minas-tirith|Мінас-Тіріту]].',
+      'У 2350 році Другої епохи нуменорці збудували Пеларґір, куди могли приставати кораблі Вірних. Згодом місто стало портом Ґондору. Під час Війни Персня [[aragorn|Араґорн]] привів сюди військо мертвих із [[erech|Ереху]] через [[linhir|Лінгір]] і захопив флот корсарів з [[umbar|Умбара]], на якому рушив угору Андуїном на допомогу [[minas-tirith|Мінас-Тіріту]].',
     sources: [
       { book: 'lotr-appendices', section: 'Додаток Б «Літопис літ (Друга епоха)»' },
       { book: 'lotr-rotk', section: 'кн. V, розд. 9 «Остання нарада»' },
@@ -633,6 +634,7 @@ export const PLACES: readonly PlaceEntry[] = [
     ],
   },
   ...NORTHERN_REALM_PLACES,
+  ...SOUTHERN_GONDOR_PLACES,
   ...BELERIAND_PLACES,
   ...FAR_PLACES,
   ...ELDER_AND_LATER_PLACES,
