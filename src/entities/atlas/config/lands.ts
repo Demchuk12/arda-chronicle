@@ -193,7 +193,6 @@ export const LAND_LABELS: MapLabel[] = [
     exists: span(at('SA', 3434)),
   },
   { id: 'nindalf-land', text: NAMES.nindalf.uk, x: 1276, y: 838, kind: 'near', exists: LATER },
-  { id: 'rauros-land', text: NAMES.rauros.uk, x: 1186, y: 812, kind: 'near', exists: LATER },
   {
     id: 'westfold-land',
     text: NAMES.westfold.uk,

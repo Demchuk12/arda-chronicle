@@ -31,7 +31,7 @@ REGIONS = [
     ("aman", "SA-3300", -1248, 0, 800, 1728, 1, [
         (96, "pelori-north pelori-south"), (112, "taniquetil"),
         (42, "pelori-northern-spurs pelori-southern-spurs")]),
-    ("muil", "TA-3019", 1040, 688, 304, 192, 2, [(24, "emyn-muil")]),
+    ("muil", "TA-3019", 1040, 688, 304, 192, 2, [(24, "emyn-muil emyn-muil-east"), (26, "tol-brandir")]),
     ("gondor", "TA-3019", 672, 808, 608, 320, 2, [(80, "white")]),
     ("mordor", "TA-3019", 1280, 608, 688, 672, 2, [(72, "ash shadow"), (56, "orodruin")]),
     ("north", "TA-3019", 1024, -96, 896, 416, 2, [
@@ -43,7 +43,7 @@ REGIONS = [
     ("sun", "SA-3300", 2496, -32, 448, 1696, 1, [(94, "walls-of-sun")]),
 ]
 # Isolated summits stay on their labelled point.
-SUMMITS = ("erebor", "meneltarma", "orodruin", "taniquetil")
+SUMMITS = ("erebor", "meneltarma", "orodruin", "taniquetil", "tol-brandir")
 # Level ground between the slopes: x, y and radius of Tumladen, Edoras, Helm's Deep and Dale.
 VALES = {
     "beleriand": [(84, 335, 21)],

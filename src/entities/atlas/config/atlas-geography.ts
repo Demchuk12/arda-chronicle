@@ -316,7 +316,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'C1185 545 1173 550 1183 558 S1189 574 1181 579 Q1174 584 1180 591 ' +
         'C1188 602 1175 605 1179 615 S1173 626 1178 634 Q1186 643 1183 652 ' +
         'Q1189 662 1181 677 T1184 702 Q1177 712 1187 723 T1192 750 ' +
-        'Q1182 764 1199 781 T1187 805 Q1184 818 1210 840 T1230 877 Q1233 900 1261 918 ' +
+        // The upper Anduin opens into Nen Hithoel. The separate lower reach starts
+        // in its southern outlet; no centreline crosses the island of Tol Brandir.
+        'Q1182 760 1190 767 M1187 802 L1187 805 Q1184 818 1210 840 T1230 877 Q1233 900 1261 918 ' +
         'Q1274 926 1288 944 Q1299 957 1288 968 T1280 985 Q1265 1000 1274 1023 T1265 1051 C1250 1062 1268 1070 1257 1078 Q1250 1085 1251 1095 ' +
         'C1254 1130 1213 1137 1219 1163 S1176 1218 1179 1242 C1181 1259 1194 1257 1187 1272 Q1184 1277 1188 1289',
       width: 4.8,
@@ -435,12 +437,23 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       size: 8,
       points: [
         [1113, 794],
-        [1152, 780],
-        [1187, 805],
-        [1223, 790],
+        [1144, 775],
+        [1161, 766],
+        [1167, 791],
+        [1169, 800],
+      ],
+    },
+    {
+      id: 'emyn-muil-east',
+      size: 8,
+      points: [
+        [1208, 798],
+        [1217, 767],
+        [1238, 768],
         [1257, 798],
       ],
     },
+    { id: 'tol-brandir', size: 2.5, points: [[1191, 794]] },
     {
       id: 'emyn-uial',
       size: 9,
@@ -608,6 +621,20 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   ],
   forests: [
     ...BELERIAND_FORESTS,
+    // Groves on the slopes of Nen Hithoel, with exposed ridgelines and the clearing at Parth Galen.
+    {
+      id: 'nen-hithoel-slopes',
+      reach: 5,
+      points: [
+        [1174, 770],
+        [1173, 779],
+        [1172, 785],
+        [1177, 801],
+        [1207, 774],
+        [1207, 782],
+        [1204, 790],
+      ],
+    },
     {
       id: 'dorwinion-woods',
       points: [
@@ -913,7 +940,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     { id: 'anduin', text: 'Андуїн', x: 1217, y: 721, kind: 'detail' },
     { id: 'celebrant', text: 'Келебрант', x: 1106, y: 640, kind: 'local' },
     { id: 'limlight', text: 'Лімлайт', x: 1066, y: 719, kind: 'local' },
-    { id: 'emyn-muil', text: 'Емін-Муїл', x: 1208, y: 775, kind: 'detail' },
+    { id: 'emyn-muil', text: 'Емін-Муїл', x: 1241, y: 783, kind: 'detail' },
     { id: 'fanwood', text: 'Фанґорн', x: 1009, y: 750, kind: 'detail' },
     { id: 'misty', text: 'Мглисті гори', x: 819, y: 240, kind: 'feature' },
     { id: 'belegaer', text: 'Белегаер', x: 200, y: 780, kind: 'sea', exists: span(at('SA', 3320)) },

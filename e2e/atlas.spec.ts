@@ -298,19 +298,31 @@ test('the First Age has places that rise, fall and lead to their pages', async (
 test('river banks widen downstream and preserve tributaries and underground gaps', async ({
   page,
 }) => {
+  // This is a geometric SVG regression, independent of the shaded relief and GPU.
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
   await page.goto('/?t=FA-472');
   const anduin = page.locator('[data-river="anduin"]');
   const widths = await anduin.evaluate((el) => {
     const path = el as SVGPathElement;
-    const points = path
+    const widths = path
       .getAttribute('d')!
-      .slice(1, -1)
-      .split('L')
-      .map((pair) => pair.split(' ').map(Number));
-    const widths = points.slice(0, points.length / 2).map(([x, y], i) => {
-      const [u, v] = points[points.length - 1 - i];
-      return Math.hypot(x - u, y - v);
-    });
+      .split(/(?=M)/)
+      .flatMap((reach) => {
+        const points = reach
+          .slice(1, -1)
+          .split('L')
+          .map((pair) => pair.split(' ').map(Number));
+        return points.slice(0, points.length / 2).map(([x, y], i) => {
+          const [u, v] = points[points.length - 1 - i];
+          return Math.hypot(x - u, y - v);
+        });
+      });
     const mean = (values: number[]) => values.reduce((sum, x) => sum + x, 0) / values.length;
     return {
       upper: mean(widths.slice(0, 100)),

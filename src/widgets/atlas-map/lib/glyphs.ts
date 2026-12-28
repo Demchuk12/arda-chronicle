@@ -38,6 +38,8 @@ function peak(x: number, y: number, s: number): string {
 
 /** Peaks along the range's line, slightly irregular but the same on every render. */
 export function rangePath({ points, size }: MountainRange): string {
+  // An isolated summit belongs on its exact point (including the tiny island Tol Brandir).
+  if (points.length === 1) return peak(...points[0], size);
   return along(points, size * 1.9)
     .map(([x, y], i) =>
       peak(x + Math.sin(i * 2.1) * 6, y + Math.cos(i * 1.7) * 6, size + (i % 3) * 3),

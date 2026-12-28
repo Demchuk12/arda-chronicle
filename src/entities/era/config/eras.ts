@@ -120,6 +120,7 @@ export const ERA_ENTRIES: readonly EraEntry[] = [
       'event-oath-of-eorl',
       'event-quest-of-erebor',
       'event-council-of-elrond',
+      'event-breaking-fellowship',
       'event-ring-destroyed',
       'event-coronation-elessar',
       'event-grey-havens-departure',

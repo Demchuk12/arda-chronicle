@@ -18,6 +18,9 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
 - **Dimrill Dale follow-up (2026-12-28):** Mirrormere, the Redhorn Pass, the Dimrill Stair and
   the separate Silverlode spring have linked pages and atlas geometry. The Misty Mountains tile
   and Moria model reflect the separate spring; the viewer has a new close stop at its stone lip.
+- **Nen Hithoel (2026-12-28):** the lake, solid Tol Brandir island, its two river arms, Argonath,
+  Amon Hen, Amon Lhaw, Parth Galen and Rauros are now on the atlas with linked pages. The Emyn
+  Muil tiles are rebuilt and Boromir's final event is linked to the correct location.
 - **Open:** the speed on a real phone was never measured, only with software rendering. The owner reported
   a slow map once, so compare a resting frame at phone size before adding load.
 - **Branches:** `main` deploys to production (https://arda-chronicle.vercel.app), so a merge needs the owner's

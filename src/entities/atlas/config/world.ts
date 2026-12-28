@@ -348,6 +348,13 @@ export const LAKES =
   // The following small source belongs to the Silverlode, not a surface outlet of this lake.
   'M1007 560 Q1010 562 1011 566 Q1014 570 1013 574 Q1011 579 1008 577 ' +
   'Q1004 576 1005 572 Q1004 567 1007 560Z ' +
+  // Nen Hithoel: long north–south basin and narrow Rauros outlet, with Tol Brandir as land.
+  // Both subpaths are part of the same even-odd land mask; the island remains solid.
+  'M1190 762 Q1193 766 1198 767 Q1203 772 1202 778 Q1204 784 1200 789 ' +
+  'Q1200 796 1195 800 Q1193 803 1187 805 Q1181 802 1181 796 ' +
+  'Q1177 790 1178 784 Q1176 778 1179 773 Q1182 766 1190 762Z ' +
+  'M1191 788 Q1194 790 1194.5 793 Q1194 796 1191 800 Q1188 798 1187.8 795 ' +
+  'Q1188.7 791 1191 788Z ' +
   // Sea of Rhûn: Celduin delta gulf, northern bights, eastern promontories and southern bays.
   'M1745 546 Q1753 537 1752 524 Q1750 516 1756 513 Q1772 523 1791 527 ' +
   'Q1805 524 1815 516 Q1822 505 1831 509 Q1844 520 1856 522 ' +

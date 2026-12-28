@@ -71,6 +71,9 @@ export function riverChannel(river: River): Channel {
     if (river.id === 'sirion' && i === 0) return banks(path, river.width, 0.32, 0.75);
     if (river.id === 'sirion' && i === 1) return banks(path, river.width, 0.75, 1);
     if (river.id === 'gelion' && i > 0) return banks(path, river.width, 0.25, 0.48);
+    // Maintain a broad lower reach after Nen Hithoel instead of treating its outlet as a spring.
+    if (river.id === 'anduin' && i === 0) return banks(path, river.width, 0.32, 0.8);
+    if (river.id === 'anduin' && i === 1) return banks(path, river.width, 0.8, 0.94);
     if (river.id === 'anduin-mouth') return banks(path, river.width, 0.7, 1.1);
     const sway = fixed.test(river.id) ? 0 : 1.5;
     return banks(path, river.width, river.width < 2 ? 0.12 : 0.32, 0.94, sway);

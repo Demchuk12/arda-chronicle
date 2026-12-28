@@ -289,6 +289,21 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'lotr-fotr', section: 'кн. II, розд. 2 «Рада в Елронда»' }],
   },
   {
+    slug: 'event-breaking-fellowship',
+    name: NAMES['event-breaking-fellowship'],
+    date: at('TA', 3019),
+    placeSlug: 'parth-galen',
+    summary:
+      '26 лютого біля [[amon-hen|Амон Гену]] [[boromir|Боромир]] піддався спокусі Персня. [[frodo|Фродо]] вирішив рушити до Мордору, і [[sam|Сем]] поплив із ним до [[amon-lhaw|Амон Лаву]]. Орки полонили [[merry|Мері]] й [[pippin|Піпіна]], Боромир загинув, захищаючи їх. [[aragorn|Араґорн]], [[legolas|Леґолас]] та [[gimli|Ґімлі]] відпустили його поховальний човен до [[rauros|Рауросу]] й рушили слідом за полоненими.',
+    figures: ['frodo', 'sam', 'boromir', 'merry', 'pippin', 'aragorn', 'legolas', 'gimli'],
+    artifacts: ['one-ring', 'horn-of-boromir'],
+    sources: [
+      { book: 'lotr-fotr', section: 'кн. II, розд. 10 «The Breaking of the Fellowship»' },
+      { book: 'lotr-tt', section: 'кн. III, розд. 1 «Відхід Боромира»' },
+      { book: 'lotr-appendices', section: 'Додаток Б (26 лютого, ТЕ 3019)' },
+    ],
+  },
+  {
     slug: 'event-ring-destroyed',
     name: NAMES['event-ring-destroyed'],
     date: at('TA', 3019),

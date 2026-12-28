@@ -590,3 +590,28 @@
   adding a new mesh loader or shader. The closed oval water surface ends at the spillway; the
   adjacent ground and stones use existing WHOLE marks so phone mesh simplification cannot flatten
   the source.
+
+- **Nen Hithoel and the Rauros reach (2026-12-28).** Restore the approximately 2:1
+  north–south lake, its upstream gorge at Argonath and its two southern arms around
+  Tol Brandir. The original even-odd outline keeps the island land and the banks dry.
+  The Anduin has separate upstream and downstream reaches, with its inlet and outlet
+  clipped at the lake boundary. Bank width is continuous across the lake; downstream
+  tributary junctions remain in their original places. Split the Emyn Muil spine into
+  two shores and give the island its own summit. The close-zoom SVG fallback now scales
+  engraved strokes and hides the broad continental ripples that obscured small waters.
+  Rebuild the muil height tiles (the
+  Gondor tile starts below the modified lake outline, and its lower river remains
+  unchanged). The atlas's geography is interpretive, not a traced map or a hydraulic
+  simulation of the waterfall's elevation. Eight source-backed linked place entries
+  and a new Breaking of the Fellowship event make the region navigable. Boromir's
+  death now points to Amon Hen rather than Osgiliath. The sources are _The Fellowship
+  of the Ring_, Book II chapters 9–10, _The Two Towers_, Book III chapter 1 and Book
+  IV chapter 1, and Appendices A–B. Cross-checked chapter references:
+  [Nen Hithoel](https://tolkiengateway.net/wiki/Nen_Hithoel),
+  [Argonath](https://tolkiengateway.net/wiki/Argonath),
+  [Emyn Muil](https://tolkiengateway.net/wiki/Emyn_Muil),
+  [Amon Hen](https://tolkiengateway.net/wiki/Amon_Hen),
+  [Amon Lhaw](https://tolkiengateway.net/wiki/Amon_Lhaw),
+  [Tol Brandir](https://tolkiengateway.net/wiki/Tol_Brandir),
+  [Parth Galen](https://tolkiengateway.net/wiki/Parth_Galen),
+  [Rauros](https://tolkiengateway.net/wiki/Rauros).
