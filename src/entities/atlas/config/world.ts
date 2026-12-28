@@ -344,6 +344,10 @@ export const ISLANDS: Coast[] = [
 ];
 
 export const LAKES =
+  // Mirrormere: the narrow northern tip receives the Dimrill Stair's torrent.
+  // The following small source belongs to the Silverlode, not a surface outlet of this lake.
+  'M1007 560 Q1010 562 1011 566 Q1014 570 1013 574 Q1011 579 1008 577 ' +
+  'Q1004 576 1005 572 Q1004 567 1007 560Z ' +
   // Sea of Rhûn: Celduin delta gulf, northern bights, eastern promontories and southern bays.
   'M1745 546 Q1753 537 1752 524 Q1750 516 1756 513 Q1772 523 1791 527 ' +
   'Q1805 524 1815 516 Q1822 505 1831 509 Q1844 520 1856 522 ' +

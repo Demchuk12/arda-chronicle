@@ -7,8 +7,8 @@ double line of pillars is carved like boles of trees with branching boughs of st
 fissure; and a slender bridge without kerb or rail that spans the chasm in one curving
 spring of fifty feet. The halls stand apart from the gate, without their roofs. In the west the dammed
 Sirannon fills the valley, and stairs climb beside its old falls. Chapter 6 leads out by worn steps to
-the Mirrormere, a long oval pointing north, Durin's Stone by the road, the torrent of the Dimrill Stair and
-the three white peaks.
+the Mirrormere, a long oval pointing north, Durin's Stone by the road, the torrent of the Dimrill Stair,
+the three white peaks and the separate spring of the Silverlode below the lake.
 """
 
 import math
@@ -468,13 +468,23 @@ def second(c):
 LAKE = spline([(-58, -92), (-92, -10), (-96, 110), (-70, 220), (-20, 330), (30, 412), (56, 330), (76, 220), (78, 90), (58, -20), (6, -96)], 9, closed=True)
 ROAD = spline([(-292, -96), (-240, -112), (-170, -120), (-90, -142), (10, -190), (120, -290), (210, -450), (330, -760)], 8)
 STAIR = np.array([(30, 408, 1.0), (28, 452, 12), (36, 500, 30), (30, 548, 48), (40, 600, 70), (30, 652, 96), (36, 706, 124), (22, 762, 158)], float)
-RILL = spline([(-10, -100), (24, -170), (96, -240), (150, -330), (196, -470), (300, -760)], 8)
+# The Silverlode rises in a spring south of the mere, rather than at its shore.
+SPRING = (30.0, -158.0)
+MIRRORMERE_LEVEL = 2.6
+RILL = spline([SPRING, (35, -172), (50, -190), (96, -240), (150, -330), (196, -470), (300, -760)], 8)
+RILL_RUN = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(RILL, axis=0).T))])
+RILL_GRADE = 0.034
 
 
 def dale(c):
     """Dimrill Dale by day: the Great Gates, the Mirrormere, Durin's Stone and the Dimrill Stair."""
     ox, oy = DALE
     noise, rng = c.noise, c.rng
+    sx, sy = SPRING
+    # A lower water level than the mere; the road descends to the spring.
+    grade = float(5 + 4 * noise.soft(sx, sy, 90) - 26 * smooth(-150, -760, sy))
+    spring_level = min(MIRRORMERE_LEVEL - 1.2, grade - 0.3)
+    stream_level = lambda run: spring_level - RILL_GRADE * run - 0.45 * smooth(5, 9, run)
 
     def local(u, v):
         u, v = np.asarray(u, float), np.asarray(v, float)
@@ -503,12 +513,20 @@ def dale(c):
         z = z + (bed - 1 - z) * smooth(46, 12, d) * smooth(400, 430, v)
         d, t = gap(u, v, ROAD)
         z = z + (5 - 26 * smooth(-150, -760, v) - z) * smooth(26, 9, d) * smooth(-262, -240, u)
-        d, _ = gap(u, v, RILL)
-        z = z - 3.2 * smooth(9, 3, d)
+        # The channel bed and water follow the same continuously falling profile.
+        d, t = gap(u, v, RILL)
+        channel_bed = stream_level(RILL_RUN[-1] * t) - 1.2
+        z += (channel_bed - z) * smooth(10, 3, d)
+        # A natural rock-lined hollow, with a narrow spillway facing down the valley.
+        well = np.hypot((u - sx) / 1.1, v - sy)
+        hollow = smooth(10, 6, well)
+        floor = spring_level - 2.2 + 0.35 * well
+        z += (floor - z) * hollow
+        z -= 1.05 * smooth(3.5, 1.5, d) * smooth(sy - 3, sy - 5, v) * hollow
         d = np.where(inside(u, v, LAKE), -gap(u, v, LAKE)[0], gap(u, v, LAKE)[0])
         shore = smooth(34, 4, d)
         z = z + (3.4 + 0.05 * np.maximum(d, 0) - z) * shore
-        return np.where(d < 0, np.maximum(2.6 + d * 0.8, -26), z)
+        return np.where(d < 0, np.maximum(MIRRORMERE_LEVEL + d * 0.8, -26), z)
 
     def height(x, y):
         return local(np.asarray(x, float) - ox, np.asarray(y, float) - oy)
@@ -516,14 +534,38 @@ def dale(c):
     def extra(x, y, z, slope):
         u, v = x - ox, y - oy
         yield 0.55 * smooth(60, 6, gap(u, v, LAKE)[0]) * (slope < 0.6), (0.10, 0.20, 0.045), GRASS
+        yield 0.92 * smooth(14, 7, np.hypot((u - sx) / 1.1, v - sy)), (0.25, 0.28, 0.29), ROCK
 
-    us = np.concatenate([np.arange(-900, -420, 32), np.arange(-420, 321, 8.6), np.arange(350, 1000, 34)])
-    vs = np.concatenate([np.arange(-760, -260, 26), np.arange(-260, 480, 8.6), np.arange(490, 1200, 26)])
+    # A finer mesh around the source leaves an actual hollow in the terrain, rather than a bowl on it.
+    us = np.unique(np.concatenate([np.arange(-900, -420, 32), np.arange(-420, 321, 8.6), np.arange(350, 1000, 34), sx + np.arange(-12, 13, 2)]))
+    vs = np.unique(np.concatenate([np.arange(-760, -260, 26), np.arange(-260, 480, 8.6), np.arange(490, 1200, 26), sy + np.arange(-15, 14, 2)]))
     before = c.height
+    first_ground = len(c.parts)
     c.ground(us + ox, vs + oy, height, c.land((0.11, 0.15, 0.05), (0.27, 0.26, 0.255), snow=265, extra=extra, steep=(0.55, 0.95)))
-    c.sea(np.arange(-110, 91, 40) + ox, np.arange(-110, 451, 40) + oy, 2.6, (0.016, 0.045, 0.105), step=10)
+    # Do not let mobile simplification fill the small source with ground again. Keep the
+    # detailed hollow and the first part of its channel, not the whole surrounding mountain.
+    for points, _, _, _, marks in c.parts[first_ground:]:
+        u, v = (points.mean(1)[:, :2] - (ox, oy)).T
+        dist, along = gap(u, v, RILL)
+        keep = (np.hypot(u - sx, v - sy) < 36) | ((dist < 18) & (along * RILL_RUN[-1] < 65))
+        marks[keep, :, 3] |= WHOLE
+    c.sea(np.arange(-110, 91, 40) + ox, np.arange(-110, 451, 40) + oy, MIRRORMERE_LEVEL, (0.016, 0.045, 0.105), step=10)
     c.road(ROAD + (ox, oy), 9, (0.36, 0.34, 0.29), lift=0.35)
-    c.river(np.column_stack([RILL + (ox, oy), [local(*q) + 1.5 for q in RILL]]), 5, color=(0.05, 0.13, 0.15))
+    # Confine the flat surface to the irregular oval. A rectangular water tile would
+    # project over the lower outflow channel and leave a floating straight edge.
+    angle = np.linspace(0, TAU, 49)[None, :]
+    radius = np.linspace(6.8, 0.015, 9)[:, None] * (1 + 0.045 * np.sin(3 * angle) + 0.035 * np.cos(5 * angle))
+    x = ox + sx + 1.1 * radius * np.cos(angle)
+    y = oy + sy + radius * np.sin(angle)
+    pool = np.stack([x, y, np.full(x.shape, spring_level)], 2)
+    c.surface(pool, (0.04, 0.16, 0.20), WATER, closed=True, uv=pool[..., :2], mark=depth_mark(c.sounding(*c.world(x, y, spring_level))))
+    # Begin the stream just inside the pool (below its surface) and drop it through the stone lip.
+    outside = RILL_RUN >= 3.5
+    levels = stream_level(RILL_RUN[outside])
+    c.river(np.column_stack([RILL[outside] + (ox, oy), levels]), 2.8 + 2.2 * smooth(6, 30, RILL_RUN[outside]), color=(0.05, 0.13, 0.15))
+    lip_run = np.linspace(5, 11, 9)
+    lip = np.column_stack([np.interp(lip_run, RILL_RUN, RILL[:, i]) for i in range(2)])
+    c.fall(np.column_stack([lip + (ox, oy), stream_level(lip_run)]), 2.7, color=(0.54, 0.68, 0.72), lift=0.03, spray=False)
     stair = spline(STAIR, 6)
     # White lace over an endless ladder of short falls.
     steps = stair.copy()
@@ -541,12 +583,17 @@ def dale(c):
     fellowship(c, [None, None, None, (x + 9, y + 6.4, 0.5), (x + 7.4, y + 8.0, 0.45), (x + 6.6, y + 5.0, 0.55)], np.random.default_rng(337))
     for k, (u, v) in enumerate(((4.4, 1.0), (5.6, -2.0), (3.6, -3.4))):
         c.box(x + u, y + v, 0.6 * k, 1.8, 1.4, z - 0.4, z + 0.9, (0.42, 0.41, 0.38), ASHLAR)
-    # The spring of the Silverlode in its stone basin.
-    x, y = ox + 30, oy - 158
-    z = c.at(x, y)
-    c.lathe(x, y, [(4.2, z - 2), (4.2, z + 1.2), (3.6, z + 1.2), (3.6, z + 0.4)], (0.42, 0.41, 0.38), ASHLAR, 14)
-    c.lathe(x, y, [(3.6, z + 0.8), (0, z + 0.8)], (0.06, 0.17, 0.20), WATER, 14)
-    free = lambda x, y: not (x < ox - 180 and abs(y - oy + 96) < 42) and 5 < c.at(x, y) < 150 and gap(x - ox, y - oy, ROAD)[0] > 12 and gap(x - ox, y - oy, LAKE)[0] > 42 and gap(x - ox, y - oy, STAIR)[0] > 24
+    # Broken rock at the edge of the source. Leave the opening on the south side clear.
+    original_rng = c.rng
+    c.rng = np.random.default_rng(725)
+    with c.marked(WHOLE):
+        for angle in np.linspace(0, TAU, 22, endpoint=False):
+            if math.sin(angle) < -0.7:
+                continue
+            q = polar(7.5 + c.rng.uniform(-0.6, 0.6), angle, ox + sx, oy + sy)
+            c.boulder(*q, c.rng.uniform(0.65, 1.7), color=(0.28, 0.30, 0.31))
+    c.rng = original_rng
+    free = lambda x, y: not (x < ox - 180 and abs(y - oy + 96) < 42) and 5 < c.at(x, y) < 150 and gap(x - ox, y - oy, ROAD)[0] > 12 and gap(x - ox, y - oy, LAKE)[0] > 42 and gap(x - ox, y - oy, STAIR)[0] > 24 and gap(x - ox, y - oy, RILL)[0] > 12 and math.hypot(x - ox - sx, y - oy - sy) > 14
     c.spread(900, (ox - 420, ox + 620, oy - 700, oy + 640), lambda x, y: free(x, y) and noise(x, y, 110) > 0, (3.2, 6), 0.85, detail=-1)
     c.spread(260, (ox + 60, ox + 640, oy - 760, oy - 420), lambda x, y: c.at(x, y) < 60 and noise(x, y, 90) > -0.2, (5, 8), 0, color=(0.36, 0.25, 0.05), detail=-1)
     for _ in range(90):

@@ -181,6 +181,12 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       d: 'M1432 744 Q1435 770 1452 794 C1474 825 1515 814 1538 835 S1584 842 1610 857 Q1646 877 1700 864 M1700 864 C1667 885 1669 901 1641 910 Q1612 916 1601 936 C1598 941 1593 941 1596 938 L1600 930 Q1601 927 1598 929 L1591 937 Q1589 939 1592 939 L1594 939 1588 942',
       exists: span(at('SA', 1000), at('TA', 3019)),
     },
+    // A book-described route: the pass and the path beside the torrent, then the old road from Moria.
+    {
+      id: 'redhorn-path',
+      exists: span(at('YT', 1250)),
+      d: 'M950 530 Q963 528 980 532 Q989 536 995 542 Q1001 548 1003 555 M999 560 Q1001 569 1002 576 Q1004 580 1007 586 Q1017 599 1027 608 T1058 629',
+    },
     {
       id: 'gondor-road',
       d: 'M1236 940 C1250 939 1268 958 1280 950 L1286 945.5 M1290 942.5 L1296 938 Q1304 932 1324 944 T1372 956 M1236 940 Q1174 1042 1004 1018 T796 1096',
@@ -350,7 +356,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'nimrodel',
       width: 1.35,
-      d: 'M965 555 Q1006 558 1013 582 T1060 625',
+      d: 'M971 599 Q995 604 1014 613 T1060 625',
     },
     {
       id: 'entwash',
@@ -366,8 +372,15 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'C1050 857 1042 850 1053 848 Q1062 846 1064.125 835.75',
     },
     {
+      // The torrent descends from the Redhorn Gate into the northern tip of Mirrormere.
+      id: 'dimrill-torrent',
+      width: 1.3,
+      d: 'M984 533 Q994 538 998 545 T1007 560',
+    },
+    {
       id: 'celebrant',
-      d: 'M976 576 Q991 578 997 589 T1020 604 Q1037 603 1045 615 T1060 625 Q1072 623 1085 626 T1115 615 Q1139 604 1152 612 T1179 615',
+      // Its spring is below Mirrormere; keep a dry interval between lake and river.
+      d: 'M1010 583 Q1010 592 1020 604 Q1037 603 1045 615 T1060 625 Q1072 623 1085 626 T1115 615 Q1139 604 1152 612 T1179 615',
       width: 2.2,
     },
     {

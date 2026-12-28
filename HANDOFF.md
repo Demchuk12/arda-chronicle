@@ -15,6 +15,9 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
   the divided Adurant, hills, woods, seven place pages, and date-sensitive Ard-galen/Anfauglith. The
   Beleriand height tiles have been regenerated; the maps and positions remain original reconstructions.
   No 3D city meshes have been changed in this pass.
+- **Dimrill Dale follow-up (2026-12-28):** Mirrormere, the Redhorn Pass, the Dimrill Stair and
+  the separate Silverlode spring have linked pages and atlas geometry. The Misty Mountains tile
+  and Moria model reflect the separate spring; the viewer has a new close stop at its stone lip.
 - **Open:** the speed on a real phone was never measured, only with software rendering. The owner reported
   a slow map once, so compare a resting frame at phone size before adding load.
 - **Branches:** `main` deploys to production (https://arda-chronicle.vercel.app), so a merge needs the owner's

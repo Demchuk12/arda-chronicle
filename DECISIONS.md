@@ -568,3 +568,25 @@
   in FA 455 and the green mound after FA 472; the War of Wrath transition uses its pre-flood
   surface. See _The Silmarillion_ chapters 18 and 20. The name Taur-nu-Fuin replaces Dorthonion on
   the atlas after FA 455, while the new pine groves represent the geographical woodland.
+
+- **Dimrill Dale hydrology (2026-12-28).** The old atlas omitted Mirrormere and placed the
+  start of the Silverlode high in the Misty Mountains. The lake now sits below the Great Gates,
+  with its narrow northern tip receiving the Dimrill Stair torrent. The Silverlode rises
+  separately south of the lake; the Nimrodel still flows in from the western foothills and
+  joins it near Lothlórien. The pass of the Redhorn, the stair, the lake and the source have
+  linked place pages and the reconstructed pass route is dated by the existing Moria convention.
+  The three peaks have distinct labels, with Caradhras north and Celebdil south. Based on
+  _The Fellowship of the Ring_, Book II, chapters 3, 4 and 6; chapter references cross-checked in
+  [Dimrill Dale](https://tolkiengateway.net/wiki/Dimrill_Dale),
+  [Mirrormere](https://tolkiengateway.net/wiki/Mirrormere),
+  [Dimrill Stair](https://tolkiengateway.net/wiki/Dimrill_Stair),
+  [Celebrant](https://tolkiengateway.net/wiki/Celebrant) and
+  [Nimrodel](https://tolkiengateway.net/wiki/Nimrodel_%28river%29).
+  Lake and stream widths are interpretive and exaggerated at atlas scale to remain legible.
+  The rebuilt Misty Mountains height tile includes the new water mask and valleys.
+  The existing Moria model also now has a separate natural source, deliberately below the
+  level of Mirrormere, and a continuous descending stream in its channel. Its outline, sizes and
+  stone lip are artistic reconstruction. A separate camera stop makes the spring visible without
+  adding a new mesh loader or shader. The closed oval water surface ends at the spillway; the
+  adjacent ground and stones use existing WHOLE marks so phone mesh simplification cannot flatten
+  the source.

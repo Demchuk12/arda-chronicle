@@ -196,6 +196,9 @@ export const NAMES = {
   ettenmoors: { uk: 'Етенські Пустища', original: 'Ettenmoors' },
   'ered-luin': { uk: 'Сині гори', original: 'Blue Mountains' },
   caradhras: { uk: 'Карадрас', original: 'Caradhras' },
+  fanuidhol: { uk: 'Фануїдол', original: 'Fanuidhol' },
+  celebdil: { uk: 'Келебділ', original: 'Celebdil' },
+  nimrodel: { uk: 'Німродель', original: 'Nimrodel' },
   'grey-mountains': { uk: 'Сірі гори', original: 'Grey Mountains' },
   'withered-heath': { uk: 'Суха Пустка', original: 'Withered Heath' },
   forodwaith: { uk: 'Фородвайт', original: 'Forodwaith' },
@@ -280,6 +283,21 @@ export const NAMES = {
       { uk: 'Азанулбізар', original: 'Azanulbizar' },
       { uk: 'Нандугіріон', original: 'Nanduhirion' },
     ],
+  },
+  mirrormere: {
+    uk: 'Дзеркальне озеро',
+    original: 'Mirrormere',
+    aliases: [{ uk: 'Келед-зарам', original: 'Kheled-zâram' }],
+  },
+  'redhorn-gate': {
+    uk: 'Перевал Червоного Рогу',
+    original: 'Redhorn Gate',
+  },
+  'dimrill-stair': { uk: 'Дімрільські сходи', original: 'Dimrill Stair' },
+  'silverlode-springs': {
+    uk: 'Витоки Срібложилки',
+    original: 'Springs of the Silverlode',
+    aliases: [{ uk: 'Кібіл-Нала', original: 'Kibil-nâla' }],
   },
   lorien: {
     uk: 'Лотлорієн',

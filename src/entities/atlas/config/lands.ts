@@ -125,6 +125,9 @@ export const LAND_LABELS: MapLabel[] = [
     exists: LATER,
   },
   { id: 'caradhras-land', text: NAMES.caradhras.uk, x: 966, y: 516, kind: 'near', exists: LATER },
+  { id: 'fanuidhol-land', text: NAMES.fanuidhol.uk, x: 977, y: 547, kind: 'near', exists: LATER },
+  { id: 'celebdil-land', text: NAMES.celebdil.uk, x: 958, y: 588, kind: 'near', exists: LATER },
+  { id: 'nimrodel-land', text: NAMES.nimrodel.uk, x: 1014, y: 619, kind: 'near', exists: LATER },
   {
     id: 'grey-mountains-land',
     text: NAMES['grey-mountains'].uk,
