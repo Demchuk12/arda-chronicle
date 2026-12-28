@@ -24,6 +24,11 @@ export const routes: Routes = [
     loadComponent: () => import('@pages/figures').then((m) => m.FiguresListPage),
   },
   {
+    path: 'postati/rodovody',
+    title: `Родоводи · ${SITE}`,
+    loadComponent: () => import('@pages/figures').then((m) => m.GenealogyPage),
+  },
+  {
     path: 'postati/:slug',
     title: `Постать · ${SITE}`,
     loadComponent: () => import('@pages/figures').then((m) => m.FigureDetailPage),
@@ -37,6 +42,11 @@ export const routes: Routes = [
     path: 'artefakty/:slug',
     title: `Артефакт · ${SITE}`,
     loadComponent: () => import('@pages/artifacts').then((m) => m.ArtifactDetailPage),
+  },
+  {
+    path: 'mistsia',
+    title: `Місця · ${SITE}`,
+    loadComponent: () => import('@pages/places').then((m) => m.PlacesListPage),
   },
   {
     path: 'mistsia/:slug',

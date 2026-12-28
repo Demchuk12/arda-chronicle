@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { BATTLES } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
 import type { PlaceEntry, PlaceKind } from '@entities/place';
-import { formatShort } from '@shared/lib';
+import { formatParam, formatShort, type ArdaDate } from '@shared/lib';
 
 const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
   city: 'Місто',
@@ -29,12 +29,18 @@ const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
 })
 export class PlacePanel {
   readonly place = input.required<PlaceEntry>();
+  readonly date = input<ArdaDate>();
   readonly planAvailable = input(false);
   readonly planOpen = input(false);
   readonly modelAvailable = input(false);
   readonly planToggle = output<void>();
   readonly descend = output<void>();
   readonly closed = output<void>();
+
+  protected readonly placeParams = computed(() => {
+    const date = this.date();
+    return date ? { t: formatParam(date) } : {};
+  });
 
   protected readonly kindLabel = computed(() => KIND_LABELS[this.place().kind]);
 

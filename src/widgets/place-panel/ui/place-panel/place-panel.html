@@ -58,7 +58,9 @@
     }
 
     <footer class="foot">
-      <a class="more" [routerLink]="['/mistsia', place().slug]">Сторінка місця →</a>
+      <a class="more" [routerLink]="['/mistsia', place().slug]" [queryParams]="placeParams()"
+        >Сторінка місця →</a
+      >
     </footer>
   }
 </aside>

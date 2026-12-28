@@ -1,0 +1,38 @@
+:host {
+  position: absolute;
+  inset-inline-end: var(--vd-space-5);
+  inset-block-end: var(--vd-space-5);
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--ac-rule);
+  background: color-mix(in srgb, var(--ac-paper) 97%, transparent);
+  color: var(--ac-ink);
+  font-size: var(--vd-text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.reference-caption {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.6rem;
+  justify-content: space-between;
+  inline-size: 100%;
+}
+
+.reference-bar {
+  display: block;
+  height: 0.35rem;
+  border: solid currentColor;
+  border-width: 0 1px 2px;
+  box-sizing: border-box;
+}
+
+@media (width < 40rem) {
+  :host {
+    inset-inline-end: 0.5rem;
+    inset-block-end: 0.5rem;
+  }
+}

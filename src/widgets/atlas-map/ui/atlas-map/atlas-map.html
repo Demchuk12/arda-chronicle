@@ -1,6 +1,10 @@
 <div class="frame">
   <div class="sheet" [class.relief]="rendered()" [class.cinema]="caption()">
-    <canvas #canvas aria-hidden="true"></canvas>
+    <canvas
+      #canvas
+      [style.visibility]="styleChoice() === 'engraving' ? 'hidden' : null"
+      aria-hidden="true"
+    ></canvas>
     <svg
       #svg
       (pointerdown)="skip()"
@@ -332,10 +336,28 @@
     @if (caption(); as scene) {
       <ac-scene-caption [scene]="scene" (skip)="skip()" />
     }
-    <ac-map-zoom [inert]="!!caption()" class="zoom" (changeScale)="zoomBy($event)" />
+    <ac-map-zoom
+      [inert]="!!caption()"
+      class="zoom"
+      [styleChoice]="styleChoice()"
+      [reliefAvailable]="reliefAvailable()"
+      [layers]="layers()"
+      (changeScale)="zoomBy($event)"
+      (resetRequested)="resetView()"
+      (changeStyle)="changeStyle($event)"
+      (changeLayer)="changeLayer($event)"
+      (layoutChanged)="scheduleLabels()"
+    />
 
     @if (!caption()) {
       <ac-map-legend [relief]="rendered()" (layoutChanged)="scheduleLabels()" />
+      @if (reference().units) {
+        <ac-map-reference
+          class="map-reference"
+          [reading]="reference()"
+          [factor]="relativeScale()"
+        />
+      }
     }
   </div>
 </div>

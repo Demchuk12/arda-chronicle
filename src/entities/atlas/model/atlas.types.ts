@@ -41,6 +41,8 @@ export interface Place {
   y: number;
   side: LabelSide;
   exists?: Existence;
+  /** Mark only when selected from the catalog; avoid adding a permanent map symbol. */
+  selectedOnly?: boolean;
   /** Marked only in a close view. */
   near?: boolean;
   /** Marked once a region, such as Númenor, fills the view. */

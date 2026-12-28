@@ -65,6 +65,17 @@ export class Journey {
     if (this.playing) this.finish?.();
   }
 
+  /** Stop pending and ambient renders while the user reads the engraved map. */
+  pause(): void {
+    this.generation++;
+    this.playing = false;
+    this.draw = undefined;
+    this.finish = undefined;
+    cancelAnimationFrame(this.frame);
+    this.caption(null);
+    this.ready(false);
+  }
+
   async show(date: ArdaDate, origin: ArdaDate | undefined, visible: ReadonlySet<string>) {
     const id = ++this.generation;
     const { events: crossed, reverse } = crossing(origin ?? date, date);

@@ -80,6 +80,28 @@ Each milestone ends with a working deploy.
   - [x] Years of the Lamps and the Trees (2026-12-26): models of Utumno, Illuin, Ormal, Almaren, Valmar, Taniquetil and Formenos; woods, rivers, the Iron Mountains and the blight of Utumno on the map; seven more events
   - [x] Downs and streambeds under the plains, stands in the forests and shoals in the rivers of the map (2026-12-26)
 
+## M12 — Realism and atlas exploration (2026-12-28)
+
+- [x] Search across original, Ukrainian and alternative place names and a mobile-friendly
+      location catalog with a lazy-loaded 3D poster gallery; jump to a valid historical date
+      and keep shareable URL state.
+- [x] Flagship realism pass: Minas Tirith, Gondolin and Rivendell rebuilt with more coherent
+      terrain, distinctive quarters and scale cues; shared material weathering and atmosphere.
+      Gondolin includes a portrait opening camera.
+- [x] Independent cartographic overlay controls, engraved/relief mode, reset and schematic
+      reference scale without implying surveyed distances.
+- [x] Timeline of dated events with primary-source notes and map links, figure crosslinks,
+      source-cited partial genealogies of Finwë, the Half-elven and Númenor/Elendil.
+- [x] Date-selected camera states for Fornost, Amon Sûl and Utumno; comparison controls,
+      illustrated fallbacks and scale in reconstructed model metres.
+- [ ] Add continuous camera-distance model LOD and animated daily life; keep existing
+      static city figures and phone meshes as the baseline.
+- [ ] Extend date-specific model geometry to cities without both states (for example
+      Ost-in-Edhil before and after the sack).
+- [ ] Continue regional style and practical-scale improvements across other locations;
+      see [realism and reconstruction guidelines](docs/realism-style.md).
+- [ ] Validate legibility, memory and FPS on physical low/mid-range phones and desktop GPUs.
+
 ## M6 atlas progress
 
 - [x] Original world and regional path layers including a dedicated Beleriand view.

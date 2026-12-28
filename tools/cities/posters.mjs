@@ -8,12 +8,18 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, '../../public');
 const portrait = process.argv.includes('--portrait');
-const asked = process.argv.slice(2).filter((arg) => arg !== '--portrait');
+const viewId = process.argv.find((arg) => arg.startsWith('--view='))?.slice(7);
+const asked = process.argv
+  .slice(2)
+  .filter((arg) => arg !== '--portrait' && !arg.startsWith('--view='));
+if (viewId && (!asked.length || !/^[a-z0-9-]+$/.test(viewId)))
+  throw new Error('Pass a slug and a valid --view=ID');
 const size = portrait ? { width: 480, height: 800 } : { width: 1200, height: 640 };
 const all = readFileSync(
   join(HERE, '../../src/widgets/model-viewer/config/modelled-places.ts'),
   'utf8',
 )
+  .split('] as const;')[0]
   .match(/'[\w-]+',/g)
   .map((slug) => slug.slice(1, -2));
 
@@ -30,7 +36,11 @@ const browser = await chromium.launch({
 });
 for (const slug of asked.length ? asked : all) {
   const page = await browser.newPage({ viewport: size });
-  page.on('pageerror', (error) => console.error(slug, error.message));
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
   await page.route('http://site/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<body>' });
@@ -41,11 +51,16 @@ for (const slug of asked.length ? asked : all) {
   });
   await page.goto('http://site/');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  const url = await page.evaluate(({ name, width, height }) => window.poster(name, width, height), {
-    name: slug,
-    ...size,
-  });
-  const suffix = portrait ? '.portrait' : '';
+  const url = await page.evaluate(
+    ({ name, width, height, viewId }) => window.poster(name, width, height, viewId),
+    {
+      name: slug,
+      ...size,
+      viewId,
+    },
+  );
+  if (errors.length) throw new Error(`${slug}: ${errors.join('\n')}`);
+  const suffix = (viewId ? `.${viewId}` : '') + (portrait ? '.portrait' : '');
   writeFileSync(
     join(PUBLIC, 'models', `${slug}${suffix}.webp`),
     Buffer.from(url.split(',')[1], 'base64'),

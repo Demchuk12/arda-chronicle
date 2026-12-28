@@ -1,3 +1,4 @@
+import { modelScale, type ModelScale } from './model-scale';
 import {
   ACESFilmicToneMapping,
   BackSide,
@@ -276,6 +277,7 @@ export async function createCityStage(
   city: City,
   calm: boolean,
   arrival = false,
+  onScale?: (scale: ModelScale | undefined) => void,
 ) {
   const phone = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 900;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -381,6 +383,7 @@ export async function createCityStage(
   let holding = false;
   let frame = 0;
   let last = 0;
+  let scaleKey = '';
 
   function poseFor(target: CityView): Pose {
     const [x, y, z] = target.at;
@@ -389,7 +392,15 @@ export async function createCityStage(
     return {
       at: new Vector3(x, z, -y),
       turn: MathUtils.degToRad(target.from),
-      lift: MathUtils.degToRad(target.lift),
+      lift: MathUtils.degToRad(
+        target.portraitLift === undefined
+          ? target.lift
+          : MathUtils.lerp(
+              target.lift,
+              target.portraitLift,
+              1 - MathUtils.smoothstep(camera.aspect, 0.55, 1),
+            ),
+      ),
       distance: target.distance * fit,
     };
   }
@@ -461,6 +472,14 @@ export async function createCityStage(
     place();
     if (!moving || !lit) light();
     renderer.render(scene, camera);
+    if (onScale) {
+      const scale = modelScale(pose.distance, FIELD, canvas.clientWidth, canvas.clientHeight);
+      const key = scale ? `${scale.metres}:${scale.pixels}` : '';
+      if (key !== scaleKey) {
+        scaleKey = key;
+        onScale(scale);
+      }
+    }
     if (moving) request();
   }
   function request() {

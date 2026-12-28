@@ -1,6 +1,6 @@
 :host {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(22rem, 1fr) auto;
   gap: var(--vd-space-3);
   block-size: 100%;
   padding: 0 var(--vd-space-5) var(--vd-space-4);
@@ -49,6 +49,8 @@
   .cartouche {
     inset-block-start: var(--vd-space-5);
     inset-inline-start: var(--vd-space-5);
+    max-inline-size: calc(100% - 8.5rem);
+    box-sizing: border-box;
     padding: var(--vd-space-2) var(--vd-space-3);
   }
 
@@ -82,5 +84,19 @@
     padding: var(--vd-space-2);
     font-size: var(--vd-text-sm);
     pointer-events: none;
+  }
+}
+
+.compact-caption {
+  display: none;
+}
+
+@media (width <= 340px) {
+  .full-caption {
+    display: none;
+  }
+
+  .compact-caption {
+    display: inline;
   }
 }

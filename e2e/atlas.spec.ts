@@ -333,7 +333,9 @@ test('the First Age has places that rise, fall and lead to their pages', async (
   await page.getByRole('link', { name: /Сторінка місця/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Нарґотронд' })).toBeVisible();
   await page.goto('/epokhy/first-age');
-  await expect(page.getByRole('row', { name: /ПЕ 510.*Падіння Ґондоліна/ })).toBeVisible();
+  const fall = page.locator('.timeline-entry').filter({ hasText: 'Падіння Ґондоліна' });
+  await expect(fall).toBeVisible();
+  await expect(fall).toContainText('ПЕ 510');
 });
 
 test('river banks widen downstream and preserve tributaries and underground gaps', async ({

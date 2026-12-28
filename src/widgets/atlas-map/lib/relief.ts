@@ -488,7 +488,7 @@ export function createRelief(
     return group;
   };
   const towns = atlas.places
-    .filter((place) => !OPEN_LAND.has(place.slug))
+    .filter((place) => !place.selectedOnly && !OPEN_LAND.has(place.slug))
     .map((place) => ({ mesh: settlement(place.x, place.y), slug: place.slug }));
   // Cities of Númenor carry no marks on the map, so they are not among its places.
   const island = NUMENOREAN_CITIES.map(([x, y]) => settlement(x, y, 1.7));

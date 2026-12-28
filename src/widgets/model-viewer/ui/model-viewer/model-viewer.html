@@ -18,26 +18,53 @@
       (wheel)="wheel($event)"
       (contextmenu)="$event.preventDefault()"
     ></canvas>
+    @if (model().kind === 'city' && state() !== 'ready') {
+      <picture>
+        @if (portraitPoster()) {
+          <source
+            media="(max-width: 47.99rem)"
+            [srcset]="'models/' + model().slug + '.portrait.webp'"
+          />
+        }
+        <img
+          class="poster"
+          [src]="poster()"
+          [alt]="state() === 'failed' ? model().description : ''"
+        />
+      </picture>
+    }
     @switch (state()) {
       @case ('closed') {
-        <picture>
-          @if (portraitPoster()) {
-            <source
-              media="(max-width: 47.99rem)"
-              [srcset]="'models/' + model().slug + '.portrait.webp'"
-            />
-          }
-          <img class="poster" [src]="'models/' + model().slug + '.webp'" alt="" />
-        </picture>
         <button type="button" class="open" (click)="open()">Роздивитися у 3D</button>
       }
       @case ('loading') {
-        <p class="status">Модель завантажується…</p>
+        <p class="status" role="status">Модель завантажується…</p>
       }
       @case ('failed') {
-        <p class="status">Цей браузер не може показати 3D-модель.</p>
+        <p class="status" role="status">
+          Цей браузер не може показати 3D-модель.
+          @if (model().kind === 'city') {
+            Залишено ілюстрацію.
+          }
+        </p>
       }
       @case ('ready') {
+        @if (scale(); as reference) {
+          <div
+            class="model-scale"
+            role="img"
+            [attr.aria-label]="
+              'Приблизний масштаб реконструкції на відстані до центру кадру: ' + scaleText()
+            "
+          >
+            <span>{{ scaleText() }}</span>
+            <span
+              class="scale-bar"
+              [style.inline-size.px]="reference.pixels"
+              aria-hidden="true"
+            ></span>
+          </div>
+        }
         <div class="tools" role="group" aria-label="Керування моделлю">
           <button type="button" aria-label="Повернути ліворуч" (click)="turn(-0.6)">⟲</button>
           <button type="button" aria-label="Повернути праворуч" (click)="turn(0.6)">⟳</button>
@@ -57,7 +84,30 @@
     }
   </div>
   <figcaption>
+    @if (historical(); as period) {
+      <p class="note historical-state">
+        <strong>Початковий ракурс за вибраною датою:</strong> {{ period.label }}.
+      </p>
+    }
     @if (state() === 'ready' || state() === 'loading') {
+      @if (comparisons().length) {
+        <div
+          class="ac-chips historical-comparison"
+          role="group"
+          aria-label="Порівняння історичних станів"
+        >
+          @for (choice of comparisons(); track choice.viewId) {
+            <button
+              type="button"
+              class="ac-chip"
+              [attr.aria-pressed]="choice.views.includes(view().id)"
+              (click)="chooseHistorical(choice.viewId)"
+            >
+              {{ choice.label }}
+            </button>
+          }
+        </div>
+      }
       <div class="ac-chips">
         @for (item of model().views; track item.id) {
           <button
@@ -71,10 +121,19 @@
         }
       </div>
     }
-    @if (state() !== 'closed') {
+    @if (state() === 'ready' || state() === 'loading') {
       <p class="note" aria-live="polite">{{ view().note }}</p>
     } @else {
       <p class="note">{{ model().description }}.</p>
+      @if (historical() && state() === 'closed') {
+        <p class="note">Відкрийте 3D, щоб порівняти вигляд місця до та після руйнування.</p>
+      }
+    }
+    @if (model().kind === 'city') {
+      <p class="note reconstruction">
+        Авторська реконструкція за описами. Масштаб 3D умовний; точні розміри й деталі забудови не
+        всюди відомі.
+      </p>
     }
   </figcaption>
 </figure>

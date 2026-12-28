@@ -1,0 +1,88 @@
+<div class="search-bar">
+  <div class="search-wrap" (focusout)="closeSearch($event)">
+    <label for="atlas-place-search" class="vd-visually-hidden">Пошук місця</label>
+    <input
+      #search
+      id="atlas-place-search"
+      type="search"
+      role="combobox"
+      aria-autocomplete="list"
+      [attr.aria-controls]="open() ? 'atlas-place-results' : null"
+      [attr.aria-expanded]="open()"
+      [attr.aria-activedescendant]="open() && results().length ? 'atlas-result-' + active() : null"
+      placeholder="Пошук місця або іншої назви…"
+      autocomplete="off"
+      [value]="query()"
+      (input)="setQuery($event)"
+      (focus)="expanded.set(true)"
+      (keydown)="handleKey($event)"
+    />
+    @if (open()) {
+      <div class="popover">
+        <ul id="atlas-place-results" role="listbox" aria-label="Знайдені місця">
+          @for (hit of results(); track hit.place.slug; let i = $index) {
+            <li
+              [id]="'atlas-result-' + i"
+              role="option"
+              tabindex="-1"
+              (keydown)="handleKey($event)"
+              [attr.aria-selected]="active() === i"
+              (pointerdown)="$event.preventDefault()"
+              (click)="choose(hit)"
+            >
+              <strong>{{ hit.place.name.uk }}</strong>
+              <span>{{
+                hit.match === hit.place.name.uk ? hit.place.name.original : hit.match
+              }}</span>
+              <small>{{ formatShort(hit.date) }}</small>
+            </li>
+          }
+        </ul>
+        @if (!results().length) {
+          <p class="empty">Місць не знайдено.</p>
+        }
+        <a routerLink="/mistsia" [queryParams]="{ q: query(), t: formatParam(date()) }">
+          Усі результати ({{ allResults().length }}) →
+        </a>
+      </div>
+    }
+  </div>
+  <a class="catalog" routerLink="/mistsia" [queryParams]="{ t: formatParam(date()) }">Каталог</a>
+  <button
+    type="button"
+    class="date-toggle"
+    [attr.aria-expanded]="dateOpen()"
+    aria-controls="exact-date"
+    (click)="toggleDate()"
+  >
+    {{ formatShort(date()) }} · Рік
+  </button>
+</div>
+@if (dateOpen()) {
+  <form id="exact-date" class="date-form" (submit)="jump($event)">
+    <label>
+      Епоха
+      <select aria-label="Епоха" (change)="selectEra($event)">
+        @for (item of eras; track item.id) {
+          <option [value]="item.id" [selected]="item.id === era()">{{ item.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Рік
+      <input
+        type="number"
+        min="1"
+        [max]="maximumYear()"
+        step="1"
+        [value]="year()"
+        (input)="selectYear($event)"
+        required
+      />
+    </label>
+    <button type="submit">Перейти</button>
+    @if (dateError()) {
+      <p role="alert">{{ dateError() }}</p>
+    }
+  </form>
+}

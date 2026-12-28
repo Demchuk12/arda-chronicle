@@ -66,7 +66,7 @@ test('Nen Hithoel encloses Tol Brandir and connects both reaches of the Anduin',
   await page.getByRole('link', { name: 'Парт-Ґалені' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Парт-Ґален');
   await page.goto('/epokhy/third-age');
-  const event = page.getByRole('row').filter({ hasText: 'Розпад Братства' });
+  const event = page.locator('.timeline-entry').filter({ hasText: 'Розпад Братства' });
   await expect(event).toBeVisible();
   await event.getByRole('link', { name: 'Амон Гену' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Амон Ген');

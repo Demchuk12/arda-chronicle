@@ -3,7 +3,7 @@ import { cityBySlug } from '../../src/widgets/model-viewer/config/cities';
 import { createCityStage } from '../../src/widgets/model-viewer/lib/city-stage';
 
 /** The first view of a city as a picture, shown before the model is asked for. */
-async function poster(slug: string, width: number, height: number) {
+async function poster(slug: string, width: number, height: number, viewId?: string) {
   const city = cityBySlug(slug);
   if (!city) throw new Error(`No model of ${slug}`);
   const canvas = document.createElement('canvas');
@@ -11,7 +11,9 @@ async function poster(slug: string, width: number, height: number) {
   document.body.append(canvas);
   const stage = await createCityStage(canvas, city, true);
   stage.resize();
-  stage.show(city.views[0]);
+  const view = viewId ? city.views.find((v) => v.id === viewId) : city.views[0];
+  if (!view) throw new Error(`Unknown view ${viewId} for ${slug}`);
+  stage.show(view);
   const sheet = document.createElement('canvas');
   sheet.width = width;
   sheet.height = height;

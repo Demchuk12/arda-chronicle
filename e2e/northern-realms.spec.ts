@@ -121,8 +121,10 @@ test('Carn Dum is a linked historical location, and the division is in the chron
   await expect(page.getByRole('heading', { name: 'Анґмар' })).toBeVisible();
 
   await page.goto('/epokhy/third-age');
-  await expect(page.getByRole('row').filter({ hasText: 'Поділ Арнору' })).toContainText('861');
-  await expect(page.getByRole('row').filter({ hasText: 'Падіння Амон-Сула' })).toContainText(
-    '1409',
+  await expect(page.locator('.timeline-entry').filter({ hasText: 'Поділ Арнору' })).toContainText(
+    '861',
   );
+  await expect(
+    page.locator('.timeline-entry').filter({ hasText: 'Падіння Амон-Сула' }),
+  ).toContainText('1409');
 });

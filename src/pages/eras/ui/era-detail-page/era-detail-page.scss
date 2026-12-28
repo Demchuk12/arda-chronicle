@@ -1,0 +1,130 @@
+.timeline-intro {
+  color: var(--ac-muted);
+  max-inline-size: 48rem;
+}
+
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: var(--vd-space-5) 0 0;
+}
+
+.timeline-entry {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  gap: var(--vd-space-5);
+  scroll-margin-block-start: var(--vd-space-4);
+}
+
+.timeline-date {
+  display: flex;
+  flex-direction: column;
+  padding-block-start: 0.3rem;
+  color: var(--ac-cinnabar);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-end {
+  font-size: 0.9em;
+  font-weight: 400;
+}
+
+.timeline-content {
+  position: relative;
+  border-inline-start: 1px solid var(--ac-rule);
+  min-inline-size: 0;
+  padding: var(--vd-space-2) 0 var(--vd-space-6) var(--vd-space-5);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.8rem;
+    inset-inline-start: -0.34rem;
+    inline-size: 0.65rem;
+    block-size: 0.65rem;
+    border: 2px solid var(--ac-cinnabar);
+    border-radius: 50%;
+    background: var(--ac-paper);
+  }
+
+  h3 {
+    margin: 0 0 var(--vd-space-2);
+    font-weight: 600;
+    font-size: 1.35rem;
+  }
+
+  p {
+    margin: 0;
+    max-inline-size: 52rem;
+  }
+}
+
+.timeline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--vd-space-2) var(--vd-space-4);
+  margin-block: var(--vd-space-3) var(--vd-space-2);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--ac-cinnabar);
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+  }
+}
+
+.timeline-jump {
+  font-weight: 600;
+}
+
+.event-sources {
+  color: var(--ac-muted);
+  font-size: 0.95rem;
+
+  summary {
+    cursor: pointer;
+    min-block-size: 2.75rem;
+    align-content: center;
+  }
+}
+
+@media (width < 40rem) {
+  .timeline-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-inline-start: var(--vd-space-3);
+    border-inline-start: 1px solid var(--ac-rule);
+  }
+
+  .timeline-date {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--vd-space-2);
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0.7rem;
+      inset-inline-start: calc(-1 * var(--vd-space-3) - 0.34rem);
+      inline-size: 0.65rem;
+      block-size: 0.65rem;
+      border: 2px solid var(--ac-cinnabar);
+      border-radius: 50%;
+      background: var(--ac-paper);
+    }
+  }
+
+  .timeline-content {
+    border: 0;
+    padding-inline-start: 0;
+
+    &::before {
+      content: none;
+    }
+  }
+}

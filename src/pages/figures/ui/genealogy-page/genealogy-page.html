@@ -1,0 +1,96 @@
+<article class="ac-page">
+  <a class="ac-back" routerLink="/postati">← До реєстру постатей</a>
+  <header class="ac-page-head">
+    <div class="ac-rubric small-caps">Реєстр · Родини та династії</div>
+    <h1 class="small-caps">Родоводи Арди</h1>
+    <p class="ac-subtitle">Вибрані гілки ельфійських і людських родів</p>
+  </header>
+
+  <nav class="ac-filters" aria-label="Родоводи">
+    <div class="ac-chips">
+      @for (item of trees; track item.id) {
+        <a
+          class="ac-chip"
+          routerLink="/postati/rodovody"
+          [queryParams]="{ rod: item.id }"
+          [attr.aria-current]="tree().id === item.id ? 'page' : null"
+          >{{ item.title }}</a
+        >
+      }
+    </div>
+  </nav>
+
+  <section class="ac-section" [attr.aria-label]="tree().title">
+    <h2 class="family-title">{{ tree().title }}</h2>
+    <p class="ac-prose">{{ tree().summary }}</p>
+    <div class="family-legend">
+      <span><i class="direct"></i> Діти</span>
+      <span><i class="descendant"></i> Нащадки (пропущені покоління)</span>
+      <span><b>+</b> Подружжя</span>
+    </div>
+    <p class="family-note">Неповний родовід. Підкреслені імена відкривають життєписи в реєстрі.</p>
+
+    @if (selectedPerson(); as person) {
+      <button type="button" class="ac-chip jump-person" (click)="focusPerson()">
+        Знайти: {{ person.name.uk }} ↓
+      </button>
+    }
+
+    <ul class="family-root" [class.finwe-tree]="tree().id === 'finwe'">
+      <ng-container *ngTemplateOutlet="branch; context: { $implicit: tree().root }" />
+    </ul>
+
+    <section class="ac-section">
+      <h3 class="small-caps">Джерела родоводу</h3>
+      @if (tree().id === 'finwe') {
+        <p class="family-note">
+          Суперечливе походження Ґіл-ґалада не відтворено. Родинні зв'язки подано за зазначеними
+          нижче версіями.
+        </p>
+      }
+      <ul class="ac-sources">
+        @for (source of tree().sources; track $index) {
+          <li>{{ bookTitles[source.book] }} — {{ source.section }}</li>
+        }
+      </ul>
+    </section>
+  </section>
+</article>
+
+<ng-template #person let-person>
+  <span class="family-person" [class.highlighted]="person.slug && person.slug === osoba()">
+    @if (person.slug) {
+      <a class="ac-link" [routerLink]="['/postati', person.slug]">{{ person.name }}</a>
+    } @else {
+      <strong>{{ person.name }}</strong>
+    }
+    <small>{{ person.original }}</small>
+  </span>
+</ng-template>
+
+<ng-template #branch let-node>
+  <li [class.family-descendant]="node.connection === 'descendant'">
+    @if (node.connection === 'descendant') {
+      <span class="skipped">Проміжні покоління</span>
+    }
+    <div class="family-card">
+      <div class="family-couple">
+        <ng-container *ngTemplateOutlet="person; context: { $implicit: node }" />
+        @if (node.partner; as partner) {
+          <span class="partner-sign" aria-label="У шлюбі з">+</span>
+          <ng-container *ngTemplateOutlet="person; context: { $implicit: partner }" />
+        }
+      </div>
+      @if (node.note) {
+        <p>{{ node.note }}</p>
+      }
+    </div>
+    @if (node.children?.length) {
+      <ul class="family-children">
+        @for (child of node.children; track child.name) {
+          <ng-container *ngTemplateOutlet="branch; context: { $implicit: child }" />
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

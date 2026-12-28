@@ -146,20 +146,27 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
   if(kind==0){
     // Plaster stained by rain.
     float drip=grain(vec2(p.x*1.7,p.y*.16));
-    s.color*=.86+.20*mid+.12*(drip-.5)+.12*(broad-.5);
+    // Damp streaks collect on sheltered, rough patches instead of coating every wall uniformly.
+    float damp=smoothstep(.48,.72,drip*.55+broad*.45);
+    s.color*=.89+.19*mid+.12*(drip-.5)+.14*(broad-.5);
+    s.color=mix(s.color,s.color*vec3(.76,.83,.79),damp*.47);
     s.height=.012*mid;
+    s.rough=mix(.96,.79,damp);
   }else if(kind==1){
     float on=seen(.6,px);
-    vec2 b=courses(p,vec2(1.45,.62),.022,max(.012,px*.7));
+    // Loosely cut blocks retain straight courses, but joints and edges are slightly chipped.
+    vec2 wornEdge=p+on*.038*vec2(mid-.5,broad-.5);
+    vec2 b=courses(wornEdge,vec2(1.45,.62),.022,max(.012,px*.7));
     float drip=grain(vec2(p.x*1.1,p.y*.07));
-    s.color*=(1.+on*(.20*(b.y-.5)))*mix(1.,mix(.62,1.,b.x),on);
+    vec3 stoneHue=mix(vec3(.90,.94,1.04),vec3(1.08,1.03,.92),b.y);
+    s.color*=mix(vec3(1.),stoneHue*(1.+.30*(b.y-.5)),on)*mix(1.,mix(.58,1.,b.x),on);
     s.color*=.80+.24*mid+.26*(broad-.5)+.22*(drip-.4);
     s.color=mix(s.color,s.color*vec3(.86,.90,.76),smoothstep(.55,.8,broad)*.5);
     // Repairs and old weather show as wide patches of another tone.
     float worn=grain3(spot*.26+53.);
     s.color*=mix(vec3(1.),mix(vec3(.88,.86,.83),vec3(1.07,1.06,1.03),smoothstep(.36,.62,worn)),seen(6.,px));
-    s.height=on*(.035*b.x+.02*mid);
-    s.rough=.86;
+    s.height=on*(.045*b.x+.032*mid);
+    s.rough=mix(.96,.78,mid);
   }else if(kind==2){
     // Overlapping tiles: each row rises towards its lower edge.
     float on=seen(.34,px);
@@ -206,6 +213,11 @@ Surface surfaceAt(int kind,vec3 color,vec2 p,vec3 spot,float px){
     float rib=crest(grain3(spot*vec3(.021,.012,.021)));
     float gully=crest(grain3(spot.zyx*vec3(.052,.027,.052)+9.));
     s.color*=mix(1.,.62+.34*rib+.30*gully*seen(12.,px),far);
+    // Bands of mineral colour and dampness are tied to stone ribs, not a tiled grey texture.
+    float mineral=smoothstep(.26,.70,.55*strata+.45*broad);
+    float weathered=smoothstep(.48,.82,gully*.50+broad*.50);
+    s.color*=mix(vec3(.91,.95,1.06),vec3(1.075,1.025,.90),mineral);
+    s.color=mix(s.color,s.color*vec3(.78,.86,.87),weathered*.26);
     s.height=far*(12.*rib*rib*felt(40.,px)+4.5*gully*gully*felt(16.,px))+2.2*smoothstep(0.,.8,slab)*felt(3.2,px)+.32*smoothstep(0.,.6,crack)*felt(.8,px)+.45*mid*felt(1.,px)+.10*fine*felt(.5,px);
     s.rough=.96;
   }else if(kind==6){
@@ -486,7 +498,15 @@ if(kind==9&&stars>.5){
   vec3 stir=vec3(grain(vSpot.xz*.35)-.5,0.,grain(vSpot.zx*.35+9.)-.5);
   gl_FragColor.rgb+=1.1*starlight(reflect(fro,normalize(vec3(0.,1.,0.)+.012*stir)))*mix(.08,1.,pow(1.-abs(fro.y),4.));
 }
-float lost=1.-exp(-density*length(sight)*mix(1.,.35,smoothstep(0.,420.,vSpot.y)));
+// Water reflects the colour of the sky at a shallow angle while keeping the bed at steep angles.
+if(kind==9&&stars<.5){
+  float fresnel=.025+.42*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),4.);
+  vec3 skyRay=vec3(sight.x,abs(sight.y)+.05,sight.z);
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,airColor(skyRay),fresnel);
+}
+// Haze depends on the average altitude of the ray: looking downhill does not turn a high ridge into fog.
+float rayAltitude=max(0.,(cameraPosition.y+vSpot.y)*.5);
+float lost=1.-exp(-density*length(sight)*mix(1.,.35,smoothstep(0.,420.,rayAltitude)));
 gl_FragColor.rgb=mix(gl_FragColor.rgb,airColor(sight),lost);`,
       );
   };

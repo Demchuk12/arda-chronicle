@@ -1,3 +1,4 @@
+import type { ModelScale } from './model-scale';
 import type { City, CityView } from '../config/cities';
 import type { Exhibit, ExhibitView } from '../config/exhibits';
 
@@ -22,10 +23,11 @@ export async function openStage(
   model: Model,
   calm: boolean,
   arrival: boolean,
+  onScale?: (scale: ModelScale | undefined) => void,
 ): Promise<Stage> {
   if (model.kind === 'city') {
     const { createCityStage } = await import('./city-stage');
-    return createCityStage(canvas, model, calm, arrival);
+    return createCityStage(canvas, model, calm, arrival, onScale);
   }
   const { createStage } = await import('./relic-stage');
   return createStage(canvas, model, calm);

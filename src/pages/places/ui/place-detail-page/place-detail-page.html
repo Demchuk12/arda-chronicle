@@ -1,5 +1,6 @@
 <article class="ac-page">
-  <a class="ac-back" routerLink="/">← До карти</a>
+  <a class="ac-back" routerLink="/mistsia">← До каталогу місць</a>
+  <a class="ac-back" routerLink="/" [queryParams]="backParams()">До карти →</a>
 
   @if (place(); as p) {
     <header class="ac-page-head">
@@ -18,8 +19,8 @@
 
     @if (city(); as model) {
       <!-- Each city gets its own stage, so a way from place to place starts anew. -->
-      @for (one of [model]; track one.slug) {
-        <ac-model-viewer [model]="one" />
+      @for (one of [model]; track one.slug + (period()?.viewId ?? '')) {
+        <ac-model-viewer [model]="one" [historical]="period()" />
       }
     }
 
@@ -108,7 +109,7 @@
         <ac-route-map
           [placeSlugs]="[p.slug]"
           [connect]="false"
-          [date]="p.exists?.[0]?.from"
+          [date]="date() ?? p.exists?.[0]?.from"
           caption="Розташування на карті"
         />
       </aside>

@@ -3,13 +3,14 @@ import { BATTLES, BATTLE_MARKERS } from '@entities/battle';
 import { PLACES } from '@entities/place';
 
 export function buildAtlas(): Atlas {
-  const places: readonly Place[] = PLACES.filter((p) => p.showOnMap).map((p) => ({
+  const places: readonly Place[] = PLACES.map((p) => ({
     slug: p.slug,
     name: p.name.uk,
     x: p.coords[0],
     y: p.coords[1],
     side: p.labelSide,
     exists: p.exists,
+    selectedOnly: !p.showOnMap,
     near: p.showOnMap === 'near',
     local: p.showOnMap === 'local',
   }));

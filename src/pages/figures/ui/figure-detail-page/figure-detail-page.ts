@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { artifactBySlug } from '@entities/artifact';
 import { battleBySlug } from '@entities/battle';
-import { figureBySlug, RACE_LABELS } from '@entities/figure';
+import { familyTreesFor, figureBySlug, RACE_LABELS } from '@entities/figure';
 import { formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
-import { RouteMap } from '@widgets/route-map';
+import { chronicleMapTarget, RouteMap } from '@widgets/route-map';
 
 @Component({
   selector: 'ac-figure-detail-page',
@@ -23,6 +23,18 @@ export class FigureDetailPage {
   protected readonly formatShort = formatShort;
 
   protected readonly figure = computed(() => figureBySlug(this.slug()));
+
+  protected readonly familyTrees = computed(() => familyTreesFor(this.slug()));
+
+  protected readonly timeline = computed(() =>
+    (this.figure()?.timeline ?? []).map((item) => {
+      const battle = item.battleSlug ? battleBySlug(item.battleSlug) : undefined;
+      return {
+        item,
+        target: chronicleMapTarget(item.date, item.placeSlug ?? battle?.placeSlug),
+      };
+    }),
+  );
 
   protected readonly lifeSpan = computed(() => {
     const f = this.figure();

@@ -142,3 +142,14 @@ Nísinen, the Nunduinë valley, the five Tarmasundar ridges, Noirinan, Sorontil,
 are represented from the descriptions in _Unfinished Tales_. Exact coordinates and shapes remain
 interpretive. The Númenor height tiles are regenerated; the important relationships are covered by
 a coast/road regression in e2e/atlas.spec.ts. No new 3D city model was introduced.
+
+### Realism and exploration phase
+
+See [visual realism and historical reconstruction](docs/realism-style.md). The place catalog,
+search, era timeline, partial genealogy and map layer controls are linked in the UI.
+Every reconstructed city has a camera-centred approximate metric reference, and failed
+WebGL leaves an illustration rather than an empty viewer. Three sites already included
+separate time states in the GLB: the date now selects a matching opening view for those
+states. The additional posters are produced from the selected camera by
+`node tools/cities/posters.mjs --view=dike fornost` (likewise `tower weathertop` and
+`after utumno`). These are artistic reconstructions, not new historical sources.

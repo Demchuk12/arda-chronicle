@@ -1,15 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ERA_ENTRIES, eraEntryBySlug } from '@entities/era';
+import { battleBySlug } from '@entities/battle';
 import { eventBySlug } from '@entities/event';
-import { eraOf, formatParam, formatShort, nameTab } from '@shared/lib';
+import { compareDates, eraOf, formatParam, formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
+import { chronicleMapTarget } from '@widgets/route-map';
 
 @Component({
   selector: 'ac-era-detail-page',
   imports: [RouterLink, ChronicleText],
   templateUrl: './era-detail-page.html',
+  styleUrl: './era-detail-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EraDetailPage {
@@ -26,7 +29,21 @@ export class EraDetailPage {
   });
 
   protected readonly events = computed(() =>
-    (this.era()?.keyEvents ?? []).map((s) => eventBySlug(s)).filter((ev) => ev !== undefined),
+    (this.era()?.keyEvents ?? [])
+      .map((s) => eventBySlug(s))
+      .filter((ev) => ev !== undefined)
+      .sort((a, b) => compareDates(a.date, b.date))
+      .map((event) => {
+        const battle = event.battleSlug ? battleBySlug(event.battleSlug) : undefined;
+        return {
+          event,
+          battle,
+          target: chronicleMapTarget(event.date, event.placeSlug ?? battle?.placeSlug),
+          endTarget: event.endDate
+            ? chronicleMapTarget(event.endDate, event.placeSlug ?? battle?.placeSlug)
+            : undefined,
+        };
+      }),
   );
 
   protected readonly mapParams = computed<Record<string, string>>(() => {

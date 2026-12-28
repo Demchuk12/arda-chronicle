@@ -12,6 +12,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { openStage, type Model, type ModelView, type Stage } from '../../lib/open-stage';
+import { formatModelScale, type ModelScale } from '../../lib/model-scale';
+import {
+  historicalComparisons,
+  historicalPoster,
+  type HistoricalModelState,
+} from '../../config/historical-views';
 
 interface Finger {
   x: number;
@@ -31,10 +37,28 @@ export class ModelViewer {
   /** The viewer fills its parent and opens at once: the reader comes from the map above. */
   readonly arrival = input(false);
 
-  protected readonly view = linkedSignal<ModelView>(() => this.model().views[0]);
+  readonly historical = input<HistoricalModelState>();
+
+  protected readonly view = linkedSignal<ModelView>(
+    () =>
+      this.model().views.find((v) => v.id === this.historical()?.viewId) ?? this.model().views[0],
+  );
   protected readonly state = signal<'closed' | 'loading' | 'ready' | 'failed'>('loading');
+  protected readonly comparisons = computed(() =>
+    this.model().kind === 'city' ? historicalComparisons(this.model().slug) : [],
+  );
   protected readonly wide = signal(false);
+  protected readonly scale = signal<ModelScale | undefined>(undefined);
+  protected readonly scaleText = computed(() => {
+    const scale = this.scale();
+    return scale ? formatModelScale(scale.metres) : '';
+  });
   protected readonly canWiden = !!document.fullscreenEnabled;
+  protected readonly poster = computed(
+    () =>
+      historicalPoster(this.model().slug, this.historical()) ??
+      'models/' + this.model().slug + '.webp',
+  );
   protected readonly portraitPoster = computed(() => {
     const model = this.model();
     return model.kind === 'city' && model.portraitPoster;
@@ -63,7 +87,9 @@ export class ModelViewer {
         return;
       }
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const stage = await openStage(canvas, this.model(), calm, this.arrival());
+      const stage = await openStage(canvas, this.model(), calm, this.arrival(), (scale) =>
+        this.scale.set(scale),
+      );
       if (this.destroy.destroyed) {
         stage.dispose();
         return;
@@ -85,6 +111,11 @@ export class ModelViewer {
       console.error(error);
       this.state.set('failed');
     }
+  }
+
+  protected chooseHistorical(viewId: string) {
+    const view = this.model().views.find((v) => v.id === viewId);
+    if (view) this.choose(view);
   }
 
   protected choose(view: ModelView) {

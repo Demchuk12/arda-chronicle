@@ -28,7 +28,7 @@
   padding: 0;
   list-style: none;
 
-  // All five sections stay on one line of a phone.
+  // Wrap navigation naturally on a narrow phone.
   @media (width < 30rem) {
     column-gap: var(--vd-space-3);
     font-size: var(--vd-text-sm);

@@ -46,7 +46,25 @@
           }
         </section>
 
-        @if (f.timeline.length) {
+        @if (familyTrees().length) {
+          <section class="ac-section">
+            <h2 class="small-caps">Родовід</h2>
+            <ul class="ac-inline-list">
+              @for (tree of familyTrees(); track tree.id) {
+                <li>
+                  <a
+                    class="ac-link"
+                    routerLink="/postati/rodovody"
+                    [queryParams]="{ rod: tree.id, osoba: f.slug }"
+                    >{{ tree.title }} →</a
+                  >
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (timeline().length) {
           <section class="ac-section">
             <h2 class="small-caps">Хронологія</h2>
             <div class="ac-table-wrap">
@@ -58,10 +76,23 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (item of f.timeline; track $index) {
+                  @for (entry of timeline(); track $index) {
                     <tr>
-                      <td class="ac-date-col">{{ formatShort(item.date) }}</td>
-                      <td><ac-chronicle-text [text]="item.text" /></td>
+                      <td class="ac-date-col">{{ formatShort(entry.item.date) }}</td>
+                      <td>
+                        <ac-chronicle-text [text]="entry.item.text" />
+                        <a
+                          class="ac-link timeline-map-link"
+                          routerLink="/"
+                          [queryParams]="entry.target.params"
+                          >{{
+                            entry.target.focused
+                              ? 'На карті: ' + entry.target.place!.name.uk
+                              : 'До року на карті'
+                          }}
+                          →</a
+                        >
+                      </td>
                     </tr>
                   }
                 </tbody>

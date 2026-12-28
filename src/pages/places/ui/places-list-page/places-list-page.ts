@@ -1,0 +1,72 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  PLACE_KIND_LABELS,
+  placeSpanLabel,
+  searchPlaces,
+  type PlaceKind,
+  type PlaceSearchHit,
+} from '@entities/place';
+import { DEFAULT_DATE, formatParam, formatShort, parseDate } from '@shared/lib';
+import { hasModel } from '@widgets/model-viewer';
+
+@Component({
+  selector: 'ac-places-list-page',
+  imports: [RouterLink],
+  templateUrl: './places-list-page.html',
+  styleUrl: './places-list-page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PlacesListPage {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly q = input<string>();
+  readonly kind = input<string>();
+  readonly t = input<string>();
+  readonly mode = input<string>();
+  protected readonly gallery = computed(() => this.mode() === 'gallery');
+  protected readonly kinds = Object.keys(PLACE_KIND_LABELS) as PlaceKind[];
+  protected readonly kindLabels = PLACE_KIND_LABELS;
+  protected readonly date = computed(() => parseDate(this.t()) ?? DEFAULT_DATE);
+  protected readonly formatShort = formatShort;
+  protected readonly formatParam = formatParam;
+  protected readonly placeSpanLabel = placeSpanLabel;
+  protected readonly selectedKind = computed(() =>
+    this.kinds.includes(this.kind() as PlaceKind) ? (this.kind() as PlaceKind) : undefined,
+  );
+  protected readonly matches = computed(() =>
+    searchPlaces(this.q() ?? '', this.date(), this.selectedKind()),
+  );
+  protected readonly illustrated = computed(() =>
+    this.matches().filter(({ place }) => hasModel(place.slug)),
+  );
+  protected readonly filtered = computed(() =>
+    this.gallery() ? this.illustrated() : this.matches(),
+  );
+
+  protected setMode(gallery: boolean): void {
+    this.update({ mode: gallery ? 'gallery' : null }, false);
+  }
+
+  protected setQuery(event: Event): void {
+    this.update({ q: (event.target as HTMLInputElement).value || null });
+  }
+
+  protected setKind(event: Event): void {
+    this.update({ kind: (event.target as HTMLSelectElement).value || null });
+  }
+
+  protected mapParams(hit: PlaceSearchHit) {
+    return { place: hit.place.slug, t: formatParam(hit.date) };
+  }
+
+  private update(queryParams: Record<string, string | null>, replaceUrl = true): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
+  }
+}

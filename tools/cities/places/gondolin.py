@@ -6,7 +6,8 @@ It gives a gate of iron in the west and another in the north, winding stairs up 
 Square of the Palace in the middle, the Road of Arches to the Place of the Well in the north-west,
 the Alley of Roses in the north, the Road of Pomps south to Gar Ainion, the Way of Running Waters,
 the Great Market in the east and fountains of twenty-seven fathoms. All distances and shapes are
-ours.
+ours. The districts, field paths, roof palette and eroded mountain profiles are reconstructions,
+not a claim that the texts give a measured street plan.
 """
 
 import math
@@ -58,7 +59,8 @@ MAIN = (AVENUE, ARCHES, NORTH, WATERS, EAST, ROSES)
 
 # The road from the last gate, a causeway over the water, and stairs that wind up to the western gate.
 LANDINGS = [(-706.0, -176.0, 25.0), (-706.0, 34.0, 46.0), (-672.0, 34.0, 46.0), (-672.0, -176.0, 66.0), (-640.0, -176.0, 66.0), (-640.0, -60.0, LOW)]
-CAUSEWAY = [(-1085, -585, 0.8), (-985, -470, 4.0), (-880, -335, 11.0), (-790, -235, 19.0), (-712, -178, 25.0)]
+# The western causeway meets the raised grass bank at its first landing.
+CAUSEWAY = [(-1085, -585, 3.0), (-985, -470, 4.0), (-880, -335, 11.0), (-790, -235, 19.0), (-712, -178, 25.0)]
 LAST_GATE = (-1392.0, -1172.0, 14.0)
 RAVINE = np.array([(-1120.0, -930.0), (-1260.0, -1062.0), (-1392.0, -1172.0), (-1530.0, -1290.0), (-1720.0, -1390.0), (-1930.0, -1610.0), (-2300.0, -1780.0), (-2700.0, -2100.0)])
 FLOOR = (0.0, 5.0, 14.0, 26.0, 44.0, 70.0, 120.0, 170.0)
@@ -70,7 +72,12 @@ WHITE_ = (0.755, 0.72, 0.65)
 MARBLE = (0.80, 0.785, 0.74)
 PAVE = (0.60, 0.58, 0.53)
 # Most roofs are pale stone or lead, a few are blue slate.
-ROOFS = ((0.43, 0.485, 0.52), (0.33, 0.405, 0.455), (0.59, 0.56, 0.50), (0.15, 0.225, 0.275))
+ROOFS = ((0.36, 0.43, 0.47), (0.24, 0.33, 0.38), (0.48, 0.44, 0.37), (0.12, 0.18, 0.23))
+# Distinct but subdued roofing and pale stone: the white city is not monochrome.
+PALE_GOLD = (0.62, 0.58, 0.47)
+PALE_GREY = (0.64, 0.68, 0.67)
+BLUE_SLATE = (0.19, 0.32, 0.37)
+AGED_LEAD = (0.29, 0.35, 0.33)
 ROSE = (0.42, 0.06, 0.09)
 # Houses of the lords as (direction from the crag, metres behind the brow, colours of the banner).
 LORDS = [
@@ -168,23 +175,41 @@ def build():
         t = smooth(foot, 4, out)
         crag = 24 * (noise.broken(x, y, 64, 4) - 0.5) * smooth(0, 20, out) * smooth(foot + 40, foot * 0.4, out)
         hill = top * t**1.25 + crag
-        plain = 0.8 * noise.soft(x, y, 260)
-        # Springs of the hill gather in still water round its foot and in a mere on the plain.
-        ditch = smooth(33, 14, np.abs(out - foot - 44 - 16 * noise(x, y, 210)))
+        # Amon Gwareth is an isolated rocky hill on open turf, not a plinth in a flat water tank.
+        # A thin apron of scree feathers out at its foot; the northern Caragdur stays sheer.
+        apron = 8 * smooth(foot + 55, foot - 25, out) * smooth(4, 48, out) * (1 - 0.85 * north)
+        hill += apron * (0.45 + 0.55 * noise.broken(x, y, 96, 3))
+        plain = 1.3 * noise.soft(x, y, 290) + 2.5 * smooth(880, 1240, r) * (0.65 + 0.35 * noise(x, y, 360))
+        # Water collects in the old low ground, varying in width and distance from the foot.
+        # Broader pools gather in the low reaches and narrow channels cross the high banks.
+        a = np.arctan2(y, x)
+        bank = foot + 42 + 19 * np.sin(3 * a + 0.6) + 17 * noise(x, y, 185)
+        width = 21 + 11 * (0.5 + 0.5 * noise(x, y, 160)) + 6 * np.sin(2 * a + 1.1)
+        ditch = smooth(width + 10, width * 0.50, np.abs(out - bank))
         mere = smooth(1.12, 0.92, np.hypot((x - MERE[0]) / 150, (y - MERE[1]) / 84) + 0.12 * noise(x, y, 90))
         leat = smooth(15, 8, gap(x, y, LEAT)[0])
         water = np.maximum(np.maximum(ditch, mere), leat)
         for u, v, m in POOLS:
             water = np.maximum(water, smooth(1.2, 0.8, np.hypot(x - u, (y - v) * 1.3) / m + 0.2 * noise(x, y, 26)))
-        d = r + 170 * noise(x, y, 620)
-        # Spurs and gullies run down from a crest of separate peaks.
-        wild = noise.broken(x, y, 760, 6)
-        spur = noise.broken(x + 900, y, 270, 5)
-        peaks = 0.5 + 0.5 * noise(x, y, 560)
-        open_ = 1 - 0.62 * smooth(560, 160, np.hypot(x - LAST_GATE[0], y - LAST_GATE[1]))
-        ring = open_ * smooth(1290, 2380, d) ** 1.1 * (240 + 520 * peaks + 680 * (wild - 0.3)) + 170 * (spur - 0.45) * smooth(1330, 1720, d)
-        talus = 34 * smooth(1180, 1500, d) * (0.5 + 0.5 * noise(x, y, 220))
-        z = (np.maximum(plain, 0) + np.maximum(hill, 0)) * (1 - water) - 3.4 * water + np.maximum(ring, 0) + talus
+        # Two scales of relief: overlapping foothill spurs and the distant high, enclosing ridge.
+        # Vary the mountain foot/crest independently, so different slopes do not read as
+        # segments of a uniform circular cliff. The lawn itself remains wide and level.
+        wild = noise.broken(x, y, 810, 5)
+        spur = noise.broken(x + 900, y, 310, 4)
+        peaks = 0.5 + 0.5 * noise(x, y, 610)
+        sector = 95 * np.cos(3 * a + 0.8) + 140 * np.sin(2 * a - 0.45)
+        foot_d = r + sector + 115 * noise(x, y, 620)
+        ridge_d = r - sector * 0.48 + 100 * noise(x, y, 740)
+        foothill = smooth(1320, 2080, foot_d)
+        ridge = smooth(1610, 2520, ridge_d) ** 1.35
+        open_ = 1 - 0.65 * smooth(650, 140, np.hypot(x - LAST_GATE[0], y - LAST_GATE[1]))
+        shoulder = foothill * (65 + 180 * spur + 38 * noise(x, y, 190))
+        summits = ridge * (160 + 450 * peaks + 480 * (wild - 0.23))
+        # Smaller rock ribs are felt on the high slopes, not across the grass.
+        ribs = 52 * (noise.broken(x - 310, y + 110, 165, 4) - 0.38) * ridge
+        ring = open_ * np.maximum(shoulder + summits + ribs, 0)
+        talus = 15 * smooth(1270, 1770, foot_d) * (0.65 + 0.35 * noise(x, y, 250))
+        z = (np.maximum(plain, 0) + np.maximum(hill, 0)) * (1 - water) - 3.4 * water + ring + talus
         # A road leaves the northern gate along the slope.
         d, high = on(SHELF, x, y)
         z = np.where(within, z, z + (high - z) * smooth(20, 9, d))
@@ -205,15 +230,24 @@ def build():
         out = gap(x, y, BROW)[0]
         r = np.hypot(x, y) + 110 * noise(x, y, 380)
         lawn = smooth(-260, -120, x + 0.35 * y + 90 * noise(x, y, 300))
-        return ~inside(x, y, BROW) * smooth(196, 212, out) * (r < 1210) * lawn * (np.hypot((x - MERE[0]) / 200, (y - MERE[1]) / 130) > 1)
+        # Cultivation is in discrete blocks separated by grazing ground, not one grid on the plain.
+        breaks = smooth(-0.27, 0.12, noise(x, y, 160) + 0.32 * noise(x, y, 315))
+        return ~inside(x, y, BROW) * smooth(205, 240, out) * smooth(1210, 1070, r) * lawn * breaks * (np.hypot((x - MERE[0]) / 220, (y - MERE[1]) / 155) > 1)
 
     def extra(x, y, z, slope):
         tilled = soil(x, y)
         x, y = x / WIDE, y / WIDE
         within = inside(x, y, BROW)
         out = gap(x, y, BROW)[0]
-        # Whole stretches of the fields are ripe.
-        yield 0.75 * tilled * smooth(-0.1, 0.35, noise(x, y, 170)), (0.30, 0.245, 0.055), SOIL
+        # Wet grass near springs, richer pasture on the plain, ochre fields and grey talus.
+        above = z / WIDE
+        wet = (~within) * smooth(8, 0.4, above) * smooth(0, 2.4, above) * smooth(0.16, 0.03, slope)
+        yield 0.68 * wet, (0.055, 0.123, 0.041), GRASS
+        meadow = (~within) * smooth(1500, 1030, np.hypot(x, y)) * smooth(0.3, 0.1, slope) * smooth(-0.34, 0.36, noise(x, y, 270))
+        yield 0.50 * meadow, (0.19, 0.22, 0.079), GRASS
+        yield 0.80 * tilled * smooth(-0.21, 0.18, noise(x, y, 170)), (0.29, 0.235, 0.071), SOIL
+        scree = (~within) * smooth(25, 115, above) * smooth(470, 260, above) * smooth(0.32, 0.68, slope) * smooth(-0.05, 0.42, noise(x, y, 103))
+        yield 0.7 * scree, (0.22, 0.214, 0.18), ROCK
         # Caragdur is black among the grey crags.
         yield 0.93 * (~within) * smooth(60, 170, y) * smooth(90, 62, out) * smooth(-10, 50, x) * smooth(330, 260, x) * (slope > 0.5), (0.035, 0.035, 0.04), ROCK
         yield 0.9 * within * smooth(0.66, 0.46, slope) * smooth(-0.55, -0.35, noise(x, y, 70)), PAVE, PAVING
@@ -225,7 +259,7 @@ def build():
 
     xs = np.concatenate([np.arange(-2600, -1640, 70), np.arange(-1640, -1200, 27), np.arange(-1200, -810, 36), np.arange(-810, 811, 9.4), np.arange(850, 1300, 45), np.arange(1300, 2650, 72)])
     ys = np.concatenate([np.arange(-2600, -1430, 70), np.arange(-1430, -960, 27), np.arange(-960, -610, 36), np.arange(-610, 561, 9.4), np.arange(600, 1200, 45), np.arange(1200, 2650, 72)])
-    c.ground(xs * WIDE, ys * WIDE, height, c.land((0.105, 0.170, 0.045), (0.29, 0.29, 0.28), snow=560 * WIDE, extra=extra, soil=soil, steep=(0.5, 0.9)), loose=loose)
+    c.ground(xs * WIDE, ys * WIDE, height, c.land((0.095, 0.155, 0.055), (0.255, 0.258, 0.245), snow=635 * WIDE, extra=extra, soil=soil, steep=(0.5, 0.95)), loose=loose)
     # Everything stands on the ground as it is meshed.
     c.height = lambda x, y: -c.sounding(np.asarray(x, float), np.asarray(y, float), 0.0)
     span = np.arange(-1140, 1141, 76.0)
@@ -254,31 +288,50 @@ def city(c):
     for _ in range(4000):
         # Thin spires rise everywhere between the roofs.
         x, y = rng.uniform(-620, 660), rng.uniform(-450, 390)
-        if spires > 96 or not inside(x, y, BROW) or brow(x, y) < 16 or rock(x, y) < FOOT + 10 or square(x, y) < 5 or distance(x, y) < 6:
+        # Hierarchy: neighbourhood towers are concentrated in the old civic/upper town;
+        # lower quarters are mostly houses, so the royal tower dominates the skyline.
+        high = c.at(x, y)
+        if spires >= 63 or high < 105 or (high < 126 and rng.random() < 0.66) or not inside(x, y, BROW) or brow(x, y) < 16 or rock(x, y) < FOOT + 10 or square(x, y) < 5 or distance(x, y) < 6:
             continue
         if any(math.hypot(x - u, y - v) < m + 17 for u, v, m in placed):
             continue
-        needle(c, x, y, c.at(x, y), rng.uniform(1.8, 3.0), rng.uniform(26, 58))
+        needle(c, x, y, high, rng.uniform(1.8, 3.0), rng.uniform(24, 45) + 0.14 * (high - 105))
         placed.append((x, y, 5))
         spires += 1
 
     def home(x, y, a, l, w):
         z = max(c.at(*p) for p in c.corners(x, y, a, l, w))
         kind = rng.random()
-        if kind < 0.13:
-            # A walled garden between the houses.
-            c.box(x, y, a, l, w, z - 8, z + 0.4, WHITE_, ASHLAR, top_color=(0.105, 0.19, 0.045), top_kind=GRASS)
+        # Character of each quarter follows the named streets and squares. These are invented
+        # households, not a claim that the surviving tale records their plans.
+        verdant = y > 110 and x < 165
+        merchants = x > 210 and abs(y - 72) < 180
+        lower = z < 111 or (x < -265 and y < 70)
+        garden_share = 0.31 if verdant else 0.09 if merchants else 0.14
+        stone = PALE_GOLD if lower else PALE_GREY if merchants else WHITE_
+        # In the garden quarter, slate and patinated metal frame green courtyards.
+        roof_choices = (BLUE_SLATE, ROOFS[1], AGED_LEAD, ROOFS[0]) if verdant else (ROOFS[2], ROOFS[1], ROOFS[3], AGED_LEAD) if lower else ROOFS
+        roof = roof_choices[rng.integers(len(roof_choices))]
+        if kind < garden_share:
+            c.box(x, y, a, l, w, z - 8, z + 0.4, stone, ASHLAR, top_color=(0.105, 0.19, 0.045), top_kind=GRASS)
+            # Stone enclosure with an actual opening to the lane, not a green cube.
+            q = c.corners(x, y, a, l, w)
+            for side in (0, 1, 3):
+                u, v = q[side], q[(side + 1) % 4]
+                mid, diff = (u + v) * 0.5, v - u
+                c.box(*mid, math.atan2(diff[1], diff[0]), math.hypot(*diff), 0.42, z + 0.35, z + 1.15, stone, ASHLAR)
             for u in (-0.3, 0.05, 0.33):
-                q = polar(u * l, a, *polar(rng.uniform(-0.22, 0.22) * w, a + math.pi / 2, x, y))
+                pos = polar(u * l, a, *polar(rng.uniform(-0.22, 0.22) * w, a + math.pi / 2, x, y))
                 with c.spare(u > 0.3):
-                    c.tree(*q, rng.uniform(2.6, 4.2), z + 0.4, (0.10, 0.165, 0.045), detail=-1)
-        elif kind < 0.15:
-            c.box(x, y, a, l + 1, w + 1, z - 8, z + 0.5, PAVE, ASHLAR)
-            elven.house(c, x, y, a, l, w, z + 0.5, HOUSE * rng.uniform(8, 12), ROOFS[rng.integers(4)], WHITE_)
-        elif kind < 0.42:
-            hipped(c, x, y, a, l, w, z)
+                    c.tree(*pos, rng.uniform(2.3, 3.8), z + 0.4, (0.085, 0.153, 0.045), detail=-1)
+        elif lower and kind < 0.43:
+            workshop(c, x, y, a, l, w, z, stone, roof)
+        elif merchants and kind < 0.49:
+            workshop(c, x, y, a, l, w, z, stone, roof)
+        elif kind < (0.81 if verdant else 0.59):
+            hipped(c, x, y, a, l, w, z, stone=stone, roof=roof, lower=lower)
         else:
-            terrace(c, x, y, a, l, w, z)
+            terrace(c, x, y, a, l, w, z, stone=stone, roof=roof, garden=verdant)
 
     def ok(x, y, half):
         if not inside(x, y, BROW) or distance(x, y) < half + 1.4 or brow(x, y) < half + 7 or square(x, y) < half + 2 or rock(x, y) < FOOT + 3 + half:
@@ -293,17 +346,47 @@ def city(c):
     sizes = np.array([m for *_, m in placed])
     clear = lambda x, y: ok(x, y, 1.5) and bool((np.hypot(*(spots - (x, y)).T) > sizes + 2.4).all())
     c.spread(3600, (-630, 660, -460, 390), clear, (2.4, 4.2), 0.0, color=(0.10, 0.155, 0.045), detail=-1, steep=1.4)
-    # A phone draws half of the woods.
-    dry = lambda x, y: gap(x, y, RAVINE)[0] > 80 and c.at(x, y) > 1
+    # Irregular copses in the moist foothills. Deciduous trees below, small conifers higher up.
+    # Phones omit the extra stands; detail=-1 avoids heavy crowns in both versions.
+    access = nearest([CAUSEWAY, RAVINE, SHELF[:, :2], [(-1120, -930), (-1110, -800), (-1130, -690), (-1085, -585)]])
+    dry = lambda x, y: access(x, y) > 38 and c.at(x, y) > 1
+    woods = lambda x, y: noise(x, y, 235) + 0.36 * noise(x, y, 80)
     for half in (False, True):
         with c.spare(half):
-            c.spread(800, (-1900, 1900, -1900, 1900), lambda x, y: 1230 < math.hypot(x, y) + 110 * noise(x, y, 380) and noise(x, y, 220) > -0.15 and dry(x, y), (8, 13), 0.6, detail=-1)
+            c.spread(1150, (-2100, 2100, -2100, 2100),
+                     lambda x, y: math.hypot(x, y) + 110 * noise(x, y, 380) > 1130 and 2 < c.at(x, y) < 165 and woods(x, y) > -0.03 and dry(x, y),
+                     (6.5, 11), 0.22, color=(0.067, 0.123, 0.045), detail=-1)
+            c.spread(550, (-2150, 2150, -2150, 2150),
+                     lambda x, y: 90 < c.at(x, y) < 400 and woods(x, y) > 0.21 and dry(x, y),
+                     (4.2, 7.8), 0.88, detail=-1)
+    # Fields lie inside the enclosing valley. Their paths do not turn the woodland into a road grid.
+    farm_tracks = (
+        spline([(610, -785), (710, -800), (845, -724), (970, -748), (1040, -665)], 17),
+        spline([(750, -835), (882, -916), (976, -870)], 17),
+        spline([(905, 185), (1020, 290), (1110, 425)], 17),
+        spline([(-310, 720), (-130, 755), (115, 706), (330, 650)], 18),
+    )
+    for path in farm_tracks:
+        good = c.height(path[:, 0], path[:, 1]) > 0.45
+        for run in np.split(np.arange(len(path)), np.flatnonzero(~good)):
+            run = run[good[run]]
+            if len(run) > 3:
+                c.road(path[run], 2.6, (0.205, 0.18, 0.115), SOIL, lift=0.24)
+    # Riparian willow-like clumps and boulders grow in patches rather than a planted ring.
+    for x, y, spread in ((-820, 245, 52), (-730, -520, 60), (670, -420, 50), (430, 545, 65), (-100, 620, 65), (750, 220, 50)):
+        for half in (False, True):
+            with c.spare(half):
+                c.spread(38, (x - spread, x + spread, y - spread, y + spread),
+                         lambda u, v: dry(u, v) and c.at(u, v) < 10 and gap(u, v, BROW)[0] > 120,
+                         (3.1, 6.0), 0.0, color=(0.083, 0.14, 0.038), detail=-1)
     # Trees ring the mere, and round boulders lie in the lawn by clear pools.
-    for k in range(34):
-        a = k * TAU / 34
-        x, y = MERE[0] + 184 * math.cos(a), MERE[1] + 114 * math.sin(a)
-        if gap(x, y, LEAT)[0] > 18:
-            c.tree(x, y, rng.uniform(5, 7.5), detail=0)
+    for k in range(46):
+        a = k * TAU / 46 + rng.uniform(-0.08, 0.08)
+        if math.sin(3 * a + 0.4) < -0.28:
+            continue
+        x, y = MERE[0] + rng.uniform(172, 207) * math.cos(a), MERE[1] + rng.uniform(105, 140) * math.sin(a)
+        if gap(x, y, LEAT)[0] > 18 and c.at(x, y) > 0.6:
+            c.tree(x, y, rng.uniform(4.5, 7.5), detail=0)
     for u, v, m in POOLS:
         for k in range(9):
             x, y = polar(m * rng.uniform(1.15, 2.6), rng.uniform(0, TAU), u, v)
@@ -423,10 +506,11 @@ def bays(c, x, y, a, run, low, h, step=3.6, door=False, wide=1.15, thin=False):
                 c.window(*q, low + h * 0.26, a, wide, h * 0.5, pointed=True)
 
 
-def terrace(c, x, y, a, l, w, z):
+def terrace(c, x, y, a, l, w, z, stone=WHITE_, roof=None, garden=False):
     """A white house of two or three stepped blocks with flat roofs, balconies and gardens on top."""
     rng = c.rng
-    tone = c.tint(WHITE_, 0.09)
+    tone = c.tint(stone, 0.08)
+    roof = ROOFS[2] if roof is None else roof
     floors = [(0.0, l, w, z - 8, z, z + HOUSE * rng.uniform(6.5, 10.5))]
     shift = rng.choice([-1, 1]) * l * 0.18
     top = floors[0][5]
@@ -436,7 +520,7 @@ def terrace(c, x, y, a, l, w, z):
         floors.append((shift, l * 0.34, w * 0.5, top, top, top + HOUSE * rng.uniform(3.6, 7)))
     for k, (off, length, width, foot, low, high) in enumerate(floors):
         spot = polar(off, a, x, y)
-        c.box(*spot, a, length, width, foot, high, tone, PLASTER, top_color=np.asarray(ROOFS[2]) * 0.95, top_kind=PAVING)
+        c.box(*spot, a, length, width, foot, high, tone, PLASTER, top_color=np.asarray(roof) * 0.94, top_kind=PAVING)
         # A cornice of marble gives every roof an edge.
         with c.spare():
             c.prism(c.corners(*spot, a, length + 0.5, width + 0.5), high - 0.3, high + 0.35, MARBLE, PLASTER, top=False)
@@ -449,7 +533,7 @@ def terrace(c, x, y, a, l, w, z):
     spot = polar(shift, a, x, y)
     if extra < 0.2 and len(floors) == 2:
         c.dome(*spot, floors[1][5], w * 0.3, ROOFS[rng.integers(3)], PLASTER, 0.9, 8, 2, tip=False)
-    elif extra < 0.42:
+    elif extra < (0.63 if garden else 0.42):
         # A garden on the lower roof.
         c.tree(*polar(-np.sign(shift) * l * 0.32, a, x, y), w * 0.17, floors[0][5], (0.11, 0.17, 0.05), detail=-1)
     elif extra < 0.6:
@@ -458,11 +542,12 @@ def terrace(c, x, y, a, l, w, z):
         c.box(*q, a, l * 0.34, 1.5, floors[0][5] - 3.1, floors[0][5] - 2.1, MARBLE, PLASTER)
 
 
-def hipped(c, x, y, a, l, w, z):
+def hipped(c, x, y, a, l, w, z, stone=WHITE_, roof=None, lower=False):
     """A taller house under a pale hipped roof, with a round turret on some."""
     rng = c.rng
-    wall = HOUSE * rng.uniform(8.5, 15)
-    c.house(x, y, a, l, w, z, wall, rise=w * 0.62, roof=ROOFS[rng.integers(4)], color=WHITE_, hip=0.85, eaves=0.7, windows=False, chimney=0, sunk=8)
+    wall = HOUSE * rng.uniform(7.6, 11.5) if lower else HOUSE * rng.uniform(8.5, 15)
+    roof = ROOFS[rng.integers(4)] if roof is None else roof
+    c.house(x, y, a, l, w, z, wall, rise=w * (0.46 if lower else 0.62), roof=roof, color=stone, hip=0.85, eaves=0.7, windows=False, chimney=0, sunk=8)
     for n, (reach, run) in enumerate(((w / 2, l), (l / 2, w), (w / 2, l), (l / 2, w))):
         face = a - math.pi / 2 + n * math.pi / 2
         q = polar(reach, face, x, y)
@@ -473,6 +558,30 @@ def hipped(c, x, y, a, l, w, z):
         r = w * 0.17
         c.lathe(*q, [(r, z - 8), (r, z + wall + 1), (r * 1.25, z + wall + 1.6), (r * 1.25, z + wall + 2.2)], WHITE_, PLASTER, 6)
         c.lathe(*q, [(r * 1.35, z + wall + 2.2), (r * 0.5, z + wall + 2.2 + r * 1.8), (0, z + wall + 2.2 + r * 4.4)], ROOFS[0], TILES, 6)
+
+
+def workshop(c, x, y, a, l, w, z, stone, roof):
+    """Low two-storey houses near the gate/market, with street-facing vaulted shops.
+
+    Their slender pointed openings keep the same architecture as the palaces, at human scale.
+    """
+    z += 0.25
+    h = HOUSE * c.rng.uniform(7.2, 10.8)
+    c.house(x, y, a, l, w, z, h, rise=w * 0.42, roof=roof, color=stone,
+            hip=0.25, eaves=0.38, windows=False, chimney=0, sunk=8)
+    # Front and rear: two larger doors beneath an upper row of narrow windows.
+    for side in (-1, 1):
+        face = a + side * math.pi / 2
+        q = polar(w / 2, face, x, y)
+        for t in (-0.26, 0.23):
+            p = polar(t * l, a, *q)
+            c.window(*p, z, face, 1.36, 2.2, color=(0.145, 0.106, 0.073), pointed=True)
+        bays(c, *q, face, l, z + h * 0.50, h * 0.50, step=3.4 * HOUSE, thin=True, wide=1.0 * HOUSE)
+        c.box(*q, a, l + 0.15, 0.34, z + h * 0.46, z + h * 0.52, MARBLE, PLASTER)
+    for side in (-1, 1):
+        face = a if side > 0 else a + math.pi
+        q = polar(l / 2, face, x, y)
+        bays(c, *q, face, w, z + h * 0.50, h * 0.50, step=3.6 * HOUSE, wide=1.0 * HOUSE)
 
 
 def turret(c, x, y, z, r, h, tiles=ROOFS[0], levels=3, foot=4, fins=6):
@@ -654,13 +763,22 @@ def springs(c):
         r = np.arange(80, 800, 4.0)
         x, y = CRAG[0] + r * math.cos(a), CRAG[1] + r * math.sin(a)
         start = r[np.flatnonzero(inside(x, y, BROW))[-1]]
-        r = start + np.linspace(12, 190, 46)
+        r = start + np.linspace(12, 247, 60)
         line = np.column_stack([CRAG[0] + r * math.cos(a), CRAG[1] + r * math.sin(a)])
         side = np.array([-math.sin(a), math.cos(a)]) * width * 0.4
+        # Stop at the first contact with the channel (or at its lowest bank). The bank on
+        # the far side must not pull the falling stream up and across the river.
+        centre = c.height(*line.T)
+        touches = np.flatnonzero(centre <= -0.75)
+        end = int(touches[0]) if len(touches) else int(np.argmin(centre))
+        end = max(2, end)
+        line, r = line[: end + 1], r[: end + 1]
         z = np.max([c.height(*(line + side * q).T) for q in (-1, 0, 1)], axis=0)
+        z[-1] = min(z[-1], max(centre[end], -1.4))
         z = np.maximum(np.maximum.accumulate(z[::-1])[::-1], -1.4)
-        end = int(np.argmax(z <= -1.0)) or len(z) - 1
-        c.fall(np.column_stack([line, z])[: end + 2], width, lift=1.0)
+        # Water spreads at the steep lip then narrows over the grassy apron.
+        width_ = width * (0.62 + 0.38 * smooth(0, 0.55, -np.gradient(z) / np.maximum(np.gradient(r), 1e-3)))
+        c.fall(np.column_stack([line, z]), width_, color=(0.39, 0.49, 0.51), lift=0.65)
 
 
 def disc(c, x, y, r, z, sides=36):
@@ -672,19 +790,57 @@ def disc(c, x, y, r, z, sides=36):
 
 
 def stalls(c, x, y, z, r, count):
-    """Market booths under striped awnings."""
-    cloths = ((0.52, 0.12, 0.08), (0.72, 0.62, 0.36), (0.12, 0.26, 0.42), (0.16, 0.34, 0.16), (0.74, 0.72, 0.66))
+    """Open counters and shaded booths in irregular clusters around the market's paths.
+
+    We use smaller domestic dimensions here (the geometry grows by WIDE, the folk do not).
+    No goods or exact layout are specified in the tale.
+    """
+    rng = own_numbers(x, y)
+    timber = (0.24, 0.151, 0.083)
+    linen = ((0.35, 0.075, 0.046), (0.56, 0.49, 0.31), (0.075, 0.17, 0.25), (0.105, 0.22, 0.10), (0.69, 0.64, 0.51))
+    ware = ((0.43, 0.20, 0.10), (0.18, 0.215, 0.105), (0.58, 0.40, 0.15), (0.33, 0.30, 0.25))
     for k in range(count):
-        a = k * TAU / count
-        for ring in (r, r * 0.68):
-            if (k + (ring == r)) % 5 == 0:
+        for ring in (r, r * 0.69):
+            if (k + int(ring == r)) % 5 == 0 or rng.random() < 0.08:
                 continue
-            q = polar(ring, a + (0 if ring == r else TAU / count / 2), x, y)
-            c.box(*q, a, 1.6, 3.4, z, z + 1.1, (0.30, 0.20, 0.11), TIMBER)
-            for u in (-1.8, 1.8):
-                with c.spare():
-                    c.box(*polar(u, a + math.pi / 2, *q), a, 0.16, 0.16, z, z + 2.7, (0.30, 0.20, 0.11), TIMBER)
-            c.prism(c.corners(*q, a, 3.4, 4.4), z + 2.6, z + 3.8, cloths[(k + int(ring)) % 5], PLASTER, taper=0.35)
+            a = (k + (0.0 if ring == r else 0.5) + rng.uniform(-0.12, 0.12)) * TAU / count
+            q = polar(ring * rng.uniform(0.94, 1.06), a, x, y)
+            turn = a + rng.uniform(-0.15, 0.15)
+            put = lambda u, v: polar(v, turn, *polar(u, turn + math.pi / 2, *q))
+            long = rng.uniform(1.72, 2.60)
+            deep = rng.uniform(0.6, 0.88)
+            lean = rng.uniform(0.49, 0.59)
+            # A table on legs, with open space for feet and a front one can walk up to.
+            c.box(*q, turn + math.pi / 2, long, deep, z + lean, z + lean + 0.09, timber, TIMBER)
+            for u in (-long * 0.41, long * 0.41):
+                for v in (-deep * 0.38, deep * 0.38):
+                    c.box(*put(u, v), turn, 0.12, 0.12, z, z + lean, timber, TIMBER)
+            # A few cloth shades, not identical closed tents.
+            if rng.random() < 0.79:
+                span, reach = long * 0.62, rng.uniform(0.77, 1.03)
+                top = z + rng.uniform(1.48, 1.78)
+                color = linen[rng.integers(len(linen))]
+                for u in (-span, span):
+                    for v in (-reach, reach):
+                        c.box(*put(u, v), turn, 0.095, 0.095, z, top + 0.10, timber, TIMBER)
+                roof = np.array([[(*put(u, v), top + high) for u in (-span - 0.12, 0, span + 0.12)]
+                                 for v, high in ((-reach - 0.11, 0), (0, 0.22), (reach + 0.11, 0))])
+                c.surface(roof, color, PLASTER, flat=True)
+                c.surface(roof[:, ::-1] - (0, 0, 0.025), np.asarray(color) * 0.90, PLASTER, flat=True)
+                for u in (-span, span):
+                    c.box(*put(u, 0), turn, 2 * reach, 0.07, top - 0.06, top + 0.04, timber, TIMBER)
+            else:
+                # Low baskets and a stacked crate behind the open sellers.
+                c.lathe(*put(long * 0.45, deep * 0.8), [(0.25, z), (0.30, z + 0.04), (0.33, z + 0.25), (0.28, z + 0.38)], timber, TIMBER, 8)
+                c.box(*put(-long * 0.35, deep * 0.9), turn, 0.45, 0.56, z, z + 0.37, timber, TIMBER)
+            # Goods are geometric suggestions, small enough to stay restrained in the near view.
+            for i in range(3):
+                with c.spare(i > 1):
+                    p = put((i - 1) * long * 0.29, rng.uniform(-0.11, 0.11))
+                    c.box(*p, turn + math.pi / 2, 0.3, 0.33, z + lean + 0.09, z + lean + 0.14, timber, TIMBER)
+                    for j in (-1, 1):
+                        c.blob(*polar(j * 0.085, turn + math.pi / 2, *p), z + lean + 0.16, 0.10, ware[rng.integers(len(ware))],
+                               kind=PLASTER, rings=3, sides=5)
 
 
 def squares(c):

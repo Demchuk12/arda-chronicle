@@ -1,2 +1,84 @@
-<button type="button" (click)="changeScale.emit(1.6)" aria-label="Наблизити">+</button>
-<button type="button" (click)="changeScale.emit(1 / 1.6)" aria-label="Віддалити">−</button>
+<button
+  type="button"
+  class="plus"
+  (click)="changeScale.emit(1.6)"
+  aria-label="Наблизити"
+  title="Наблизити"
+>
+  +
+</button>
+<button
+  type="button"
+  class="minus"
+  (click)="changeScale.emit(1 / 1.6)"
+  aria-label="Віддалити"
+  title="Віддалити"
+>
+  −
+</button>
+<button
+  type="button"
+  class="reset"
+  (click)="resetRequested.emit()"
+  aria-label="Огляд епохи"
+  title="Огляд епохи"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" />
+    <circle cx="12" cy="12" r="3.5" />
+  </svg>
+</button>
+<details
+  #menu
+  class="layers-menu"
+  tabindex="-1"
+  (toggle)="layoutChanged.emit()"
+  (keydown.escape)="closeLayers($event, menu)"
+>
+  <summary aria-label="Шари карти" title="Шари карти">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m3 7 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 17l9 5 9-5" />
+    </svg>
+  </summary>
+  <div class="layer-panel">
+    <fieldset>
+      <legend>Стиль карти</legend>
+      <label>
+        <input
+          type="radio"
+          name="map-style"
+          [checked]="styleChoice() === 'relief'"
+          [disabled]="!reliefAvailable()"
+          (change)="changeStyle.emit('relief')"
+        />
+        Рельєф
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="map-style"
+          [checked]="styleChoice() === 'engraving'"
+          (change)="changeStyle.emit('engraving')"
+        />
+        Гравюра
+      </label>
+      @if (!reliefAvailable()) {
+        <p class="note">Об’ємний рельєф недоступний на цьому пристрої.</p>
+      }
+    </fieldset>
+    <fieldset>
+      <legend>Шари</legend>
+      @for (option of options; track option.id) {
+        <label>
+          <input
+            type="checkbox"
+            [checked]="layers()[option.id]"
+            (change)="changeLayer.emit(option.id)"
+          />
+          {{ option.label }}
+        </label>
+      }
+    </fieldset>
+    <p class="note">Шари не вимикають позначок поселень.</p>
+  </div>
+</details>

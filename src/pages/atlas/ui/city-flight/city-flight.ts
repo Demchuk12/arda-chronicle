@@ -10,7 +10,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { PlaceEntry } from '@entities/place';
-import { cityBySlug, ModelViewer } from '@widgets/model-viewer';
+import { cityBySlug, historicalModelState, ModelViewer } from '@widgets/model-viewer';
+import { formatParam, type ArdaDate } from '@shared/lib';
 
 /** A 3D city over the atlas. Mist covers the change from the drawn plan to the model. */
 @Component({
@@ -22,9 +23,15 @@ import { cityBySlug, ModelViewer } from '@widgets/model-viewer';
 })
 export class CityFlight {
   readonly place = input.required<PlaceEntry>();
+  readonly date = input<ArdaDate>();
   readonly left = output<void>();
 
   protected readonly city = computed(() => cityBySlug(this.place().slug));
+  protected readonly period = computed(() => historicalModelState(this.place().slug, this.date()));
+  protected readonly placeParams = computed(() => {
+    const date = this.date();
+    return this.period() && date ? { t: formatParam(date) } : {};
+  });
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {

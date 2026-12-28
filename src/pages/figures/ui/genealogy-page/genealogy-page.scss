@@ -1,0 +1,212 @@
+.family-title {
+  margin: 0 0 var(--vd-space-2);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 500;
+}
+
+.family-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vd-space-2) var(--vd-space-5);
+  padding: var(--vd-space-3) 0;
+  border-block: 1px solid var(--ac-rule);
+  font-size: 1rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  i {
+    display: inline-block;
+    inline-size: 1.8rem;
+    border-block-start: 2px solid var(--ac-ochre);
+  }
+
+  .descendant {
+    border-block-start-style: dashed;
+  }
+}
+
+.family-note {
+  color: var(--ac-muted);
+  font-size: 1rem;
+  margin-block: var(--vd-space-3) var(--vd-space-6);
+}
+
+.jump-person {
+  min-block-size: 2.75rem;
+  margin-block-end: var(--vd-space-3);
+}
+
+.family-root,
+.family-children {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.family-children {
+  margin-inline-start: 0.55rem;
+  padding-inline-start: 0.7rem;
+  --branch-indent: 0.7rem;
+  padding-block-start: var(--vd-space-2);
+
+  > li {
+    position: relative;
+    margin-block-end: var(--vd-space-2);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: calc(-1 * var(--branch-indent));
+      inset-block-start: 1.15rem;
+      inline-size: var(--branch-indent);
+      border-block-start: 1px solid var(--ac-ochre);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: calc(-1 * var(--branch-indent));
+      inset-block-start: 0;
+      inset-block-end: calc(-1 * var(--vd-space-2));
+      border-inline-start: 1px solid var(--ac-ochre);
+    }
+
+    &:first-child::after {
+      inset-block-start: calc(-1 * var(--vd-space-2));
+    }
+
+    &:last-child::after {
+      inset-block-end: auto;
+      block-size: 1.15rem;
+    }
+
+    &:first-child:last-child::after {
+      block-size: calc(1.15rem + var(--vd-space-2));
+    }
+  }
+
+  > .family-descendant::before {
+    border-block-start-style: dashed;
+  }
+
+  > .family-descendant:only-child::after {
+    border-inline-start-style: dashed;
+  }
+}
+
+.family-card {
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  background: color-mix(in srgb, var(--ac-ochre) 6%, var(--ac-paper));
+  border: 1px solid var(--ac-rule);
+  border-radius: 3px;
+  padding: var(--vd-space-2) var(--vd-space-3);
+
+  p {
+    color: var(--ac-muted);
+    font-size: 0.95rem;
+    margin: var(--vd-space-1) 0 0;
+    max-inline-size: 32rem;
+  }
+}
+
+.family-couple {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vd-space-1) var(--vd-space-2);
+}
+
+.family-person {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2rem;
+    font-weight: 600;
+    color: var(--ac-cinnabar);
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+  }
+
+  small {
+    color: var(--ac-muted);
+    font-style: italic;
+  }
+
+  &.highlighted {
+    outline: 2px solid var(--ac-cinnabar);
+    outline-offset: 3px;
+  }
+}
+
+.partner-sign {
+  color: var(--ac-muted);
+}
+
+.skipped {
+  display: block;
+  color: var(--ac-muted);
+  font-size: 0.9rem;
+  font-style: italic;
+  margin-block-end: var(--vd-space-1);
+}
+
+@media (width >= 60rem) {
+  .finwe-tree > li > .family-card {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: var(--vd-space-4);
+      inset-block-end: calc(-1 * var(--vd-space-3));
+      block-size: var(--vd-space-3);
+      border-inline-start: 1px solid var(--ac-ochre);
+    }
+  }
+
+  .finwe-tree > li > .family-children {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--vd-space-3);
+    border-inline-start: 0;
+    margin: var(--vd-space-3) 0 0;
+    padding: var(--vd-space-3) 0 0;
+    border-block-start: 1px solid var(--ac-ochre);
+
+    > li::after {
+      content: none;
+    }
+
+    > li::before {
+      inset-block-start: calc(-1 * var(--vd-space-3));
+      inset-inline-start: var(--vd-space-4);
+      inline-size: 0;
+      block-size: var(--vd-space-3);
+      border-inline-start: 1px solid var(--ac-ochre);
+      border-block-start: 0;
+    }
+  }
+}
+
+@media (width < 40rem) {
+  .family-children {
+    margin-inline-start: 0.2rem;
+    --branch-indent: 0.4rem;
+    padding-inline-start: var(--branch-indent);
+  }
+  .family-card {
+    padding-inline: var(--vd-space-2);
+  }
+}

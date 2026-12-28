@@ -11,9 +11,15 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
   const frame = svg.getBoundingClientRect();
   const matrix = layer.getScreenCTM();
   if (!matrix || !matrix.a) return;
-  const occupied = [cartouche, ...svg.parentElement!.querySelectorAll('.zoom, .legend')].map(
-    (element) => element.getBoundingClientRect(),
-  );
+  const occupied = [
+    cartouche,
+    ...svg.parentElement!.querySelectorAll(
+      '.zoom, .layers-menu[open] .layer-panel, .legend, .map-reference',
+    ),
+    ...(svg.closest('.area')?.querySelectorAll('.notice, ac-place-panel .panel') ?? []),
+  ]
+    .map((element) => element.getBoundingClientRect())
+    .filter((rect) => rect.width && rect.height);
   // Names keep off the marks of other places and battles.
   const marks = Array.from(layer.querySelectorAll<SVGGraphicsElement>('.dot, path.battle'))
     .filter((mark) => !mark.closest('.gone'))

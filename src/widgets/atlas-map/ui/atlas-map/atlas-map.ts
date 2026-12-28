@@ -1,8 +1,10 @@
 import { riverChannel } from '../../lib/river-channel';
 import { arrangeLabels } from '../../lib/labels';
+import { mapReference } from '../../lib/map-reference';
 import { SceneCaptionComponent } from '../scene-caption/scene-caption';
-import { MapZoom } from '../map-zoom/map-zoom';
+import { DEFAULT_LAYERS, MapZoom, type MapLayer, type MapStyle } from '../map-zoom/map-zoom';
 import { MapLegend } from '../map-legend/map-legend';
+import { MapReference } from '../map-reference/map-reference';
 import { Journey, type SceneCaption } from '../../lib/journey';
 import {
   Component,
@@ -81,7 +83,7 @@ const TOL_SIRION_FREED: ArdaDate = { era: 'FA', year: 465 };
 
 @Component({
   selector: 'ac-atlas-map',
-  imports: [MapLegend, MapZoom, SceneCaptionComponent],
+  imports: [MapLegend, MapZoom, MapReference, SceneCaptionComponent],
   host: { '(document:keydown.escape)': 'skip()' },
   templateUrl: './atlas-map.html',
   styleUrl: './atlas-map.scss',
@@ -90,7 +92,20 @@ export class AtlasMap {
   readonly trip = input<{ from: ArdaDate; to: ArdaDate }>();
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   protected readonly caption = signal<SceneCaption | null>(null);
-  protected readonly rendered = signal(false);
+  private readonly reliefReady = signal(false);
+  protected readonly reliefAvailable = signal(true);
+  private readonly engraving = signal(false);
+  protected readonly styleChoice = computed<MapStyle>(() =>
+    this.engraving() || !this.reliefAvailable() ? 'engraving' : 'relief',
+  );
+  protected readonly rendered = computed(
+    () => this.styleChoice() === 'relief' && this.reliefReady(),
+  );
+  protected readonly layers = signal(DEFAULT_LAYERS);
+  protected readonly reference = signal(mapReference(0));
+  protected readonly relativeScale = signal(1);
+  private overviewScale = 1;
+  private fitEra?: () => void;
   private readonly journey = signal<Journey | undefined>(undefined);
   private view: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
   private readonly lamps = computed(() => this.date().era === 'YL');
@@ -100,6 +115,7 @@ export class AtlasMap {
   readonly date = input.required<ArdaDate>();
   readonly selected = input<string | null>(null);
   readonly placeSelect = output<string>();
+  readonly viewReset = output<void>();
 
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
   private readonly layer = viewChild.required<ElementRef<SVGGElement>>('layer');
@@ -109,7 +125,10 @@ export class AtlasMap {
     this.atlas().coasts.map((c) => ({ ...c, shown: existsAt(c.exists, this.date()) })),
   );
   protected readonly realms = computed(() =>
-    this.atlas().realms.map((r) => ({ ...r, shown: existsAt(r.exists, this.date()) })),
+    this.atlas().realms.map((r) => ({
+      ...r,
+      shown: this.layers().realms && existsAt(r.exists, this.date()),
+    })),
   );
   private readonly ranges = computed(() =>
     this.atlas()
@@ -117,7 +136,9 @@ export class AtlasMap {
       .map((range) => ({ ...range, d: rangePath(range) })),
   );
   protected readonly roads = computed(() =>
-    this.atlas().roads.filter((road) => existsAt(road.exists, this.date())),
+    this.layers().roads
+      ? this.atlas().roads.filter((road) => existsAt(road.exists, this.date()))
+      : [],
   );
   protected readonly rivers = computed(() =>
     this.atlas()
@@ -163,6 +184,7 @@ export class AtlasMap {
       ...l,
       arc: this.arcs[l.id],
       shown:
+        this.layers().labels &&
         (!this.lamps() || !!l.exists) &&
         existsAt(l.exists, this.date()) &&
         !this.marked().has(l.id),
@@ -227,7 +249,9 @@ export class AtlasMap {
             (p) =>
               !p.shown ||
               (p.slug !== this.selected() &&
-                ((p.near && !this.closeView()) || (p.local && !this.localView()))),
+                (p.selectedOnly ||
+                  (p.near && !this.closeView()) ||
+                  (p.local && !this.localView()))),
           )
           .map((p) => p.slug),
       ),
@@ -245,7 +269,7 @@ export class AtlasMap {
   protected readonly battles = computed(() =>
     this.atlas().battles.map((b) => ({
       ...b,
-      shown: battleShownAt(b, this.date()),
+      shown: this.layers().battles && battleShownAt(b, this.date()),
       cross: `M${b.x - 10} ${b.y - 10} L${b.x + 10} ${b.y + 10} M${b.x + 10} ${b.y - 10} L${b.x - 10} ${b.y + 10}`,
       labelX: b.side === 'end' ? b.x - LABEL_GAP - 2 : b.x + LABEL_GAP + 2,
     })),
@@ -253,6 +277,22 @@ export class AtlasMap {
 
   protected skip() {
     this.journey()?.skip();
+  }
+
+  protected changeStyle(style: MapStyle): void {
+    if (style === 'relief' && !this.reliefAvailable()) return;
+    this.engraving.set(style === 'engraving');
+  }
+
+  protected changeLayer(layer: MapLayer): void {
+    this.layers.update((current) => ({ ...current, [layer]: !current[layer] }));
+  }
+
+  protected resetView(): void {
+    this.skip();
+    if (this.planOpen()) this.togglePlan();
+    this.fitEra?.();
+    this.viewReset.emit();
   }
 
   private focusSelected?: () => void;
@@ -273,6 +313,8 @@ export class AtlasMap {
     afterRenderEffect(() => {
       this.date();
       this.selected();
+      this.layers();
+      this.rendered();
       if (!this.caption()) this.scheduleLabels();
     });
     afterNextRender(() => {
@@ -286,14 +328,19 @@ export class AtlasMap {
         this.journey()?.dispose();
         this.journey.set(undefined);
         this.caption.set(null);
-        this.rendered.set(false);
+        this.reliefReady.set(false);
+        this.reliefAvailable.set(false);
       };
       const lost = (event: Event) => {
         event.preventDefault();
         fail();
       };
       const init = async () => {
-        if (!canvas.getContext('webgl2', { antialias: true, alpha: false })) return;
+        if (!canvas.getContext('webgl2', { antialias: true, alpha: false })) {
+          this.reliefAvailable.set(false);
+          return;
+        }
+        this.reliefAvailable.set(true);
         try {
           const { createRelief } = await import('../../lib/relief');
           if (destroy.destroyed) return;
@@ -304,7 +351,7 @@ export class AtlasMap {
               () => this.view,
               () => canvas.clientWidth / Math.max(1, canvas.clientHeight),
               (v) => this.caption.set(v),
-              (v) => this.rendered.set(v),
+              (v) => this.reliefReady.set(v),
             ),
           );
         } catch (error) {
@@ -352,6 +399,12 @@ export class AtlasMap {
             transform.k >= 2 || (bottom - y) / transform.k <= 1250,
           );
           const scale = this.view.span / Math.max(1, svg.clientWidth);
+          svg.parentElement?.style.setProperty(
+            '--map-menu-height',
+            Math.max(90, svg.clientHeight - 124) + 'px',
+          );
+          this.reference.set(mapReference(scale));
+          this.relativeScale.set(transform.k / this.overviewScale);
           layer.style.setProperty('--label-size', Math.min(42, scale * 16) + 'px');
           layer.style.setProperty('--symbol', String(Math.min(1, scale * 0.85)));
           layer.style.setProperty('--river-scale', String(Math.min(1, Math.sqrt(scale * 0.65))));
@@ -446,8 +499,14 @@ export class AtlasMap {
         else if (west && aspect < 1) focus(-1040, 700, Math.max(990, aspect * 1800));
         else if (aspect < width / height && !west) focus(1000, 700, height * aspect);
         else selection.call(zoomer.transform, zoomIdentity);
+        this.overviewScale = zoomTransform(svg).k;
+        this.relativeScale.set(1);
       };
       fit();
+      this.fitEra = () => {
+        initial = true;
+        fit();
+      };
       untracked(focusSelected);
       selection.on('wheel.fit pointerdown.fit', () => (initial = false));
       let lastWidth = svg.clientWidth;
@@ -468,6 +527,7 @@ export class AtlasMap {
         this.previous = undefined;
         this.planOpen.set(false);
         this.fitPlan = undefined;
+        this.fitEra = undefined;
         resize.disconnect();
         selection.on('.zoom', null).on('.fit', null);
       });
@@ -484,11 +544,17 @@ export class AtlasMap {
       const journey = this.journey();
       const date = this.date();
       const trip = this.trip();
+      const engraving = this.engraving();
       const visible = new Set(
         this.places()
           .filter((p) => p.shown && !p.remains)
           .map((p) => p.slug),
       );
+      if (engraving) {
+        consumed = trip;
+        journey?.pause();
+        return;
+      }
       if (!journey) return;
       const start =
         trip && consumed !== trip && !compareDates(date, trip.to) ? trip.from : undefined;

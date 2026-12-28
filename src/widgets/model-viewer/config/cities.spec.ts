@@ -23,6 +23,12 @@ describe('city models', () => {
     expect(modelFile('armenelos', true)).toBe('models/armenelos.phone.glb.gz');
   });
 
+  it('raises and illustrates the narrow opening camera in Gondolin', () => {
+    const city = CITIES.find((entry) => entry.slug === 'gondolin')!;
+    expect(city.portraitPoster).toBe(true);
+    expect(city.views[0].portraitLift).toBeGreaterThan(city.views[0].lift);
+  });
+
   it('gives phones the lighter copy of a heavy model only', () => {
     expect(modelFile('minas-tirith', true)).toBe('models/minas-tirith.phone.glb.gz');
     expect(modelFile('minas-tirith', false)).toBe('models/minas-tirith.glb.gz');

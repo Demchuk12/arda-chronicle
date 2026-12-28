@@ -3,23 +3,12 @@ import { RouterLink } from '@angular/router';
 import { ARTIFACTS } from '@entities/artifact';
 import { BATTLES, BATTLE_MARKERS } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
-import { placeBySlug, type PlaceKind } from '@entities/place';
-import { formatShort, nameTab } from '@shared/lib';
+import { PLACE_KIND_LABELS, placeBySlug, placeSpanLabel } from '@entities/place';
+import { formatParam, formatShort, nameTab, parseDate } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
-import { cityBySlug, ModelViewer } from '@widgets/model-viewer';
+import { cityBySlug, historicalModelState, ModelViewer } from '@widgets/model-viewer';
 import { RouteMap } from '@widgets/route-map';
-
-const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
-  city: 'Місто',
-  fortress: 'Твердиня',
-  settlement: 'Поселення',
-  region: 'Край',
-  mountain: 'Гора',
-  forest: 'Ліс',
-  'river-crossing': 'Переправа',
-  ruin: 'Руїни',
-};
 
 @Component({
   selector: 'ac-place-detail-page',
@@ -29,23 +18,25 @@ const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
 })
 export class PlaceDetailPage {
   readonly slug = input.required<string>();
+  readonly t = input<string>();
 
-  protected readonly kindLabels = KIND_LABELS;
+  protected readonly kindLabels = PLACE_KIND_LABELS;
   protected readonly bookTitles = BOOK_TITLES;
   protected readonly formatShort = formatShort;
 
   protected readonly place = computed(() => placeBySlug(this.slug()));
 
   protected readonly city = computed(() => cityBySlug(this.slug()));
+  protected readonly date = computed(() => parseDate(this.t()));
+  protected readonly period = computed(() => historicalModelState(this.slug(), this.date()));
+  protected readonly backParams = computed(() => {
+    const date = this.date();
+    return date ? { t: formatParam(date), place: this.slug() } : {};
+  });
 
   protected readonly spanLabel = computed(() => {
-    const exists = this.place()?.exists;
-    if (!exists?.length) return 'Із давніх часів';
-    return exists
-      .map((s) =>
-        s.to ? `${formatShort(s.from)} — ${formatShort(s.to)}` : `від ${formatShort(s.from)}`,
-      )
-      .join('; ');
+    const place = this.place();
+    return place ? placeSpanLabel(place) : 'Із давніх часів';
   });
 
   protected readonly battles = computed(() => {

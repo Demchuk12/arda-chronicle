@@ -10,6 +10,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 export class App {
   protected readonly nav = [
     { link: '/', label: 'Карта', exact: true },
+    { link: '/mistsia', label: 'Місця', exact: false },
     { link: '/bytvy', label: 'Битви', exact: false },
     { link: '/postati', label: 'Постаті', exact: false },
     { link: '/artefakty', label: 'Артефакти', exact: false },

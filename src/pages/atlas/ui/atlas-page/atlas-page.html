@@ -1,3 +1,10 @@
+<ac-place-search
+  class="map-search"
+  [date]="date()"
+  [inert]="diving() || !!city()"
+  (placeSelected)="jumpToPlace($event)"
+  (dateSelected)="jumpToDate($event)"
+/>
 <div class="area" [inert]="diving()">
   <ac-atlas-map
     #map
@@ -8,14 +15,22 @@
     [trip]="preview() ? undefined : trip()"
     [selected]="selected()"
     (placeSelect)="togglePlace($event)"
+    (viewReset)="clearPlace()"
   />
   <div [hidden]="map.planOpen()" #cartouche class="cartouche" [class.world]="showWest()">
     <div class="sheet small-caps">Аркуш {{ sheet() }}</div>
     <h1 class="title small-caps">{{ showWest() ? 'Арда' : "Середзем'я" }}</h1>
     @if (showWest()) {
-      <small>Географічна реконструкція</small>
+      <small
+        ><span class="full-caption">Географічна реконструкція</span
+        ><span class="compact-caption">Реконструкція</span></small
+      >
     }
-    <div class="when">{{ when() }}</div>
+    <div class="when">
+      <span class="full-caption">{{ when() }}</span><span class="compact-caption">{{
+        shortWhen()
+      }}</span>
+    </div>
   </div>
   @if (notice()) {
     <div role="status" class="notice">{{ notice() }}</div>
@@ -23,6 +38,7 @@
   @if (!diving() && !city() && selectedPlace(); as p) {
     <ac-place-panel
       [place]="p"
+      [date]="hasHistoricalViews(p.slug) ? date() : undefined"
       [planAvailable]="map.planAvailable()"
       [modelAvailable]="hasModel(p.slug)"
       [planOpen]="map.planOpen()"
@@ -40,6 +56,6 @@
 />
 @defer (when city()) {
   @if (city(); as p) {
-    <ac-city-flight [place]="p" (left)="leaveCity()" />
+    <ac-city-flight [place]="p" [date]="date()" (left)="leaveCity()" />
   }
 }

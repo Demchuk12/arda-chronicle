@@ -45,6 +45,19 @@ canvas {
 
 .city .hall {
   background: #59636b;
+
+  .status {
+    inset-block-start: auto;
+    inset-block-end: var(--vd-space-4);
+    inset-inline: var(--vd-space-3);
+    place-self: center;
+    max-inline-size: calc(100% - 2 * var(--vd-space-3));
+    margin-inline: auto;
+    color: #f3ecdc;
+    background: rgb(16 18 24 / 0.84);
+    border: 1px solid #e8dfca;
+    padding: var(--vd-space-2) var(--vd-space-4);
+  }
 }
 
 .poster {
@@ -172,4 +185,35 @@ figcaption {
   .arrival canvas {
     transition: none;
   }
+}
+
+.model-scale {
+  position: absolute;
+  inset-block-start: var(--vd-space-3);
+  inset-inline-start: var(--vd-space-3);
+  padding: var(--vd-space-2) var(--vd-space-3);
+  pointer-events: none;
+  background: rgb(16 18 24 / 0.82);
+  color: #f3ecdc;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  font-size: var(--vd-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.scale-bar {
+  height: 0.45rem;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-block-start: 0;
+}
+
+.reconstruction {
+  border-block-start: 1px solid var(--ac-rule);
+  padding-block-start: var(--vd-space-2);
+}
+
+.historical-comparison {
+  margin-block: var(--vd-space-2) var(--vd-space-3);
 }
