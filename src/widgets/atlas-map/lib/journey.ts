@@ -312,7 +312,7 @@ export class Journey {
         // Start the clock only after a complete first picture is actually visible.
         this.relief.resetFrameCadence?.();
         this.clock = new PlaybackClock(performance.now(), false, chapterSlowdownBudget(timing));
-        const checkpoints = chapterCheckpoints(timing, reverse);
+        const checkpoints = chapterCheckpoints(timing, reverse, event);
         const ambientStart = this.ambient.beginChapter();
         this.manualPause = false;
         let firstFrame = true;

@@ -9,6 +9,8 @@ import type {
 } from './terrain-field';
 import { TerrainQueue, type TerrainPriority } from './terrain-queue';
 import { FrameBudget } from './frame-budget';
+import { MORDOR_WINDOW, OptionalLocalStage } from './local-mordor/transition';
+import type { MordorStage } from './local-mordor/stage';
 import { terrainNoise, terrainNoiseSize } from './terrain-noise';
 import {
   BoxGeometry,
@@ -322,12 +324,35 @@ export function createRelief(
   const landOf = (state: GeographyState): GeographyState =>
     state === 'trees' ? 'beleriand' : state === 'renewed' ? 'exile' : state;
 
+  const localMordor = new OptionalLocalStage<MordorStage>((state) => {
+    if (state === 'idle') delete canvas.dataset['cinematicStageState'];
+    else canvas.dataset['cinematicStageState'] = state;
+  });
+  const clearMordor = () => {
+    localMordor.cancel();
+    delete canvas.dataset['cinematicStage'];
+  };
+  function prepareMordor() {
+    localMordor.prepare(
+      async (current) => {
+        const { createMordorStage } = await import('./local-mordor/stage');
+        // A skip, reverse trip or route replacement can arrive during chunk loading.
+        if (!current() || disposed) return;
+        return createMordorStage(compact || !!software);
+      },
+      (asset) =>
+        asset.warm(renderer, Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight)),
+    );
+  }
+
   /** Start optional fine scenery during overview loading, without delaying playback. */
   function prepare(event: WorldTransition) {
     if (stage === event.to) return;
     clearStage();
     clearLocalRequest();
     stage = event.to;
+    if (event.to === 'renewed') prepareMordor();
+    else clearMordor();
     const endpoints = new Set([landOf(event.from), landOf(event.to)]);
     const cached = Array.from(endpoints).every((state) => fields.has(state));
     if (!cached) warmFlight();
@@ -366,6 +391,7 @@ export function createRelief(
   /** A skip or a replacement journey drops queued optional scenery immediately. The single
    * already-running bake may finish, but its stale response never becomes a GPU texture. */
   function cancelPreparation() {
+    clearMordor();
     clearStage();
     clearLocalRequest();
     // The next chapter can request these again if needed. Keep visible (including
@@ -786,6 +812,25 @@ export function createRelief(
     terrain.geometry = event ? flyingPlain : restingPlain;
     terrain.material = event ? flyingGround : ground;
     const aspect = resize(cinematic);
+    delete canvas.dataset['cinematicStage'];
+    // Only prepare() for a forward chapter can arm this optional scene.
+    // Archival/reduced-motion draws have no event and cannot enter it.
+    if (event?.to !== 'renewed' || phase > MORDOR_WINDOW.clear) {
+      if (localMordor.state !== 'idle') clearMordor();
+    }
+    const mordor = event?.to === 'renewed' ? localMordor.frame(phase) : undefined;
+    if (mordor?.local) {
+      try {
+        mordor.asset.draw(renderer, phase, time, aspect);
+        mordor.asset.veil(renderer, Math.max(veil, mordor.veil), time);
+        canvas.dataset['cinematicStage'] = 'barad-dur-local';
+        return;
+      } catch {
+        // The global atlas already has both endpoint fields. A failed optional
+        // shader or draw must not strand the historical journey.
+        localMordor.abandon();
+      }
+    }
     const width = view.span,
       height = width / aspect;
     const tilt = view.tilt;
@@ -934,6 +979,13 @@ export function createRelief(
     // Local miniatures are not curved onto the global sphere; keep them out of the star field.
     objects.visible = veil < 0.6 && sceneAir.globe <= 0;
     renderer.render(scene, camera);
+    if (mordor && !mordor.local && mordor.veil > 0) {
+      try {
+        mordor.asset.veil(renderer, mordor.veil, time);
+      } catch {
+        localMordor.abandon();
+      }
+    }
   }
   return {
     ambientMotion: !software,
@@ -952,6 +1004,7 @@ export function createRelief(
     draw,
     dispose() {
       disposed = true;
+      clearMordor();
       clearTimeout(tileTimer);
       clearTimeout(warmUp);
       queue.stop();

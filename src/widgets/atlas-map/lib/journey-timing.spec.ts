@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSITIONS } from '@entities/atlas';
+import { mordorFrame, MORDOR_WINDOW } from './local-mordor/transition';
 import {
   AmbientClock,
   archivePhase,
@@ -57,6 +58,23 @@ describe('cinematic timing', () => {
     expect(clock.advance(300_000, checkpoints)).toBe(timing.lead + timing.action);
     expect(clock.advance(400_000, checkpoints)).toBe(timing.total - timing.restore);
     expect(clock.advance(500_000, checkpoints)).toBe(timing.total);
+  });
+
+  it('paints both fully covered Mordor cuts even when a slow draw jumps the playhead', () => {
+    const event = TRANSITIONS.at(-1)!;
+    const timing = chapterTiming(event, false, false, true);
+    const checkpoints = chapterCheckpoints(timing, false, event);
+    const clock = new PlaybackClock(0, true, 0);
+    expect(clock.advance(100_000, checkpoints)).toBe(timing.lead);
+    const approach = chapterPhase(timing, clock.advance(200_000, checkpoints));
+    expect(approach).toBeCloseTo(MORDOR_WINDOW.approach);
+    const enter = chapterPhase(timing, clock.advance(300_000, checkpoints));
+    expect(enter).toBeCloseTo(MORDOR_WINDOW.enter);
+    expect(mordorFrame(enter).veil).toBeCloseTo(1);
+    const exit = chapterPhase(timing, clock.advance(400_000, checkpoints));
+    expect(exit).toBeCloseTo(MORDOR_WINDOW.exit);
+    expect(mordorFrame(exit).veil).toBeCloseTo(1);
+    expect(clock.advance(500_000, checkpoints)).toBe(timing.lead + timing.action);
   });
 
   it('keeps shader time continuous across motion, preparation, pause and the resting atlas', () => {

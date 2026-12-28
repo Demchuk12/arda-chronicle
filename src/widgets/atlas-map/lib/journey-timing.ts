@@ -1,5 +1,6 @@
 import type { WorldTransition } from '@entities/atlas';
 import { ease } from './atmosphere';
+import { MORDOR_WINDOW } from './local-mordor/transition';
 
 /** A long driver/main-thread stall is not an intentional jump in the story. Healthy frames
  * retain their real duration; only excess time above this gap is eligible for absorption. */
@@ -106,10 +107,19 @@ export function chapterTiming(
 }
 
 /** The camera/terrain must actually paint these poses even on a slow frame. */
-export function chapterCheckpoints(timing: ChapterTiming, reverse: boolean): readonly number[] {
+export function chapterCheckpoints(
+  timing: ChapterTiming,
+  reverse: boolean,
+  event?: WorldTransition,
+): readonly number[] {
   return [
     timing.lead,
     ...(reverse ? [timing.lead + timing.action / 2] : []),
+    ...(!reverse && event?.to === 'renewed'
+      ? [MORDOR_WINDOW.approach, MORDOR_WINDOW.enter, MORDOR_WINDOW.exit].map(
+          (phase) => timing.lead + timing.action * phase,
+        )
+      : []),
     timing.lead + timing.action,
     ...(timing.restore ? [timing.total - timing.restore] : []),
     timing.total,
