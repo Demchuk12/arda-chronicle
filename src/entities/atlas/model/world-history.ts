@@ -8,6 +8,8 @@ export interface CameraKeyframe {
   y: number;
   span: number;
   tilt: number;
+  /** Optional flight-only heading in radians, measured from the southward eye. */
+  bearing?: number;
 }
 
 export interface WorldTransition {

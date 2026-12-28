@@ -25,4 +25,13 @@ describe('cinematic frame budget', () => {
     budget.observe(2016);
     expect(budget.sharpness).toBe(1);
   });
+  it('does not repeatedly reallocate the canvas in the same expensive second', () => {
+    const budget = new FrameBudget(0.6);
+    for (let i = 0; i <= 4; i++) budget.observe(i * 100);
+    expect(budget.sharpness).toBeCloseTo(0.9);
+    for (let i = 5; i <= 12; i++) budget.observe(i * 100);
+    expect(budget.sharpness).toBeCloseTo(0.9);
+    budget.observe(1300);
+    expect(budget.sharpness).toBeCloseTo(0.81);
+  });
 });

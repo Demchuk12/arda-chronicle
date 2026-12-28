@@ -5,6 +5,7 @@ export class FrameBudget {
   private last?: number;
   private slow = 0;
   private fast = 0;
+  private resizedAt = -Infinity;
 
   constructor(private readonly floor: number) {}
 
@@ -25,14 +26,23 @@ export class FrameBudget {
       this.slow = Math.max(0, this.slow - 0.5);
       this.fast = gap < 25 ? this.fast + 1 : Math.max(0, this.fast - 2);
     }
+    // Reallocating the drawing buffer itself can stall the GPU. React promptly once,
+    // then give each resolution at least 850 ms before changing it again.
+    if (now - this.resizedAt < 850) return;
     if (this.slow >= 8) {
-      this.sharpness = Math.max(this.floor, this.sharpness * 0.9);
+      this.resize(Math.max(this.floor, this.sharpness * 0.9), now);
       this.slow = 0;
     }
     if (this.fast >= 90) {
-      this.sharpness = Math.min(1, this.sharpness * 1.065);
+      this.resize(Math.min(1, this.sharpness * 1.065), now);
       this.fast = 0;
     }
+  }
+
+  private resize(sharpness: number, now: number): void {
+    if (sharpness === this.sharpness) return;
+    this.sharpness = sharpness;
+    this.resizedAt = now;
   }
 
   idle(): void {

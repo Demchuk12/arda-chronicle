@@ -9,8 +9,11 @@ import { ERAS, formatShort, type ArdaDate } from '@shared/lib';
 import { ease } from './atmosphere';
 import { blend, flight } from './flight';
 import {
+  AmbientClock,
   archivePhase,
+  chapterCheckpoints,
   chapterPhase,
+  chapterSlowdownBudget,
   chapterTiming,
   PlaybackClock,
   returnPhase,
@@ -59,6 +62,7 @@ type JourneyRelief = Relief & {
   load(state: GeographyState, priority?: 'visible' | 'lookahead'): ReturnType<Relief['load']>;
   trim?(keep: readonly GeographyState[]): void;
   cancelPreparation?(): void;
+  resetFrameCadence?(): void;
 };
 
 export class Journey {
@@ -70,6 +74,7 @@ export class Journey {
   private playing = false;
   private manualPause = false;
   private clock?: PlaybackClock;
+  private readonly ambient = new AmbientClock();
   private scene: SceneCaption | null = null;
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly dark = matchMedia('(prefers-color-scheme: dark)');
@@ -95,16 +100,26 @@ export class Journey {
   private readonly visibility = () => {
     const now = performance.now();
     if (document.hidden) {
-      this.clock?.pause(now);
+      this.clock?.pause();
+      this.ambient.pause();
+      this.relief.resetFrameCadence?.();
       cancelAnimationFrame(this.frame);
     } else {
+      this.ambient.pause();
+      this.relief.resetFrameCadence?.();
       if (!this.manualPause && !this.scene?.loading) this.clock?.resume(now);
       this.redraw();
     }
   };
 
   private readonly motion = () => {
-    if (this.reduced.matches) this.skip();
+    if (this.reduced.matches) {
+      this.ambient.reset();
+      this.skip();
+    } else {
+      this.ambient.pause();
+    }
+    this.relief.resetFrameCadence?.();
     this.redraw();
   };
 
@@ -122,7 +137,8 @@ export class Journey {
   togglePlayback(): void {
     if (!this.playing || !this.clock || !this.scene || this.scene.loading) return;
     this.manualPause = !this.manualPause;
-    if (this.manualPause) this.clock.pause(performance.now());
+    this.relief.resetFrameCadence?.();
+    if (this.manualPause) this.clock.pause();
     else if (!document.hidden) this.clock.resume(performance.now());
     this.emitCaption({ ...this.scene, paused: this.manualPause });
     this.redraw();
@@ -132,6 +148,8 @@ export class Journey {
   pause(): void {
     this.generation++;
     this.relief.cancelPreparation?.();
+    this.relief.resetFrameCadence?.();
+    this.ambient.pause();
     this.playing = false;
     this.manualPause = false;
     this.clock = undefined;
@@ -150,6 +168,8 @@ export class Journey {
   ): void {
     const id = ++this.generation;
     this.relief.cancelPreparation?.();
+    this.relief.resetFrameCadence?.();
+    this.ambient.pause();
     const { events: crossed, reverse } = crossing(origin ?? date, date);
     const events = highlights(crossed);
     const state = geographyAt(date);
@@ -189,6 +209,8 @@ export class Journey {
       if (settling || !current()) return;
       settling = true;
       this.relief.cancelPreparation?.();
+      this.relief.resetFrameCadence?.();
+      this.ambient.pause();
       this.playing = false;
       this.manualPause = false;
       this.clock = undefined;
@@ -213,7 +235,7 @@ export class Journey {
               state,
               0,
               undefined,
-              this.reduced.matches ? 0 : now / 1000,
+              this.reduced.matches ? 0 : this.ambient.rest(now),
               visible,
               date,
             );
@@ -288,15 +310,21 @@ export class Journey {
 
         // Shader compilation or a slow first terrain frame is preparation, not story time.
         // Start the clock only after a complete first picture is actually visible.
-        this.clock = new PlaybackClock(performance.now(), false);
+        this.relief.resetFrameCadence?.();
+        this.clock = new PlaybackClock(performance.now(), false, chapterSlowdownBudget(timing));
+        const checkpoints = chapterCheckpoints(timing, reverse);
+        const ambientStart = this.ambient.beginChapter();
         this.manualPause = false;
         let firstFrame = true;
+        let terminalPainted = false;
         let lastPercent = -1;
         let lastArchiveBefore = false;
         this.draw = guarded(() => {
           if (!current() || !this.playing || !this.clock) return;
-          const elapsed = this.clock.time(performance.now());
-          if (elapsed >= timing.total) {
+          // The terminal picture must remain presented until the next frame, including
+          // when a slow draw has passed the nominal chapter duration.
+          if (terminalPainted) {
+            if (this.manualPause) return;
             completed += timing.total;
             this.draw = undefined;
             this.clock = undefined;
@@ -304,6 +332,8 @@ export class Journey {
             else this.finish?.();
             return;
           }
+          const elapsed = this.clock.advance(performance.now(), checkpoints);
+          const shaderTime = this.ambient.chapter(ambientStart, elapsed);
           const phase = chapterPhase(timing, elapsed);
           const returnToMap = returnPhase(timing, elapsed);
           const aspect = this.aspect();
@@ -332,7 +362,7 @@ export class Journey {
               geography,
               0,
               undefined,
-              elapsed / 1000,
+              shaderTime,
               archive.before ? beforePlaces : afterPlaces,
               archive.before ? beforeDate : afterDate,
               veil,
@@ -344,13 +374,14 @@ export class Journey {
               event.to,
               phase,
               event,
-              elapsed / 1000,
+              shaderTime,
               phase < 0.95 ? beforePlaces : afterPlaces,
               phase < 0.95 ? beforeDate : afterDate,
               veil,
             );
           }
           this.ready(true);
+          terminalPainted = elapsed === timing.total;
           if (firstFrame) {
             firstFrame = false;
             if (!document.hidden && !this.manualPause) this.clock.resume(performance.now());

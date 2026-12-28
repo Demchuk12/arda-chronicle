@@ -1,4 +1,5 @@
 import { spectacle, upheaval } from './cataclysm';
+import { airPalette, skyDecks } from './sky';
 
 export const geography =
   `
@@ -176,6 +177,20 @@ vec4 terrain(vec2 p){
   gap.x-=gap.y*.26+inlets.x*5.;
   vec2 corridor=gap/vec2(7.,44.);
   h=mix(h,min(h,18.+detail*3.),1.-smoothstep(.05,1.,dot(corridor,corridor)));
+  // Barad-dûr stands on a mountain-throne at the end of a rocky spur.
+  // This low relief belongs to the terrain, not the destructible citadel.
+  // The broad saddle stretches towards Ered Lithui and remains in the Fourth Age.
+  if(distance(p,vec2(1700.,844.))<105. && h>0.){
+    vec2 spur=p-vec2(1700.,864.);
+    spur.x+=spur.y*.22;
+    vec2 ridge=(spur+vec2(0.,21.))/vec2(49.,86.);
+    float broad=exp(-dot(ridge,ridge)*2.6);
+    vec2 crown=spur/vec2(44.,34.);
+    float high=1.-smoothstep(.25,1.3,dot(crown,crown));
+    float roughRock=(detail-.5)*4.+(rough-.5)*3.;
+    float grown=eventId==1?morph:1.-lamps;
+    h+=grown*(11.*broad+13.*high+roughRock*high);
+  }
   if(distance(p,orodruin)<68. && h>0.){
     vec2 q=caldera(p);
     float r=length(q);
@@ -203,6 +218,7 @@ varying vec3 sphere;
 varying float horizonFade;
 uniform vec4 flightLens;
 uniform vec2 flightDepth;
+uniform vec3 flightAzimuth;
 void main(){
   coord=centre+vec2(position.x,-position.y)*extent;
   horizonFade=0.;
@@ -215,13 +231,20 @@ void main(){
     float down=cos(tilt)-ray.y*sin(tilt);
     float north=sin(tilt)+ray.y*cos(tilt);
     float depth=min(flightDepth.y,flightLens.y/max(.0001,down));
-    coord=vec2(centre.x+ray.x*depth,flightLens.x-north*depth);
+    // Rotate with the camera's horizontal orbit. The land, waves and objects
+    // all occupy the same world coordinates and therefore share the parallax.
+    vec2 heading=vec2(ray.x*flightAzimuth.z-north*flightAzimuth.y,
+      ray.x*flightAzimuth.y+north*flightAzimuth.z);
+    coord=vec2(flightAzimuth.x+heading.x*depth,flightLens.x-heading.y*depth);
     horizonFade=smoothstep(.50,.98,(depth-flightDepth.x)/max(1.,flightDepth.y-flightDepth.x));
   }
 #endif
-  float sea=seaLevel(coord);
+  float sea=seaLevel(coord)+earlySeaLevel(coord);
   float ground=terrain(coord).x;
-  float altitude=ground>sea?ground:sea+storm*4.*noiseAt(coord*3.+time*4.);
+  // The Downfall supplies directional moving swells and its own wind chop;
+  // do not superimpose the old random, time-dependent vertical water jitter.
+  float chop=eventId==5?0.:storm*4.*noiseAt(coord*3.+time*4.);
+  float altitude=ground>sea?ground:sea+chop;
   vec3 world=vec3(coord.x,-coord.y,altitude);
   sphere=vec3(0.,0.,1.);
   if(globe.z>0.){
@@ -240,7 +263,17 @@ void main(){
 
 export const groundFragment =
   geography +
+  airPalette +
   `
+#ifndef RESTING
+uniform vec4 flightLens;
+uniform vec3 flightAzimuth;
+uniform vec2 frameResolution;
+uniform float skyLine;
+` +
+  skyDecks +
+  `
+#endif
 varying vec2 coord;
 varying vec3 sphere;
 varying float horizonFade;
@@ -371,6 +404,7 @@ void main(){
   field.z=riverWater(field.z);
   float h=field.x;
   if(eventId==5) h-=seaLevel(p);
+  if(eventId==3 || eventId==4) h-=earlySeaLevel(p);
   vec4 n=texture2D(noiseMap,p/400.);
   vec4 grit=texture2D(noiseMap,p/83.);
   float moisture=noiseAt(p*.28);
@@ -438,6 +472,7 @@ void main(){
   wood*=1.-.9*max(deadMarsh,swanfleet);
   // Ezellohar, the green mound under the Two Trees, is open lawn.
   float mound=trees>0.||eventId==2?ezellohar(p+9.*(grit.rg-.5)):0.;
+  if(eventId==2) mound*=1.-smoothstep(.86,1.,phase);
   wood*=1.-mound;
   wood=clamp(wood*timber*(1.-.36*smoothstep(.61,.78,tussock.g)),0.,1.);
   // Break up the interior of Mirkwood with small glades below the canopy.
@@ -751,6 +786,26 @@ void main(){
     float blades=texture2D(noiseMap,grassWind/vec2(35.,12.)).b;
     land*=1.+fine*((grain.g-.5)*.09+snow*(grain.b-.5)*.17+flats*(blades-.5)*.20);
   }
+  // The spur beneath the Black Tower is weathered dark basalt. Its local
+  // talus and a scattered masonry footprint remain after the tower falls.
+  if(distance(p,vec2(1700.,864.))<80. && elder>.5){
+    vec2 foot=(p-vec2(1700.,864.))/vec2(46.,35.);
+    float ridge=1.-smoothstep(.30,1.65,dot(foot,foot)+.32*(grit.r-.5));
+    vec3 rock=vec3(.20,.18,.17)*(.60+.65*chips.y+.52*diffuse);
+    float scar=smoothstep(.52,.83,renewal)*(1.-smoothstep(.20,1.0,dot(foot,foot)+.40*(grit.g-.5)));
+    land=mix(land,rock,ridge*.60);
+    land=mix(land,rock*.54,scar*smoothstep(.24,.61,grit.r));
+    vec2 approach=p-vec2(1700.,864.);
+    float road=1.-smoothstep(.65,1.85,abs(approach.y-5.*sin((approach.x+29.)*.056)));
+    road*=smoothstep(-78.,-64.,approach.x)*(1.-smoothstep(-29.,-26.,approach.x));
+    land=mix(land,rock*1.22,road*.76*(1.-.57*renewal));
+    // Soft contact shadow and a cast silhouette root the structure in the
+    // volcanic plain. The shadow shortens as the upper towers buckle.
+    float standing=volcanicActivity*(1.-smoothstep(.43,.80,phase))* (1.-renewal);
+    vec2 castShadow=(approach-vec2(20.,-9.))/vec2(43.,29.);
+    float occlusion=(1.-smoothstep(.15,1.2,dot(castShadow,castShadow)))*standing;
+    land*=1.-.35*occlusion;
+  }
   if(distance(p,orodruin)<70. && (eventId==1?held:1.-lamps)>.5){
     vec2 q=caldera(p);
     float r=length(q);
@@ -886,21 +941,33 @@ void main(){
     *smoothstep(3.,15.,h)*(1.-smoothstep(23.,45.,h));
   color=mix(color,vec3(.73,.84,.90),mist*(.13+.19*tilt)*(1.-dry)*(1.-ash));
   float shade=texture2D(noiseMap,(wind-vec2(11.,18.))/vec2(980.,260.)).r;
-  color*=1.-.18*cover-.32*storm-.095*smoothstep(.58,.79,shade);
+  // Storm light is directional: broken cloud shadows traverse the ground,
+  // while diffuse blue-grey (sea) or ash-brown (Mordor) light remains.
+  if(eventId!=0){
+    float weather=smoothstep(0.,.84,storm);
+    float cloudShade=smoothstep(.43-.10*weather,.73-.12*weather,vapour);
+    vec3 overcast=eventId==6?vec3(.84,.73,.66):vec3(.76,.86,.94);
+    color*=mix(vec3(1.),overcast,weather*.58);
+    color*=1.-cloudShade*(.08+.25*weather)-.10*weather;
+  }else color*=1.-.18*cover-.32*storm-.095*smoothstep(.58,.79,shade);
   color*=mix(vec3(1.),vec3(.41,.57,.75),night*.75);
-  float gloom=eventId==1?mix(.45,.4,smoothstep(.4,1.,phase))+.08*storm:.45*lamps+.4*trees;
+  float darkGap=smoothstep(.35,.54,phase)*(1.-smoothstep(.72,.98,phase));
+  float gloom=eventId==1?mix(.45,.4,smoothstep(.72,1.,phase))+.24*darkGap+.06*storm:
+    eventId==2?.4*(1.-smoothstep(.65,1.,phase)):.45*lamps+.4*trees;
   color*=1.-gloom;
   if(eventId==2) color=firstDawn(color,p,n);
   if(lamps+beacons.x+beacons.y>0.){
     // The light goes down with its pillar and flares as the lamp breaks.
-    vec2 tips=vec2(lampTip(illuin,0.),lampTip(ormal,1.));
-    vec3 blaze=beacons.x*(1.+1.7*lampBreak(0.))*lightField(p,illuin+vec2(tips.x,0.),vec3(.66,.82,1.),620.)+
-      beacons.y*(1.+1.7*lampBreak(1.))*lightField(p,ormal+vec2(tips.y,0.),vec3(1.,.73,.36),640.);
+    vec3 northHead=lampHead(0.), southHead=lampHead(1.);
+    float northReach=mix(145.,620.,smoothstep(0.,lampHeight,northHead.y));
+    float southReach=mix(150.,640.,smoothstep(0.,lampHeight,southHead.y));
+    vec3 blaze=beacons.x*(1.+.65*lampBreak(0.))*lightField(p,illuin+northHead.xz,vec3(.66,.82,1.),northReach)+
+      beacons.y*(1.+.65*lampBreak(1.))*lightField(p,ormal+southHead.xz,vec3(1.,.73,.36),southReach);
     color=(color+blaze*(.30+1.3*color))/(1.+.65*blaze*color);
   }
-  float silver=eventId==2?1.-smoothstep(.18,.34,phase):trees;
-  float gold=eventId==2?1.-smoothstep(.25,.43,phase):trees;
-  float flutter=eventId==2?1.-.30*smoothstep(.12,.3,phase)*texture2D(noiseMap,vec2(time*.013,.4)).r:1.;
+  float silver=treeLight(0.);
+  float gold=treeLight(1.);
+  float flutter=eventId==2?1.-.18*smoothstep(.12,.3,phase)*texture2D(noiseMap,vec2(time*.013,.4)).r:1.;
   // The light falls on the land instead of covering it.
   vec3 radiance=flutter*(silver*lightField(p,vec2(-1174.,741.),vec3(.72,.86,1.),165.)+
           gold*lightField(p,vec2(-1110.,750.),vec3(1.,.74,.34),180.));
@@ -910,7 +977,7 @@ void main(){
   if(eruption>0.){
     vec2 centreFire=orodruin;
     float veins=1.-smoothstep(.0,.030,abs(n.r-.5+.16*(grit.r-.5)));
-    color+=vec3(.85,.24,.03)*eruption*falloff(p,centreFire,62.)*.55;
+    color+=vec3(.55,.15,.035)*eruption*falloff(p,centreFire,52.)*.27;
     color+=eruption*moltenGround(falloff(p,centreFire,128.)*veins*smoothstep(0.,3.,h),grit.b*1.4)*.8;
     cover+=eruption*falloff(p,centreFire+vec2(62.,-44.),98.)*n.g;
   }
@@ -931,17 +998,25 @@ void main(){
   }
   float fog=tilt*smoothstep(.0,.7,(centre.y-p.y)/extent.y);
   if(eventId==5) fog*=1.-.9*chasm(p);
-  color=mix(color,vec3(.81,.84,.82),fog*.65);
+  if(eventId!=0){
+    // Atmospheric perspective, not an opaque grey veil over the distant ground.
+    color=mix(color,horizonAir(storm,night,eventId),fog*.40);
+  }else color=mix(color,vec3(.81,.84,.82),fog*.65);
   vec3 vapor=vec3(.95,.97,.98);
   if(storm>0.){
     // Light catches one side of the thunderheads.
     vec2 ahead=p-vec2(9.,7.);
     float beyond=noiseAt(ahead*.37+vec2(time*4.,time*.7))*.7+.3*noiseAt(ahead*1.25+time*3.);
     float relief=clamp(.42+(cloud-beyond)*5.,0.,1.);
-    vapor=mix(vapor,mix(vec3(.105,.12,.15),vec3(.45,.48,.52),relief),smoothstep(0.,.32,storm));
+    vec3 cloudBase=eventId==6?vec3(.16,.13,.13):vec3(.14,.21,.27);
+    vec3 cloudLit=eventId==6?vec3(.53,.40,.33):vec3(.59,.69,.74);
+    vapor=mix(vapor,mix(cloudBase,cloudLit,relief),smoothstep(0.,.32,storm));
     vapor+=flash*vec3(.27,.32,.42)*(falloff(p,strike,230.)+.25*falloff(p,strike,620.));
   }
-  color=mix(color,vapor,clamp(cover*(.17+storm*.62),0.,1.));
+  // Aircraft-height shots see moving banks and cast shadow, not the entire
+  // cloud layer painted on the terrain. Aerial overhead views retain clouds.
+  float opacity=eventId==0?(.17+storm*.62):(.13+storm*.42)*(1.-.66*smoothstep(.35,.95,tilt));
+  color=mix(color,vapor,clamp(cover*opacity,0.,1.));
   // One grade for every age: deep shades lean to blue, lights to warm, greens stay calm.
   float tone=dot(color,vec3(.30,.59,.11));
   color=mix(vec3(tone),color,.93-.10*smoothstep(.02,.16,color.g-max(color.r,color.b)));
@@ -957,14 +1032,16 @@ void main(){
   // The far edge of the ray-aligned grid melts into the sky instead of drawing
   // a hard rectangle around the finite world data.
   if(horizonFade>0.){
-    vec3 horizonAir=mix(vec3(.81,.84,.82),vec3(.42,.46,.50),smoothstep(0.,.9,storm));
-    horizonAir=mix(horizonAir,horizonAir*.78,night);
-    color=mix(color,horizonAir,horizonFade);
+    // Continue the distant cloud deck over the finite terrain cutoff.
+    // Screen coordinates match the background shader exactly.
+    vec2 screen=gl_FragCoord.xy/frameResolution*2.-1.;
+    color=mix(color,skyColor(screen),horizonFade);
   }
 #endif
   if(veil>0.){
     float mist=smoothstep(1.-veil,1.6-veil,.5+.6*cloud+.35*n.b);
-    color=mix(color,vec3(.80,.84,.86)*(.85+.25*cloud),max(mist,smoothstep(.72,1.,veil)));
+    vec3 cutAir=eventId==0?vec3(.80,.84,.86):horizonAir(storm,night,eventId);
+    color=mix(color,cutAir*(.85+.25*cloud),max(mist,smoothstep(.72,1.,veil)));
   }
   gl_FragColor=vec4(color,1.);
 }
@@ -977,6 +1054,7 @@ attribute vec3 anchor;
 attribute float kind;
 varying vec3 tint;
 varying vec3 bark;
+varying float presence;
 float hashed(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*4375.85); }
 void main(){
   vec3 field=terrain(anchor.xy).xyz;
@@ -988,21 +1066,24 @@ void main(){
   bool leafy=kind==0. || kind==7.;
   if(leafy)scale*=smoothstep(.1,.75,field.y)*smoothstep(0.,1.,(1600.-extent.x)/700.);
 
-  bool lamp=kind==3.||kind==4., tree=kind==5.||kind==8.;
+  bool lamp=kind==3.||kind==4.||kind==9.||kind==10.||kind==11., tree=kind==5.||kind==8.;
   if(leafy && eventId==2) scale*=1.-ezellohar(anchor.xy);
-  // Fallen pillars lie broken for a while. The trunks outlive the light of the Trees.
-  if(lamp)scale*=eventId==1?1.-smoothstep(.60,.74,phase):lamps;
-  if(tree)scale*=eventId==2?1.-smoothstep(.64,.76,phase):smoothstep(.0,.5,trees);
+  // Broken masonry and withered trunks retain their physical size. The late
+  // historical passage hides them at a distance instead of shrinking them.
+  presence=lamp?lampPresence():tree?treePresence():1.;
+  if((lamp && eventId==1) || (tree && (eventId==1||eventId==2))) scale=anchor.z;
+  if(presence<=.0001) scale=0.;
   vec3 local=position*scale;
   float turn=hashed(anchor.xy);
   if(leafy){
     float angle=turn*6.283;
     local.xz=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*local.xz;
   }
-  if(lamp){
-    float angle=asin(clamp(lampTip(anchor.xy,step(790.,anchor.y))/260.,-1.,1.));
-    local.xy=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*local.xy;
-  }
+  float south=step(790.,anchor.y);
+  float gold=step(-1142.,anchor.x);
+  float section=kind==3.?0.:kind==9.?1.:2.;
+  if(lamp && kind!=11.) local=lampLocal(local,south,section,anchor.z);
+  if(tree && eventId==2 && kind==5.) local=treeBent(local,anchor.z,gold,phase);
   vec3 stand=vec3(local.x,-local.z,local.y);
   if(lamp||tree) stand=poised(stand);
   vec3 world=vec3(anchor.x,-anchor.y,max(0.,field.x))+stand;
@@ -1025,44 +1106,49 @@ void main(){
     bark=vec3(anchor.xy*.13+position.xy*vec2(.21,.17)+position.zz*.13,1.);
   }
   if(kind==1.) tint*=.8+.5*fract(anchor.x*7.31+anchor.y*3.7);
-  float south=step(790.,anchor.y);
   if(lamp){
     float power=south<.5?beacons.x:beacons.y;
     vec3 shine=mix(vec3(.66,.84,1.),vec3(1.,.76,.38),south);
-    if(kind==3.){
+    vec3 lampNormal=normal;
+    if(kind!=11.){
+      float angle=lampAngle(south);
+      lampNormal.xy=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*lampNormal.xy;
+    }
+    if(kind!=4.){
       // Pale stone with cold or golden veins. The vessel lights the head of its own pillar.
       vec3 stone=mix(vec3(.50,.56,.63),vec3(.62,.50,.34),south);
       float near=exp(-pow((position.y-1.)/.085,2.));
-      float side=.5-.42*normal.x+.18*normal.y+.20*normal.z;
+      float side=.5-.42*lampNormal.x+.18*lampNormal.y+.20*lampNormal.z;
       float carved=smoothstep(.93,.95,position.y)*step(position.y,1.2);
       tint=stone*(.26+.95*side)*mix(.6,1.,smoothstep(0.,.10,position.y));
-      tint+=shine*power*(.18*smoothstep(.3,.95,position.y)+.42*near*max(0.,-normal.y+.35));
+      tint+=shine*power*(.18*smoothstep(.3,.95,position.y)+.42*near*max(0.,-lampNormal.y+.35));
       // The ribs stand dark and golden before the light.
       tint=mix(tint,mix(vec3(.30,.38,.48),vec3(.56,.36,.12),south)*(.45+1.1*side),carved*.8);
+      if(eventId==1) tint*=mix(1.,.60,smoothstep(lampImpact(south)+.02,lampImpact(south)+.22,phase));
       bark=vec3(uv.x*2.+anchor.y,position.y*7.,.55);
     }else{
       float pose=tilt+lying();
-      float facing=max(0.,dot(normal,vec3(0.,cos(pose),sin(pose))));
+      float facing=max(0.,dot(lampNormal,vec3(0.,cos(pose),sin(pose))));
       tint=mix(vec3(.17,.16,.17),mix(shine*.55,mix(shine,vec3(1.),.80),pow(facing,1.7)),power);
     }
   }
   if(tree){
-    float gold=step(-1142.,anchor.x);
+    float light=treeLight(gold);
     vec3 shine=mix(vec3(.74,.88,1.),vec3(1.,.77,.32),gold);
     float side=.5-.36*normal.x+.26*normal.y+.22*normal.z;
     if(kind==5.){
       // The light of the crown falls on the limbs, the foot of the trunk keeps its own colour.
       vec3 wood=mix(vec3(.36,.38,.40),vec3(.38,.27,.15),gold);
-      tint=mix(vec3(.075,.065,.062),wood*(.30+1.05*side)+shine*.16*smoothstep(.15,.6,position.y),trees);
+      tint=mix(vec3(.22,.19,.17)*(.55+.5*side),wood*(.30+1.05*side)+shine*.16*smoothstep(.15,.6,position.y),light);
       bark=vec3(uv.x*.9+gold*.37,uv.y*.55,1.);
     }else{
       // Wells of dew and light, in a kerb of white stone.
       float water=1.-step(.5,uv.y);
-      tint=mix(vec3(.60,.60,.56)*(.35+.9*side),mix(shine,vec3(1.),.35)*(.72+.28*uv.x),water)*mix(.14,1.,trees);
+      tint=mix(vec3(.60,.60,.56)*(.35+.9*side),mix(shine,vec3(1.),.35)*(.72+.28*uv.x),water)*mix(.14,1.,light);
       bark=vec3(position.xz*1.7,.35);
     }
   }
-  if(eventId==2) tint*=mix(1.,.22,smoothstep(.22,.42,phase));
+  if(eventId==2) tint*=mix(1.,tree?.66:.28,smoothstep(.17,.39,phase)*(1.-smoothstep(.65,.995,phase)));
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }
 `;
@@ -1070,8 +1156,14 @@ void main(){
 export const objectFragment = `
 varying vec3 tint;
 varying vec3 bark;
+varying float presence;
 uniform sampler2D noiseMap;
 void main(){
+  // A fine material dissolve is visible only in the distant transition into the next age.
+  if(presence<.999){
+    float fleck=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
+    if(fleck>presence) discard;
+  }
   // Clumps of leaves break up the flat faces of a crown.
   float clump=texture2D(noiseMap,bark.xy).r;
   gl_FragColor=vec4(tint*mix(1.,.66+.82*clump,bark.z),1.);

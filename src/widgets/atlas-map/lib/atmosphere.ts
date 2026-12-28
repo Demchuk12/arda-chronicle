@@ -1,4 +1,7 @@
 import type { GeographyState } from '@entities/atlas';
+import { LAMP_FALL, lampPower, treePower } from './elder-motion';
+
+export { LAMP_FALL } from './elder-motion';
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 export const ease = (from: number, to: number, value: number) => {
@@ -11,12 +14,6 @@ const swell = (a: number, b: number, c: number, d: number, value: number) =>
 /** A sudden blow that dies away. */
 const blow = (at: number, fade: number, value: number) =>
   ease(at - 0.012, at, value) * (1 - ease(at, at + fade, value));
-
-/** The pillar of each lamp starts to topple, then strikes the ground. */
-export const LAMP_FALL = [
-  [0.17, 0.33],
-  [0.27, 0.43],
-] as const;
 
 /**
  * Weather and light of a transition as a pure function of its phase, so that a scene can run
@@ -41,18 +38,18 @@ export function atmosphere(from: GeographyState, to: GeographyState, phase: numb
       const [north, south] = LAMP_FALL;
       return {
         ...calm,
-        storm: 0.62 * swell(0.3, 0.5, 0.66, 0.96, phase),
+        storm: 0.68 * swell(0.25, 0.48, 0.69, 0.97, phase),
         lamps: 1 - ease(north[1], 0.6, phase),
-        beacons: [
-          1 - ease(north[1], north[1] + 0.05, phase),
-          1 - ease(south[1], south[1] + 0.05, phase),
-        ] as const,
-        trees: ease(0.7, 1, phase),
-        shake: blow(north[1], 0.12, phase) + blow(south[1], 0.12, phase),
+        beacons: [lampPower(0, phase), lampPower(1, phase)] as const,
+        trees: ease(0.72, 1, phase),
+        shake: 0.48 * blow(north[1], 0.12, phase) + 0.48 * blow(south[1], 0.12, phase),
       };
     }
     case 'beleriand':
-      return { ...calm, trees: 1 - ease(0.2, 0.44, phase) };
+      return {
+        ...calm,
+        trees: (treePower(0, phase) + treePower(1, phase)) * 0.5,
+      };
     case 'remnants':
       return {
         ...calm,

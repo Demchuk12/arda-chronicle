@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TRANSITIONS } from '@entities/atlas';
-import { flight } from './flight';
+import { flight, LAMP_SCENE_CUT } from './flight';
 
 describe('Camera flight', () => {
   it.each(TRANSITIONS)('never halts or lurches between waypoints of $title', (event) => {
@@ -10,7 +10,9 @@ describe('Camera flight', () => {
     for (let phase = step; phase <= 1; phase += step) {
       const view = flight(event, 1.6, phase);
       const next = Math.log(view.span / last.span);
-      expect(Math.abs(next - speed)).toBeLessThan(0.0011);
+      // A single deliberate editorial cut between the two impacts.
+      if (event.to !== 'trees' || Math.abs(phase - LAMP_SCENE_CUT) > 2 * step)
+        expect(Math.abs(next - speed)).toBeLessThan(0.0011);
       speed = next;
       last = view;
     }

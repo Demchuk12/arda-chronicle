@@ -20,11 +20,17 @@ describe('models of the elder days', () => {
 
   it('sets the vessel of each lamp inside its cage', () => {
     for (const which of ['illuin', 'ormal'] as const) {
-      const { pillar, vessel } = raiseLamp(which);
-      pillar.computeBoundingBox();
+      const { foundation, sections, vessel } = raiseLamp(which);
+      foundation.computeBoundingBox();
+      sections.forEach((part) => part.computeBoundingBox());
       vessel.computeBoundingBox();
       expect(vessel.boundingBox!.min.y).toBeGreaterThan(0.93);
-      expect(pillar.boundingBox!.max.y).toBeGreaterThan(vessel.boundingBox!.max.y);
+      expect(sections[2].boundingBox!.max.y).toBeGreaterThan(vessel.boundingBox!.max.y);
+      expect(foundation.boundingBox!.max.y).toBeCloseTo(0.112);
+      expect(sections[0].boundingBox!.max.y).toBeCloseTo(sections[1].boundingBox!.min.y, 2);
+      expect(sections[1].boundingBox!.max.y).toBeCloseTo(sections[2].boundingBox!.min.y, 2);
+      for (const part of [foundation, ...sections, vessel])
+        expect(Array.from(part.attributes['normal'].array).every(Number.isFinite)).toBe(true);
     }
   });
 });

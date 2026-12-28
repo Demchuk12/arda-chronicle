@@ -1,30 +1,79 @@
 import { describe, expect, it } from 'vitest';
 import { TRANSITIONS } from '@entities/atlas';
 import {
+  AmbientClock,
   archivePhase,
+  chapterCheckpoints,
   chapterPhase,
+  chapterSlowdownBudget,
   chapterTiming,
   PlaybackClock,
+  MAX_VISUAL_STEP,
   returnPhase,
 } from './journey-timing';
 
 describe('cinematic timing', () => {
-  it('excludes overlapping user/visibility pauses from elapsed time', () => {
+  it('preserves normal frame timing and excludes overlapping pauses', () => {
     const clock = new PlaybackClock(100);
-    expect(clock.time(1100)).toBe(1000);
-    clock.pause(1100);
-    clock.pause(2100);
-    expect(clock.time(5100)).toBe(1000);
+    expect(clock.advance(116)).toBe(16);
+    expect(clock.advance(132)).toBe(32);
+    clock.pause();
+    clock.pause();
+    expect(clock.advance(5100)).toBe(32);
     clock.resume(5100);
-    clock.resume(5600);
-    expect(clock.time(6100)).toBe(2000);
+    clock.resume(5108);
+    expect(clock.advance(5116)).toBe(48);
   });
 
   it('starts a hidden-tab chapter paused', () => {
     const clock = new PlaybackClock(100, false);
-    expect(clock.time(2000)).toBe(0);
+    expect(clock.advance(2000)).toBe(0);
     clock.resume(2000);
-    expect(clock.time(2400)).toBe(400);
+    expect(clock.advance(2040)).toBe(40);
+  });
+
+  it('absorbs an isolated long stall without jumping the camera through it', () => {
+    const clock = new PlaybackClock(0);
+    expect(clock.advance(16)).toBe(16);
+    expect(clock.advance(1016)).toBe(16 + MAX_VISUAL_STEP);
+    expect(clock.advance(1032)).toBe(32 + MAX_VISUAL_STEP);
+  });
+
+  it('bounds the extra playback time even on continuously slow hardware', () => {
+    const clock = new PlaybackClock(0, true, 400);
+    for (let now = 1000; now < 5000; now += 1000) clock.advance(now);
+    expect(clock.advance(5000)).toBe(4600);
+    expect(chapterSlowdownBudget(chapterTiming(TRANSITIONS[4], false, false, true))).toBe(2400);
+  });
+
+  it('never crosses a mandatory frame without actually sampling it, even after the stall budget', () => {
+    const timing = chapterTiming(TRANSITIONS[4], true, true, true);
+    const checkpoints = chapterCheckpoints(timing, true);
+    const clock = new PlaybackClock(0, true, 0);
+    expect(clock.advance(100_000, checkpoints)).toBe(timing.lead);
+    const middle = clock.advance(200_000, checkpoints);
+    expect(chapterPhase(timing, middle)).toBe(0.5);
+    expect(archivePhase(chapterPhase(timing, middle)).veil).toBe(1);
+    expect(clock.advance(300_000, checkpoints)).toBe(timing.lead + timing.action);
+    expect(clock.advance(400_000, checkpoints)).toBe(timing.total - timing.restore);
+    expect(clock.advance(500_000, checkpoints)).toBe(timing.total);
+  });
+
+  it('keeps shader time continuous across motion, preparation, pause and the resting atlas', () => {
+    const ambient = new AmbientClock();
+    expect(ambient.rest(100)).toBe(0);
+    expect(ambient.rest(160)).toBeCloseTo(0.06);
+    const first = ambient.beginChapter();
+    expect(ambient.chapter(first, 2400)).toBeCloseTo(2.46);
+    expect(ambient.chapter(first, 2400)).toBeCloseTo(2.46);
+    const next = ambient.beginChapter();
+    expect(ambient.chapter(next, 0)).toBeCloseTo(2.46);
+    expect(ambient.chapter(next, 500)).toBeCloseTo(2.96);
+    ambient.pause();
+    expect(ambient.rest(80_000)).toBeCloseTo(2.96);
+    expect(ambient.rest(80_060)).toBeCloseTo(3.02);
+    ambient.reset();
+    expect(ambient.rest(90_000)).toBe(0);
   });
 
   it('preserves the landmark reveal before a distinct final return beat', () => {

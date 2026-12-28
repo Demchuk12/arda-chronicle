@@ -17,7 +17,8 @@ describe('Dark Tower collapse proxy', () => {
     mesh.computeBoundingBox();
     expect(mesh.boundingBox!.max.y).toBeGreaterThan(70);
     expect(mesh.boundingBox!.max.y).toBeLessThan(100);
-    expect(mesh.boundingBox!.max.x - mesh.boundingBox!.min.x).toBeLessThan(90);
+    expect(mesh.boundingBox!.min.y).toBeLessThan(-60);
+    expect(mesh.boundingBox!.max.x - mesh.boundingBox!.min.x).toBeLessThan(115);
     mesh.dispose();
     second.dispose();
   });
@@ -27,10 +28,12 @@ describe('Dark Tower collapse proxy', () => {
     const pivot = mesh.getAttribute('pivot');
     const release = mesh.getAttribute('release');
     const settle = mesh.getAttribute('settle');
+    const surface = mesh.getAttribute('surface');
     const crown: number[] = [];
     const base: number[] = [];
     const debris: number[] = [];
     for (let i = 0; i < pivot.count; i += 3) {
+      if (surface.getX(i) > 2.5) continue;
       if (settle.getW(i) > 0.5) debris.push(release.getX(i));
       else if (pivot.getY(i) > 70) crown.push(release.getX(i));
       else if (pivot.getY(i) < 5) base.push(release.getX(i));
@@ -41,6 +44,32 @@ describe('Dark Tower collapse proxy', () => {
     expect(Math.max(...crown)).toBeLessThan(Math.min(...base));
     expect(Math.min(...debris)).toBeGreaterThan(0.25);
     expect(Math.max(...debris)).toBeLessThan(0.85);
+    mesh.dispose();
+  });
+  it('allows heavier upper masonry time to fall, retaining angular debris', () => {
+    const mesh = baradDurGeometry();
+    const pivot = mesh.getAttribute('pivot');
+    const release = mesh.getAttribute('release');
+    const settle = mesh.getAttribute('settle');
+    const surface = mesh.getAttribute('surface');
+    const topTravel: number[] = [];
+    const baseTravel: number[] = [];
+    const solid: number[] = [];
+    const debris: number[] = [];
+    for (let i = 0; i < pivot.count; i += 3) {
+      if (surface.getX(i) > 2.5) continue;
+      if (settle.getW(i) > 0.5) debris.push(settle.getZ(i));
+      else {
+        solid.push(settle.getZ(i));
+        if (pivot.getY(i) > 70) topTravel.push(release.getY(i));
+        if (pivot.getY(i) < 5) baseTravel.push(release.getY(i));
+      }
+      expect(release.getX(i) + release.getY(i)).toBeLessThan(0.86);
+    }
+    expect(Math.min(...topTravel)).toBeGreaterThan(Math.max(...baseTravel));
+    expect(Math.min(...solid)).toBeGreaterThan(0.6);
+    expect(Math.min(...debris)).toBe(1);
+    expect(Math.max(...debris)).toBe(1);
     mesh.dispose();
   });
 });

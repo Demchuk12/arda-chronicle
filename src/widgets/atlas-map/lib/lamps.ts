@@ -60,12 +60,16 @@ class Mason {
   }
 }
 
-/** Rounds a run of heights, for the shaft between two mouldings. */
-function shaft(foot: number, head: number, wide: number, slim: number, rows: number): Profile {
+/** All three lengths share one worked shaft profile, so the seams meet before the fall. */
+function shaftRadius(height: number): number {
+  const t = (height - 0.11) / (0.9 - 0.11);
+  return 0.0385 + (0.0205 - 0.0385) * t + 0.0022 * Math.sin(Math.PI * t);
+}
+
+function shaft(foot: number, head: number, rows: number): Profile {
   return Array.from({ length: rows + 1 }, (_, i) => {
-    const t = i / rows;
-    // A slight swelling keeps a tall column from looking hollow.
-    return [wide + (slim - wide) * t + 0.0022 * Math.sin(Math.PI * t), foot + (head - foot) * t];
+    const height = foot + ((head - foot) * i) / rows;
+    return [shaftRadius(height), height];
   });
 }
 /** A band around the shaft. */
@@ -78,7 +82,9 @@ const band = (radius: number, height: number): Profile => [
 ];
 
 export interface LampShape {
-  pillar: BufferGeometry;
+  foundation: BufferGeometry;
+  /** Lower, middle, and crowned lengths, each with independently closed ends. */
+  sections: readonly [BufferGeometry, BufferGeometry, BufferGeometry];
   vessel: BufferGeometry;
 }
 
@@ -90,7 +96,7 @@ export function raiseLamp(which: 'illuin' | 'ormal'): LampShape {
   const cold = which === 'illuin';
   const petals = cold ? 8 : 12;
   const flutes = (angle: number) => 1 - 0.085 * Math.abs(Math.sin(angle * 8));
-  const mason = new Mason()
+  const foundation = new Mason()
     // Living rock, then steps of dressed stone.
     .turn(
       [
@@ -116,14 +122,37 @@ export function raiseLamp(which: 'illuin' | 'ormal'): LampShape {
       ],
       cold ? 8 : 32,
     )
-    .turn(shaft(0.11, 0.9, 0.0385, 0.0205, 14), 64, flutes);
-  for (const [height, radius] of [
-    [0.13, 0.038],
-    [0.37, 0.034],
-    [0.63, 0.029],
-    [0.86, 0.0225],
-  ])
-    mason.turn(band(radius, height), 28);
+    .turn(
+      [
+        [0.044, 0.112],
+        [0, 0.112],
+      ],
+      cold ? 8 : 32,
+    )
+    .build();
+  const length = (foot: number, head: number) =>
+    new Mason()
+      // The solid ends become visible only after the broken lengths separate.
+      .turn(
+        [
+          [0, foot],
+          [shaftRadius(foot), foot],
+        ],
+        64,
+        flutes,
+      )
+      .turn(shaft(foot, head, 6), 64, flutes)
+      .turn(
+        [
+          [shaftRadius(head), head],
+          [0, head],
+        ],
+        64,
+        flutes,
+      );
+  const lower = length(0.11, 0.38).turn(band(0.038, 0.13), 28).turn(band(0.034, 0.37), 28).build();
+  const middle = length(0.38, 0.66).turn(band(0.029, 0.63), 28).build();
+  const mason = length(0.66, 0.9).turn(band(0.0225, 0.86), 28);
   // Capital: petals open under the vessel.
   mason.turn(
     [
@@ -187,5 +216,5 @@ export function raiseLamp(which: 'illuin' | 'ormal'): LampShape {
     cold ? 16 : 36,
     cold ? (angle) => 1 - 0.05 * Math.abs(Math.sin(angle * 4)) : undefined,
   );
-  return { pillar: mason.build(), vessel: vessel.build() };
+  return { foundation, sections: [lower, middle, mason.build()], vessel: vessel.build() };
 }

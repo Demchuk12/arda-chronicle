@@ -1,0 +1,192 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CameraKeyframe } from '@entities/atlas';
+import { Journey, type SceneCaption } from './journey';
+import type { Relief } from './relief';
+import { MAX_VISUAL_STEP } from './journey-timing';
+
+type Draw = Parameters<Relief['draw']>;
+
+describe('rendered journey continuity', () => {
+  let now: number;
+  let reduced: boolean;
+  let hidden: boolean;
+  let nextFrame: number;
+  let frames: Map<number, FrameRequestCallback>;
+  let motions: Set<() => void>;
+  let draws: Draw[];
+  let captions: (SceneCaption | null)[];
+  let journey: Journey;
+  const view: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
+  const visible = new Set<string>();
+
+  const painted = () => draws.at(-1)!;
+  const flush = async () => {
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+  };
+  const frame = (gap: number) => {
+    now += gap;
+    const pending = [...frames.values()];
+    frames.clear();
+    for (const callback of pending) callback(now);
+  };
+
+  beforeEach(() => {
+    now = 100;
+    reduced = false;
+    hidden = false;
+    nextFrame = 0;
+    draws = [];
+    captions = [];
+    frames = new Map();
+    motions = new Set();
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      const id = ++nextFrame;
+      frames.set(id, callback);
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return query.includes('reduced-motion') && reduced;
+      },
+      addEventListener: (_type: string, callback: () => void) => {
+        if (query.includes('reduced-motion')) motions.add(callback);
+      },
+      removeEventListener: (_type: string, callback: () => void) => motions.delete(callback),
+    }));
+    const relief = {
+      ambientMotion: false,
+      load: vi.fn(async () => ({})),
+      prepare: vi.fn(),
+      use: vi.fn(),
+      draw: vi.fn((...args: Draw) => draws.push(args)),
+      dispose: vi.fn(),
+      cancelPreparation: vi.fn(),
+      resetFrameCadence: vi.fn(),
+    } as unknown as Relief;
+    journey = new Journey(
+      relief,
+      () => view,
+      () => 1.2,
+      (caption) => captions.push(caption),
+      () => undefined,
+      (error) => {
+        throw error;
+      },
+    );
+  });
+
+  afterEach(() => {
+    journey.dispose();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('freezes the actual shader time and camera phase, bounds a stall, and resumes without a time jump on skip', async () => {
+    journey.show({ era: 'SA', year: 3300 }, undefined, visible, () => visible);
+    await flush();
+    journey.redraw();
+    frame(80);
+    const restTime = painted()[5];
+
+    journey.show({ era: 'TA', year: 3019 }, { era: 'SA', year: 3300 }, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(painted()[5]).toBeCloseTo(restTime);
+    frame(16);
+    const before = painted()[5];
+    frame(900);
+    expect(painted()[5] - before).toBeCloseTo(MAX_VISUAL_STEP / 1000);
+
+    // A click can occur between presentations. A pause must freeze the last painted pose.
+    const frozen = painted();
+    now += 30;
+    journey.togglePlayback();
+    frame(1500);
+    expect(painted()[3]).toBe(frozen[3]);
+    expect(painted()[5]).toBe(frozen[5]);
+    expect(painted()[0]).toEqual(frozen[0]);
+    expect(captions.at(-1)?.paused).toBe(true);
+    journey.togglePlayback();
+    frame(32);
+    expect(painted()[5] - frozen[5]).toBeCloseTo(0.032);
+
+    const lastTime = painted()[5];
+    journey.skip();
+    await flush();
+    expect(captions.at(-1)).toBeNull();
+    expect(painted()[4]).toBeUndefined();
+    expect(painted()[5]).toBeCloseTo(lastTime);
+    journey.redraw();
+    frame(80);
+    expect(painted()[5] - lastTime).toBeCloseTo(0.08);
+  });
+
+  it('samples the fully covered reverse cut and paints a terminal pose, even with sparse frames', async () => {
+    journey.show({ era: 'SA', year: 3300 }, { era: 'TA', year: 3019 }, visible, () => visible);
+    await flush();
+    frame(16);
+    for (let i = 0; i < 24; i++) {
+      frame(1000);
+      await flush();
+      if (captions.at(-1) === null) break;
+    }
+    const switchIndex = draws.findIndex((draw) => draw[1] === 'numenor');
+    expect(switchIndex).toBeGreaterThan(0);
+    expect(draws[switchIndex][8]).toBeCloseTo(1);
+    expect(draws[switchIndex - 1][1]).toBe('exile');
+    expect(captions.some((caption) => caption?.progress === 100)).toBe(true);
+    expect(captions.at(-1)).toBeNull();
+    expect(painted()[0]).toEqual(view);
+  });
+
+  it('replacement preserves visible time, while switching to reduced motion resets the frozen map', async () => {
+    journey.show({ era: 'TA', year: 3019 }, { era: 'SA', year: 3300 }, visible, () => visible);
+    await flush();
+    frame(16);
+    frame(80);
+    const oldTime = painted()[5];
+    journey.show({ era: 'FA', year: 472 }, { era: 'TA', year: 3019 }, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(painted()[5]).toBeCloseTo(oldTime);
+    reduced = true;
+    for (const callback of motions) callback();
+    await flush();
+    expect(captions.at(-1)).toBeNull();
+    expect(painted()[4]).toBeUndefined();
+    expect(painted()[5]).toBe(0);
+  });
+  it('does not count hidden-tab time and preserves a manual pause across visibility changes', async () => {
+    journey.show({ era: 'TA', year: 3019 }, { era: 'SA', year: 3300 }, visible, () => visible);
+    await flush();
+    frame(16);
+    frame(64);
+    const before = painted()[5];
+    const count = draws.length;
+    hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+    frame(2500);
+    expect(draws).toHaveLength(count);
+    hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    frame(40);
+    expect(painted()[5] - before).toBeCloseTo(0.04);
+
+    journey.togglePlayback();
+    frame(16);
+    const frozen = painted()[5];
+    hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+    frame(2000);
+    hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    frame(40);
+    expect(painted()[5]).toBe(frozen);
+    journey.togglePlayback();
+    frame(32);
+    expect(painted()[5] - frozen).toBeCloseTo(0.032);
+  });
+});

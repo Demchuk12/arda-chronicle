@@ -18,10 +18,10 @@ const TAU = Math.PI * 2;
 type Point = readonly [number, number, number];
 type Tone = readonly [number, number, number];
 
-const BASALT: Tone = [0.103, 0.096, 0.101];
-const IRON: Tone = [0.074, 0.071, 0.076];
-const COURSE: Tone = [0.13, 0.117, 0.12];
-const ROCK: Tone = [0.112, 0.098, 0.091];
+const BASALT: Tone = [0.15, 0.142, 0.139];
+const IRON: Tone = [0.103, 0.101, 0.106];
+const COURSE: Tone = [0.18, 0.162, 0.157];
+const ROCK: Tone = [0.126, 0.124, 0.128];
 const APERTURE: Tone = [0.024, 0.021, 0.024];
 const EMBER: Tone = [0.72, 0.19, 0.039];
 
@@ -84,7 +84,7 @@ class Fragments {
   }
 }
 
-/** An irregular sector of the solid terraced rock/stone core, with actual capped edges. */
+/** A battered, thick stone wall segment, with real fracture faces. */
 function sector(
   centre: readonly [number, number],
   a: readonly [number, number],
@@ -93,27 +93,116 @@ function sector(
   high: number,
   batter: number,
 ): BufferGeometry {
-  const expand = (p: readonly [number, number]) =>
-    [centre[0] + (p[0] - centre[0]) * batter, centre[1] + (p[1] - centre[1]) * batter] as const;
-  const aa = expand(a);
-  const bb = expand(b);
-  const p = [
-    [centre[0], low, centre[1]],
-    [aa[0], low, aa[1]],
-    [bb[0], low, bb[1]],
-    [centre[0], high, centre[1]],
-    [a[0], high, a[1]],
-    [b[0], high, b[1]],
+  const pt = (p: readonly [number, number], radius: number, y: number) => [
+    centre[0] + (p[0] - centre[0]) * radius,
+    y,
+    centre[1] + (p[1] - centre[1]) * radius,
   ];
-  const indices = [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0];
+  // Thick wall segments instead of huge triangular wedges reaching the core.
+  const inner = 0.57;
+  const points = [
+    pt(a, batter, low),
+    pt(b, batter, low),
+    pt(a, inner, low),
+    pt(b, inner, low),
+    pt(a, 1, high),
+    pt(b, 1, high),
+    pt(a, inner, high),
+    pt(b, inner, high),
+  ];
+  // Outward-facing triangles (the outline winds clockwise in X/Z).
+  const indices = [
+    0,
+    5,
+    1,
+    0,
+    4,
+    5, // exterior
+    2,
+    7,
+    6,
+    2,
+    3,
+    7, // interior
+    0,
+    6,
+    4,
+    0,
+    2,
+    6, // fracture faces
+    1,
+    7,
+    3,
+    1,
+    5,
+    7,
+    4,
+    7,
+    5,
+    4,
+    6,
+    7, // top
+    0,
+    3,
+    2,
+    0,
+    1,
+    3, // footing
+  ];
   const geometry = new BufferGeometry();
   geometry.setAttribute(
     'position',
     new Float32BufferAttribute(
-      indices.flatMap((i) => p[i]),
+      indices.flatMap((i) => points[i]),
       3,
     ),
   );
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/**
+ * Continuous bedrock skirt under the masonry. A deep hidden rim overlaps
+ * even the coarse software-rendered terrain, so the city cannot read as a
+ * suspended sculpture. Irregular rings evoke a weathered volcanic spur.
+ */
+function rootedSpur(): BufferGeometry {
+  const sides = 48;
+  const rings = [
+    [25.5, 18.8, 4.7],
+    [29.0, 22.5, -3.7],
+    [34.0, 25.4, -11.0],
+    [39.6, 31.0, -22.5],
+    [44.2, 35.0, -39.0],
+    [49.0, 39.0, -68.0],
+  ] as const;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [ring, [rx, rz, height]] of rings.entries()) {
+    for (let i = 0; i < sides; i++) {
+      const a = (i * TAU) / sides;
+      const serration = 0.055 * Math.sin(a * 7.0 + 0.4) + 0.046 * Math.sin(a * 11.0);
+      const erosion = 1 + serration + 0.035 * Math.sin(a * 14.0 + ring * 0.55);
+      const ridge = 1.7 * Math.sin(a * 5 + ring * 0.62) + 0.9 * Math.sin(a * 9 - ring);
+      positions.push(
+        -3 + rx * Math.cos(a) * erosion,
+        height + ridge * (ring === 0 ? 0.22 : 1.05),
+        1 + rz * Math.sin(a) * erosion,
+      );
+      if (ring === 0) continue;
+      const here = ring * sides + i;
+      const next = ring * sides + ((i + 1) % sides);
+      const top = here - sides;
+      const topNext = next - sides;
+      indices.push(here, top, topNext, here, topNext, next);
+    }
+  }
+  const centre = positions.length / 3;
+  positions.push(-3, 4.7, 1);
+  for (let i = 0; i < sides; i++) indices.push(centre, (i + 1) % sides, i);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -139,21 +228,23 @@ export function baradDurGeometry(): BufferGeometry {
   const maker = new Fragments();
   const random = chance(3019);
   const movement = (at: Point, bias = 0, debris = false): Piece => {
-    const radial = Math.atan2(at[2], at[0]) + (random() - 0.5) * 0.8;
     const height = Math.max(0, at[1]);
-    const start = 0.54 - Math.min(height / 88, 1) * 0.19 + bias + random() * 0.035;
+    const radial = Math.atan2(at[2], at[0]) + (random() - 0.5) * 0.72;
+    // The first fracture travels from the high western crown through the
+    // supporting shafts. Lower, thicker masonry yields later.
+    const propagation = Math.min(height / 82, 1);
+    const westFirst = (1 + Math.cos(radial)) * 0.019;
+    const start = 0.555 - propagation * 0.18 + westFirst + bias + random() * 0.025;
+    // Drop time scales with sqrt(height), preserving gravitational weight.
+    const duration = 0.095 + Math.sqrt(height / 82) * 0.135 + random() * 0.04;
+    const distance = (debris ? 7 : 4) + height * (debris ? 0.3 : 0.17);
     return {
       pivot: at,
-      motion: [
-        start,
-        0.17 + random() * 0.105,
-        radial,
-        (0.7 + 1.6 * random()) * (random() < 0.5 ? 1 : -1),
-      ],
+      motion: [start, duration, radial, (0.62 + 1.24 * random()) * (random() < 0.5 ? 1 : -1)],
       rest: [
-        0.8 + random() * 2.7,
-        (3 + height * 0.12) * (0.5 + random()),
-        debris ? 0.8 : 0.32 + random() * 0.21,
+        debris ? 0.9 + random() * 1.5 : 1.8 + random() * 2.4,
+        distance * (0.65 + random() * 0.7),
+        debris ? 1 : 0.63 + random() * 0.24,
         +debris,
       ],
     };
@@ -188,7 +279,7 @@ export function baradDurGeometry(): BufferGeometry {
         sector([cx, cz], a, b, low, high, level === 0 ? 1.13 : 1.045),
         piece,
         tint(level === 0 ? ROCK : BASALT),
-        level === 0 ? 2 : 0,
+        0,
       );
       if (level === 0) continue;
 
@@ -354,17 +445,18 @@ export function baradDurGeometry(): BufferGeometry {
 
   // Small fragments are hidden until released; their trajectories are
   // computed exactly like the masonry, without a game-physics dependency.
-  for (let i = 0; i < 88; i++) {
+  for (let i = 0; i < 142; i++) {
     const a = random() * TAU;
     const h = 6 + random() * 68;
     const r = (25 - h * 0.29) * (0.75 + random() * 0.38);
     const at: Point = [Math.cos(a) * r + h * 0.075, h, Math.sin(a) * r * 0.72];
-    const size = 0.48 + random() * 0.86;
+    const size = i < 34 ? 1.55 + random() * 1.2 : 0.48 + random() * 0.94;
     const irregular = new DodecahedronGeometry(size, 0)
       .scale(0.72 + random() * 0.65, 0.55 + random() * 0.9, 0.75 + random() * 0.5)
       .translate(...at);
     maker.add(irregular, movement(at, 0.012, true), tint(BASALT));
   }
+  maker.add(rootedSpur(), { pivot: [0, 0, 0], motion: [2, 1, 0, 0], rest: [0, 0, 1, 0] }, ROCK, 3);
   return maker.build();
 }
 
@@ -392,38 +484,57 @@ void main(){
   float moving=0.;
   float spent=0.;
   float heat=1.;
-  if(eventId==6){
+  float base=max(0.,terrain(anchor).x);
+  if(surface>2.5){
+    // This is geological support, not flying rubble. The separate terrain
+    // already contains the hill; the skirt grades into it as we pull back.
+    if(eventId==6) at.y-=smoothstep(.82,.99,phase)*(max(0.,at.y+45.)+5.);
+  }else if(eventId==6){
     float q=clamp((phase-release.x)/release.y,0.,1.);
-    moving=smoothstep(.0,.65,q);
-    spent=smoothstep(.77,1.,q);
     if(settle.w>.5 && q<=.0){ gl_Position=vec4(2.,2.,2.,1.);return; }
+    // A brief hinge gives way; then free fall accelerates under gravity.
+    // Translation preserves momentum until contact. Angular momentum slowly
+    // dies in the smaller post-impact tumble, not in mid-air.
+    float fall=clamp((q-.11)/.77,0.,1.);
+    float hit=smoothstep(.86,1.,q);
+    moving=smoothstep(.0,.22,q);
+    spent=hit;
     vec2 dir=vec2(cos(release.z),sin(release.z));
     vec3 axis=normalize(vec3(-dir.y,0.,dir.x));
-    // The shaft first fractures at its crown. Each section tilts outwards
-    // as gravity accelerates it; lower structure follows in heavier pieces.
-    float angle=release.w*moving*(1.-.17*spent);
+    float angle=release.w*(.18*smoothstep(.0,.18,q)+.72*fall+.10*hit);
     vec3 relative=aroundAxis(position-pivot,axis,angle);
     n=aroundAxis(normal,axis,angle);
-    vec3 centre=pivot+vec3(dir.x*settle.y,0.,dir.y*settle.y)*(1.-pow(1.-q,2.));
-    centre.y=mix(pivot.y,settle.x,q*q);
-    // At impact the masonry crushes into a low heap. The final remnants
-    // sink into the dust, rather than a tower shrinking in mid-air.
-    relative*=mix(1.,settle.z,spent);
-    centre.y-=smoothstep(.82,.98,phase)*(2.3+settle.x);
-    at=centre+relative;
-    float tremble=smoothstep(.22,.32,phase)*(1.-smoothstep(.35,.48,phase))*(1.-moving);
-    at.x+=.23*tremble*sin(phase*290.+pivot.y*.19);
-    at.z+=.17*tremble*cos(phase*210.+pivot.x*.13);
-    heat=1.-smoothstep(release.x-.06,release.x+.065,phase);
+    vec2 travel=dir*settle.y;
+    float ground=q>0.?max(0.,terrain(anchor+pivot.xz+travel).x)-base:0.;
+    float contact=ground+settle.x;
+    // Pivots below the hill's summit can drop and slide down its flanks.
+    float drop=max(0.,pivot.y-contact);
+    vec3 pieceCentre=pivot+vec3(travel.x,0.,travel.y)*(.12*moving+.76*fall+.12*hit);
+    pieceCentre.y=pivot.y-drop*fall*fall;
+    pieceCentre.y+=.7*sin(hit*3.1416)*(1.-hit);
+    // Post-contact crumbling sediments large walls into a bed of angular
+    // fragments. The released loose stones retain their size to the end.
+    relative*=mix(1.,settle.z,hit);
+    relative.y*=mix(1.,settle.w>.5?.84:.46,hit);
+    float tremble=smoothstep(.23,.33,phase)*(1.-smoothstep(.36,.49,phase))*(1.-moving);
+    pieceCentre.x+=.34*tremble*sin(phase*166.+pivot.y*.17);
+    pieceCentre.z+=.24*tremble*cos(phase*153.+pivot.x*.13);
+    at=pieceCentre+relative;
+    // At the close of the shot the broken plinth blends into the mountain.
+    // Rubble grades into its dusty terrain footprint rather than levitating.
+    float burial=smoothstep(.88,.99,phase)*hit;
+    at.y-=burial*(2.9+settle.x);
+    float flicker=.80+.20*sin(phase*177.+pivot.y*.33+pivot.x*.55);
+    heat=(1.-smoothstep(release.x-.027,release.x+.115,phase))*flicker;
   } else if(settle.w>.5){ gl_Position=vec4(2.,2.,2.,1.);return; }
-  float base=max(0.,terrain(anchor).x);
   vec3 world=vec3(anchor.x+at.x,-anchor.y-at.z,base+at.y);
   float light=max(0.,dot(normalize(n),normalize(vec3(-.52,.72,.35))));
   rockTone=stoneTone*(.49+.82*light);
+  if(surface>1.5) rockTone*=mix(.70,1.,smoothstep(-20.,4.,position.y));
   // The eruption briefly lights western planes but does not make stone glow.
-  rockTone+=vec3(.19,.052,.012)*eruption*max(0.,-n.x)*(.34+.42*(1.-smoothstep(30.,80.,at.y)));
+  rockTone+=vec3(.19,.052,.012)*eruption*max(0.,-n.x)*(.34+.42*(1.-smoothstep(30.,80.,at.y)))*(surface>1.5?.28:1.);
   warmth=surface>.5&&surface<1.5?heat:0.;
-  roughness=surface>1.5?.66:surface>.5?0.:.38;
+  roughness=surface>1.5?1.:surface>.5?0.:.38;
   masonry=position;
   edgeFall=spent;
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
@@ -441,9 +552,10 @@ void main(){
   vec2 uv=vec2(masonry.x+masonry.z*.47,masonry.y)*.17;
   float grit=texture2D(noiseMap,uv).r;
   float veins=texture2D(noiseMap,uv*.39+vec2(.17,.37)).g;
-  float wear=.75+.50*grit;
+  float wear=roughness>.9?.55+.90*grit:.75+.50*grit;
   float course=1.-smoothstep(.025,.10,abs(fract(masonry.y*.72+.11*veins)-.03));
-  vec3 stone=rockTone*mix(1.,wear*(1.-course*.24),roughness);
+  float bands=roughness>.9?.0:course*.24;
+  vec3 stone=rockTone*mix(1.,wear*(1.-bands),roughness);
   stone+=vec3(.56,.12,.015)*warmth;
   stone=mix(stone,stone*vec3(.69,.63,.59),storm*.32);
   stone=mix(stone,stone*.78,edgeFall);

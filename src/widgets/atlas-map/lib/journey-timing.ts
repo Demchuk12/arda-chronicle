@@ -1,26 +1,84 @@
 import type { WorldTransition } from '@entities/atlas';
 import { ease } from './atmosphere';
 
-/** Elapsed scene time excludes user pauses and time spent in a hidden tab. */
+/** A long driver/main-thread stall is not an intentional jump in the story. Healthy frames
+ * retain their real duration; only excess time above this gap is eligible for absorption. */
+export const MAX_VISUAL_STEP = 120;
+
+/** Visual playhead: sample it only for frames that are actually going to be rendered.
+ * A chapter can absorb a bounded amount of stalled time, so slow hardware does not make
+ * the movie run indefinitely. Pausing never advances past the last painted frame. */
 export class PlaybackClock {
   private elapsed = 0;
   private since?: number;
+  private absorbed = 0;
 
-  constructor(now: number, running = true) {
+  constructor(
+    now: number,
+    running = true,
+    private readonly slowdownBudget = 2400,
+  ) {
     if (running) this.since = now;
   }
 
-  time(now: number): number {
-    return this.elapsed + (this.since === undefined ? 0 : Math.max(0, now - this.since));
+  advance(now: number, checkpoints: readonly number[] = []): number {
+    if (this.since === undefined) return this.elapsed;
+    const gap = Math.max(0, now - this.since);
+    this.since = Math.max(now, this.since);
+    const room = Math.max(0, this.slowdownBudget - this.absorbed);
+    const dropped = Math.min(room, Math.max(0, gap - MAX_VISUAL_STEP));
+    let next = this.elapsed + gap - dropped;
+    this.absorbed += dropped;
+    // Never miss an opaque archival cut, a completed disaster, or the terminal pose.
+    // Checkpoint overshoot is at most one rendered frame and counts toward the stall budget.
+    const checkpoint = checkpoints.find((value) => value > this.elapsed && value <= next);
+    if (checkpoint !== undefined) {
+      this.absorbed += next - checkpoint;
+      next = checkpoint;
+    }
+    this.elapsed = next;
+    return next;
   }
 
-  pause(now: number): void {
-    this.elapsed = this.time(now);
+  pause(): void {
     this.since = undefined;
   }
 
   resume(now: number): void {
     this.since ??= now;
+  }
+}
+
+/** Continuous shader time across chapter boundaries and the resting atlas. It advances
+ * only with visible pictures, not loading, user pauses, a hidden tab, or idle map time. */
+export class AmbientClock {
+  private seconds = 0;
+  private restingSince?: number;
+
+  beginChapter(): number {
+    this.restingSince = undefined;
+    return this.seconds;
+  }
+
+  chapter(start: number, elapsed: number): number {
+    this.seconds = start + elapsed / 1000;
+    return this.seconds;
+  }
+
+  rest(now: number): number {
+    if (this.restingSince !== undefined)
+      this.seconds += Math.min(MAX_VISUAL_STEP, Math.max(0, now - this.restingSince)) / 1000;
+    this.restingSince = now;
+    return this.seconds;
+  }
+
+  pause(): void {
+    this.restingSince = undefined;
+  }
+
+  reset(): void {
+    this.seconds = 0;
+    this.pause();
   }
 }
 
@@ -45,6 +103,23 @@ export function chapterTiming(
   const hold = 700;
   const restore = final ? 1200 : 0;
   return { lead, action, hold, restore, total: lead + action + hold + restore };
+}
+
+/** The camera/terrain must actually paint these poses even on a slow frame. */
+export function chapterCheckpoints(timing: ChapterTiming, reverse: boolean): readonly number[] {
+  return [
+    timing.lead,
+    ...(reverse ? [timing.lead + timing.action / 2] : []),
+    timing.lead + timing.action,
+    ...(timing.restore ? [timing.total - timing.restore] : []),
+    timing.total,
+  ];
+}
+
+/** Normal-paced hardware keeps the authored duration. At worst, stalled visuals extend
+ * a chapter by 18%, capped at 2.4s, plus one-frame overshoots at explicit checkpoints. */
+export function chapterSlowdownBudget(timing: ChapterTiming): number {
+  return Math.min(2400, timing.total * 0.18);
 }
 
 export function chapterPhase(timing: ChapterTiming, elapsed: number) {

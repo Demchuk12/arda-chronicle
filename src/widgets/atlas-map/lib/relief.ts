@@ -47,10 +47,12 @@ import {
   existsAt,
 } from '@entities/atlas';
 import { atmosphere } from './atmosphere';
+import { skyFragment } from './sky';
 import { cinematicLens } from './cinematic-lens';
 import { groundVertex, groundFragment, objectFragment, objectVertex } from './landscape';
 import { createPlumes, TREE_FEET, type Leaf } from './plumes';
 import { raiseLamp } from './lamps';
+import { LAMP_HEIGHT } from './elder-motion';
 import { createBaradDurFall } from './barad-dur-fall';
 import { beleriandSurface, STATE_DATES } from './state-dates';
 import type { ArdaDate } from '@shared/lib';
@@ -192,7 +194,7 @@ export function createRelief(
   let stage: GeographyState | undefined;
   let stageRevision = 0;
   let stageTimer: number | undefined;
-  let stageOpened = 0;
+  let stageOpened: number | undefined;
   const stageFields = new Map<GeographyState, DataTexture>();
 
   function releaseField(texture: DataTexture) {
@@ -212,7 +214,7 @@ export function createRelief(
     for (const texture of stageFields.values()) releaseField(texture);
     stageFields.clear();
     stage = undefined;
-    stageOpened = 0;
+    stageOpened = undefined;
   }
 
   function clearLocalRequest() {
@@ -259,7 +261,7 @@ export function createRelief(
           queue.discardQueued((job) => job.purpose === 'stage');
           for (const texture of stageFields.values()) releaseField(texture);
           stageFields.clear();
-          stageOpened = 0;
+          stageOpened = undefined;
         } else if (job.purpose === 'local' && localRequest === data.id) {
           localRequest = undefined;
           localRequestedState = undefined;
@@ -378,21 +380,21 @@ export function createRelief(
     warmUp = undefined;
   }
 
-  function openStage(event: WorldTransition) {
+  function openStage(event: WorldTransition, visualTime: number) {
     const from = stage === event.to ? stageFields.get(landOf(event.from)) : undefined;
     const to = stage === event.to ? stageFields.get(landOf(event.to)) : undefined;
     const region = STAGES[event.to];
     if (!from || !to || !region) {
-      stageOpened = 0;
+      stageOpened = undefined;
       return;
     }
-    stageOpened ||= performance.now();
+    stageOpened ??= visualTime;
     uniforms.localMap.value = from;
     uniforms.localNext.value = to;
     uniforms.localLight.value = lights.get(from) ?? null;
     uniforms.localNextLight.value = lights.get(to) ?? null;
     uniforms.localBounds.value.set(region.x, region.y, region.width, region.height);
-    uniforms.localWeight.value = Math.min(1, (performance.now() - stageOpened) / 600);
+    uniforms.localWeight.value = Math.max(0, Math.min(1, (visualTime - stageOpened) / 0.6));
   }
 
   function load(
@@ -478,6 +480,9 @@ export function createRelief(
     // an all-zero lens restores the original orthographic grid.
     flightLens: { value: new Vector4() },
     flightDepth: { value: new Vector2() },
+    flightAzimuth: { value: new Vector3(0, 0, 1) },
+    skyLine: { value: 1 },
+    frameResolution: { value: new Vector2(1, 1) },
     noiseMap: { value: noiseMap },
     crownMap: { value: canopyTexture },
     time: { value: 0 },
@@ -554,17 +559,24 @@ export function createRelief(
     groves.set(state, grove);
     objects.add(grove);
   }
+  const lampModels = new Group();
+  objects.add(lampModels);
   for (const [which, y] of [
     ['illuin', 140],
     ['ormal', 1490],
   ] as const) {
     const lamp = raiseLamp(which);
-    objects.add(
-      instances(lamp.pillar, [400, y, 260], 3, detail),
-      instances(lamp.vessel, [400, y, 260], 4, detail),
+    lampModels.add(
+      instances(lamp.foundation, [400, y, LAMP_HEIGHT], 11, detail),
+      instances(lamp.sections[0], [400, y, LAMP_HEIGHT], 3, detail),
+      instances(lamp.sections[1], [400, y, LAMP_HEIGHT], 9, detail),
+      instances(lamp.sections[2], [400, y, LAMP_HEIGHT], 10, detail),
+      instances(lamp.vessel, [400, y, LAMP_HEIGHT], 4, detail),
     );
   }
   const leaves: Leaf[] = [];
+  const treeModels = new Group();
+  objects.add(treeModels);
   for (const [i, [habit, height]] of (
     [
       [TELPERION, 66],
@@ -572,7 +584,7 @@ export function createRelief(
     ] as const
   ).entries()) {
     const tree = growTree(habit, software ? 420 : compact ? 760 : 1100);
-    objects.add(instances(tree.wood, [...TREE_FEET[i], height], 5, detail));
+    treeModels.add(instances(tree.wood, [...TREE_FEET[i], height], 5, detail));
     for (const { at, shade } of tree.leaves)
       leaves.push({ at: [at[0] * height, -at[2] * height, at[1] * height], shade, tree: i });
   }
@@ -639,30 +651,29 @@ export function createRelief(
   sky.renderOrder = -2;
   sky.visible = false;
   scene.add(sky);
-  const skyLine = { value: 1 };
   // The distant ground fades into this sky at the top of the low-angle scenes.
   // The curved-world chapter retains its independent star field.
   const horizon = new Mesh(
     new PlaneGeometry(2, 2),
     new ShaderMaterial({
-      uniforms: { storm: uniforms.storm, night: uniforms.night, veil: uniforms.veil, skyLine },
+      uniforms: {
+        storm: uniforms.storm,
+        night: uniforms.night,
+        veil: uniforms.veil,
+        flash: uniforms.flash,
+        time: uniforms.time,
+        eventId: uniforms.eventId,
+        noiseMap: uniforms.noiseMap,
+        centre: uniforms.centre,
+        flightLens: uniforms.flightLens,
+        flightAzimuth: uniforms.flightAzimuth,
+        skyLine: uniforms.skyLine,
+      },
       depthTest: false,
       depthWrite: false,
       vertexShader:
         'varying vec2 at; void main(){ at=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `varying vec2 at;
-        uniform float storm,night,veil,skyLine;
-        void main(){
-          vec3 haze=mix(vec3(.81,.84,.82),vec3(.42,.46,.50),smoothstep(0.,.9,storm));
-          haze=mix(haze,haze*.78,night);
-          vec3 blue=mix(vec3(.50,.66,.76),vec3(.22,.27,.33),smoothstep(0.,.9,storm));
-          blue=mix(blue,blue*.74,night);
-          // Below the geometric horizon, the finite ground and the sky share
-          // precisely the same haze. The upper sky changes colour only above it.
-          vec3 color=mix(haze,blue,.38*smoothstep(skyLine,1.,at.y));
-          color=mix(color,vec3(.80,.84,.86)*1.03,veil);
-          gl_FragColor=vec4(color,1.);
-        }`,
+      fragmentShader: skyFragment,
     }),
   );
   horizon.frustumCulled = false;
@@ -705,6 +716,7 @@ export function createRelief(
     const w = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const h = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+    uniforms.frameResolution.value.set(canvas.width, canvas.height);
     return w / h;
   }
   let previousView: CameraKeyframe | undefined;
@@ -794,7 +806,7 @@ export function createRelief(
       uniforms.localLight.value = null;
       uniforms.localNext.value = null;
       uniforms.localNextLight.value = null;
-      if (event) openStage(event);
+      if (event) openStage(event, time);
       else {
         clearStage();
         if (cinematic) {
@@ -814,10 +826,20 @@ export function createRelief(
       sceneCamera.aspect = aspect;
       sceneCamera.near = lens.near;
       sceneCamera.far = lens.far;
-      sceneCamera.position.set(view.x, -lens.eyeY, lens.eyeZ);
+      sceneCamera.position.set(lens.eyeX, -lens.eyeY, lens.eyeZ);
       uniforms.flightLens.value.set(lens.eyeY, lens.eyeZ, lens.tanVertical, lens.tanHorizontal);
       uniforms.flightDepth.value.set(lens.distance, lens.terrainFar);
-      skyLine.value = Math.min(0.995, Math.cos(tilt) / (Math.sin(tilt) * lens.tanVertical));
+      uniforms.flightAzimuth.value.set(lens.eyeX, lens.sinBearing, lens.cosBearing);
+      // Match the atmospheric horizon to the finite terrain mesh, rather
+      // than the mathematical horizon at infinite distance.
+      const visibleFar = lens.distance + (lens.terrainFar - lens.distance) * 0.84;
+      uniforms.skyLine.value = Math.max(
+        -0.8,
+        Math.min(
+          0.995,
+          (Math.cos(tilt) - lens.eyeZ / visibleFar) / (Math.sin(tilt) * lens.tanVertical),
+        ),
+      );
     } else {
       camera = atlasCamera;
       atlasCamera.left = -width / 2;
@@ -827,8 +849,11 @@ export function createRelief(
       atlasCamera.position.set(view.x, -view.y - 7000 * Math.sin(tilt), 7000 * Math.cos(tilt));
       uniforms.flightLens.value.set(0, 0, 0, 0);
       uniforms.flightDepth.value.set(0, 0);
+      uniforms.flightAzimuth.value.set(0, 0, 1);
     }
-    camera.rotation.x = tilt;
+    // World-space heading rotates the actual view and the ray-aligned terrain,
+    // not a flat layer of screen pixels. In the resting atlas both are zero.
+    camera.rotation.set(tilt, 0, lens?.bearing ?? 0, 'ZYX');
     camera.updateProjectionMatrix();
     uniforms.centre.value.set(view.x, view.y);
     uniforms.extent.value.set(
@@ -885,6 +910,10 @@ export function createRelief(
     uniforms.eruption.value = sceneAir.eruption;
     uniforms.renewal.value = sceneAir.renewal;
     uniforms.night.value = dark.matches ? 1 : 0;
+    // The extra masonry lengths have no draw-call cost in the later ages.
+    lampModels.visible = event?.to === 'trees' || (!event && from === 'lamps');
+    treeModels.visible =
+      event?.to === 'trees' || event?.to === 'beleriand' || (!event && from === 'trees');
     plumes.visible =
       sceneAir.globe <= 0 && veil < 0.6 && (!!event || from === 'lamps' || from === 'trees');
     for (const town of towns)
@@ -911,6 +940,7 @@ export function createRelief(
     load,
     prepare,
     cancelPreparation,
+    resetFrameCadence: () => frameBudget.idle(),
     trim,
     use(a: DataTexture, b: DataTexture) {
       uniforms.floodMap.value = floods.get(a) ?? floods.get(b) ?? null;
