@@ -568,3 +568,7 @@
   in FA 455 and the green mound after FA 472; the War of Wrath transition uses its pre-flood
   surface. See _The Silmarillion_ chapters 18 and 20. The name Taur-nu-Fuin replaces Dorthonion on
   the atlas after FA 455, while the new pine groves represent the geographical woodland.
+
+- **Map legend layout.** Opening or closing the native details control changes the space available
+  to the atlas labels even when the map itself has not moved. Re-run the same collision layout after
+  its toggle event, rather than allowing the enlarged legend to obscure the western settlements.

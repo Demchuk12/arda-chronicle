@@ -94,6 +94,47 @@ test('the compass opens the key and symbols remain small at regional zoom', asyn
   await expect(label(page, 'Андуїн')).toBeInViewport();
 });
 
+test('expanding and collapsing the key reflows the map labels', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // The SVG labels must remain legible even without relief rendering.
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await page.goto('/?t=FA-454');
+  const compass = page.locator('.legend summary');
+  const overlaps = () =>
+    page.locator('svg.map').evaluate((svg) => {
+      const legend = document.querySelector('.legend')!.getBoundingClientRect();
+      return Array.from(svg.querySelectorAll('text'))
+        .filter((text) => {
+          const css = getComputedStyle(text);
+          if (text.closest('.gone') || css.visibility === 'hidden' || css.display === 'none')
+            return false;
+          const r = text.getBoundingClientRect();
+          return (
+            r.width > 0 &&
+            r.height > 0 &&
+            r.left < legend.right &&
+            r.right > legend.left &&
+            r.top < legend.bottom &&
+            r.bottom > legend.top
+          );
+        })
+        .map((text) => text.textContent);
+    });
+  await expect.poll(overlaps).toEqual([]);
+  await compass.click();
+  await expect(page.locator('.legend dl')).toBeVisible();
+  await expect.poll(overlaps).toEqual([]);
+  await compass.click();
+  await expect(page.locator('.legend dl')).toBeHidden();
+  await expect.poll(overlaps).toEqual([]);
+});
+
 test('settlement details appear at close zoom and retain keyboard selection', async ({ page }) => {
   await page.goto('/?t=TA-3019');
   const town = page.getByRole('button', { name: 'Едорас', exact: true });

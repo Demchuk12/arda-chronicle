@@ -241,7 +241,7 @@ export class AtlasMap {
   private above?: ZoomTransform;
   /** The mark of the chosen place would cover its plan during a dive. */
   protected readonly diving = signal(false);
-  private readonly scheduleLabels = () => {
+  protected readonly scheduleLabels = () => {
     cancelAnimationFrame(this.layoutFrame);
     this.layoutFrame = requestAnimationFrame(() =>
       arrangeLabels(this.layer().nativeElement, this.cartouche()),

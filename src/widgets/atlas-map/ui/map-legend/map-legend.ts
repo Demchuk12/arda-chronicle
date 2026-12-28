@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 @Component({
   selector: 'ac-map-legend',
   templateUrl: './map-legend.html',
@@ -6,4 +6,5 @@ import { Component, input } from '@angular/core';
 })
 export class MapLegend {
   readonly relief = input.required<boolean>();
+  readonly layoutChanged = output<void>();
 }

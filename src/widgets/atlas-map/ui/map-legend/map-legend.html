@@ -1,4 +1,4 @@
-<details class="legend" [class.relief]="relief()">
+<details class="legend" [class.relief]="relief()" (toggle)="layoutChanged.emit()">
   <summary class="small-caps">
     <svg class="compass" viewBox="-60 -60 120 120" aria-hidden="true">
       <circle r="30" />

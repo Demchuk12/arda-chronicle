@@ -304,7 +304,7 @@
     <ac-map-zoom [inert]="!!caption()" class="zoom" (changeScale)="zoomBy($event)" />
 
     @if (!caption()) {
-      <ac-map-legend [relief]="rendered()" />
+      <ac-map-legend [relief]="rendered()" (layoutChanged)="scheduleLabels()" />
     }
   </div>
 </div>
