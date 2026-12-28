@@ -587,3 +587,24 @@ architectural plan, including all its outbuildings, are artistic estimates.
 The four stops and place note mark them as such. The model uses the shared
 procedural city kit, baked ambient occlusion, mesh compression and generated
 poster, without downloading third-party geometry or adding dependencies.
+
+## Himring model (2026-12-28)
+
+The stronghold of Maedhros is represented on a broad, flat, treeless hill,
+surrounded by lesser hills with open foothills east and north. The shape and
+regional relationship come from _The Silmarillion_, chapter 14; the fortress
+survives the Dagor Bragollach (chapter 18), and the model represents its
+First Age appearance before that battle (not the later island of Himling).
+See the chapter references collected in
+[Himring](https://tolkiengateway.net/wiki/Himring),
+[the Pass of Aglon](https://tolkiengateway.net/wiki/Pass_of_Aglon), and
+[Maglor's Gap](https://tolkiengateway.net/wiki/Maglor%27s_Gap).
+The defeat in chapter 20 supplies the subsequent historical context.
+No illustration or game model was copied.
+
+The broad summit, conspicuous angular curtain, compact towers, great hall
+and guard quarters are original interpretations. The wall layout, local hill
+heights and distances, road, roofs and well are not given in the books. The
+local mesh does not purport to depict the distant Aglon pass or Maglor's
+Gap itself. The four stops mark the artistic choices. It uses the shared
+procedural geometry, compressed mesh, baked AO and its own generated poster.

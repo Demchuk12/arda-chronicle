@@ -14,6 +14,7 @@ describe('city models', () => {
     expect(modelFile('minas-tirith', true)).toBe('models/minas-tirith.phone.glb.gz');
     expect(modelFile('minas-tirith', false)).toBe('models/minas-tirith.glb.gz');
     expect(modelFile('black-gate', true)).toBe('models/black-gate.glb.gz');
+    expect(modelFile('himring', true)).toBe('models/himring.glb.gz');
     expect(modelFile('tol-sirion', true)).toBe('models/tol-sirion.glb.gz');
   });
 });
