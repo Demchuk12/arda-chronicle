@@ -158,68 +158,80 @@ void main(){
     tone=vec4(vec3(.80,.86,.88),pulse(.14,.26,.52,.76)*sin(age*3.1416)*.10);
   }else if(eventId==5){
     if(order<.42){
-      // Smoke of the cataracts stands above the chasm.
-      float age=ageOf(4.);
-      float y=745.+(seed.z-.5)*820.;
-      at=vec3(chasmLine(y)+(seed.y-.5)*34.+52.*age*age,-y,-20.+150.*age*(.5+seed.y));
-      size=(24.+34.*seed.z)*(.6+1.3*age);
-      tone=vec4(mix(vec3(.30,.36,.40),vec3(.72,.78,.80),age),
-        chasmDepth()*sin(age*3.1416)*.42*(1.-smoothstep(300.,430.,abs(y-745.))));
-    }else if(order<.86){
-      // Plumes torn from the crest.
-      float age=ageOf(9.);
-      float y=765.+(seed.z-.5)*760.;
-      float reach=exp(-pow((y-765.)/470.,2.));
-      at=vec3(crestLine(y)-2.-46.*age,-y,waveHeight()*reach*(1.03+.30*age));
-      size=(9.+17.*seed.y)*(.6+1.5*age);
-      tone=vec4(vec3(.82,.88,.89),smoothstep(12.,42.,waveHeight()*reach)*sin(age*3.1416)*.44);
+      // The cataracts raise cold mist within and just above the gulf, not towering smoke.
+      float age=ageOf(3.);
+      float y=765.+(seed.z-.5)*630.;
+      at=vec3(chasmLine(y)+(seed.y-.5)*32.+30.*age*age,-y,-32.+65.*age*(.54+.46*seed.y));
+      size=(13.+21.*seed.z)*(.64+1.1*age);
+      tone=vec4(mix(vec3(.28,.38,.43),vec3(.69,.78,.82),age),
+        chasmDepth()*sin(age*3.1416)*.24*(1.-smoothstep(245.,320.,abs(y-765.))));
     }else{
-      // Meneltarma smokes before the end.
-      float age=ageOf(4.);
-      float peak=max(0.,terrain(meneltarma).x);
-      at=vec3(meneltarma.x+62.*age*age+8.*around.x,-meneltarma.y+8.*around.y,peak+120.*age);
-      size=(12.+14.*seed.z)*(.5+2.*age);
-      tone=vec4(mix(vec3(1.1,.36,.08),vec3(.10,.095,.10),smoothstep(0.,.16,age)),
-        pulse(.18,.28,.44,.54)*(1.-age)*smoothstep(0.,.05,age)*.75);
+      // Wind tears short, irregular strips of sea spray from the curved surge.
+      // The open angle lets spray follow the water around both sides of the island.
+      float age=ageOf(7.);
+      float angle=mix(-1.65,1.65,seed.z);
+      vec2 ray=vec2(cos(angle),sin(angle)/.78);
+      float radius=surgeFront()-2.-25.*age+(seed.y-.5)*18.;
+      vec2 p=gulf+ray*radius+vec2(-12.*age,0.);
+      float level=seaLevel(p);
+      float water=level-terrain(p).x;
+      at=vec3(p.x,-p.y,max(0.,level)+3.+15.*sin(age*3.1416)*(.48+.52*seed.y));
+      size=(5.+10.*seed.y)*(.65+1.1*age);
+      tone=vec4(vec3(.78,.86,.88),smoothstep(2.,9.,level)*smoothstep(-4.,2.,water)*sin(age*3.1416)*.16);
     }
   }else if(eventId==6){
-    if(order<.40){
-      // Ash rises from Orodruin and spreads under the ceiling of cloud.
-      float age=ageOf(5.);
-      float born=phase-age/5.;
-      float power=smoothstep(.04,.18,born)*(1.-smoothstep(.46,.62,born));
-      float rise=1.-pow(1.-age,1.9);
-      at=vec3(orodruin.x,-orodruin.y,58.);
-      at.xy+=around*(3.+rise*rise*(24.+62.*seed.z));
-      at.z+=rise*(120.+95.*seed.z);
-      at.x+=age*age*mix(-26.,120.,smoothstep(.50,.72,phase));
-      size=(9.+13.*seed.z)*(.55+3.*rise);
-      tone=vec4(mix(vec3(1.5,.50,.09),vec3(.105,.095,.095),smoothstep(.0,.20,age)),
-        power*smoothstep(0.,.03,age)*(1.-smoothstep(.62,1.,age))*.80);
-    }else if(order<.60){
-      // Dust of the falling tower rolls over the plain of Gorgoroth.
-      float since=clamp((phase-.40-.13*seed.x)/.34,0.,1.);
-      float rush=1.-pow(1.-since,2.6);
-      at=vec3(tower.x,-tower.y,6.);
-      at.xy+=around*rush*(26.+74.*seed.z);
-      at.z+=rush*(10.+38.*seed.y*(1.-seed.z));
-      size=(9.+18.*seed.z)*(.5+1.7*rush);
-      tone=vec4(vec3(.20,.17,.155),smoothstep(0.,.07,since)*(1.-smoothstep(.40,1.,since))*.70);
+    if(order<.32){
+      // Ash climbs steadily from the vent, expands into the cooler air and
+      // drifts east with the wind. Young jets are briefly lit from beneath;
+      // after the Ring's end the old ash disperses without new fiery births.
+      float age=ageOf(5.4);
+      float born=phase-age/5.4;
+      float power=smoothstep(.025,.15,born)*(1.-smoothstep(.47,.66,born));
+      float rise=1.-pow(1.-age,1.55);
+      float rim=max(0.,terrain(orodruin+vec2(5.,0.)).x);
+      at=vec3(orodruin.x,-orodruin.y,rim+1.);
+      at.xy+=around*(2.+rise*rise*(16.+35.*seed.z));
+      at.z+=rise*(90.+86.*seed.z);
+      at.x+=age*age*(30.+93.*smoothstep(.57,.78,phase));
+      size=(7.+10.*seed.z)*(.55+2.6*rise);
+      vec3 ash=mix(vec3(.115,.105,.105),vec3(.31,.28,.26),age);
+      vec3 hot=mix(vec3(.67,.24,.065),ash,smoothstep(.0,.17,age));
+      hot=mix(hot,ash,smoothstep(.48,.72,born));
+      tone=vec4(hot,power*smoothstep(.0,.035,age)*(1.-smoothstep(.57,1.,age))*.75);
+    }else if(order<.74){
+      // The upper shafts shed dust first; heavier blocks strike lower down
+      // and let a squat rolling bank spill through the ruined outer walls.
+      float upper=step(.53,seed.z);
+      float born=mix(.45,.35,upper)+seed.x*mix(.14,.095,upper);
+      float since=clamp((phase-born)/mix(.37,.29,upper),0.,1.);
+      float rush=1.-pow(1.-since,2.8);
+      float base=max(0.,terrain(tower).x);
+      float releaseHeight=mix(1.,28.+30.*seed.y,upper);
+      at=vec3(tower.x,-tower.y,base+releaseHeight*(1.-since*.76));
+      at.xy+=around*(mix(11.,5.,upper)+rush*mix(78.,39.,upper))*(.42+.58*seed.z);
+      at.z+=rush*mix(8.+24.*seed.y,16.+17.*seed.y,upper);
+      at.x+=since*since*8.;
+      size=(6.+15.*seed.y)*(.55+1.8*rush);
+      vec3 dust=mix(vec3(.18,.16,.145),vec3(.36,.31,.26),since);
+      float envelope=smoothstep(.0,.055,since)*(1.-smoothstep(.41,1.,since));
+      tone=vec4(dust,envelope*mix(.75,.55,upper));
     }else{
-      // A shadow towers over Mordor, leans to the West, and the west wind takes it.
-      float lift=smoothstep(.44,.63,phase+.06*seed.x);
-      float blown=smoothstep(.64,.86,phase+.10*(seed.y-.5));
+      // Sauron's shadow rises dark over the wreck and reaches west; the west
+      // wind disperses it eastward. This is vapour, not a solid creature.
+      float lift=smoothstep(.47,.65,phase+.04*seed.x);
+      float blown=smoothstep(.65,.90,phase+.065*(seed.y-.5));
       float level=seed.x;
-      float shoulders=.35+.95*smoothstep(.1,.72,level)*(1.-.55*smoothstep(.78,1.,level));
-      at=vec3(tower.x-10.,-tower.y,14.+lift*level*340.);
-      at.x+=around.x*84.*shoulders*lift*sqrt(seed.z)-46.*lift*level*level;
-      at.y+=around.y*22.*shoulders*lift;
-      at.x+=blown*blown*(260.+360.*level);
-      at.y+=blown*70.*(seed.z-.4);
-      at.z+=blown*30.*(seed.z-.2);
-      size=(28.+38.*seed.z)*(.35+.75*lift)*(1.+1.5*blown);
-      tone=vec4(mix(vec3(.020,.017,.024),vec3(.17,.16,.17),blown),
-        smoothstep(.42,.54,phase)*(1.-smoothstep(.35,1.,blown))*.74);
+      float shoulders=.38+.97*smoothstep(.14,.72,level)*(1.-.55*smoothstep(.78,1.,level));
+      float base=max(0.,terrain(tower).x);
+      at=vec3(tower.x-12.,-tower.y,base+6.+lift*level*285.);
+      at.x+=around.x*76.*shoulders*lift*sqrt(seed.z)-49.*lift*level*level;
+      at.y+=around.y*23.*shoulders*lift;
+      at.x+=blown*blown*(235.+300.*level);
+      at.y+=blown*67.*(seed.z-.4);
+      at.z+=blown*28.*(seed.z-.2);
+      size=(25.+37.*seed.z)*(.35+.75*lift)*(1.+1.3*blown);
+      tone=vec4(mix(vec3(.023,.019,.025),vec3(.18,.165,.16),blown),
+        smoothstep(.46,.56,phase)*(1.-smoothstep(.24,1.,blown))*.66);
     }
   }
   // Over a resting map the glow lies behind its lamp or tree and leaves the model clear.

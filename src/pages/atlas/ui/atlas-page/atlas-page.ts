@@ -2,6 +2,8 @@ import { Location } from '@angular/common';
 import {
   Component,
   computed,
+  DestroyRef,
+  ElementRef,
   effect,
   inject,
   input,
@@ -37,11 +39,14 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   imports: [AtlasMap, CityFlight, PlacePanel, PlaceSearch, TimeScale],
   templateUrl: './atlas-page.html',
   styleUrl: './atlas-page.scss',
+  host: { '[class.cinematic]': 'cinematic()' },
 })
 export class AtlasPage {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly map = viewChild.required(AtlasMap);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroy = inject(DestroyRef);
 
   readonly t = input<string>();
   readonly place = input<string>();
@@ -76,6 +81,10 @@ export class AtlasPage {
     return this.view() === '3d' && place && hasModel(place.slug) ? place : undefined;
   });
   protected readonly diving = signal(false);
+  protected readonly cinematic = signal(false);
+  private beforeCinema?: HTMLElement;
+  private scrollBeforeCinema = 0;
+  private returnFrame = 0;
   /** The city was opened from the map, so the browser's own way back leads there. */
   private dived = false;
   protected readonly sheet = computed(() => ROMAN[ERAS.findIndex((e) => e.id === this.date().era)]);
@@ -83,6 +92,7 @@ export class AtlasPage {
   protected readonly shortWhen = computed(() => formatShort(this.date()));
 
   constructor() {
+    this.destroy.onDestroy(() => cancelAnimationFrame(this.returnFrame));
     let covered = false;
     effect(() => {
       const city = this.city();
@@ -91,6 +101,38 @@ export class AtlasPage {
         void untracked(() => this.map().retreat());
       }
       covered = !!city;
+    });
+  }
+
+  protected setCinematic(active: boolean): void {
+    if (active === this.cinematic()) return;
+    cancelAnimationFrame(this.returnFrame);
+    const main = this.host.nativeElement.closest('main');
+    if (active) {
+      const focused = document.activeElement;
+      this.beforeCinema = focused instanceof HTMLElement ? focused : undefined;
+      this.scrollBeforeCinema = main?.scrollTop ?? 0;
+      this.cinematic.set(true);
+      if (main) main.scrollTop = 0;
+      return;
+    }
+
+    this.cinematic.set(false);
+    const previous = this.beforeCinema;
+    this.beforeCinema = undefined;
+    // Restore after the atlas controls have returned from their hidden state.
+    this.returnFrame = requestAnimationFrame(() => {
+      if (this.destroy.destroyed || this.cinematic()) return;
+      const host = this.host.nativeElement;
+      if (main) main.scrollTop = this.scrollBeforeCinema;
+      const target =
+        previous?.isConnected &&
+        host.contains(previous) &&
+        previous.getClientRects().length > 0 &&
+        !previous.closest('[inert]')
+          ? previous
+          : host.querySelector<HTMLInputElement>('ac-time-scale input[type="range"]');
+      target?.focus({ preventScroll: true });
     });
   }
 

@@ -7,6 +7,23 @@
   box-sizing: border-box;
 }
 
+:host(.cinematic) {
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+
+  .map-search,
+  .scale,
+  .cartouche {
+    display: none;
+  }
+
+  .area {
+    min-block-size: 0;
+  }
+}
+
 .area {
   position: relative;
   min-block-size: 22rem;

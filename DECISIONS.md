@@ -796,3 +796,22 @@ the existing geometry, compression, baked AO and poster pipeline.
   shared by desktop and phone, with a separate portrait render of the opening
   poster so neither king is cropped out. The distant canopy sprites each have a
   lightweight trunk rooted on the triangulated terrain.
+
+- **Historical cinema is a temporary atlas view, not a replacement for the archive.** Epoch
+  buttons can open an in-app film-like sequence; reduced-motion and exact-year lookup retain
+  immediate map navigation. Pause, skip, Escape, keyboard focus and scroll restoration return
+  to the selected atlas date. The event date is distinct from the destination date. Reverse
+  travel compares archival before/after landscapes through a veil instead of replaying physical
+  destruction backwards. Long jumps keep the first and last chapter and favor major geographic changes.
+- **Scale and perspective.** Regional cinematic shots can use a perspective lens and atmospheric
+  horizon before returning to the orthographic atlas or the schematic globe. The terrain, ocean
+  and original place coordinates remain the same geography. The distances, waves, fractures, tower
+  dimensions, camera, and timing in the films are original artistic interpretations, not measured
+  historical dimensions. The Downfall follows the drowning and changing world in _Akallabêth_;
+  the War of Wrath and the surviving islands follow _The Silmarillion_; the Dark Tower's original
+  basalt miniature and collapsing masonry follow _The Return of the King_, VI.3, without film
+  imagery. Meneltarma is not depicted as an erupting volcano.
+- **Cinematic performance.** First-scene terrain is prioritized; optional fine scenery and later
+  landscapes are staged independently and discarded when superseded. Motion-only resolution
+  budgeting leaves the resting atlas crisp. Software-browser timing is useful for regressions,
+  but is not a measurement of physical-phone performance.

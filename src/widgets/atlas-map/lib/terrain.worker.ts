@@ -1,7 +1,13 @@
 import { mistyHeights, mistyWeight, regionalHeights } from './regional-heights';
 import { floodArrival } from './flood';
 import { bakeLight } from './sunlight';
-import { packChannel, packRiver, type TerrainWindow } from './terrain-field';
+import {
+  packChannel,
+  packRiver,
+  type TerrainWindow,
+  type TerrainWorkerRequest,
+  type TerrainWorkerResponse,
+} from './terrain-field';
 import { existsAt, WORLD, type Atlas, type Existence, type GeographyState } from '@entities/atlas';
 import { STATE_DATES } from './state-dates';
 
@@ -414,20 +420,31 @@ async function bake(
   };
 }
 
-self.onmessage = async ({
-  data,
-}: {
-  data: {
-    atlas: Atlas;
-    state: GeographyState;
-    width: number;
-    terrainBase: string;
-    region?: TerrainWindow;
-    stage?: GeographyState;
-  };
-}) => {
-  const field = await bake(data.atlas, data.state, data.width, data.terrainBase, data.region);
-  const transfer = [field.pixels.buffer, field.light.buffer as ArrayBuffer];
-  if (field.arrival) transfer.push(field.arrival.buffer as ArrayBuffer);
-  self.postMessage({ state: data.state, stage: data.stage, ...field }, { transfer });
+let atlas: Atlas | undefined;
+let terrainBase = '';
+
+self.onmessage = async ({ data }: { data: TerrainWorkerRequest }) => {
+  if (data.kind === 'init') {
+    atlas = data.atlas;
+    terrainBase = data.terrainBase;
+    return;
+  }
+  const { id, request } = data;
+  try {
+    if (!atlas) throw new Error('Terrain worker is not initialized.');
+    const field = await bake(atlas, request.state, request.width, terrainBase, request.region);
+    const transfer = [field.pixels.buffer, field.light.buffer as ArrayBuffer];
+    if (field.arrival) transfer.push(field.arrival.buffer as ArrayBuffer);
+    const response: TerrainWorkerResponse = {
+      id,
+      field: { state: request.state, stage: request.stage, ...field },
+    };
+    self.postMessage(response, { transfer });
+  } catch (error) {
+    const response: TerrainWorkerResponse = {
+      id,
+      error: error instanceof Error ? error.message : String(error),
+    };
+    self.postMessage(response);
+  }
 };

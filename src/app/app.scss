@@ -4,6 +4,18 @@
   block-size: 100dvh;
 }
 
+/* A historical passage is an in-app scene; keep the browser's own fullscreen off. */
+:host:has(ac-atlas-page.cinematic) {
+  grid-template-rows: minmax(0, 1fr);
+
+  .header {
+    display: none;
+  }
+  .main {
+    overflow: hidden;
+  }
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;

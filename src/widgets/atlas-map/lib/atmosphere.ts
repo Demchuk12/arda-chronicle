@@ -70,11 +70,13 @@ export function atmosphere(from: GeographyState, to: GeographyState, phase: numb
     case 'exile':
       return {
         ...calm,
-        storm: 0.8 * swell(0.05, 0.25, 0.56, 0.78, phase),
-        flash: 0.8 * blow(0.2, 0.05, phase) + blow(0.36, 0.05, phase),
-        strike: phase < 0.29 ? ([-660, 640] as const) : ([-500, 850] as const),
-        globe: swell(0.73, 0.83, 0.88, 0.97, phase),
-        shake: 0.7 * swell(0.16, 0.3, 0.5, 0.64, phase),
+        // Thunderheads gather before the sea breaks, linger over the sinking island
+        // and clear before the remade world is revealed. No volcanic activity here.
+        storm: 0.84 * swell(0.06, 0.3, 0.64, 0.84, phase),
+        flash: 0.7 * blow(0.23, 0.045, phase) + 0.8 * blow(0.4, 0.045, phase),
+        strike: phase < 0.33 ? ([-728, 590] as const) : ([-705, 875] as const),
+        globe: swell(0.77, 0.86, 0.9, 0.98, phase),
+        shake: 0.58 * swell(0.16, 0.29, 0.56, 0.72, phase),
       };
     default:
       return {

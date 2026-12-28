@@ -1,7 +1,7 @@
 <ac-place-search
   class="map-search"
   [date]="date()"
-  [inert]="diving() || !!city()"
+  [inert]="diving() || !!city() || cinematic()"
   (placeSelected)="jumpToPlace($event)"
   (dateSelected)="jumpToDate($event)"
 />
@@ -16,8 +16,14 @@
     [selected]="selected()"
     (placeSelect)="togglePlace($event)"
     (viewReset)="clearPlace()"
+    (cinematicChange)="setCinematic($event)"
   />
-  <div [hidden]="map.planOpen()" #cartouche class="cartouche" [class.world]="showWest()">
+  <div
+    [hidden]="map.planOpen() || cinematic()"
+    #cartouche
+    class="cartouche"
+    [class.world]="showWest()"
+  >
     <div class="sheet small-caps">Аркуш {{ sheet() }}</div>
     <h1 class="title small-caps">{{ showWest() ? 'Арда' : "Середзем'я" }}</h1>
     @if (showWest()) {
@@ -32,10 +38,10 @@
       }}</span>
     </div>
   </div>
-  @if (notice()) {
+  @if (!cinematic() && notice()) {
     <div role="status" class="notice">{{ notice() }}</div>
   }
-  @if (!diving() && !city() && selectedPlace(); as p) {
+  @if (!cinematic() && !diving() && !city() && selectedPlace(); as p) {
     <ac-place-panel
       [place]="p"
       [date]="hasHistoricalViews(p.slug) ? date() : undefined"
@@ -50,6 +56,7 @@
 </div>
 <ac-time-scale
   class="scale"
+  [inert]="cinematic()"
   [date]="date()"
   (preview)="preview.set($event)"
   (dateChange)="setDate($event)"

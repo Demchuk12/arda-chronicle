@@ -56,6 +56,12 @@ body {
   font-size: 1.125rem;
 }
 
+/* The in-app historical scene needs the complete viewport, not the base scrollbar gutter. */
+html:has(ac-atlas-page.cinematic) {
+  scrollbar-gutter: auto;
+  overflow: hidden;
+}
+
 /* Shared editorial layout primitives for the Gondor scribes' archive pages (direction В). */
 .ac-page {
   max-inline-size: 72rem;

@@ -1,4 +1,4 @@
-import type { GeographyState } from '@entities/atlas';
+import type { Atlas, GeographyState } from '@entities/atlas';
 
 export interface TerrainWindow {
   x: number;
@@ -6,6 +6,20 @@ export interface TerrainWindow {
   width: number;
   height: number;
 }
+
+export interface TerrainBakeRequest {
+  readonly state: GeographyState;
+  readonly width: number;
+  readonly region?: TerrainWindow;
+  readonly stage?: GeographyState;
+}
+
+export type TerrainWorkerRequest =
+  | { readonly kind: 'init'; readonly atlas: Atlas; readonly terrainBase: string }
+  | { readonly kind: 'bake'; readonly id: number; readonly request: TerrainBakeRequest };
+
+export type TerrainWorkerResponse =
+  { readonly id: number; readonly field: Field } | { readonly id: number; readonly error: string };
 
 export interface Field {
   state: GeographyState;

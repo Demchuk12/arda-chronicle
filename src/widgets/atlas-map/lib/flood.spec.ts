@@ -36,4 +36,32 @@ describe('coastal inundation', () => {
     );
     expect(seam[8]).toBe(0);
   });
+  it('preserves successive arrivals beyond the old fixed travel horizon', () => {
+    const elevation = new Int16Array([-1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    const mask = new Uint8Array([0, 1, 1, 1, 1, 1, 1, 1, 1]);
+    const arrival = floodArrival(elevation.length, elevation, mask, 1);
+    for (let x = 2; x < elevation.length; x++) {
+      expect(arrival[x]).toBeGreaterThan(arrival[x - 1]);
+    }
+    expect(arrival[8]).toBe(255);
+  });
+
+  it('cannot take a diagonal shortcut through two surviving ridges', () => {
+    const elevation = new Int16Array([-1, 1, 70, 70, 70, 1, 70, 70, 70]);
+    const mask = new Uint8Array([0, 1, 0, 0, 0, 1, 0, 0, 0]);
+    const arrival = floodArrival(3, elevation, mask, 10);
+    expect(arrival[1]).toBeGreaterThan(0);
+    expect(arrival[5]).toBe(0);
+  });
+
+  it('allows a lake to carry the flood only after the sea reaches its bank', () => {
+    const elevation = new Int16Array([-1, 8, -1, -1, 1, 1, 1]);
+    const mask = new Uint8Array([0, 1, 0, 0, 1, 1, 1]);
+    const arrival = floodArrival(7, elevation, mask, 6);
+    expect(arrival[1]).toBeGreaterThan(0);
+    expect(arrival[2]).toBe(0);
+    expect(arrival[3]).toBe(0);
+    expect(arrival[4]).toBeGreaterThan(arrival[1]);
+    expect(arrival[6]).toBeGreaterThan(arrival[4]);
+  });
 });

@@ -20,6 +20,19 @@ describe('Weather of the transitions', () => {
     }
   });
 
+  it('stages the Downfall as a storm and sinking island, not an eruption', () => {
+    const at = (phase: number) => atmosphere('numenor', 'exile', phase);
+    expect(at(0.18).storm).toBeLessThan(at(0.4).storm);
+    expect(at(0.6).storm).toBeGreaterThan(0.7);
+    expect(at(0.88).storm).toBe(0);
+    expect(at(0.7).globe).toBe(0);
+    expect(at(0.88).globe).toBeGreaterThan(0.8);
+    for (let phase = 0; phase <= 1; phase += 0.01) {
+      expect(at(phase).eruption).toBe(0);
+      expect(at(phase).shake).toBeLessThan(0.7);
+    }
+  });
+
   it.each(TRANSITIONS)('keeps lightning rare in $title', ({ from, to, seconds }) => {
     // WCAG 2.3.1 allows three flashes a second. These scenes have two at most.
     let flashes = 0;

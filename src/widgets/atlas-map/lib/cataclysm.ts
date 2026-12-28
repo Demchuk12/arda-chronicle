@@ -36,50 +36,57 @@ float lampBreak(float south){
 bool overNumenor(vec2 p){
   return p.x>-715. && p.x<-220. && p.y>540. && p.y<995.;
 }
-// The mounting wave rolls east out of the chasm at a steady pace.
-float crestLine(float y){
-  float bend=texture2D(noiseMap,vec2(.37,y/860.)).r-.43;
-  float bow=(y-765.)/420.;
-  return -712.+(phase-.33)*1390.+92.*bend-34.*bow*bow;
+// The sea opens west of the island, then a broad surge travels around its headlands.
+const vec2 gulf=vec2(-670.,765.);
+float surgeDistance(vec2 p){
+  vec2 q=p-gulf;
+  // A wider bend around the northern and southern arms, with small irregularities.
+  return length(q*vec2(1.,.78))+12.*(texture2D(noiseMap,p/290.).r-.45);
+}
+float surgeFront(){
+  return 12.+560.*smoothstep(.25,.72,phase);
 }
 float waveHeight(){
-  return 66.*smoothstep(.30,.41,phase)*(1.-smoothstep(.58,.74,phase));
+  return 16.*smoothstep(.26,.38,phase)*(1.-smoothstep(.59,.78,phase));
 }
 float chasmDepth(){
-  return smoothstep(.13,.34,phase)*(1.-smoothstep(.54,.70,phase));
+  return smoothstep(.14,.30,phase)*(1.-smoothstep(.54,.71,phase));
 }
 float chasmLine(float y){
-  return -664.+210.*(texture2D(noiseMap,vec2(y/900.,.71)).g-.43);
+  float along=y-765.;
+  return -666.+20.*sin(along/140.)+9.*sin(along/47.)
+    +36.*(texture2D(noiseMap,vec2(y/680.,.71)).g-.43);
 }
-// How far the seabed has parted: 1 in the middle of the chasm, 0 outside.
+// A broken, tapered gulf with sloping lips. It is in the sea, not a rent through Meneltarma.
 float chasm(vec2 p){
-  if(eventId!=5 || abs(p.x+668.)>150.) return 0.;
-  float along=(p.y-760.)/400.;
+  if(eventId!=5 || abs(p.x+666.)>105.) return 0.;
+  float along=(p.y-765.)/335.;
   float taper=max(0.,1.-along*along);
-  float width=(3.+27.*chasmDepth())*sqrt(taper);
-  float teeth=26.*(texture2D(noiseMap,p/170.).r-.43)+4.*(texture2D(noiseMap,p/53.).g-.43);
+  float throat=.75+.55*texture2D(noiseMap,vec2(.64,p.y/168.)).r;
+  float width=(3.+23.*chasmDepth())*sqrt(taper)*throat;
+  float teeth=12.*(texture2D(noiseMap,p/135.).r-.43)+6.*(texture2D(noiseMap,p/47.).g-.43);
   float gap=(p.x-chasmLine(p.y)+teeth)/max(width,.01);
-  return taper>0.?chasmDepth()*exp(-abs(gap*gap*gap)):0.;
+  return taper>0.?chasmDepth()*exp(-gap*gap)*smoothstep(0.,.2,taper):0.;
 }
-// Level of the sea surface. It stands at zero except around the Downfall.
+// An irregular long swell, a lower following swell, and the sea draining into the gulf.
+// Heights are modest relative to the mountains; the island sinks rather than being
+// swept away by a vertical wall of water.
 float seaLevel(vec2 p){
-  if(eventId!=5 || phase<.12 || phase>.75 || abs(p.y-765.)>900. || p.x>700.) return 0.;
-  float along=(p.y-765.)/470.;
-  float reach=exp(-along*along);
-  float ahead=p.x-crestLine(p.y);
-  float crest=ahead>0.?exp(-ahead*ahead/520.)
-    :.62*exp(-ahead*ahead/2300.)+.38*exp(ahead/150.);
-  // The sea draws back from the shore before the wave.
-  float ebb=exp(-(ahead-88.)*(ahead-88.)/3200.);
-  float level=waveHeight()*reach*(crest-.13*ebb);
-  return level-128.*chasm(p);
+  if(eventId!=5 || phase<=.12 || phase>=.80 || abs(p.y-765.)>850. || p.x>420. || p.x<-1530.) return 0.;
+  vec2 q=p-gulf;
+  float ahead=surgeDistance(p)-surgeFront();
+  float reach=exp(-pow(q.y/515.,2.));
+  float east=.30+.70*smoothstep(-160.,30.,q.x);
+  float crest=.72*exp(-pow(ahead/43.,2.))+.28*exp(-pow((ahead+54.)/90.,2.));
+  float second=.25*exp(-pow((ahead+135.)/52.,2.));
+  float ebb=.14*exp(-pow((ahead-72.)/39.,2.));
+  float swell=waveHeight()*reach*east*(crest+second-ebb);
+  return swell-70.*chasm(p);
 }
 // Share of the change that has already happened at a place.
 float morph;
 // Per event: breaking water (+) and its wake (-), open fire, or bare wet ground.
 float turmoil;
-// Dry land that goes under in the Downfall.
-float drowned;
 float heave(vec2 p,vec2 uv,float ha,float hb,vec2 warp,vec2 inlets){
   float t=phase;
   float h;
@@ -97,58 +104,81 @@ float heave(vec2 p,vec2 uv,float ha,float hb,vec2 warp,vec2 inlets){
     // A low swell of earth runs with the front.
     h+=7.*exp(-pow((clock+.005)/.016,2.))*smoothstep(0.,4.,h);
   }else if(eventId==3){
-    t=smoothstep(.2,.72,phase);
+    // The geologically altered land settles independently of the water front.
+    // Surviving highlands, including Tol Fuin, Himling and Tol Morwen, never
+    // enter the drowning branch: they remain dry through the change.
+    t=smoothstep(.18,.84,phase);
     h=mix(ha,hb,t);
     if(ha>0. && hb<0.){
-      // The coming shore joins the land that stays without a step.
-      float lost=smoothstep(0.,-7.,hb);
-      float still=h;
       float front=texture2D(floodMap,uv).r;
-      if(front==0.) front=1.;
-      float offset=phase-.17-.50*front-.09*warp.g-.025*inlets.r;
-      // Chasms split the ground ahead of the sea, which then roars in through them.
-      float rent=smoothstep(-.20,-.03,offset);
+      // An isolated interior depression is not a second ocean source: it
+      // collapses late rather than starting an early, disconnected flood.
+      if(front<.001) front=.95;
+      float ridge=smoothstep(6.,58.,ha);
+      float arrival=.14+.57*front+.046*ridge+.030*warp.g+.018*inlets.r;
+      float clock=phase-arrival;
+      // Low valleys subside gently ahead of the sea. Only the country
+      // around Angband opens into fissures before the main flood.
+      float north=falloff(p,angband,165.);
+      float rent=north*smoothstep(.05,.16,phase)*(1.-smoothstep(.32,.53,phase));
       float line=abs(warp.r+.32*inlets.g-.01);
-      float chasm=1.-smoothstep(.0,.004+.020*rent,line);
-      float escarpment=smoothstep(13.,55.,ha);
-      float fracture=.65+.35*sin(15.*inlets.x+12.*warp.y);
-      float collapse=smoothstep(-.15,-.03,offset);
-      float face=ha*(1.-.68*escarpment*fracture*collapse);
-      face=mix(face,-7.,chasm*rent);
-      t=mix(t,smoothstep(-.05,.13,offset),lost);
-      h=mix(still,mix(face,hb,t),lost);
-      float crest=1.-smoothstep(.004,.022,abs(offset-.020));
-      float wake=smoothstep(.022,.055,offset)*(1.-smoothstep(.08,.24,offset));
-      turmoil=(crest-.68*wake)*lost;
+      float fissure=1.-smoothstep(.001,.007+.015*rent,line);
+      float slump=smoothstep(-.16,.02,clock)*smoothstep(0.,.04,phase)*(.22+.31*ridge);
+      float face=ha*(1.-slump);
+      face=mix(face,-5.,fissure*rent*.70);
+      t=max(smoothstep(-.07,.20,clock),smoothstep(.86,.985,phase));
+      h=mix(face,hb,t);
+      // Foam is tied to the height crossing the water line, not painted
+      // across an arbitrary advancing strip of dry land.
+      float shore=1.-smoothstep(.5,11.,abs(h));
+      float breaking=smoothstep(-.06,.02,clock)*(1.-smoothstep(.08,.21,clock));
+      float crest=shore*breaking;
+      float wake=smoothstep(.05,.14,clock)*(1.-smoothstep(.21,.36,clock));
+      wake*=1.-smoothstep(-4.,.4,h);
+      turmoil=(crest-.72*wake)*(1.-smoothstep(.88,.99,phase));
     }
   }else if(eventId==4){
-    float front=0.;
-    float inside=0.;
-    if(overNumenor(p)){
-      front=texture2D(floodMap,uv).r;
-      inside=1.;
-    }
-    // The summit breaks the surface first, the shores follow.
-    t=smoothstep(0.,1.,(phase-.03-.24*(1.-front)-.03*inlets.r)/.47);
+    // The island's surface is raised from its actual pre/post coast and
+    // elevation fields. Central ridges break the sea before the shallow
+    // arms and bays, with the flood-arrival field used in reverse order.
+    t=smoothstep(.06,.90,phase);
     h=mix(ha,hb,t);
-    turmoil=inside*(1.-smoothstep(.58,.84,phase+.34*(inlets.g+.4*warp.r)-.05*front));
+    if(overNumenor(p) && ha<0. && hb>0.){
+      float front=texture2D(floodMap,uv).r;
+      float peak=smoothstep(2.,60.,hb);
+      float riseAt=.09+.26*(1.-peak)+.17*(1.-front)+.038*inlets.r;
+      float clock=phase-riseAt;
+      t=max(smoothstep(-.07,.41,clock),smoothstep(.85,.985,phase));
+      h=mix(ha,hb,t);
+      // Newly exposed stone and beaches shed water, then dry in place.
+      float fresh=smoothstep(-2.,3.5,h)*(1.-smoothstep(.34,.58,clock));
+      turmoil=fresh*(1.-smoothstep(.79,.98,phase));
+    }
   }else if(eventId==5){
     float removal=smoothstep(.69,.77,phase);
     float opening=smoothstep(.40,.78,phase);
     t=mix(removal,opening,smoothstep(-760.,-705.,p.x));
     float before=ha;
-    drowned=0.;
-    if(overNumenor(p)){
-      drowned=smoothstep(-1.,9.,ha);
+    // Only the island's ground that will actually be submerged gets this timetable.
+    if(overNumenor(p) && ha>0. && hb<0.){
       float ridge=smoothstep(12.,60.,ha);
-      float behind=(crestLine(p.y)-p.x)/135.;
-      t=smoothstep(.08+.52*ridge,1.02+.42*ridge,behind+.30*inlets.r);
-      t=max(t,smoothstep(.74,.84,phase));
-      // The island leans towards the chasm before it goes under.
+      // The terrain worker supplies arrival times along paths connected to the ocean.
+      // Floods therefore take the low shores, firths and valleys before the interior.
+      float front=texture2D(floodMap,uv).r;
+      if(front<.002) front=clamp(ha/65.,.02,1.);
+      float east=smoothstep(-640.,-280.,p.x);
+      float wetAt=.32+.24*front+.075*east+.08*ridge+.026*inlets.r;
+      t=smoothstep(wetAt,wetAt+.16+.10*ridge,phase);
+      t=max(t,smoothstep(.72,.82,phase));
+      // Subsidence is gradual; central Meneltarma remains above low lands until late.
       float lean=chasmDepth()*smoothstep(-330.,-600.,p.x)*smoothstep(-715.,-650.,p.x);
-      before-=11.*lean+5.*smoothstep(.36,.5,phase)*step(0.,ha);
+      before-=5.5*lean+2.*smoothstep(.29,.53,phase)*ridge;
+      // Churning water follows the retreating coast, then turns turbid with soil.
+      float rise=smoothstep(wetAt-.035,wetAt+.025,phase)*(1.-smoothstep(wetAt+.09,wetAt+.16,phase));
+      float wake=smoothstep(wetAt+.075,wetAt+.14,phase)*(1.-smoothstep(wetAt+.23,wetAt+.35,phase));
+      turmoil=rise-.76*wake;
     }
-    h=mix(before,hb,t)-190.*chasm(p);
+    h=mix(before,hb,t)-106.*chasm(p);
   }else{
     h=mix(ha,hb,t);
   }
@@ -163,44 +193,44 @@ float ribbon(vec2 p,vec2 stretch){
   return texture2D(noiseMap,p/stretch).b;
 }
 vec3 disturbedSea(vec3 color,vec2 p,float h,vec4 grit,float wave){
-  // The level around the Downfall is steep enough to need its own light.
   float level=seaLevel(p);
-  if(abs(level)<.002) return color;
-  float high=max(waveHeight(),1.);
-  vec2 gauge=vec2(2.6,0.);
+  if(abs(level)<.025) return color;
+  // Light catches the gently rolling swell and the steeper lips of the gulf.
+  vec2 gauge=vec2(3.5,0.);
   vec2 slope=(vec2(seaLevel(p+gauge),seaLevel(p+gauge.yx))-level)/gauge.x;
-  float chop=ribbon(p+vec2(-time*7.,time*2.),vec2(64.,92.))-.33;
-  slope+=chop*.5*smoothstep(1.,18.,abs(level));
+  float chop=ribbon(p+vec2(-time*6.,time*2.),vec2(58.,84.))-.33;
+  slope+=chop*.4*smoothstep(1.,12.,abs(level));
   vec3 normal=normalize(vec3(-slope.x,slope.y,1.));
   float light=max(0.,dot(normal,normalize(vec3(-.62,.34,.55))));
   float glint=pow(max(0.,dot(normal,normalize(vec3(-.40,-.18,.9)))),30.);
-  float swollen=smoothstep(1.5,20.,level);
-  vec3 body=mix(vec3(.010,.055,.075),vec3(.075,.27,.27),light);
-  // Thin water near the lip lets light through.
-  float lip=smoothstep(.66,1.,level/high)*step(8.,high);
-  body=mix(body,vec3(.20,.47,.42),lip*.62);
-  color=mix(color,body+vec3(.25,.32,.33)*glint,swollen);
-  float run=ribbon(vec2(p.x-crestLine(p.y),p.y)+8.*(grit.rg-.5),vec2(170.,31.));
-  float lace=smoothstep(.40,.66,run*.7+grit.r*.3+.12*wave);
-  float ahead=p.x-crestLine(p.y);
-  float plume=smoothstep(.80,1.,level/high)*step(6.,high)*smoothstep(26.,-4.,ahead)*smoothstep(-34.,-4.,ahead);
-  color=mix(color,vec3(.80,.88,.89),plume*(.38+.62*lace));
-  float trail=swollen*smoothstep(0.,-40.,ahead)*lace;
-  color=mix(color,vec3(.62,.74,.76),trail*.42);
-  // Cataracts pour over both lips of the chasm into the dark.
-  float opened=128.*chasm(p);
-  float fall=smoothstep(3.,22.,opened);
+  float swollen=smoothstep(.9,12.,level);
+  vec3 body=mix(vec3(.014,.065,.092),vec3(.07,.25,.27),light);
+  color=mix(color,body+vec3(.12,.17,.18)*glint,swollen*.57);
+  float ahead=surgeDistance(p)-surgeFront();
+  // Foam runs in broken arcs and streaks along the following swell, not a white wall.
+  float run=ribbon(vec2(ahead+grit.r*11.,p.y)+vec2(-time*10.,time*2.),vec2(101.,38.));
+  float lace=smoothstep(.38,.63,run*.64+grit.r*.30+.10*wave);
+  float high=smoothstep(3.,9.,level);
+  float plume=high*(1.-smoothstep(8.,30.,abs(ahead)))*lace;
+  float trail=swollen*smoothstep(0.,-48.,ahead)*lace;
+  color=mix(color,vec3(.65,.76,.78),plume*.48+trail*.16);
+  // Cataracts run down both irregular sides of the gulf; depth, rather than fire,
+  // darkens the bottom. Foam is concentrated in the outer lips.
+  float opened=70.*chasm(p);
+  float fall=smoothstep(3.,13.,opened);
   if(fall>0.){
     float side=p.x-chasmLine(p.y);
-    float strands=ribbon(vec2(side*.55-sign(side)*-time*26.,p.y),vec2(210.,13.));
-    float veil=smoothstep(.22,.62,strands+.25*grit.g);
-    vec3 cataract=mix(vec3(.12,.27,.31),vec3(.82,.90,.92),veil);
-    float abyss=smoothstep(40.,108.,opened);
-    cataract=mix(cataract,vec3(.006,.010,.018),abyss*(.82+.18*(1.-veil)));
+    float strands=ribbon(vec2(side*.58+sign(side)*time*18.,p.y),vec2(180.,16.));
+    float veil=smoothstep(.22,.66,strands+.25*grit.g);
+    vec3 cataract=mix(vec3(.055,.13,.18),vec3(.36,.50,.53),veil);
+    float bright=smoothstep(.57,.78,strands+.25*grit.r)*smoothstep(.43,.68,grit.g);
+    cataract=mix(cataract,vec3(.65,.77,.80),bright*.70);
+    float abyss=smoothstep(28.,63.,opened);
+    cataract=mix(cataract,vec3(.007,.015,.022),abyss*(.82+.18*(1.-veil)));
     color=mix(color,cataract,fall);
   }
-  float rim=smoothstep(.4,4.,opened)*(1.-smoothstep(4.,24.,opened));
-  color=mix(color,vec3(.78,.87,.89),rim*.55*smoothstep(.3,.6,grit.r+.2*wave));
+  float rim=smoothstep(.5,3.5,opened)*(1.-smoothstep(3.5,13.,opened));
+  color=mix(color,vec3(.62,.74,.78),rim*.47*smoothstep(.46,.68,grit.r+.2*wave));
   return color;
 }
 // Water torn loose by the drowning of a land, turbid with its soil.
@@ -249,7 +279,7 @@ vec3 spectacle(vec3 color,vec2 p,float h,vec4 field,vec4 n,vec4 grit,float wave)
     color+=moltenGround(north*max(vein,.62*web),grit.b*1.5);
   }
   if(eventId==4){
-    float near=falloff(p,meneltarma,210.);
+    float around=falloff(p,meneltarma,310.);
     float land=smoothstep(-.4,.8,h);
     float bare=field.w*land;
     // Seabed comes up as dark wet rock and silt, shedding the sea in runnels.
@@ -258,25 +288,31 @@ vec3 spectacle(vec3 color,vec2 p,float h,vec4 field,vec4 n,vec4 grit,float wave)
     color=mix(color,rock*(.45+1.9*shape),bare*.93);
     float runnel=smoothstep(.57,.72,ribbon(p+vec2(0.,-time*9.),vec2(13.,41.))*.7+grit.r*.4);
     color=mix(color,vec3(.66,.76,.77),bare*runnel*.34*(1.-smoothstep(.46,.72,phase)));
-    float shoal=smoothstep(-34.,-3.,h)*(1.-land)*smoothstep(.08,.24,phase)*(1.-smoothstep(.70,.86,phase))*min(1.,1.6*near);
-    float boil=smoothstep(.44,.66,.55*grit.g+.35*ribbon(p+time*4.,vec2(58.,47.))+.2*wave);
-    color=mix(color,vec3(.12,.37,.38),shoal*.45);
-    color=mix(color,vec3(.80,.88,.88),shoal*boil*.62*smoothstep(-26.,-2.,h));
+    float moment=smoothstep(.07,.22,phase)*(1.-smoothstep(.78,.94,phase));
+    float shoal=smoothstep(-37.,-2.,h)*(1.-land)*moment*min(1.,1.8*around);
+    float rim=shoal*(1.-smoothstep(.5,10.,abs(h)));
+    float boil=smoothstep(.43,.67,.46*grit.g+.35*ribbon(p+time*4.,vec2(58.,47.))+.19*wave);
+    color=mix(color,vec3(.10,.34,.36),shoal*.38);
+    color=mix(color,vec3(.78,.88,.89),rim*(.28+.56*boil)+shoal*boil*.18);
   }
   if(eventId==5){
     float submerged=1.-smoothstep(-.5,.5,h);
     color=mix(color,disturbedSea(color,p,h,grit,wave),submerged);
-    // Fire breaks from Meneltarma before the wave takes it.
-    float fire=smoothstep(.20,.32,phase)*(1.-smoothstep(.50,.60,phase))*(1.-submerged);
-    float peak=falloff(p,meneltarma,24.);
-    float vein=1.-smoothstep(.0,.045,abs(grit.r-.48));
-    color+=moltenGround(fire*peak*(.35+.8*vein),grit.b*1.4);
-    // The drowned land leaves foam and wreckage on the sea.
-    if(drowned>0.){
-      float over=drowned*smoothstep(.04,.5,morph)*(1.-smoothstep(.60,.76,phase))*submerged;
-      float raft=smoothstep(.42,.64,ribbon(p+time*2.,vec2(74.,58.))*.7+grit.g*.4);
-      color=mix(color,mix(vec3(.17,.27,.27),vec3(.74,.82,.82),raft),over*.42);
-    }
+    // A rising, ragged tide darkens the shore before it disappears. Once under water,
+    // shallow mud and foam mark the last land. The sacred summit is not a volcano.
+    float wet=max(0.,field.w);
+    float wake=max(0.,-field.w);
+    float lace=smoothstep(.34,.64,ribbon(p+vec2(-time*4.,time*2.),vec2(88.,53.))*.65+grit.g*.36);
+    float fringe=wet*exp(-abs(h)*.14);
+    color=mix(color,color*vec3(.54,.67,.66),fringe*(1.-submerged)*.45);
+    color=mix(color,vec3(.58,.73,.75),fringe*submerged*(.18+.49*lace));
+    vec3 silt=mix(vec3(.12,.22,.24),vec3(.31,.36,.32),grit.b);
+    // Deeply submerged terrain quickly disappears in the murk; shallow plumes are torn
+    // into patches, rather than drawing the whole former island as a flat silhouette.
+    float shallow=exp(-max(0.,-h)*.075);
+    float muddy=wake*submerged*shallow*(.25+.75*lace);
+    color=mix(color,silt,muddy*.40);
+    color=mix(color,vec3(.63,.74,.74),muddy*lace*.23);
     // Aman and Eressëa pass into light, out of the circles of the world.
     // Broad patterns, since the camera is already far away and small ones would repeat.
     vec3 broad=texture2D(noiseMap,(p+vec2(time*9.,0.))/2900.).rgb;

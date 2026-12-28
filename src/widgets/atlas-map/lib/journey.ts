@@ -1,23 +1,65 @@
-import { crossing, geographyAt, type CameraKeyframe, type WorldTransition } from '@entities/atlas';
-import type { ArdaDate } from '@shared/lib';
+import {
+  crossing,
+  geographyAt,
+  type CameraKeyframe,
+  type GeographyState,
+  type WorldTransition,
+} from '@entities/atlas';
+import { ERAS, formatShort, type ArdaDate } from '@shared/lib';
 import { ease } from './atmosphere';
 import { blend, flight } from './flight';
+import {
+  archivePhase,
+  chapterPhase,
+  chapterTiming,
+  PlaybackClock,
+  returnPhase,
+} from './journey-timing';
 import type { Relief } from './relief';
 
 export interface SceneCaption {
   title: string;
   date: string;
+  target: string;
+  chapter: number;
+  chapters: number;
   progress: number;
+  reverse: boolean;
+  archiveBefore: boolean;
+  loading: boolean;
+  paused: boolean;
 }
 
+/**
+ * A long montage keeps its beginning and destination, then the two great changes of the
+ * world in preference to less pivotal intermediate chapters. Preserve travel order.
+ */
 export function highlights(events: readonly WorldTransition[]) {
-  if (events.length <= 3) return events;
-  const priorities = ['remnants', 'exile', 'trees', 'renewed', 'beleriand', 'numenor'];
-  const chosen = priorities
-    .filter((state) => events.some((event) => event.to === state))
-    .slice(0, 3);
-  return events.filter((event) => chosen.includes(event.to));
+  if (events.length <= 4) return events;
+  const chosen = new Set([events[0], events[events.length - 1]]);
+  for (const state of ['remnants', 'exile', 'renewed', 'trees', 'beleriand', 'numenor']) {
+    const event = events.find((item) => item.to === state);
+    if (event) chosen.add(event);
+    if (chosen.size === 4) break;
+  }
+  return events.filter((event) => chosen.has(event));
 }
+
+/** The years immediately to either side of an atlas boundary, not the requested destination. */
+export function historicalDate(event: WorldTransition, after: boolean): ArdaDate {
+  const { era, year } = event.boundary;
+  if (after) return event.boundary;
+  if (year > 1) return { era, year: year - 1 };
+  const previous = ERAS[ERAS.findIndex((item) => item.id === era) - 1];
+  return previous ? { era: previous.id, year: previous.length } : event.boundary;
+}
+
+// Keep the loader contract explicit: visible terrain upgrades an existing look-ahead request.
+type JourneyRelief = Relief & {
+  load(state: GeographyState, priority?: 'visible' | 'lookahead'): ReturnType<Relief['load']>;
+  trim?(keep: readonly GeographyState[]): void;
+  cancelPreparation?(): void;
+};
 
 export class Journey {
   private frame = 0;
@@ -25,169 +67,323 @@ export class Journey {
   private current?: CameraKeyframe;
   private displayed?: ReturnType<typeof geographyAt>;
   private draw?: () => void;
-  private started = 0;
-  private hiddenAt = 0;
   private playing = false;
+  private manualPause = false;
+  private clock?: PlaybackClock;
+  private scene: SceneCaption | null = null;
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly dark = matchMedia('(prefers-color-scheme: dark)');
 
   constructor(
-    private readonly relief: Relief,
+    private readonly relief: JourneyRelief,
     private readonly view: () => CameraKeyframe,
     private readonly aspect: () => number,
     private readonly caption: (value: SceneCaption | null) => void,
     private readonly ready: (value: boolean) => void,
+    private readonly failed: (error: unknown) => void,
   ) {
     document.addEventListener('visibilitychange', this.visibility);
     this.reduced.addEventListener('change', this.motion);
     this.dark.addEventListener('change', this.redraw);
   }
+
+  private emitCaption(value: SceneCaption | null): void {
+    this.scene = value;
+    this.caption(value);
+  }
+
   private readonly visibility = () => {
+    const now = performance.now();
     if (document.hidden) {
-      this.hiddenAt = performance.now();
+      this.clock?.pause(now);
       cancelAnimationFrame(this.frame);
     } else {
-      if (this.hiddenAt) this.started += performance.now() - this.hiddenAt;
-      this.hiddenAt = 0;
+      if (!this.manualPause && !this.scene?.loading) this.clock?.resume(now);
       this.redraw();
     }
   };
+
   private readonly motion = () => {
     if (this.reduced.matches) this.skip();
     this.redraw();
   };
+
   readonly redraw = () => {
     cancelAnimationFrame(this.frame);
     if (!document.hidden && this.draw) this.frame = requestAnimationFrame(this.draw);
   };
+
   private finish?: () => void;
-  skip() {
+
+  skip(): void {
     if (this.playing) this.finish?.();
+  }
+
+  togglePlayback(): void {
+    if (!this.playing || !this.clock || !this.scene || this.scene.loading) return;
+    this.manualPause = !this.manualPause;
+    if (this.manualPause) this.clock.pause(performance.now());
+    else if (!document.hidden) this.clock.resume(performance.now());
+    this.emitCaption({ ...this.scene, paused: this.manualPause });
+    this.redraw();
   }
 
   /** Stop pending and ambient renders while the user reads the engraved map. */
   pause(): void {
     this.generation++;
+    this.relief.cancelPreparation?.();
     this.playing = false;
+    this.manualPause = false;
+    this.clock = undefined;
     this.draw = undefined;
     this.finish = undefined;
     cancelAnimationFrame(this.frame);
-    this.caption(null);
+    this.emitCaption(null);
     this.ready(false);
   }
 
-  async show(date: ArdaDate, origin: ArdaDate | undefined, visible: ReadonlySet<string>) {
+  show(
+    date: ArdaDate,
+    origin: ArdaDate | undefined,
+    visible: ReadonlySet<string>,
+    visibleAt: (date: ArdaDate) => ReadonlySet<string>,
+  ): void {
     const id = ++this.generation;
+    this.relief.cancelPreparation?.();
     const { events: crossed, reverse } = crossing(origin ?? date, date);
     const events = highlights(crossed);
     const state = geographyAt(date);
     const start = this.current ?? this.view();
     this.draw = undefined;
+    this.clock = undefined;
+    this.manualPause = false;
     cancelAnimationFrame(this.frame);
     this.playing = events.length > 0 && !this.reduced.matches;
-    this.caption(null);
+    this.emitCaption(null);
     if (!this.playing && this.displayed !== state) this.ready(false);
-    const destination = this.relief.load(state);
-    if (this.playing) {
-      const first = events[0];
-      this.caption({ title: first.title, date: first.date, progress: 0 });
-    }
-    this.finish = async () => {
+
+    const current = () => id === this.generation;
+    const fail = (error: unknown) => {
+      if (!current()) return;
       this.playing = false;
-      this.caption(null);
+      this.clock = undefined;
       this.draw = undefined;
       cancelAnimationFrame(this.frame);
-      const field = await destination;
-      if (id !== this.generation) return;
-      this.displayed = state;
-      this.relief.use(field, field);
-      let last = 0;
-      this.draw = () => {
-        const now = performance.now();
-        if (now - last > 65 || this.reduced.matches || this.current !== this.view()) {
-          this.current = this.view();
-          this.relief.draw(
-            this.current,
-            state,
-            state,
-            0,
-            undefined,
-            this.reduced.matches ? 0 : now / 1000,
-            visible,
-            date,
-          );
-          this.ready(true);
-          last = now;
-        }
-        if (!this.reduced.matches && this.relief.ambientMotion) this.redraw();
-      };
-      this.draw();
+      this.emitCaption(null);
+      this.ready(false);
+      this.failed(error);
     };
+    const guarded = (render: () => void) => () => {
+      try {
+        render();
+      } catch (error) {
+        fail(error);
+      }
+    };
+    // Look-ahead failures must not strand the caption or become unhandled rejections.
+    const lookAhead = (geography: GeographyState) => {
+      void this.relief.load(geography, 'lookahead').catch(() => undefined);
+    };
+    let settling = false;
+    const settle = async () => {
+      if (settling || !current()) return;
+      settling = true;
+      this.relief.cancelPreparation?.();
+      this.playing = false;
+      this.manualPause = false;
+      this.clock = undefined;
+      this.emitCaption(null);
+      this.draw = undefined;
+      cancelAnimationFrame(this.frame);
+      if (this.displayed !== state) this.ready(false);
+      try {
+        const field = await this.relief.load(state, 'visible');
+        if (!current()) return;
+        this.displayed = state;
+        this.relief.use(field, field);
+        this.relief.trim?.([state]);
+        let last = -Infinity;
+        this.draw = guarded(() => {
+          const now = performance.now();
+          if (now - last > 65 || this.reduced.matches || this.current !== this.view()) {
+            this.current = this.view();
+            this.relief.draw(
+              this.current,
+              state,
+              state,
+              0,
+              undefined,
+              this.reduced.matches ? 0 : now / 1000,
+              visible,
+              date,
+            );
+            this.ready(true);
+            last = now;
+          }
+          if (!this.reduced.matches && this.relief.ambientMotion) this.redraw();
+        });
+        this.draw();
+      } catch (error) {
+        fail(error);
+      }
+    };
+
+    this.finish = () => void settle();
     if (!this.playing) {
       this.finish();
       return;
     }
+
     this.displayed = undefined;
-    const frames = await Promise.all(
-      events.map(async (event) => ({
-        event,
-        from: await this.relief.load(event.from),
-        to: await this.relief.load(event.to),
-      })),
+    const timings = events.map((event, index) =>
+      chapterTiming(event, events.length > 1, reverse, index === events.length - 1),
     );
-    if (id !== this.generation || !this.playing) return;
-    const duration = events.length === 1 ? events[0].seconds * 1000 : events.length * 5500;
-    this.started = performance.now();
-    if (document.hidden) this.hiddenAt = this.started;
-    let lastPercent = -1;
-    this.draw = () => {
-      const now = performance.now();
-      const progress = (now - this.started) / duration;
-      if (progress >= 1) {
-        this.finish?.();
-        return;
+    const total = timings.reduce((sum, timing) => sum + timing.total, 0);
+    const cut = (a: WorldTransition, b: WorldTransition) =>
+      reverse ? a.from !== b.to : a.to !== b.from;
+    const target = formatShort(date);
+
+    let completed = 0;
+    const chapter = async (index: number, previousView: CameraKeyframe): Promise<void> => {
+      if (!current() || !this.playing) return;
+      const event = events[index];
+      const timing = timings[index];
+      const next = events[index + 1];
+      const previous = events[index - 1];
+      const caption: SceneCaption = {
+        title: event.title,
+        date: event.date,
+        target,
+        chapter: index + 1,
+        chapters: events.length,
+        progress: Math.floor((completed / total) * 100),
+        reverse,
+        archiveBefore: false,
+        loading: true,
+        paused: false,
+      };
+      this.emitCaption(caption);
+      try {
+        // The first scene need not wait for all countries in the montage to load.
+        const pair = Promise.all([
+          this.relief.load(event.from, 'visible'),
+          this.relief.load(event.to, 'visible'),
+        ]);
+        // A synchronous preparation failure must not leave the pending pair unhandled.
+        void pair.catch(() => undefined);
+        if (!reverse) this.relief.prepare(event);
+        if (state !== event.from && state !== event.to) lookAhead(state);
+        if (next) {
+          if (next.from !== event.from && next.from !== event.to) lookAhead(next.from);
+          if (next.to !== event.from && next.to !== event.to) lookAhead(next.to);
+        }
+        const [from, to] = await pair;
+        if (!current() || !this.playing) return;
+        this.relief.use(from, to);
+        this.relief.trim?.([event.from, event.to]);
+        const beforeDate = historicalDate(event, false);
+        const afterDate = historicalDate(event, true);
+        const beforePlaces = visibleAt(beforeDate);
+        const afterPlaces = visibleAt(afterDate);
+
+        // Shader compilation or a slow first terrain frame is preparation, not story time.
+        // Start the clock only after a complete first picture is actually visible.
+        this.clock = new PlaybackClock(performance.now(), false);
+        this.manualPause = false;
+        let firstFrame = true;
+        let lastPercent = -1;
+        let lastArchiveBefore = false;
+        this.draw = guarded(() => {
+          if (!current() || !this.playing || !this.clock) return;
+          const elapsed = this.clock.time(performance.now());
+          if (elapsed >= timing.total) {
+            completed += timing.total;
+            this.draw = undefined;
+            this.clock = undefined;
+            if (next) void chapter(index + 1, this.current ?? previousView);
+            else this.finish?.();
+            return;
+          }
+          const phase = chapterPhase(timing, elapsed);
+          const returnToMap = returnPhase(timing, elapsed);
+          const aspect = this.aspect();
+          const enterVeil =
+            previous && cut(previous, event) ? 1 - ease(0, timing.lead, elapsed) : 0;
+          const exitVeil =
+            next && cut(event, next) ? ease(timing.lead + timing.action, timing.total, elapsed) : 0;
+          const archive = reverse ? archivePhase(phase) : undefined;
+          // Reverse travel compares the two surviving landscapes beneath an archival cloud cut.
+          // No waves, collapsing pillars or explosions are played backwards.
+          const landmark = archive
+            ? flight(event, aspect, archive.before ? 0 : 1)
+            : flight(event, aspect, phase);
+          if (archive) landmark.tilt = Math.min(landmark.tilt, 0.48);
+          const panorama = blend(previousView, landmark, Math.min(1, elapsed / timing.lead));
+          const view = returnToMap > 0 ? blend(panorama, this.view(), returnToMap) : panorama;
+          this.current = view;
+          const veil = Math.max(enterVeil, exitVeil, archive?.veil ?? 0);
+          if (archive) {
+            const geography = archive.before ? event.from : event.to;
+            const field = archive.before ? from : to;
+            this.relief.use(field, field);
+            this.relief.draw(
+              view,
+              geography,
+              geography,
+              0,
+              undefined,
+              elapsed / 1000,
+              archive.before ? beforePlaces : afterPlaces,
+              archive.before ? beforeDate : afterDate,
+              veil,
+            );
+          } else {
+            this.relief.draw(
+              view,
+              event.from,
+              event.to,
+              phase,
+              event,
+              elapsed / 1000,
+              phase < 0.95 ? beforePlaces : afterPlaces,
+              phase < 0.95 ? beforeDate : afterDate,
+              veil,
+            );
+          }
+          this.ready(true);
+          if (firstFrame) {
+            firstFrame = false;
+            if (!document.hidden && !this.manualPause) this.clock.resume(performance.now());
+          }
+          const percent = Math.floor(((completed + elapsed) / total) * 100);
+          const archiveBefore = archive?.before ?? false;
+          if (percent !== lastPercent || archiveBefore !== lastArchiveBefore) {
+            lastPercent = percent;
+            lastArchiveBefore = archiveBefore;
+            this.emitCaption({
+              ...caption,
+              progress: percent,
+              archiveBefore,
+              loading: false,
+              paused: this.manualPause,
+            });
+          }
+          if (!this.manualPause) this.redraw();
+        });
+        this.redraw();
+      } catch (error) {
+        fail(error);
       }
-      const index = Math.floor(progress * frames.length);
-      const local = progress * frames.length - index;
-      const { event, from, to } = frames[index];
-      const phase = reverse ? 1 - local : local;
-      const aspect = this.aspect();
-      const previous =
-        index === 0 ? start : flight(frames[index - 1].event, aspect, reverse ? 0 : 1);
-      const exit = index === frames.length - 1;
-      const panorama = blend(
-        previous,
-        flight(event, aspect, phase),
-        Math.min(1, local / (events.length === 1 ? 0.2 : 0.34)),
-      );
-      const view = exit
-        ? blend(panorama, this.view(), Math.max(0, (local - 0.84) / 0.16))
-        : panorama;
-      this.current = view;
-      this.relief.use(from, to);
-      this.relief.prepare(event);
-      // Clouds close over a cut between eras that do not follow one another.
-      const after = frames[index + 1]?.event;
-      const before = frames[index - 1]?.event;
-      const cut = (a: WorldTransition, b: WorldTransition) =>
-        reverse ? a.from !== b.to : a.to !== b.from;
-      const veil = Math.max(
-        after && cut(event, after) ? ease(0.9, 1, local) : 0,
-        before && cut(before, event) ? 1 - ease(0, 0.1, local) : 0,
-      );
-      this.relief.draw(view, event.from, event.to, phase, event, now / 1000, visible, date, veil);
-      this.ready(true);
-      const percent = Math.floor(progress * 100);
-      if (percent !== lastPercent) {
-        this.caption({ title: event.title, date: event.date, progress: percent });
-        lastPercent = percent;
-      }
-      this.redraw();
     };
-    this.redraw();
+    void chapter(0, start);
   }
-  dispose() {
+
+  dispose(): void {
     this.generation++;
+    this.playing = false;
+    this.clock = undefined;
+    this.draw = undefined;
+    this.finish = undefined;
     cancelAnimationFrame(this.frame);
     this.relief.dispose();
     document.removeEventListener('visibilitychange', this.visibility);

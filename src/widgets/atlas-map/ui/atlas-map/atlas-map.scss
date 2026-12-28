@@ -286,12 +286,3 @@ canvas {
     stroke: #ffdf8a;
   }
 }
-.cinema {
-  .map,
-  .zoom {
-    opacity: 0;
-  }
-  .zoom {
-    pointer-events: none;
-  }
-}

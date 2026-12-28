@@ -200,8 +200,25 @@ export const groundVertex =
   `
 varying vec2 coord;
 varying vec3 sphere;
+varying float horizonFade;
+uniform vec4 flightLens;
+uniform vec2 flightDepth;
 void main(){
   coord=centre+vec2(position.x,-position.y)*extent;
+  horizonFade=0.;
+#ifndef RESTING
+  if(flightLens.z>0.){
+    // Intersect the camera rays with the world plane. An expanded frustum keeps
+    // elevated mountains in shot; vertices cluster naturally in the foreground
+    // even when the view reaches far enough to show a horizon.
+    vec2 ray=position.xy*vec2(2.72*flightLens.w,2.96*flightLens.z);
+    float down=cos(tilt)-ray.y*sin(tilt);
+    float north=sin(tilt)+ray.y*cos(tilt);
+    float depth=min(flightDepth.y,flightLens.y/max(.0001,down));
+    coord=vec2(centre.x+ray.x*depth,flightLens.x-north*depth);
+    horizonFade=smoothstep(.50,.98,(depth-flightDepth.x)/max(1.,flightDepth.y-flightDepth.x));
+  }
+#endif
   float sea=seaLevel(coord);
   float ground=terrain(coord).x;
   float altitude=ground>sea?ground:sea+storm*4.*noiseAt(coord*3.+time*4.);
@@ -226,6 +243,7 @@ export const groundFragment =
   `
 varying vec2 coord;
 varying vec3 sphere;
+varying float horizonFade;
 uniform sampler2D crownMap, downsMap;
 uniform float downsReady;
 // Signed distance across a cooling tongue, tapered from vent to tip.
@@ -756,6 +774,16 @@ void main(){
     land=mix(land,basalt,(1.-smoothstep(19.,46.,r))*.42+crust*.55);
     land=mix(land,basalt*.46,vent);
     float heat=max(melt*pulse,vent*(.76+.42*chips.y));
+    if(eventId==6){
+      // Thin exposed flows cool before the deep vent. A last weak glow
+      // lingers beneath fractured basalt, then the Mountain is dark.
+      float cooling=smoothstep(.40+.08*grit.g,.76+.07*grit.g,phase);
+      float ventCooling=smoothstep(.61,.87,phase);
+      heat=max(melt*pulse*(1.-cooling),vent*(.76+.42*chips.y)*(1.-ventCooling));
+      intensity=volcanicActivity*(1.+.24*eruption)*(1.-smoothstep(.59,.88,phase));
+      halo*=1.-cooling;
+      land=mix(land,basalt*.61,crust*cooling*.55);
+    }
     land+=intensity*(vec3(.47,.052,.006)*(halo+1.3*cinders*exp(-r*.095))+
       vec3(1.,.31,.023)*heat+vec3(.6,.43,.13)*smoothstep(.72,1.,heat));
   }
@@ -925,6 +953,15 @@ void main(){
     vec3 air=vec3(.30,.52,.82)*pow(limb,2.6)*(.25+.95*day);
     color=color*(.10+.98*day)+air;
   }
+#ifndef RESTING
+  // The far edge of the ray-aligned grid melts into the sky instead of drawing
+  // a hard rectangle around the finite world data.
+  if(horizonFade>0.){
+    vec3 horizonAir=mix(vec3(.81,.84,.82),vec3(.42,.46,.50),smoothstep(0.,.9,storm));
+    horizonAir=mix(horizonAir,horizonAir*.78,night);
+    color=mix(color,horizonAir,horizonFade);
+  }
+#endif
   if(veil>0.){
     float mist=smoothstep(1.-veil,1.6-veil,.5+.6*cloud+.35*n.b);
     color=mix(color,vec3(.80,.84,.86)*(.85+.25*cloud),max(mist,smoothstep(.72,1.,veil)));
@@ -944,6 +981,10 @@ float hashed(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*4375.85); }
 void main(){
   vec3 field=terrain(anchor.xy).xyz;
   float scale=anchor.z*smoothstep(.0,3.,field.x);
+  // On sinking shores, buildings and vegetation vanish below the advancing sea,
+  // rather than briefly standing at sea level on land already under water.
+  if(eventId==5 && overNumenor(anchor.xy))
+    scale*=smoothstep(.0,3.,field.x-seaLevel(anchor.xy));
   bool leafy=kind==0. || kind==7.;
   if(leafy)scale*=smoothstep(.1,.75,field.y)*smoothstep(0.,1.,(1600.-extent.x)/700.);
 
@@ -958,15 +999,6 @@ void main(){
     float angle=turn*6.283;
     local.xz=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*local.xz;
   }
-  if(kind==2.){
-    if(eventId==6) local*=1.-smoothstep(.56,.68,phase);
-    float fall=smoothstep(.21,.84,renewal);
-    float delay=.12*fract(anchor.x*.724+anchor.y*.44);
-    float drop=smoothstep(delay,.94,fall);
-    local.y=max(-.4,local.y-74.*drop*drop);
-    local.x+=sin(anchor.x*3.)*drop*6.;
-    local.z+=cos(anchor.y*4.)*drop*6.;
-  }
   if(lamp){
     float angle=asin(clamp(lampTip(anchor.xy,step(790.,anchor.y))/260.,-1.,1.));
     local.xy=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*local.xy;
@@ -974,7 +1006,7 @@ void main(){
   vec3 stand=vec3(local.x,-local.z,local.y);
   if(lamp||tree) stand=poised(stand);
   vec3 world=vec3(anchor.x,-anchor.y,max(0.,field.x))+stand;
-  tint=kind==2.?vec3(.062,.056,.060):vec3(.50,.46,.40);
+  tint=vec3(.50,.46,.40);
   tint*=.70+.38*normal.y-.36*normal.x;
   bark=vec3(0.);
   if(leafy){
@@ -993,7 +1025,6 @@ void main(){
     bark=vec3(anchor.xy*.13+position.xy*vec2(.21,.17)+position.zz*.13,1.);
   }
   if(kind==1.) tint*=.8+.5*fract(anchor.x*7.31+anchor.y*3.7);
-  if(kind==2.) tint+=vec3(.30,.075,.012)*eruption*(max(0.,-normal.x)+.12)*(1.-.6*position.y);
   float south=step(790.,anchor.y);
   if(lamp){
     float power=south<.5?beacons.x:beacons.y;

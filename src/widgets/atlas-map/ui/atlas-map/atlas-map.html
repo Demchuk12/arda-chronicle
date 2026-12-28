@@ -1,5 +1,16 @@
-<div class="frame">
-  <div class="sheet" [class.relief]="rendered()" [class.cinema]="caption()">
+<div
+  class="frame"
+  [style.padding]="caption() ? '0' : null"
+  [style.border]="caption() ? '0' : null"
+  [style.background]="caption() ? 'none' : null"
+>
+  <div
+    class="sheet"
+    [class.relief]="rendered()"
+    [class.cinema]="caption()"
+    [style.border]="caption() ? '0' : null"
+    [style.background]="caption() ? '#131b20' : null"
+  >
     <canvas
       #canvas
       [style.visibility]="styleChoice() === 'engraving' ? 'hidden' : null"
@@ -10,6 +21,9 @@
       (pointerdown)="skip()"
       (focusin)="skip()"
       class="map"
+      [style.visibility]="caption() ? 'hidden' : null"
+      [style.pointer-events]="caption() ? 'none' : null"
+      [attr.aria-hidden]="caption() ? true : null"
       [attr.viewBox]="west() + ' 0 ' + (atlas().width - west()) + ' ' + atlas().height"
       role="group"
       aria-label="Карта Арди"
@@ -334,10 +348,11 @@
     </svg>
 
     @if (caption(); as scene) {
-      <ac-scene-caption [scene]="scene" (skip)="skip()" />
+      <ac-scene-caption [scene]="scene" (skip)="skip()" (playbackToggle)="togglePlayback()" />
     }
     <ac-map-zoom
       [inert]="!!caption()"
+      [style.display]="caption() ? 'none' : null"
       class="zoom"
       [styleChoice]="styleChoice()"
       [reliefAvailable]="reliefAvailable()"

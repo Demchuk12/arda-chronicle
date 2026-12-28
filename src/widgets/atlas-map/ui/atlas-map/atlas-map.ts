@@ -116,6 +116,7 @@ export class AtlasMap {
   readonly selected = input<string | null>(null);
   readonly placeSelect = output<string>();
   readonly viewReset = output<void>();
+  readonly cinematicChange = output<boolean>();
 
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
   private readonly layer = viewChild.required<ElementRef<SVGGElement>>('layer');
@@ -279,6 +280,27 @@ export class AtlasMap {
     this.journey()?.skip();
   }
 
+  protected togglePlayback(): void {
+    this.journey()?.togglePlayback();
+  }
+
+  private setCaption(scene: SceneCaption | null): void {
+    const wasCinematic = !!untracked(this.caption);
+    this.caption.set(scene);
+    if (wasCinematic !== !!scene) untracked(() => this.cinematicChange.emit(!!scene));
+  }
+
+  /** Landscape models belong to the date of the historical scene, not to the selected year. */
+  private scenePlaces(date: ArdaDate): ReadonlySet<string> {
+    return new Set(
+      this.atlas()
+        .places.filter(
+          (place) => existsAt(place.exists, date) && (date.era !== 'YL' || !!place.exists),
+        )
+        .map((place) => place.slug),
+    );
+  }
+
   protected changeStyle(style: MapStyle): void {
     if (style === 'relief' && !this.reliefAvailable()) return;
     this.engraving.set(style === 'engraving');
@@ -327,7 +349,7 @@ export class AtlasMap {
       const fail = () => {
         this.journey()?.dispose();
         this.journey.set(undefined);
-        this.caption.set(null);
+        this.setCaption(null);
         this.reliefReady.set(false);
         this.reliefAvailable.set(false);
       };
@@ -350,8 +372,12 @@ export class AtlasMap {
               relief,
               () => this.view,
               () => canvas.clientWidth / Math.max(1, canvas.clientHeight),
-              (v) => this.caption.set(v),
+              (v) => this.setCaption(v),
               (v) => this.reliefReady.set(v),
+              (error) => {
+                console.error(error);
+                fail();
+              },
             ),
           );
         } catch (error) {
@@ -510,15 +536,21 @@ export class AtlasMap {
       untracked(focusSelected);
       selection.on('wheel.fit pointerdown.fit', () => (initial = false));
       let lastWidth = svg.clientWidth;
+      let lastHeight = svg.clientHeight;
       const resize = new ResizeObserver(() => {
         if (untracked(this.diving)) return;
         if (this.planOpen()) {
           fitPlan();
           return;
         }
-        if (initial && Math.abs(svg.clientWidth - lastWidth) > 1) fit();
+        if (
+          initial &&
+          (Math.abs(svg.clientWidth - lastWidth) > 1 || Math.abs(svg.clientHeight - lastHeight) > 1)
+        )
+          fit();
         else selection.call(zoomer.translateBy, 0, 0);
         lastWidth = svg.clientWidth;
+        lastHeight = svg.clientHeight;
         focusSelected();
       });
       resize.observe(svg);
@@ -559,7 +591,7 @@ export class AtlasMap {
       const start =
         trip && consumed !== trip && !compareDates(date, trip.to) ? trip.from : undefined;
       if (start) consumed = trip;
-      void journey.show(date, start, visible);
+      journey.show(date, start, visible, (historical) => this.scenePlaces(historical));
     });
   }
 
