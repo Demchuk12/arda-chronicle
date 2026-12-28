@@ -9,7 +9,7 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
   M2 (typed data model, names dictionary, Third Age content, integrity test), M3 (figure, artifact,
   place, era, battle pages, filters, place side panel, "show on map"), M4 (interactive tactical SVG
   battle maps for all 8 Third Age battles).
-- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 46 places and
+- **M5 to M11:** woodcut plates, the world atlas of all ages, First and Second Age content, 47 places and
   23 artifacts in 3D, painted ground under the 16 tactical maps. ROADMAP.md lists what each milestone holds.
 - **Beleriand follow-up (2026-12-28):** three inland waters, the Rivil, Ringwil, six named tributaries of Gelion,
   the divided Adurant, hills, woods, seven place pages, and date-sensitive Ard-galen/Anfauglith. The
@@ -19,6 +19,8 @@ content lists) and `DECISIONS.md` (why things are as they are) before changing a
   The model is the fortress before Sauron took it, with its water, bridge and pine-clad pass.
 - **Himring (2026-12-28):** the broad bare hill and First Age stronghold of Maedhros, with four
   camera stops and a generated poster; the entire architectural plan is interpretive.
+- **Vinyamar (2026-12-28):** sea terraces below Taras, abandoned hall, northern stair, roofless
+  interior and arms left for Tuor. The original reconstruction represents the visit around FA 495.
 - **Open:** the speed on a real phone was never measured, only with software rendering. The owner reported
   a slow map once, so compare a resting frame at phone size before adding load.
 - **Branches:** `main` deploys to production (https://arda-chronicle.vercel.app), so a merge needs the owner's

@@ -608,3 +608,29 @@ heights and distances, road, roofs and well are not given in the books. The
 local mesh does not purport to depict the distant Aglon pass or Maglor's
 Gap itself. The four stops mark the artistic choices. It uses the shared
 procedural geometry, compressed mesh, baked AO and its own generated poster.
+
+## Vinyamar model (2026-12-28)
+
+The model represents Vinyamar around the arrival of Tuor (FA 495), after
+Turgon led his people away around FA 116. The account in _Unfinished Tales_,
+Part I, “Of Tuor and His Coming to Gondolin” describes the high sea-facing
+terraces beneath Mount Taras, the intact but deserted shingled hall covered
+in grey-green plants, broad steps to its west door, its pillared aisles and
+eastern stone high seat. Turgon's abandoned arms include a silver-coloured
+hauberk, a helm and sword, and a long blue shield with a white wing. Seven
+swans guide Tuor to the hall, and the north stair leads to the shore where
+Ulmo appears to him. _The Silmarillion_ chapters 15 and 23 supply the history
+of Turgon's dwelling and Tuor's journey. Cross-references:
+[Vinyamar](https://tolkiengateway.net/wiki/Vinyamar),
+[Taras](https://tolkiengateway.net/wiki/Taras),
+[Of Tuor and His Coming to Gondolin](https://tolkiengateway.net/wiki/Of_Tuor_and_his_Coming_to_Gondolin)
+and [Heraldry](https://tolkiengateway.net/wiki/Heraldry#Unfinished_Tales).
+The hall is not represented as destroyed; the atlas retains its marker through
+its last narrated appearance (FA 495), not just the end of habitation.
+
+The exact plan, height and measurements of the mountain, terraces, hall and
+seawall, materials, design of the arms, and other ornaments are original
+interpretations, not copied from book illustrations or adaptations. A
+separate full-scale roofless interior makes the pillared hall and the four
+arms inspectable. No scene depicts the appearance of Ulmo. The asset uses
+the existing geometry, compression, baked AO and poster pipeline.
