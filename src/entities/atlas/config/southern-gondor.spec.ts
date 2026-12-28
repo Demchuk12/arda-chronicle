@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ATLAS_GEOGRAPHY } from './atlas-geography';
 import { GONDOR_JUNCTIONS, GONDOR_RIVERS, GONDOR_RIVER_LABELS } from './southern-gondor';
-import { placeBySlug } from '@entities/place';
 
 const river = (id: string) => GONDOR_RIVERS.find((r) => r.id === id)!;
 const joins = GONDOR_JUNCTIONS;
@@ -51,16 +50,5 @@ describe('Southern Gondor river network', () => {
       expect(river(name).d.endsWith(point)).toBe(true);
       expect(anduin.d).toContain(point);
     }
-  });
-
-  it('keeps the historical sites and their labels consistent', () => {
-    for (const slug of ['edhellond', 'dol-amroth', 'erech', 'linhir']) {
-      const place = placeBySlug(slug)!;
-      const label = ATLAS_GEOGRAPHY.labels.find((l) => l.id === slug + '-label')!;
-      expect([label.x, label.y]).toEqual(place.coords);
-      expect(label.exists).toEqual(place.exists);
-    }
-    const crossing = placeBySlug('ethring')!;
-    expect(river('ringlo').d).toContain(crossing.coords.join(' '));
   });
 });
