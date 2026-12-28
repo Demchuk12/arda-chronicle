@@ -57,8 +57,9 @@ test('poster gallery is lazy and presented in a readable single column on a phon
   await page.goto('/mistsia?mode=gallery&t=TA-3019');
   const gallery = page.locator('.gallery');
   const cards = gallery.locator('li');
+  // The route is lazy-loaded; wait for Angular to render the catalog, not just document load.
+  await expect.poll(() => cards.count()).toBeGreaterThan(40);
   const count = await cards.count();
-  expect(count).toBeGreaterThan(40);
   await expect(page.getByRole('button', { name: /3D-галерея/ })).toContainText(String(count));
   await expect(cards.first().locator('img')).toBeVisible();
   await expect
