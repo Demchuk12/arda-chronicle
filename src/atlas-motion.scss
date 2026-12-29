@@ -1,0 +1,186 @@
+// The atlas's motion is a short, quiet ink/paper reveal, not an animated map.
+// Overlay outer bounds must remain stable for arrangeLabels() (labels.ts).
+// No transform, size animation, or delayed removal on any measured overlay.
+@mixin atlas-motion {
+  :root {
+    --ac-motion-tap: 110ms;
+    --ac-motion-control: 150ms;
+    --ac-motion-popover: 170ms;
+    --ac-motion-menu: 180ms;
+    --ac-motion-panel: 210ms;
+    --ac-motion-panel-portrait: 220ms;
+    --ac-motion-ease: cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
+
+  @keyframes ac-motion-ink-reveal {
+    from {
+      opacity: 0.78;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes ac-motion-card-reveal {
+    from {
+      opacity: 0.82;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  // Only non-interactive text inside already-positioned surfaces moves.
+  // Its parent remains in its final place, including during the first paint.
+  @keyframes ac-motion-paper-settle {
+    from {
+      translate: 0 -4px;
+      opacity: 0.88;
+    }
+    to {
+      translate: 0 0;
+      opacity: 1;
+    }
+  }
+
+  @keyframes ac-motion-card-side {
+    from {
+      translate: 8px 0;
+      opacity: 0.9;
+    }
+    to {
+      translate: 0 0;
+      opacity: 1;
+    }
+  }
+
+  @keyframes ac-motion-card-up {
+    from {
+      translate: 0 8px;
+      opacity: 0.9;
+    }
+    to {
+      translate: 0 0;
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    // @if renders these in their final geometry immediately. They remain
+    // clickable and the active descendant stays available throughout.
+    ac-place-search :is(.popover, .date-form) {
+      animation: ac-motion-ink-reveal var(--ac-motion-popover) var(--ac-motion-ease);
+    }
+
+    // Native details keep their native open/close, keyboard and focus
+    // semantics. Only the visible opening surface is animated. A close
+    // hides it immediately; never retain an invisible but focusable menu.
+    ac-map-zoom .layers-menu[open] > .layer-panel,
+    details.mobile-nav[open] > nav,
+    details.theme-menu[open] > .theme-options {
+      animation: ac-motion-ink-reveal var(--ac-motion-menu) var(--ac-motion-ease);
+    }
+
+    ac-map-legend .legend[open] > :is(dl, .note) {
+      animation: ac-motion-paper-settle var(--ac-motion-menu) var(--ac-motion-ease);
+    }
+
+    ac-map-zoom .layers-menu[open] .layer-panel :is(legend, .note),
+    ac-place-search .popover .empty {
+      animation: ac-motion-paper-settle var(--ac-motion-popover) var(--ac-motion-ease);
+    }
+
+    // The desktop card and mobile bottom sheet share the same stable outer
+    // rect. Their readable contents settle gently from the appropriate edge.
+    ac-place-panel .panel {
+      animation: ac-motion-card-reveal var(--ac-motion-panel) var(--ac-motion-ease);
+    }
+
+    ac-place-panel .panel :is(.head > div, .summary, .meta, .story-note) {
+      animation: ac-motion-card-side var(--ac-motion-panel) var(--ac-motion-ease);
+    }
+
+    @media (width < 48rem) {
+      ac-place-panel .panel {
+        animation-duration: var(--ac-motion-panel-portrait);
+      }
+
+      ac-place-panel .panel :is(.head > div, .summary, .meta, .story-note) {
+        animation-name: ac-motion-card-up;
+        animation-duration: var(--ac-motion-panel-portrait);
+      }
+    }
+
+    // Deliberately limit feedback to paint properties: button targets,
+    // focus outlines, control dimensions, and slider geometry never ease.
+    ac-place-search :is(button, input, select, .catalog, [role='option'], .popover a),
+    ac-map-zoom :is(button, summary, .layer-panel label),
+    ac-map-legend .legend summary,
+    ac-place-panel :is(button, a),
+    ac-time-scale .era,
+    ac-root > .header :is(.brand, .nav a, summary, .theme-options button) {
+      transition:
+        color var(--ac-motion-control) var(--ac-motion-ease),
+        background-color var(--ac-motion-tap) var(--ac-motion-ease),
+        border-color var(--ac-motion-control) var(--ac-motion-ease),
+        box-shadow var(--ac-motion-tap) var(--ac-motion-ease),
+        text-decoration-color var(--ac-motion-control) var(--ac-motion-ease);
+    }
+
+    // Small press feedback maintains hit geometry and keeps text contrast.
+    // Do not transform a button or its label: it could move a touch target.
+    ac-place-search :is(button, .catalog):active,
+    ac-map-zoom :is(button, summary):active,
+    ac-map-legend summary:active,
+    ac-place-panel button:active,
+    ac-time-scale .era:active,
+    ac-root > .header :is(summary, .nav a, .theme-options button):active {
+      box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ac-cinnabar) 36%, transparent);
+      transition-duration: var(--ac-motion-tap);
+    }
+
+    // Theme transitions on surfaces are decorative only. Paper and ink swap
+    // together, without fading through a low-contrast midpoint or animating
+    // the map, WebGL canvas or the historical cinematic viewport.
+    ac-root > .header,
+    ac-place-search :is(.popover, .date-form),
+    ac-map-zoom,
+    ac-map-zoom .layer-panel,
+    ac-map-legend .legend,
+    ac-map-reference,
+    ac-atlas-page .cartouche,
+    ac-place-panel :is(.panel, .head, .meta, .foot),
+    ac-time-scale {
+      transition:
+        border-color var(--ac-motion-control) var(--ac-motion-ease),
+        box-shadow var(--ac-motion-control) var(--ac-motion-ease);
+    }
+
+    // A place pin's selection and keyboard focus are still instant in the
+    // accessibility tree. Fading its ring never alters a symbol's transform,
+    // label placement, or hit-test geometry. Do not touch cinematic SVG/canvas.
+    ac-atlas-map .sheet:not(.cinema) .place .ring {
+      transition: opacity var(--ac-motion-control) var(--ac-motion-ease);
+    }
+
+    ac-atlas-map .sheet:not(.cinema) .place .place-label {
+      transition: fill var(--ac-motion-control) var(--ac-motion-ease);
+    }
+
+    ac-atlas-map .sheet:not(.cinema) .place:focus-visible .ring {
+      transition-duration: 0ms;
+    }
+  }
+
+  // Motion styling is opt-in above. Explicitly disable vendor thumb easing
+  // as well; focus indication and selection still work immediately.
+  @media (prefers-reduced-motion: reduce) {
+    ac-time-scale .vd-slider::-webkit-slider-thumb {
+      transition: none;
+    }
+
+    ac-time-scale .vd-slider::-moz-range-thumb {
+      transition: none;
+    }
+  }
+}

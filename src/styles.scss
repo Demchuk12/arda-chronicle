@@ -1,3 +1,5 @@
+@use './atlas-motion' as motion;
+
 @layer vd.reset, vd.tokens, vd.base, vd.components;
 
 @import '@fontsource/eb-garamond/400.css';
@@ -10,9 +12,9 @@
 @import '@vadem/ui/styles/components/slider.css';
 
 /*
- * The atlas palette (DECISIONS.md, direction В): paper, ink, cinnabar, grey-blue water, ochre
- * borders. "Parchment" in light, "night ink" in dark. Vadem's semantic colours are pinned to it, so
- * its components match; the map reads the --ac-* names.
+ * Two cartographic interfaces, sharing the same geography. The archival palette uses
+ * warm paper, walnut ink and cinnabar. The cinematic palette borrows graphite/bronze
+ * from the scene caption without changing physical relief or authored lighting.
  */
 :root {
   --vd-hue-accent: 30;
@@ -21,26 +23,47 @@
   --vd-chroma-neutral: 0.035;
   --vd-font-sans: 'EB Garamond', Georgia, 'Times New Roman', serif;
 
-  --ac-paper: light-dark(#f3ecdc, #1b1d22);
-  --ac-ink: light-dark(#2b2118, #e8dfca);
-  --ac-muted: light-dark(#5e5040, #b5a991);
-  --ac-rule: light-dark(#cdbd9c, #3d3b37);
-  --ac-cinnabar: light-dark(#a3301d, #e2674f);
-  --ac-water: light-dark(#56697a, #8fa7b9);
+  --ac-paper: light-dark(#f3ecdc, #191b1c);
+  --ac-surface: light-dark(#f7f0e3, #252828);
+  --ac-raised: light-dark(#fff8ec, #2e3231);
+  --ac-ink: light-dark(#2b2118, #f1e4cc);
+  --ac-muted: light-dark(#5e5040, #c2b69f);
+  --ac-rule: light-dark(#cdbd9c, #837460);
+  --ac-cinnabar: light-dark(#a3301d, #e8b67e);
+  --ac-water: light-dark(#56697a, #9cb5bf);
   --ac-sea: light-dark(#dde0d7, #14181d);
-  --ac-ochre: light-dark(#a8722a, #c9954a);
+  --ac-ochre: light-dark(#a8722a, #cea06b);
+  --ac-action-bg: light-dark(#2b2118, #d9b17d);
+  --ac-action-ink: light-dark(#f7f0e3, #24201b);
 
   --vd-color-bg: var(--ac-paper);
+  --vd-color-surface: var(--ac-surface);
+  --vd-color-surface-raised: var(--ac-raised);
+  --vd-color-surface-overlay: var(--ac-raised);
   --vd-color-text: var(--ac-ink);
   --vd-color-text-muted: var(--ac-muted);
   --vd-color-text-accent: var(--ac-cinnabar);
   --vd-color-border: var(--ac-rule);
 }
 
+:root[data-ac-theme='parchment'] {
+  color-scheme: light;
+}
+
+:root[data-ac-theme='night'] {
+  color-scheme: dark;
+  --vd-hue-accent: 62;
+  --vd-chroma-accent: 0.105;
+  --vd-hue-neutral: 90;
+  --vd-chroma-neutral: 0.015;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --vd-hue-neutral: 255;
-    --vd-chroma-neutral: 0.03;
+  :root:not([data-ac-theme]) {
+    --vd-hue-accent: 62;
+    --vd-chroma-accent: 0.105;
+    --vd-hue-neutral: 90;
+    --vd-chroma-neutral: 0.015;
   }
 }
 
@@ -328,3 +351,5 @@ html:has(ac-atlas-page.cinematic) {
     position: static;
   }
 }
+
+@include motion.atlas-motion;

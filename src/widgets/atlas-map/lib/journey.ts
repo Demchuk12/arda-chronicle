@@ -5,7 +5,7 @@ import {
   type CameraKeyframe,
   type WorldTransition,
 } from '@entities/atlas';
-import { formatShort, type ArdaDate } from '@shared/lib';
+import { ATLAS_THEME_EVENT, formatShort, type ArdaDate } from '@shared/lib';
 import { ease } from './atmosphere';
 import { blend, flight } from './flight';
 import { GEOGRAPHY_CAPTIONS, geographyFlight } from './geography-act';
@@ -92,6 +92,7 @@ export class Journey {
     document.addEventListener('visibilitychange', this.visibility);
     this.reduced.addEventListener('change', this.motion);
     this.dark.addEventListener('change', this.redraw);
+    document.addEventListener(ATLAS_THEME_EVENT, this.redraw);
   }
 
   private emitCaption(value: SceneCaption | null): void {
@@ -451,5 +452,6 @@ export class Journey {
     document.removeEventListener('visibilitychange', this.visibility);
     this.reduced.removeEventListener('change', this.motion);
     this.dark.removeEventListener('change', this.redraw);
+    document.removeEventListener(ATLAS_THEME_EVENT, this.redraw);
   }
 }

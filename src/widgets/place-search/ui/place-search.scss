@@ -44,7 +44,7 @@ button,
   box-sizing: border-box;
   font: inherit;
   color: inherit;
-  background: var(--ac-paper);
+  background: var(--ac-surface);
   border: 1px solid var(--ac-rule);
   border-radius: 3px;
   padding: 0.55rem 0.75rem;
@@ -92,7 +92,7 @@ button,
 .popover,
 .date-form {
   position: absolute;
-  background: var(--ac-paper);
+  background: var(--ac-raised);
   box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
   border: 1px solid var(--ac-rule);
   border-radius: 3px;
@@ -152,7 +152,7 @@ button,
 
     &:hover,
     &[aria-selected='true'] {
-      background: color-mix(in srgb, var(--ac-ink) 9%, var(--ac-paper));
+      background: color-mix(in srgb, var(--ac-ink) 9%, var(--ac-surface));
     }
   }
 
@@ -190,9 +190,9 @@ button,
   }
 
   button {
-    background: var(--ac-ink);
-    color: var(--ac-paper);
-    border-color: var(--ac-ink);
+    background: var(--ac-action-bg);
+    color: var(--ac-action-ink);
+    border-color: var(--ac-action-bg);
   }
 
   p {

@@ -1,0 +1,41 @@
+<details
+  #themeMenu
+  class="theme-menu"
+  tabindex="-1"
+  (keydown.escape)="closeOnEscape(themeMenu, $event)"
+>
+  <summary aria-label="Стиль оформлення" title="Стиль оформлення" (click)="opened.emit()">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none" />
+      <path d="M12 3.5v17" />
+    </svg>
+    <span>Стиль</span>
+  </summary>
+  <div class="theme-options" role="group" aria-label="Стиль оформлення">
+    <button
+      type="button"
+      aria-label="Пергамент"
+      [attr.aria-pressed]="theme() === 'parchment'"
+      (click)="chooseTheme('parchment', themeMenu)"
+    >
+      <span class="palette-swatch parchment" aria-hidden="true"><i></i><i></i></span>
+      <span class="theme-name">Пергамент<small>Архівний атлас</small></span>
+      @if (theme() === 'parchment') {
+        <span aria-hidden="true" class="theme-check">✓</span>
+      }
+    </button>
+    <button
+      type="button"
+      aria-label="Нічний атлас"
+      [attr.aria-pressed]="theme() === 'night'"
+      (click)="chooseTheme('night', themeMenu)"
+    >
+      <span class="palette-swatch night" aria-hidden="true"><i></i><i></i></span>
+      <span class="theme-name">Нічний атлас<small>Кінематографічний</small></span>
+      @if (theme() === 'night') {
+        <span aria-hidden="true" class="theme-check">✓</span>
+      }
+    </button>
+  </div>
+</details>

@@ -16,7 +16,7 @@
     </ul>
   </nav>
   <details #menu class="mobile-nav" tabindex="-1" (keydown.escape)="closeMobileMenu(menu, $event)">
-    <summary aria-label="Розділи">
+    <summary aria-label="Розділи" (click)="themePicker.close()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 6h16M4 12h16M4 18h16" />
       </svg>
@@ -39,6 +39,7 @@
       </ul>
     </nav>
   </details>
+  <ac-theme-picker #themePicker (opened)="menu.open = false" />
 </header>
 <main class="main">
   <router-outlet />

@@ -9,7 +9,7 @@
   padding: 0.8rem 1rem 1rem;
   border: 1px solid var(--ac-rule);
   border-radius: 3px;
-  background: var(--ac-paper);
+  background: var(--ac-surface);
   color: var(--ac-ink);
   box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
   z-index: 2;
@@ -27,7 +27,7 @@
   padding-block: 0.35rem 0.5rem;
   margin-block-start: -0.35rem;
   border-block-end: 1px solid var(--ac-rule);
-  background: var(--ac-paper);
+  background: var(--ac-surface);
 }
 
 .kind {
@@ -114,12 +114,12 @@
 
 .plan-toggle.primary,
 .plan .plan-toggle {
-  background: var(--ac-ink);
-  color: var(--ac-paper);
+  background: var(--ac-action-bg);
+  color: var(--ac-action-ink);
 
   &:hover {
-    color: var(--ac-paper);
-    background: var(--ac-cinnabar);
+    color: var(--ac-action-ink);
+    background: color-mix(in srgb, var(--ac-action-bg) 82%, var(--ac-cinnabar));
     border-color: var(--ac-cinnabar);
   }
 }

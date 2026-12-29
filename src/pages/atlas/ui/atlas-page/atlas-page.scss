@@ -49,7 +49,7 @@
   gap: 0.12rem;
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--ac-rule);
-  background: var(--ac-paper);
+  background: var(--ac-surface);
   color: var(--ac-ink);
   text-align: start;
   pointer-events: none;
@@ -97,7 +97,7 @@
     inset-inline-start: var(--map-ui-gap);
     inset-block-end: calc(var(--map-footer-offset) + 3.5rem);
     max-inline-size: min(75%, 24rem);
-    background: var(--ac-paper);
+    background: var(--ac-surface);
     padding: 0.5rem 0.7rem;
     font: 0.82rem/1.35 var(--map-ui-font);
     pointer-events: none;

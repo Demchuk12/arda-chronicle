@@ -70,7 +70,7 @@ import {
   transitionTerrainKeys,
   type TerrainState,
 } from './state-dates';
-import type { ArdaDate } from '@shared/lib';
+import { isNightAtlasTheme, type ArdaDate } from '@shared/lib';
 import { growTree, LAURELIN, paintFoliage, TELPERION } from './two-trees';
 import { broadleaf, conifer, plantTrees } from './woodland';
 
@@ -1019,7 +1019,11 @@ export function createRelief(
     uniforms.shadow.value = visible.has('utumno') ? 1 : 0;
     uniforms.eruption.value = sceneAir.eruption;
     uniforms.renewal.value = sceneAir.renewal;
-    uniforms.night.value = dark.matches ? 1 : 0;
+    // Reuse only the existing resting atlas lighting grade. Historical
+    // chapters keep their authored grade and previous system behavior.
+    uniforms.night.value = (cinematic ? dark.matches : isNightAtlasTheme(document, dark.matches))
+      ? 1
+      : 0;
     // The extra masonry lengths have no draw-call cost in the later ages.
     lampModels.visible =
       !geographyAct && (worldEvent?.to === 'trees' || (!worldEvent && from === 'lamps'));
