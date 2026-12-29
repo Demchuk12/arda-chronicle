@@ -9,7 +9,12 @@
     <canvas
       #canvas
       role="img"
-      [attr.aria-label]="model().description"
+      [attr.aria-label]="
+        model().description +
+        (groundView() ? '. Погляд з рівня очей; навігація стрілками, плюс, мінус, Home.' : '')
+      "
+      [attr.tabindex]="groundView() && state() === 'ready' ? 0 : null"
+      (keydown)="groundKey($event)"
       [class.hidden]="state() !== 'ready'"
       (pointerdown)="press($event)"
       (pointermove)="drag($event)"
@@ -54,7 +59,9 @@
             class="model-scale"
             role="img"
             [attr.aria-label]="
-              'Приблизний масштаб реконструкції на відстані до центру кадру: ' + scaleText()
+              (groundView()
+                ? 'Приблизний масштаб на початковій відстані огляду: '
+                : 'Приблизний масштаб реконструкції на відстані до центру кадру: ') + scaleText()
             "
           >
             <span>{{ scaleText() }}</span>
@@ -70,6 +77,11 @@
           <button type="button" aria-label="Повернути праворуч" (click)="turn(0.6)">⟳</button>
           <button type="button" aria-label="Наблизити" (click)="zoom(1.4)">+</button>
           <button type="button" aria-label="Віддалити" (click)="zoom(1 / 1.4)">−</button>
+          @if (groundView()) {
+            <button type="button" aria-label="Відновити початковий ракурс" (click)="resetView()">
+              ⌂
+            </button>
+          }
           @if (canWiden && !arrival()) {
             <button
               type="button"
@@ -80,6 +92,11 @@
             </button>
           }
         </div>
+        @if (groundView()) {
+          <p class="status ground-fallback" role="status">
+            Цю точку не можна безпечно відкрити. Показано огляд моделі.
+          </p>
+        }
       }
     }
   </div>
@@ -108,7 +125,7 @@
           }
         </div>
       }
-      <div class="ac-chips">
+      <div class="ac-chips" role="group" aria-label="Ракурси моделі">
         @for (item of model().views; track item.id) {
           <button
             type="button"
@@ -123,10 +140,15 @@
     }
     @if (state() === 'ready' || state() === 'loading') {
       <p class="note" aria-live="polite">{{ view().note }}</p>
+      @if (groundView() && state() === 'ready') {
+        <p class="note ground-guide">
+          Перетягуйте, щоб оглядатися; +/− або щипок — оптичне наближення.
+        </p>
+      }
     } @else {
       <p class="note">{{ model().description }}.</p>
       @if (historical() && state() === 'closed') {
-        <p class="note">Відкрийте 3D, щоб порівняти вигляд місця до та після руйнування.</p>
+        <p class="note">Відкрийте 3D, щоб порівняти історичні стани місця.</p>
       }
     }
     @if (model().kind === 'city') {

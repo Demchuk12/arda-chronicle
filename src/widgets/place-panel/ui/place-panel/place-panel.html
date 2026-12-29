@@ -1,9 +1,9 @@
-<aside class="panel" [class.plan]="planOpen()" [attr.aria-label]="place().name.uk">
+<aside class="panel" [class.plan]="planOpen()" [attr.aria-label]="displayName().uk">
   <header class="head">
     <div>
       <div class="kind small-caps">{{ planOpen() ? 'Художня реконструкція' : kindLabel() }}</div>
-      <h2 class="name" [title]="place().name.original">{{ place().name.uk }}</h2>
-      <div class="original">{{ place().name.original }}</div>
+      <h2 class="name" [title]="displayName().original">{{ displayName().uk }}</h2>
+      <div class="original">{{ displayName().original }}</div>
     </div>
     <button type="button" class="close" aria-label="Закрити панель місця" (click)="closed.emit()">
       ×

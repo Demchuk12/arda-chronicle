@@ -3,14 +3,15 @@
   <a class="ac-back" routerLink="/" [queryParams]="backParams()">До карти →</a>
 
   @if (place(); as p) {
+    @let name = displayName() ?? p.name;
     <header class="ac-page-head">
       <div class="ac-rubric small-caps">Місце · {{ kindLabels[p.kind] }}</div>
-      <h1 class="small-caps" [title]="p.name.original">{{ p.name.uk }}</h1>
+      <h1 class="small-caps" [title]="name.original">{{ name.uk }}</h1>
       <p class="ac-subtitle">
-        {{ p.name.original }}
-        @if (p.name.aliases?.length) {
+        {{ name.original }}
+        @if (name.aliases?.length) {
           —
-          @for (alias of p.name.aliases; track alias.uk; let last = $last) {
+          @for (alias of name.aliases; track alias.uk; let last = $last) {
             <span [title]="alias.original">{{ alias.uk }}{{ last ? '' : ',' }}</span>
           }
         }

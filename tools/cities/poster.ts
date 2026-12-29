@@ -9,10 +9,10 @@ async function poster(slug: string, width: number, height: number, viewId?: stri
   const canvas = document.createElement('canvas');
   canvas.style.cssText = `position:fixed;inset:0;width:${width}px;height:${height}px`;
   document.body.append(canvas);
-  const stage = await createCityStage(canvas, city, true);
-  stage.resize();
   const view = viewId ? city.views.find((v) => v.id === viewId) : city.views[0];
   if (!view) throw new Error(`Unknown view ${viewId} for ${slug}`);
+  const stage = await createCityStage(canvas, city, true, false, undefined, undefined, view.asset);
+  stage.resize();
   stage.show(view);
   const sheet = document.createElement('canvas');
   sheet.width = width;

@@ -37,5 +37,8 @@ describe('city models', () => {
     expect(modelFile('himring', true)).toBe('models/himring.glb.gz');
     expect(modelFile('tol-sirion', true)).toBe('models/tol-sirion.glb.gz');
     expect(modelFile('argonath', true)).toBe('models/argonath.glb.gz');
+    expect(modelFile('minas-ithil', true)).toBe('models/minas-ithil.glb.gz');
+    expect(modelFile('minas-morgul', true)).toBe('models/minas-morgul.phone.glb.gz');
+    expect(hasModel('minas-ithil')).toBe(false); // same atlas site, not an extra marker
   });
 });

@@ -6,6 +6,7 @@ import { ELDER_AND_LATER_PLACES } from './elder-and-later';
 import { FAR_PLACES } from './far-lands';
 import { NORTHERN_REALM_PLACES } from './northern-realms';
 import { SOUTHERN_GONDOR_PLACES } from './southern-gondor';
+import { ROHAN_HIGHLAND_PLACES } from './rohan-highlands';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): readonly Interval[] => [{ from, to }];
@@ -473,7 +474,7 @@ export const PLACES: readonly PlaceEntry[] = [
     exists: span(at('TA', 2569)),
     summary: 'Столиця Рогану на зеленому пагорбі біля Білих гір із золотим чертогом Медусельд.',
     retelling:
-      'Золотий чертог Медусельд завершив король Бреґо, син [[eorl|Еорла]], у 2569 році. У березні 3019 року [[gandalf]] визволив тут [[theoden|Теодена]] від згубних чарів і нашіптувань Ґріми, після чого король підняв Роган на війну.',
+      'Біля гирла гірської долини [[harrowdale|Гарроудейлу]] височіє пагорб Едораса. Дорога вздовж Сноуборну веде до притулку [[dunharrow|Дунгарроу]]. Золотий чертог Медусельд завершив король Бреґо, син [[eorl|Еорла]], у 2569 році. У березні 3019 року [[gandalf]] визволив тут [[theoden|Теодена]] від згубних чарів і нашіптувань Ґріми, після чого король підняв Роган на війну.',
     sources: [
       { book: 'lotr-tt', section: 'кн. III, розд. 6 «Король Золотого Чертогу»' },
       { book: 'lotr-appendices', section: 'Додаток А, част. II «Дім Еорла»' },
@@ -528,7 +529,8 @@ export const PLACES: readonly PlaceEntry[] = [
       'Колись прекрасне місто [[isildur|Ісілдура]], Мінас Ітіль впав під ударом назґулів у 2002 році Третьої епохи й став лігвом [[witch-king|Короля-чарівника]]. Звідси він викликав на поєдинок короля [[earnur|Еарнура]], а у 3019 році повів військо на [[minas-tirith|Мінас-Тіріт]]. Після перемоги король [[aragorn|Елессар]] наказав зруйнувати фортецю дощенту.',
     sources: [
       { book: 'lotr-tt', section: 'кн. IV, розд. 8 «Сходи Кіріт Унґолу»' },
-      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2002)' },
+      { book: 'lotr-appendices', section: 'Додаток Б (ДЕ 3320, 3429; ТЕ 2002)' },
+      { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' },
     ],
   },
   {
@@ -920,6 +922,7 @@ export const PLACES: readonly PlaceEntry[] = [
   },
   ...NORTHERN_REALM_PLACES,
   ...SOUTHERN_GONDOR_PLACES,
+  ...ROHAN_HIGHLAND_PLACES,
   ...BELERIAND_PLACES,
   ...FAR_PLACES,
   ...ELDER_AND_LATER_PLACES,

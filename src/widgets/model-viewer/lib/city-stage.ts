@@ -22,10 +22,19 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { City, CityView, Weather } from '../config/cities';
-import { modelFile } from '../config/modelled-places';
+import { modelFile, type ModelAsset } from '../config/modelled-places';
 import { AIR, STARS, cityMaterial, dropsOf, type Air } from './city-material';
 import { leafShadow, leafSheet } from './foliage';
 import { disposeParsedCityModel, loadCityModel } from './city-model-loader';
+import {
+  groundField,
+  groundLook,
+  groundTarget,
+  standingEye,
+  turnGround,
+  zoomGround,
+  type GroundLook,
+} from './ground-view';
 
 const FIELD = 34;
 const REACH = Math.tan(MathUtils.degToRad(FIELD / 2));
@@ -110,6 +119,20 @@ const WEATHER: Readonly<Record<Weather, Weatherly>> = {
     exposure: 1.3,
     clouds: 0.3,
     stars: 1,
+  },
+  // The city is lit by a pale corpse-light; distant black slopes should
+  // remain readable without a theatrical saturated green wash.
+  morgul: {
+    sun: '#bdd1cb',
+    sunPower: 2.1,
+    zenith: '#14202a',
+    haze: '#3b5053',
+    shine: '#8ea9a1',
+    soil: '#283335',
+    sky: 1.38,
+    exposure: 1.4,
+    clouds: 0.48,
+    stars: NO_DISC,
   },
   // No Moon yet: all the light comes from the stars.
   starlight: {
@@ -271,10 +294,11 @@ export async function createCityStage(
   arrival = false,
   onScale?: (scale: ModelScale | undefined) => void,
   signal?: AbortSignal,
+  asset?: ModelAsset,
 ) {
   const phone = Math.min(innerWidth, innerHeight) < 600 || innerWidth < 900;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const file = await loadCityModel(modelFile(city.slug, phone), loader, signal);
+  const file = await loadCityModel(modelFile(asset ?? city.slug, phone), loader, signal);
 
   // Smooth outlines of leaves leave an alpha behind that must not let the page through.
   // There may have been an abort between the loader's final check and this
@@ -368,6 +392,9 @@ export async function createCityStage(
     object.customDepthMaterial = shadow;
     meshes.push(object);
   });
+  // Keep only the original decoded city surfaces, not the synthetic spray meshes.
+  const groundSurfaces = [...meshes];
+  const groundEyes = new Map<CityView, Vector3 | null>();
   const mist = cityMaterial(air, true);
   for (const mesh of [...meshes]) {
     const drops = dropsOf(mesh.geometry);
@@ -380,6 +407,7 @@ export async function createCityStage(
 
   const camera = new PerspectiveCamera(FIELD, 1, 1, 9000);
   let view: CityView | undefined;
+  let ground: GroundLook | undefined;
   let pose: Pose = { at: new Vector3(), turn: 0, lift: 0.4, distance: 900 };
   let flight: { from: Pose; to: Pose; start: number; time: number } | undefined;
   const drift = { x: 0, y: 0 };
@@ -434,6 +462,16 @@ export async function createCityStage(
   }
 
   function place() {
+    if (ground) {
+      camera.position.copy(ground.eye);
+      camera.fov = groundField(ground, camera.aspect);
+      camera.near = 0.15;
+      camera.far = ground.focusDistance + (land ?? city).radius * 6;
+      camera.updateProjectionMatrix();
+      camera.lookAt(groundTarget(ground));
+      return;
+    }
+    camera.fov = FIELD;
     const flat = Math.cos(pose.lift) * pose.distance;
     camera.position.set(
       pose.at.x + flat * Math.cos(pose.turn),
@@ -476,7 +514,12 @@ export async function createCityStage(
     if (!moving || !lit) light();
     renderer.render(scene, camera);
     if (onScale) {
-      const scale = modelScale(pose.distance, FIELD, canvas.clientWidth, canvas.clientHeight);
+      const scale = modelScale(
+        ground?.focusDistance ?? pose.distance,
+        camera.fov,
+        canvas.clientWidth,
+        canvas.clientHeight,
+      );
       const key = scale ? `${scale.metres}:${scale.pixels}` : '';
       if (key !== scaleKey) {
         scaleKey = key;
@@ -498,16 +541,38 @@ export async function createCityStage(
     drift.x = drift.y = 0;
   }
 
-  const together = (a: CityView, b: CityView) => !!a.inside === !!b.inside && a.apart === b.apart;
+  const together = (a: CityView, b: CityView) =>
+    !!a.inside === !!b.inside && a.apart === b.apart && a.asset === b.asset;
 
   function show(next: CityView) {
     // Halls and lands apart stand far from the gate, so the way between them is a cut.
     const opening = !view || !together(view, next);
     const descent = arrival && !view;
+    const leavingGround = !!ground;
     view = next;
     breathe(next);
     const to = poseFor(next);
     still();
+    ground = undefined;
+    delete canvas.dataset['groundView'];
+    if (next.ground) {
+      let eye = groundEyes.get(next);
+      if (eye === undefined) {
+        model.updateMatrixWorld(true);
+        eye = standingEye(next.ground, groundSurfaces) ?? null;
+        groundEyes.set(next, eye);
+      }
+      if (eye) ground = groundLook(next, eye);
+      canvas.dataset['groundView'] = ground ? 'active' : 'unavailable';
+    }
+    // Orbiting down into a standing station can travel through hills or walls.
+    // Switch deliberately between the aerial orbit and the fixed eye instead.
+    if (ground || next.ground || leavingGround) {
+      pose = to;
+      if (ground) pose.distance = ground.focusDistance;
+      request();
+      return;
+    }
     if (calm) pose = to;
     else {
       // The map has north at the top, so the eye drops in from there and only then turns.
@@ -542,6 +607,11 @@ export async function createCityStage(
     rotate(x: number, y: number) {
       still();
       const slow = 0.8;
+      if (ground) {
+        turnGround(ground, x * Math.PI * slow, y * Math.PI * slow * 0.6);
+        request();
+        return;
+      }
       spin(x * Math.PI * slow, y * Math.PI * slow * 0.6);
       drift.x = calm ? 0 : x * Math.PI * slow;
       drift.y = calm ? 0 : y * Math.PI * slow * 0.6;
@@ -549,6 +619,11 @@ export async function createCityStage(
     },
     step(angle: number) {
       still();
+      if (ground) {
+        turnGround(ground, -angle, 0);
+        request();
+        return;
+      }
       const to = { ...pose, turn: pose.turn - angle };
       if (calm) pose = to;
       else flight = { from: { ...pose }, to, start: performance.now(), time: HOP };
@@ -557,6 +632,11 @@ export async function createCityStage(
     /** Slides over the ground. */
     move(x: number, y: number) {
       still();
+      if (ground) {
+        turnGround(ground, x * Math.PI * camera.aspect, y * Math.PI * 0.6);
+        request();
+        return;
+      }
       const height = 2 * REACH * pose.distance;
       const right = x * height * camera.aspect;
       const ahead = (y * height) / Math.max(0.35, Math.sin(pose.lift));
@@ -578,6 +658,11 @@ export async function createCityStage(
     },
     zoom(factor: number) {
       still();
+      if (ground) {
+        zoomGround(ground, factor);
+        request();
+        return;
+      }
       const near = city.views.filter((other) => !view || together(view, other));
       const widest = Math.max(...near.map((other) => poseFor(other).distance));
       const most = view?.inside ? poseFor(view).distance : widest;
@@ -592,6 +677,10 @@ export async function createCityStage(
     },
     dispose() {
       cancelAnimationFrame(frame);
+      // Late abandoned stages have never called show; do not clear a marker
+      // owned by a newer stage on the same canvas.
+      if (view) delete canvas.dataset['groundView'];
+      groundEyes.clear();
       for (const mesh of meshes) mesh.geometry.dispose();
       material.dispose();
       mist.dispose();

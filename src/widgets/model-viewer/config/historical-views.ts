@@ -9,7 +9,9 @@ export interface HistoricalModelState {
 }
 
 export function hasHistoricalViews(slug: string): boolean {
-  return slug === 'fornost' || slug === 'weathertop' || slug === 'utumno';
+  return (
+    slug === 'fornost' || slug === 'weathertop' || slug === 'utumno' || slug === 'minas-morgul'
+  );
 }
 
 export function historicalModelState(
@@ -17,6 +19,22 @@ export function historicalModelState(
   date?: ArdaDate | null,
 ): HistoricalModelState | undefined {
   if (!date || !hasHistoricalViews(slug)) return;
+  if (slug === 'minas-morgul') {
+    const before = { viewId: 'ithil', label: 'Мінас Ітіль до захоплення назґулами' };
+    const after = { viewId: 'whole', label: 'Мінас-Морґул під владою назґулів' };
+    if (date.era === 'SA' && date.year >= 3320) {
+      return date.year >= 3429
+        ? { ...before, label: 'Перша окупація міста не відтворена; показано давній Ітіль' }
+        : before;
+    }
+    if (date.era !== 'TA' || date.year > 3019) return;
+    if (date.year < 2002) return before;
+    if (date.year > 2002) return after;
+    return {
+      viewId: before.viewId,
+      label: 'Рік захоплення Мінас Ітіля: порівняйте вигляд до та після падіння',
+    };
+  }
   if (slug === 'utumno') {
     if ((date.era === 'YL' && date.year >= 900) || (date.era === 'YT' && date.year < 1090)) {
       return { viewId: 'whole', label: 'Утумно до облоги' };
@@ -71,6 +89,19 @@ export function historicalComparisons(slug: string): readonly HistoricalComparis
         { label: 'До руйнування', viewId: 'tower', views: ['tower'] },
         { label: 'Після руйнування', viewId: 'whole', views: ['whole', 'summit', 'dell', 'path'] },
       ];
+    case 'minas-morgul':
+      return [
+        {
+          label: 'До захоплення · Мінас Ітіль',
+          viewId: 'ithil',
+          views: ['ithil', 'ithil-bridge', 'ithil-tower', 'ithil-gate'],
+        },
+        {
+          label: 'Після захоплення · Мінас-Морґул',
+          viewId: 'whole',
+          views: ['whole', 'bridge', 'tower', 'gate', 'flowers', 'crossroads', 'cirith-ungol'],
+        },
+      ];
     case 'utumno':
       return [
         { label: 'Стан до облоги', viewId: 'whole', views: ['whole', 'shaft', 'horns', 'gate'] },
@@ -84,6 +115,9 @@ export function historicalComparisons(slug: string): readonly HistoricalComparis
 /** The three alternate state posters are rendered from their actual camera stop. */
 export function historicalPoster(slug: string, state?: HistoricalModelState): string | undefined {
   const id = state?.viewId;
+  if (slug === 'minas-morgul' && (id === 'ithil' || id?.startsWith('ithil-'))) {
+    return 'models/minas-morgul.ithil.webp';
+  }
   if (
     (slug === 'fornost' && id === 'dike') ||
     (slug === 'weathertop' && id === 'tower') ||

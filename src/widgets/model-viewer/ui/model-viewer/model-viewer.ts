@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { openStage, type Model, type ModelView, type Stage } from '../../lib/open-stage';
 import { formatModelScale, type ModelScale } from '../../lib/model-scale';
+import type { ModelAsset } from '../../config/modelled-places';
 import {
   historicalComparisons,
   historicalPoster,
@@ -49,6 +50,10 @@ export class ModelViewer implements OnChanges {
   protected readonly comparisons = computed(() =>
     this.model().kind === 'city' ? historicalComparisons(this.model().slug) : [],
   );
+  protected readonly groundView = computed(() => {
+    const view = this.view();
+    return 'ground' in view && !!view.ground;
+  });
   protected readonly wide = signal(false);
   protected readonly scale = signal<ModelScale | undefined>(undefined);
   protected readonly scaleText = computed(() => {
@@ -58,7 +63,7 @@ export class ModelViewer implements OnChanges {
   protected readonly canWiden = !!document.fullscreenEnabled;
   protected readonly poster = computed(
     () =>
-      historicalPoster(this.model().slug, this.historical()) ??
+      historicalPoster(this.model().slug, { viewId: this.view().id, label: '' }) ??
       'models/' + this.model().slug + '.webp',
   );
   protected readonly portraitPoster = computed(() => {
@@ -70,6 +75,7 @@ export class ModelViewer implements OnChanges {
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   private readonly destroy = inject(DestroyRef);
   private stage?: Stage;
+  private requestedAsset?: ModelAsset;
   private request?: AbortController;
   private disposeStage?: () => void;
   private rendered = false;
@@ -87,6 +93,9 @@ export class ModelViewer implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.rendered && (changes['model'] || changes['arrival'])) this.selectModel();
+    else if (this.rendered && changes['historical'] && this.state() !== 'closed') {
+      this.choose(this.view());
+    }
   }
 
   private releaseStage() {
@@ -96,6 +105,7 @@ export class ModelViewer implements OnChanges {
     const dispose = this.disposeStage;
     this.disposeStage = undefined;
     this.stage = undefined;
+    this.requestedAsset = undefined;
     this.fingers.clear();
     dispose?.();
   }
@@ -114,6 +124,8 @@ export class ModelViewer implements OnChanges {
     this.scale.set(undefined);
     const request = new AbortController();
     this.request = request;
+    this.requestedAsset = this.viewAsset(this.view());
+    const asset = this.requestedAsset;
     const { signal } = request;
     const isCurrent = () => this.request === request && !signal.aborted && !this.destroy.destroyed;
     this.state.set('loading');
@@ -134,6 +146,7 @@ export class ModelViewer implements OnChanges {
           if (isCurrent()) this.scale.set(scale);
         },
         signal,
+        asset,
       );
       if (!isCurrent()) {
         stage.dispose();
@@ -172,8 +185,18 @@ export class ModelViewer implements OnChanges {
     if (view) this.choose(view);
   }
 
+  private viewAsset(view: ModelView): ModelAsset | undefined {
+    return 'asset' in view ? view.asset : undefined;
+  }
+
   protected choose(view: ModelView) {
     this.view.set(view);
+    if (this.model().kind === 'city' && this.viewAsset(view) !== this.requestedAsset) {
+      // The old request and renderer belong to a different historical mesh.
+      // Reuse the cancellation path and load only the state the reader chose.
+      void this.open();
+      return;
+    }
     this.stage?.show(view);
   }
   protected turn(angle: number) {
@@ -181,6 +204,41 @@ export class ModelViewer implements OnChanges {
   }
   protected zoom(factor: number) {
     this.stage?.zoom(factor);
+  }
+
+  protected resetView() {
+    this.stage?.show(this.view());
+  }
+
+  protected groundKey(event: KeyboardEvent) {
+    if (!this.groundView() || !this.stage || event.ctrlKey || event.altKey || event.metaKey) return;
+    switch (event.key) {
+      case 'ArrowLeft':
+        this.turn(-0.22);
+        break;
+      case 'ArrowRight':
+        this.turn(0.22);
+        break;
+      case 'ArrowUp':
+        this.stage.rotate(0, 0.08);
+        break;
+      case 'ArrowDown':
+        this.stage.rotate(0, -0.08);
+        break;
+      case '+':
+      case '=':
+        this.zoom(1.4);
+        break;
+      case '-':
+        this.zoom(1 / 1.4);
+        break;
+      case 'Home':
+        this.resetView();
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
   }
 
   protected press(event: PointerEvent) {

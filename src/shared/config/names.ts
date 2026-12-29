@@ -383,6 +383,26 @@ export const NAMES = {
     original: 'Edoras',
     aliases: [{ uk: 'Медусельд', original: 'Meduseld' }],
   },
+  harrowdale: { uk: 'Гарроудейл', original: 'Harrowdale' },
+  upbourn: { uk: 'Апборн', original: 'Upbourn' },
+  underharrow: { uk: 'Андергарроу', original: 'Underharrow' },
+  dunharrow: {
+    uk: 'Дунгарроу',
+    original: 'Dunharrow',
+    aliases: [{ uk: 'Дунгарґ', original: 'Dunharg' }],
+  },
+  firienfeld: { uk: 'Фірієнфельд', original: 'Firienfeld' },
+  irensaga: { uk: 'Іренсаґа', original: 'Írensaga' },
+  starkhorn: { uk: 'Старкгорн', original: 'Starkhorn' },
+  dwimorberg: {
+    uk: 'Двіморберґ',
+    original: 'Dwimorberg',
+    aliases: [{ uk: 'Гора Привидів', original: 'Haunted Mountain' }],
+  },
+  dimholt: { uk: 'Дімголт', original: 'Dimholt' },
+  'dark-door': { uk: 'Темні Ворота', original: 'Dark Door' },
+  'paths-of-the-dead': { uk: 'Шляхи Мертвих', original: 'Paths of the Dead' },
+
   'minas-tirith': {
     uk: 'Мінас-Тіріт',
     original: 'Minas Tirith',

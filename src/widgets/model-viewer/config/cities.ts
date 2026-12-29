@@ -1,4 +1,4 @@
-import type { ModelledPlace } from './modelled-places';
+import type { ModelAsset, ModelledPlace } from './modelled-places';
 
 export type Weather =
   | 'morning'
@@ -6,13 +6,24 @@ export type Weather =
   | 'overcast'
   | 'shadow'
   | 'moonlight'
+  | 'morgul'
   | 'starlight'
   | 'dawn'
   | 'gloom'
   | 'lamplight'
   | 'treelight';
 
-/** One stop above a city. */
+/** A stationary eye on a checked walking surface, in the model's own metres. */
+export interface GroundStation {
+  /** East and north of the model's centre, not latitude/longitude. */
+  point: readonly [number, number];
+  /** Expected surface elevation; the viewer validates it against the loaded mesh. */
+  elevation: number;
+  field: number;
+  portraitField: number;
+}
+
+/** One stop above or inside the streets of a city. */
 export interface CityView {
   id: string;
   label: string;
@@ -25,7 +36,11 @@ export interface CityView {
   lift: number;
   /** Raise the camera in a narrow frame if the wider fitting distance puts terrain in the way. */
   portraitLift?: number;
+  /** Eye-level viewpoint. Looking and optical zoom keep the station fixed. */
+  ground?: GroundStation;
   distance: number;
+  /** An alternate historical mesh; only this file is loaded for its camera group. */
+  asset?: ModelAsset;
   /** A hall under a mountain: no sky, no sun, no roof. */
   inside?: true;
   /** Land apart from the heart of the city, with its own air and reach of the shadows. */
@@ -55,6 +70,14 @@ const TOWER_HILLS: CityView['apart'] = {
   sun: [195, 22],
   radius: 480,
   haze: 0.0002,
+};
+
+/** An interpretive view of the recovered city before its capture in T.A. 2002. */
+const ITHIL_VALE: CityView['apart'] = {
+  weather: 'morning',
+  sun: [150, 48],
+  radius: 460,
+  haze: 0.00017,
 };
 
 /** The Cross-roads west of the Morgul vale, in the last ray of the sun. */
@@ -247,6 +270,16 @@ export const CITIES: readonly City[] = [
         from: -18,
         lift: 9,
         distance: 210,
+      },
+      {
+        id: 'gate-approach',
+        label: 'На підході до брами',
+        note: 'Брама, кам’яний кіль і яруси міста з дороги. Погляд на рівні очей, 1,75 м над реконструйованою поверхнею.',
+        at: [400, 6, 66],
+        from: -12,
+        lift: 20,
+        distance: 280,
+        ground: { point: [565, 15], elevation: 0.68, field: 55, portraitField: 65 },
       },
       {
         id: 'streets',
@@ -561,6 +594,16 @@ export const CITIES: readonly City[] = [
         from: -58,
         lift: 17,
         distance: 150,
+      },
+      {
+        id: 'terrace-eye',
+        label: 'На терасі',
+        note: 'Тераса Останнього Привітного Дому на рівні очей, серед колонад, садів і мешканців.',
+        at: [5, 70, 40],
+        from: -58,
+        lift: 17,
+        distance: 150,
+        ground: { point: [-10, 34], elevation: 28.63, field: 58, portraitField: 69 },
       },
       {
         id: 'council',
@@ -1548,15 +1591,15 @@ export const CITIES: readonly City[] = [
     kind: 'city',
     slug: 'minas-morgul',
     description:
-      'Тривимірна модель Мінас-Морґула вночі: бліді мури півмісяцем під чорною скелею, над ними вежа зі світними вікнами, а окремо Роздоріжжя й вежа Кіріт-Унґол',
+      'Дві тривимірні реконструкції однієї долини: Мінас Ітіль до захоплення й нічний Мінас-Морґул, а окремо Роздоріжжя та вежа Кіріт-Унґол',
     radius: 460,
-    weather: 'moonlight',
+    weather: 'morgul',
     sun: [160, 38],
-    haze: 0.00035,
+    haze: 0.00044,
     views: [
       {
         id: 'whole',
-        label: 'Уся долина',
+        label: 'Морґульська долина',
         note: 'Місто на скельному виступі в темній долині світиться зсередини блідим мертвотним світлом («Дві вежі», кн. IV, розд. 8). Мури півмісяцем — наш натяк на давню назву, Вежу Місяця.',
         at: [50, -60, 70],
         from: 115,
@@ -1565,7 +1608,7 @@ export const CITIES: readonly City[] = [
       },
       {
         id: 'bridge',
-        label: 'Міст',
+        label: 'Міст Морґула',
         note: 'Білий міст через отруєний потік. На його кінцях — вирізьблені потворні постаті людей і звірів.',
         at: [-110, 12, 14],
         from: 145,
@@ -1574,7 +1617,7 @@ export const CITIES: readonly City[] = [
       },
       {
         id: 'tower',
-        label: 'Вежа',
+        label: 'Вежа Морґула',
         note: 'Стіни в чорних віконних отворах, а найвищий ярус вежі повільно обертається, мов велетенська голова.',
         at: [84, -130, 170],
         from: 100,
@@ -1583,7 +1626,7 @@ export const CITIES: readonly City[] = [
       },
       {
         id: 'gate',
-        label: 'Брама',
+        label: 'Брама Морґула',
         note: 'Чорна паща брами відкривається в північних мурах, і дорога підіймається просто до неї.',
         at: [20, -50, 46],
         from: 70,
@@ -1618,6 +1661,51 @@ export const CITIES: readonly City[] = [
         lift: 11,
         distance: 390,
         apart: CIRITH_UNGOL,
+      },
+      {
+        id: 'ithil',
+        label: 'Мінас Ітіль',
+        note: 'Вежа Місяця до захоплення назґулами 2002 року ТЕ. Та сама долина й скельний виступ; форми мурів, блакитно-сірі покрівлі та забудова — авторська реконструкція, а не збережений план міста.',
+        at: [50, -60, 70],
+        from: 115,
+        lift: 14,
+        portraitLift: 21,
+        distance: 720,
+        asset: 'minas-ithil',
+        apart: ITHIL_VALE,
+      },
+      {
+        id: 'ithil-bridge',
+        label: 'Міст Ітіля',
+        note: 'Шлях із Ґондору переходить потік і здіймається до міста. Білий міст відомий з опису Морґула; вигляд давньої брами й насаджень — реконструкція.',
+        at: [-110, 12, 14],
+        from: 145,
+        lift: 15,
+        distance: 190,
+        asset: 'minas-ithil',
+        apart: ITHIL_VALE,
+      },
+      {
+        id: 'ithil-tower',
+        label: 'Вежа Місяця',
+        note: 'Ісілдур мав дім у Мінас Ітілі. Точну форму вежі й забудову не описано; Біле Дерево Ісілдура не відтворено, бо його було знищено ще 3429 року ДЕ.',
+        at: [84, -130, 170],
+        from: 100,
+        lift: 6,
+        distance: 330,
+        asset: 'minas-ithil',
+        apart: ITHIL_VALE,
+      },
+      {
+        id: 'ithil-gate',
+        label: 'Брама Ітіля',
+        note: 'Міська забудова, тераси, сходи й брама відновлені як можливий вигляд укріплення Ґондору. План і розміри умовні.',
+        at: [20, -50, 46],
+        from: 70,
+        lift: 13,
+        distance: 240,
+        asset: 'minas-ithil',
+        apart: ITHIL_VALE,
       },
     ],
   },

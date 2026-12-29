@@ -52,11 +52,14 @@ const MODELLED_PLACES = [
 
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];
 
+/** A historical asset belongs to an existing atlas place, not a second marker. */
+export type ModelAsset = ModelledPlace | 'minas-ithil';
+
 export const hasModel = (slug: string): boolean =>
   (MODELLED_PLACES as readonly string[]).includes(slug);
 
 /** Heavy models with a lighter copy for phones, made by tools/cities/lighten.mjs. */
-const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
+const LIGHTENED: ReadonlySet<ModelAsset> = new Set([
   'alqualonde',
   'andunie',
   'angband',
@@ -101,5 +104,5 @@ const LIGHTENED: ReadonlySet<ModelledPlace> = new Set([
   'formenos',
 ] as const);
 
-export const modelFile = (slug: ModelledPlace, phone: boolean): string =>
+export const modelFile = (slug: ModelAsset, phone: boolean): string =>
   `models/${slug}${phone && LIGHTENED.has(slug) ? '.phone' : ''}.glb.gz`;

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import { BATTLES } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
-import type { PlaceEntry, PlaceKind } from '@entities/place';
+import { placeNameAt, type PlaceEntry, type PlaceKind } from '@entities/place';
 import { formatParam, formatShort, type ArdaDate } from '@shared/lib';
 
 const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
@@ -42,6 +42,7 @@ export class PlacePanel {
     return date ? { t: formatParam(date) } : {};
   });
 
+  protected readonly displayName = computed(() => placeNameAt(this.place(), this.date()));
   protected readonly kindLabel = computed(() => KIND_LABELS[this.place().kind]);
 
   protected readonly spanLabel = computed(() => {

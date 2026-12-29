@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   PLACE_KIND_LABELS,
+  placeNameAt,
   placeSpanLabel,
   searchPlaces,
   type PlaceKind,
   type PlaceSearchHit,
 } from '@entities/place';
 import { DEFAULT_DATE, formatParam, formatShort, parseDate } from '@shared/lib';
-import { hasModel } from '@widgets/model-viewer';
+import { hasModel, historicalModelState, historicalPoster } from '@widgets/model-viewer';
 
 @Component({
   selector: 'ac-places-list-page',
@@ -32,6 +33,13 @@ export class PlacesListPage {
   protected readonly formatShort = formatShort;
   protected readonly formatParam = formatParam;
   protected readonly placeSpanLabel = placeSpanLabel;
+  protected readonly placeNameAt = placeNameAt;
+
+  protected posterFor(hit: PlaceSearchHit) {
+    const state = historicalModelState(hit.place.slug, hit.date);
+    return historicalPoster(hit.place.slug, state) ?? 'models/' + hit.place.slug + '.webp';
+  }
+
   protected readonly selectedKind = computed(() =>
     this.kinds.includes(this.kind() as PlaceKind) ? (this.kind() as PlaceKind) : undefined,
   );

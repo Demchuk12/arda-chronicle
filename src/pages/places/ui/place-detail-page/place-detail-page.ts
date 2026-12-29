@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ARTIFACTS } from '@entities/artifact';
 import { BATTLES, BATTLE_MARKERS } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
-import { PLACE_KIND_LABELS, placeBySlug, placeSpanLabel } from '@entities/place';
+import { PLACE_KIND_LABELS, placeBySlug, placeNameAt, placeSpanLabel } from '@entities/place';
 import { formatParam, formatShort, nameTab, parseDate } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
@@ -29,6 +29,10 @@ export class PlaceDetailPage {
   protected readonly city = computed(() => cityBySlug(this.slug()));
   protected readonly date = computed(() => parseDate(this.t()));
   protected readonly period = computed(() => historicalModelState(this.slug(), this.date()));
+  protected readonly displayName = computed(() => {
+    const place = this.place();
+    return place ? placeNameAt(place, this.date()) : undefined;
+  });
   protected readonly backParams = computed(() => {
     const date = this.date();
     return date ? { t: formatParam(date), place: this.slug() } : {};
@@ -60,6 +64,6 @@ export class PlaceDetailPage {
   });
 
   constructor() {
-    nameTab(() => this.place()?.name.uk);
+    nameTab(() => this.displayName()?.uk);
   }
 }

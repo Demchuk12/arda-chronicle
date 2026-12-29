@@ -27,6 +27,7 @@ import {
   GONDOR_RIVERS,
 } from './southern-gondor';
 import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
+import { HARROWDALE_ROADS } from './rohan-highlands';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
 
@@ -178,6 +179,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'M1132 1188 Q1090 1178 1076 1196 T1040 1206',
     },
     GONDOR_CROSSINGS_ROAD,
+    ...HARROWDALE_ROADS,
     {
       id: 'harad-road',
       exists: [{ from: { era: 'SA', year: 3320 } }],
@@ -881,6 +883,14 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...GONDOR_RIVER_LABELS,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
+    {
+      id: 'snowbourn-label',
+      text: 'Сноуборн',
+      x: 1018,
+      y: 857,
+      kind: 'local',
+      exists: span(at('TA', 2510)),
+    },
     {
       id: 'gondor',
       text: 'ҐОНДОР',

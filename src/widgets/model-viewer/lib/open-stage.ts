@@ -1,6 +1,7 @@
 import type { ModelScale } from './model-scale';
 import type { City, CityView } from '../config/cities';
 import type { Exhibit, ExhibitView } from '../config/exhibits';
+import type { ModelAsset } from '../config/modelled-places';
 
 export type Model = Exhibit | City;
 export type ModelView = ExhibitView | CityView;
@@ -25,12 +26,13 @@ export async function openStage(
   arrival: boolean,
   onScale?: (scale: ModelScale | undefined) => void,
   signal?: AbortSignal,
+  asset?: ModelAsset,
 ): Promise<Stage> {
   signal?.throwIfAborted();
   if (model.kind === 'city') {
     const { createCityStage } = await import('./city-stage');
     signal?.throwIfAborted();
-    return createCityStage(canvas, model, calm, arrival, onScale, signal);
+    return createCityStage(canvas, model, calm, arrival, onScale, signal, asset);
   }
   const { createStage } = await import('./relic-stage');
   signal?.throwIfAborted();

@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { PlaceEntry } from '@entities/place';
+import { placeNameAt, type PlaceEntry } from '@entities/place';
 import { cityBySlug, historicalModelState, ModelViewer } from '@widgets/model-viewer';
 import { formatParam, type ArdaDate } from '@shared/lib';
 
@@ -26,6 +26,7 @@ export class CityFlight {
   readonly date = input<ArdaDate>();
   readonly left = output<void>();
 
+  protected readonly displayName = computed(() => placeNameAt(this.place(), this.date()));
   protected readonly city = computed(() => cityBySlug(this.place().slug));
   protected readonly period = computed(() => historicalModelState(this.place().slug, this.date()));
   protected readonly placeParams = computed(() => {

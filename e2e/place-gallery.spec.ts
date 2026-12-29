@@ -81,3 +81,35 @@ test('poster gallery is lazy and presented in a readable single column on a phon
   await cards.first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath('gallery-phone-cards.png') });
 });
+
+test('the dated gallery chooses an actual historical poster and city name without loading either 3D model', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('.glb')) requests.push(request.url());
+  });
+  await page.goto('/mistsia?mode=gallery&t=TA-1200&q=Minas%20Ithil');
+  const card = page.locator('.gallery li');
+  await expect(card).toHaveCount(1);
+  await expect(card.getByRole('heading')).toHaveText('Мінас Ітіль');
+  const poster = card.locator('img');
+  await expect(poster).toHaveAttribute('src', 'models/minas-morgul.ithil.webp');
+  await expect
+    .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  expect(requests).toEqual([]);
+  await card.getByRole('link', { name: /Мінас Ітіль.*Сторінка та 3D/ }).click();
+  await expect(page).toHaveURL(/mistsia\/minas-morgul\?t=TA-1200/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Мінас Ітіль');
+  await expect(page.locator('ac-model-viewer img.poster')).toHaveAttribute(
+    'src',
+    'models/minas-morgul.ithil.webp',
+  );
+  expect(requests).toEqual([]);
+
+  await page.goto('/mistsia?mode=gallery&t=TA-3019&q=Minas%20Morgul');
+  await expect(card.getByRole('heading')).toHaveText('Мінас-Морґул');
+  await expect(card.locator('img')).toHaveAttribute('src', 'models/minas-morgul.webp');
+  expect(requests).toEqual([]);
+});

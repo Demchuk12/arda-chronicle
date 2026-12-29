@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cityBySlug } from './cities';
-import { historicalComparisons, historicalModelState } from './historical-views';
+import { historicalComparisons, historicalModelState, historicalPoster } from './historical-views';
 
 describe('historical city opening views', () => {
   it('selects the intact fortress or ruins for the historical year', () => {
@@ -24,6 +24,35 @@ describe('historical city opening views', () => {
       const grouped = historicalComparisons(slug).flatMap((group) => group.views);
       expect(new Set(grouped)).toEqual(new Set(city.views.map((view) => view.id)));
     }
+  });
+  it('selects the true Ithil mesh before capture, distinguishes the earlier occupation, and groups every camera', () => {
+    const slug = 'minas-morgul';
+    expect(historicalModelState(slug, { era: 'SA', year: 3319 })).toBeUndefined();
+    expect(historicalModelState(slug, { era: 'SA', year: 3428 })?.viewId).toBe('ithil');
+    expect(historicalModelState(slug, { era: 'SA', year: 3429 })?.label).toContain('не відтворена');
+    const intact = historicalModelState(slug, { era: 'TA', year: 2001 })!;
+    const captured = historicalModelState(slug, { era: 'TA', year: 2003 })!;
+    expect(intact.viewId).toBe('ithil');
+    expect(captured.viewId).toBe('whole');
+    expect(historicalModelState(slug, { era: 'TA', year: 2002 })?.label).toContain(
+      'Рік захоплення',
+    );
+    expect(historicalModelState(slug, { era: 'FO', year: 1 })).toBeUndefined();
+    expect(historicalPoster(slug, intact)).toBe('models/minas-morgul.ithil.webp');
+    expect(historicalPoster(slug, captured)).toBeUndefined();
+    const city = cityBySlug(slug)!;
+    const [before, after] = historicalComparisons(slug);
+    expect(new Set([...before.views, ...after.views])).toEqual(
+      new Set(city.views.map((v) => v.id)),
+    );
+    expect(
+      city.views.filter((v) => before.views.includes(v.id)).every((v) => v.asset === 'minas-ithil'),
+    ).toBe(true);
+    expect(city.views.filter((v) => after.views.includes(v.id)).every((v) => !v.asset)).toBe(true);
+    const view = (id: string) => city.views.find((v) => v.id === id)!;
+    expect(view('ithil').at).toEqual(view('whole').at);
+    expect(view('ithil').apart?.weather).toBe('morning');
+    expect(city.weather).toBe('morgul');
   });
   it('references actual camera stops, not invented geometry', () => {
     for (const slug of ['fornost', 'weathertop']) {

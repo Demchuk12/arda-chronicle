@@ -9,3 +9,4 @@ export {
   searchPlaces,
 } from './lib/place-search';
 export type { PlaceSearchHit } from './lib/place-search';
+export { placeNameAt } from './lib/place-name-at';

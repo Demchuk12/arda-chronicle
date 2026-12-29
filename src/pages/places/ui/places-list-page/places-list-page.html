@@ -46,14 +46,15 @@
     Дата карти: {{ formatShort(date()) }}. Якщо місце тоді не існувало, карта відкриється у
     найближчий відповідний рік.
     @if (gallery()) {
-      Ілюстрації показують наявні 3D-реконструкції; зображений стан може відрізнятися від дати
-      карти.
+      Ілюстрації враховують історичний стан, якщо для нього є окрема реконструкція. В інших випадках
+      зображення може відрізнятися від дати карти.
     }
   </p>
   @if (gallery()) {
     @if (filtered().length) {
       <ul class="gallery">
         @for (hit of filtered(); track hit.place.slug) {
+          @let name = placeNameAt(hit.place, hit.date);
           <li>
             <a
               class="gallery-detail ac-link"
@@ -61,26 +62,26 @@
               [queryParams]="{ t: formatParam(hit.date) }"
             >
               <img
-                [src]="'models/' + hit.place.slug + '.webp'"
+                [src]="posterFor(hit)"
                 alt=""
                 width="1200"
                 height="640"
                 loading="lazy"
                 decoding="async"
               />
-              <h2>{{ hit.place.name.uk }}</h2>
-              <span class="ac-orig">{{ hit.place.name.original }}</span>
+              <h2>{{ name.uk }}</h2>
+              <span class="ac-orig">{{ name.original }}</span>
               <span class="model-link">Сторінка та 3D →</span>
             </a>
             <p>{{ hit.place.summary }}</p>
-            @if (hit.match !== hit.place.name.uk && hit.match !== hit.place.name.original) {
+            @if (hit.match !== name.uk && hit.match !== name.original) {
               <small>Інша назва: {{ hit.match }}</small>
             }
             <a
               class="ac-link show-map"
               routerLink="/"
               [queryParams]="mapParams(hit)"
-              [attr.aria-label]="'На карті: ' + hit.place.name.uk + ', ' + formatShort(hit.date)"
+              [attr.aria-label]="'На карті: ' + name.uk + ', ' + formatShort(hit.date)"
               >На карті · {{ formatShort(hit.date) }} →</a
             >
           </li>
@@ -93,16 +94,17 @@
   } @else if (filtered().length) {
     <ul class="places">
       @for (hit of filtered(); track hit.place.slug) {
+        @let name = placeNameAt(hit.place, hit.date);
         <li>
           <div class="name">
             <a
               class="ac-link"
               [routerLink]="['/mistsia', hit.place.slug]"
               [queryParams]="{ t: formatParam(hit.date) }"
-              >{{ hit.place.name.uk }}</a
+              >{{ name.uk }}</a
             >
-            <div class="ac-orig">{{ hit.place.name.original }}</div>
-            @if (hit.match !== hit.place.name.uk && hit.match !== hit.place.name.original) {
+            <div class="ac-orig">{{ name.original }}</div>
+            @if (hit.match !== name.uk && hit.match !== name.original) {
               <small>Інша назва: {{ hit.match }}</small>
             }
           </div>
@@ -115,7 +117,7 @@
             class="ac-link show-map"
             routerLink="/"
             [queryParams]="mapParams(hit)"
-            [attr.aria-label]="'На карті: ' + hit.place.name.uk + ', ' + formatShort(hit.date)"
+            [attr.aria-label]="'На карті: ' + name.uk + ', ' + formatShort(hit.date)"
             >На карті · {{ formatShort(hit.date) }} →</a
           >
         </li>

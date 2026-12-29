@@ -24,7 +24,9 @@ S = 1.35
 STREAM = svg("M900-60Q500-120 250-96Q150-70 82-104T-70-60Q-112-10-150 40T-250 78Q-500 160-900 120", S, 8)[0]
 ROAD = svg("M-900 60Q-420 20-250 0Q-190-30-140-28L-74-6", S)[0]
 PASS = svg("M-146-28Q-118-84-52-116T72-152T190-196Q300-230 420-300", S)[0]
-PALE_ = (0.30, 0.36, 0.32)
+PALE_ = (0.37, 0.43, 0.39)
+ITHIL_PALE = (0.65, 0.64, 0.57)
+ITHIL_ROOF = (0.28, 0.34, 0.39)
 ROOF = (0.085, 0.10, 0.098)
 GLIMMER = (0.09, 0.26, 0.18)
 # The front wall is an arc round a point in the valley, hollow towards the north.
@@ -61,7 +63,8 @@ def seat(x, y):
 WAY = spline([ROAD[-1] + (12, -2), ROAD[-1] + (50, 6), ROAD[-1] + (96, -22), spot(-22, GATE), spot(0, GATE)], 5)
 
 
-def build():
+def build(fallen=True):
+    # Geometry and terrain coordinates are deliberately shared by both reconstructions.
     c = City(2002)
     noise, rng = c.noise, c.rng
 
@@ -70,14 +73,24 @@ def build():
         f, a = behind(x, y)
         stream, _ = gap(x, y, STREAM)
         south = np.maximum(0, -y - 90 + 0.32 * x + 30 * noise(x, y, 110))
-        north = np.maximum(0, y - 210 + 0.12 * x + 30 * noise(x, y, 110))
+        # The approach opens into a broad northern vale. Farther up the valley the
+        # walls of the Ephel Duath close it again. This also keeps the low road
+        # and viewing corridor clear of a sheer artificial block of rock.
+        north = np.maximum(0, y - 260 + 0.18 * x + 34 * noise(x, y, 125))
+        north = north * (0.27 + 0.73 * smooth(-320, 240, x))
         east = np.maximum(0, x - 260 + 30 * noise(x, y, 90)) * smooth(26, 110, stream)
         wild = noise.broken(x, y, 210, 5)
-        steep = np.maximum(np.maximum(south * 1.15, north * 0.95), east) * (0.62 + 0.8 * (wild - 0.35)) * smooth(22, 90, stream)
+        # Large buttresses are broken by branching runnels that soften into talus
+        # along the valley floor, instead of intersecting flat slabs.
+        flank = np.maximum(np.maximum(south * 1.06, north * 0.95), east)
+        rock_fold = 0.77 + 0.82 * (wild - 0.35)
+        runnel = noise.broken(x + 0.28 * y, y - 0.18 * x, 105, 4)
+        scree = 18 * (runnel - 0.42) * smooth(18, 130, flank)
+        steep = np.maximum(0, flank * rock_fold + scree) * smooth(22, 108, stream)
         horn = smooth(WEST - 0.16, WEST - 0.02, a) * smooth(EAST + 0.16, EAST + 0.02, a)
         over = np.maximum(0, f - deep(a))
-        cliff = over * (1.5 + 1.5 * wild) * smooth(330, 120, over)
-        ledges = 30 + RISE * (smooth(LEDGE - 3, LEDGE + 3, f) + smooth(2 * LEDGE - 3, 2 * LEDGE + 3, f)) * (f < deep(a) + 40)
+        cliff = over * (1.35 + 1.4 * wild) * smooth(350, 130, over)
+        ledges = 30 + RISE * (smooth(LEDGE - 3, LEDGE + 3, f) + smooth(2 * LEDGE - 3, 2 * LEDGE + 3, f))
         rock = ledges + np.minimum(cliff, 175 + 60 * wild)
         court = 7 + 20 * smooth(-120, -8, f)
         near, along = gap(x, y, WAY)
@@ -90,21 +103,39 @@ def build():
     def extra(x, y, z, slope):
         f, a = behind(x, y)
         town = (f > -4) & (f < deep(a)) & (a > WEST) & (a < EAST)
-        yield 0.9 * town, (0.17, 0.195, 0.18), PAVING
+        yield 0.85 * town, ((0.15, 0.18, 0.16) if fallen else (0.36, 0.345, 0.29)), PAVING
+        stream, _ = gap(x, y, STREAM)
+        bank = smooth(24, 13, stream + 3.5 * noise(x, y, 24)) * smooth(5, 9, stream)
+        yield 0.85 * bank * (1 - town), ((0.09, 0.105, 0.09) if fallen else (0.23, 0.22, 0.16)), GRASS
+        gravel = smooth(0.8, 1.5, slope) * smooth(0, 30, z) * smooth(120, 48, z)
+        yield 0.40 * gravel * (1 - town), ((0.105, 0.11, 0.12) if fallen else (0.25, 0.245, 0.22)), ROCK
         yield 0.9 * smooth(5, 2.6, gap(x, y, ROAD)[0]), (0.24, 0.26, 0.23), GRASS
         yield 0.8 * smooth(4, 2, gap(x, y, PASS)[0]), (0.16, 0.17, 0.155), GRASS
 
     far = np.concatenate([np.arange(-1500, -360, 48), np.arange(-360, -260, 9)])
     grid = np.concatenate([far, np.arange(-258, 259, 5.4), -far[::-1]])
-    c.ground(grid, grid, height, c.land((0.060, 0.075, 0.052), (0.075, 0.075, 0.08), extra=extra))
-    c.river(STREAM, 14, -2.6, (0.05, 0.085, 0.07))
+    c.ground(grid, grid, height, c.land(
+        (0.080, 0.102, 0.072) if fallen else (0.13, 0.21, 0.085),
+        (0.095, 0.105, 0.11) if fallen else (0.11, 0.125, 0.128),
+        extra=extra))
+    c.river(STREAM, 14, -2.6, (0.05, 0.085, 0.07) if fallen else (0.055, 0.16, 0.15))
     road = dense(ROAD, 5)
     road = spline([*road[road[:, 0] < -230][::8], (-190, 13), (-168, 14)], 5)
     c.road(road, 7.5, (0.25, 0.27, 0.24), lift=0.3)
     c.road(dense(PASS, 5), 4, (0.17, 0.18, 0.165), lift=0.3)
-    city(c)
-    tower(c)
-    bridge(c)
+    city(c, fallen)
+    if fallen:
+        tower(c)
+    else:
+        ithil_tower(c)
+    bridge(c, fallen)
+    landscape_details(c, fallen)
+
+    if not fallen:
+        # The reconstruction shows the restored, inhabited city in a broad
+        # period before its capture in T.A. 2002, not Isildur's exact S.A. court.
+        c.reach = 22
+        return c
 
     # Luminous white flowers fill the flats on both sides of the stream.
     count = 0
@@ -160,33 +191,43 @@ def claws(c, x, y, r, z, n, tall):
         c.tube(spline(path, tall / 5), r * 0.17, PALE_, ASHLAR, 5, 0.05)
 
 
-def turret(c, x, y, z0, z1, r):
-    c.lathe(x, y, [(r * 1.25, z0), (r, z0 + 14), (r * 0.9, z1), (r * 1.2, z1 + 3), (r * 1.2, z1 + 4.6), (0, z1 + 4.6)], PALE_, ASHLAR, 6, flat=True)
-    claws(c, x, y, r * 1.08, z1 + 4, 6, r * 1.9)
+def turret(c, x, y, z0, z1, r, fallen=True):
+    pale = PALE_ if fallen else ITHIL_PALE
+    c.lathe(x, y, [(r * 1.25, z0), (r, z0 + 14), (r * 0.9, z1), (r * 1.2, z1 + 3), (r * 1.2, z1 + 4.6), (0, z1 + 4.6)], pale, ASHLAR, 8 if not fallen else 6, flat=True)
+    if fallen:
+        claws(c, x, y, r * 1.08, z1 + 4, 6, r * 1.9)
+    else:
+        # Pale ashlar battlements and blue slate capitals; their precise
+        # medieval profile is an artistic reconstruction.
+        for k in range(8):
+            a = (k + 0.5) * TAU / 8
+            c.box(*polar(r * 1.06, a, x, y), a, 1.7, r * 0.62, z1 + 4.4, z1 + 6.8, pale, ASHLAR)
+        c.lathe(x, y, [(r * 0.57, z1 + 4.4), (r * 0.56, z1 + 8), (r * 0.67, z1 + 8.4), (r * 0.17, z1 + 13), (0, z1 + 15)], ITHIL_ROOF, TILES, 8)
 
 
-def city(c):
+def city(c, fallen=True):
     rng = c.rng
+    pale = PALE_ if fallen else ITHIL_PALE
     # Three crescent walls, each above and behind the last one, all looking down on the gate.
     for n, (lo, hi) in enumerate(((WEST, EAST), (math.radians(236), math.radians(331)), (math.radians(255), math.radians(318)))):
         f, base = LEDGE * n, 30 + RISE * n
         high = base + 17 - 2 * n
         arc_ = np.linspace(hi, lo, int((hi - lo) * (FRONT + f) / 6))
         for part in (arc_[arc_ > GATE + 7 / FRONT], arc_[arc_ < GATE - 7 / FRONT]) if n == 0 else (arc_,):
-            c.wall(np.array([spot(f, a) for a in part]), base - 30, high, 5, PALE_, batter=0.07, merlons=3.2, tall=1.9)
+            c.wall(np.array([spot(f, a) for a in part]), base - 30, high, 5, pale, batter=0.07, merlons=3.2, tall=1.9)
         count = (9, 6, 4)[n]
         stops = np.linspace(lo, hi, count)
         for k, a in enumerate(stops):
             if n == 0 and abs(a - GATE) < 0.12:
                 continue
             end = k in (0, count - 1)
-            turret(c, *spot(f - 1, a), base - 32, high + (34 - 9 * n if end else 9 + 5 * (k % 2)), 9.5 if end and n == 0 else 7 - n)
+            turret(c, *spot(f - 1, a), base - 32, high + (34 - 9 * n if end else 9 + 5 * (k % 2)), 9.5 if end and n == 0 else 7 - n, fallen)
         for a, b in zip(stops, stops[1:]):
             m = (a + b) / 2
             for u in (0.28, 0.72):
                 q = a + (b - a) * u
                 if n or abs(q - GATE) > 0.13:
-                    holes(c, *spot(f - 3.3, q), q + math.pi, base - 20 if n else base, 33 if n else 17, (b - a) * (FRONT + f) * 0.36)
+                    holes(c, *spot(f - 3.3, q), q + math.pi, base - 20 if n else base, 33 if n else 17, (b - a) * (FRONT + f) * 0.36, lit=0.5 if fallen else 0)
     # Tall narrow houses crowd the ledges with their backs to the rock.
     for f, base in ((12, 30), (25, 30), (LEDGE + 13, 30 + RISE), (LEDGE + 26, 30 + RISE), (2 * LEDGE + 13, 30 + 2 * RISE), (2 * LEDGE + 27, 30 + 2 * RISE)):
         a = WEST + 0.07
@@ -197,15 +238,21 @@ def city(c):
             if f + 7 > float(deep(m)) or abs(m - GATE) < 0.07 or (f > 2 * LEDGE and abs(m - TOWER) < 0.24):
                 continue
             x, y = spot(f, m)
-            if rng.random() < 0.16:
-                c.ruin(x, y, m + math.pi / 2, size, 9, base, 12, PALE_, 3)
+            if fallen and rng.random() < 0.16:
+                c.ruin(x, y, m + math.pi / 2, size, 9, base, 12, pale, 3)
             else:
-                c.house(x, y, m + math.pi / 2, size, 9, base, rng.uniform(8, 19), rng.uniform(6, 11), ROOF, np.asarray(PALE_) * 0.85, ASHLAR, sunk=1.5, chimney=0, door=False, hip=0.4 if rng.random() < 0.3 else 0)
+                c.house(x, y, m + math.pi / 2, size, 9, base, rng.uniform(8, 19), rng.uniform(6, 11), ROOF if fallen else ITHIL_ROOF, np.asarray(pale) * 0.85, ASHLAR, sunk=1.5, chimney=0 if fallen else 0.65, door=not fallen, hip=0.4 if rng.random() < 0.3 else 0)
+    # A narrow street approaches the upper works along each level, keeping
+    # the terraces legible as a connected, inhabited place rather than a stack of walls.
+    for level in (0, 1, 2):
+        start, stop = ((WEST + 0.13, EAST - 0.13) if not level else (TOWER - 0.49, TOWER + 0.36))
+        lane = np.array([spot(LEDGE * level + 18.5, a) for a in np.linspace(start, stop, 50)])
+        c.road(lane, 3.7, (0.18, 0.20, 0.18) if fallen else (0.38, 0.38, 0.32), lift=0.15)
     # The gate, a black mouth between two leaning towers.
     g = spot(0, GATE)
-    c.arch(*g, GATE + math.pi, 8, 14, 9, 18, 23, 28, PALE_, door=(0.012, 0.014, 0.014))
+    c.arch(*g, GATE + math.pi, 8, 14, 9, 18, 23, 28, pale, door=(0.012, 0.014, 0.014))
     for side in (-1, 1):
-        turret(c, *polar(side * 14, GATE + math.pi / 2, *g), 0, 66, 6.4)
+        turret(c, *polar(side * 14, GATE + math.pi / 2, *g), 0, 66, 6.4, fallen)
     # The road climbs the forecourt from the bridge.
     way = WAY
     c.road(way, 8, (0.27, 0.30, 0.27), lift=0.5)
@@ -213,7 +260,7 @@ def city(c):
         for side in (-7, 7):
             q = p + (side * 0.6, side * 0.8)
             z = c.at(*q)
-            c.lathe(*q, [(0.8, z - 1), (0.5, z + 4), (0.9, z + 4.6), (0, z + 7)], PALE_, ASHLAR, 5, flat=True)
+            c.lathe(*q, [(0.8, z - 1), (0.5, z + 4), (0.9, z + 4.6), (0, z + 7)], pale, ASHLAR, 5, flat=True)
 
 
 def tower(c):
@@ -254,17 +301,27 @@ def tower(c):
         c.bridge((x + d[0] * r * 0.7, y + d[1] * r * 0.7, h), (cx - d[0] * 18, cy - d[1] * 18, h + 5), 5, 1.4, PALE_, 1, 2.4, 1.2, foot=h - 9, pier=2)
 
 
-def bridge(c):
+def bridge(c, fallen=True):
+    pale = (0.36, 0.42, 0.38) if fallen else (0.72, 0.70, 0.62)
     a, b = np.array(ROAD[-1]) + (-62, 6), np.array(ROAD[-1])
     d = (b - a) / np.linalg.norm(b - a)
     w = math.atan2(d[1], d[0])
     p, q = a - d * 4, b + d * 14
-    c.bridge((*p, c.at(*p) + 1.2), (*q, max(c.at(*q), 6) + 1.2), 9, 1.6, (0.36, 0.42, 0.38), 3, 3.6, 1.2, foot=-6, pier=3.4)
+    c.bridge((*p, c.at(*p) + 1.2), (*q, max(c.at(*q), 6) + 1.2), 9, 1.6, pale, 3, 3.6, 1.2, foot=-6, pier=3.4)
+    # A regular pale plinth survives in either period; undistorted standards
+    # in the restored city contrast with Morgul's corrupt carvings.
+    if not fallen:
+        for end, h in ((p, c.at(*p)), (q, max(c.at(*q), 6))):
+            for side in (-1, 1):
+                u = polar(side * 7.0, w + math.pi / 2, *end)
+                c.box(*u, w, 3.4, 3.4, h - 4, h + 4.2, pale, ASHLAR)
+                c.lathe(*u, [(1.2, h + 4), (0.76, h + 7.3), (1.0, h + 7.5), (0, h + 9.7)], ITHIL_PALE, ASHLAR, 8, flat=True)
+        return
     # Carved figures, cunningly wrought in forms human and bestial, all corrupt and loathsome.
     for end, h in ((p, c.at(*p)), (q, max(c.at(*q), 6))):
         for side in (-1, 1):
             u = polar(side * 7.2, w + math.pi / 2, *end)
-            c.box(*u, w, 3.6, 3.6, h - 4, h + 4, (0.36, 0.42, 0.38), ASHLAR)
+            c.box(*u, w, 3.6, 3.6, h - 4, h + 4, pale, ASHLAR)
             c.blob(*u, h + 6.2, 2.0, (0.33, 0.39, 0.35), ROCK, 1.3, 0.3, 4, 7, base=-0.9)
             c.blob(*polar(1.0, w + math.pi, *u), h + 9.2, 1.15, (0.33, 0.39, 0.35), ROCK, 1.0, 0.25, 3, 6, base=-0.9)
             for wing in (-1, 1):
@@ -272,6 +329,86 @@ def bridge(c):
                 f = [(*u, h + 7.5), (*v, h + 10.5), (*polar(1.4, w, *v), h + 6.5), (*u, h + 5)]
                 c.quads(f, (0.30, 0.36, 0.32), ROCK)
                 c.quads(f[::-1], (0.30, 0.36, 0.32), ROCK)
+
+
+def ithil_tower(c):
+    """An original intact tower with the same rock-seat and main mass.
+
+    The crown, slate lantern and court are deliberately not the film design.
+    No White Tree is shown: the single reconstructed city can also be read
+    after the earlier loss of Isildur's tree in S.A. 3429.
+    """
+    x, y = spot(2 * LEDGE + 22, TOWER)
+    z, stone = 76, ITHIL_PALE
+    c.lathe(x, y, [(38, z - 24), (33, z + 4), (31, z + 24), (34, z + 27), (34, z + 29), (24, z + 29)], stone, ASHLAR, 10, flat=True)
+    c.lathe(x, y, [(24, z + 27), (23, z + 31), (20, z + 65), (18, z + 96), (22, z + 101), (22, z + 104), (0, z + 104)], stone, ASHLAR, 10, flat=True)
+    for k in range(10):
+        a = k * TAU / 10
+        c.prism(c.corners(*polar(24, a, x, y), a, 6.2, 2.6), z + 20, z + 91, stone, ASHLAR, taper=0.55)
+        m = a + math.pi / 10
+        for h in np.arange(9, 96, 9):
+            radius = np.interp(h, [0, 24, 27, 65, 96], [34, 31, 24, 20, 18]) * math.cos(math.pi / 10)
+            for q in (-3.2, 3.2):
+                c.window(*polar(q, m + math.pi / 2, *polar(radius, m, x, y)), z + h, m, 1.8, 4, color=(0.035, 0.07, 0.08), frame=0.35, out=0.45)
+    c.lathe(x, y, [(16.5, z + 104), (19, z + 108), (19, z + 123), (16.5, z + 125), (16, z + 128)], stone, ASHLAR, 12, flat=True)
+    for k in range(12):
+        a = (k + 0.5) * TAU / 12
+        c.window(*polar(18.5, a, x, y), z + 110, a, 4.3, 8, color=(0.06, 0.09, 0.10), frame=0.5, out=0.2)
+        c.prism(c.corners(*polar(19, a + math.pi / 12, x, y), a, 1.7, 1.6), z + 107, z + 126, stone, ASHLAR)
+    c.lathe(x, y, [(17, z + 126), (17.5, z + 129), (12, z + 139), (7, z + 143), (0, z + 147)], ITHIL_ROOF, METAL, 12, flat=True)
+    c.lathe(x, y, [(0.8, z + 145), (0.4, z + 151), (0, z + 155)], (0.55, 0.57, 0.52), METAL, 8)
+    for a, f, r, h in ((TOWER - 0.27, 2 * LEDGE + 30, 11, 72), (TOWER + 0.25, 2 * LEDGE + 24, 9, 48)):
+        u, v = spot(f, a)
+        turret(c, u, v, 60, z + h, r, False)
+        d = np.array((x - u, y - v)) / math.hypot(x - u, y - v)
+        height = z + h * 0.62
+        c.bridge((u + d[0] * r * .7, v + d[1] * r * .7, height), (x - d[0] * 18, y - d[1] * 18, height + 5), 5, 1.4, stone, 1, 2.4, 1.2, foot=height - 9, pier=2)
+
+
+def landscape_details(c, fallen):
+    """Rockfall skirts and road-scale plantings tied to actual terrain slopes."""
+    rng = c.rng
+    for _ in range(270):
+        x, y = rng.uniform((-460, -380), (620, 330))
+        z = c.at(x, y)
+        if (seat(x, y) or gap(x, y, STREAM)[0] < 17
+                or min(gap(x, y, ROAD)[0], gap(x, y, PASS)[0], gap(x, y, WAY)[0]) < 12):
+            continue
+        steep = abs(c.at(x + 3, y) - z) + abs(c.at(x, y + 3) - z)
+        if 1 < steep < 6 and 12 < z < 120:
+            c.boulder(x, y, rng.uniform(0.9, 3.2), z=z - 0.3, color=(0.12, 0.125, 0.13) if fallen else (0.27, 0.26, 0.23))
+    if fallen:
+        return
+    clear = lambda x, y: (not seat(x, y) and 25 < gap(x, y, STREAM)[0] < 150
+        and min(gap(x, y, ROAD)[0], gap(x, y, PASS)[0], gap(x, y, WAY)[0]) > 14
+        and c.at(x, y) < 38)
+    # Riparian groves give a human scale to the bridge and city terraces.
+    c.spread(330, (-460, 360, -270, 270), clear, (2.7, 5.8), pines=0.18, color=(0.10, 0.20, 0.06), detail=1)
+    # Concentrated groves next to the low approach stand out from the open
+    # grass; this gives the restored city a less toy-like landscape.
+    for gx, gy in ((-215, 60), (-95, 95), (-300, -28), (160, 15)):
+        local = lambda x, y: clear(x, y) and math.hypot(x - gx, y - gy) < 52
+        c.spread(95, (gx - 60, gx + 60, gy - 60, gy + 60), local,
+                 (3.3, 6.2), pines=0.24, color=(0.13, 0.22, 0.07), detail=1)
+    for level in (0, 1):
+        for a in np.linspace(WEST + 0.2, EAST - 0.2, 17):
+            f = LEDGE * level + 6.5
+            if abs(a - GATE) < 0.18 or f + 4 > deep(a) or (level and abs(a - TOWER) < .25):
+                continue
+            x, y = spot(f, a)
+            if c.at(x, y) < 30 + RISE * level + 3:
+                c.tree(x, y, 1.6, color=(0.20, 0.31, 0.11), tall=1.4, detail=1)
+    # Gate court paving and low porticoes, a few modest buildings where the
+    # road turns from the bridge towards the wall. Their layouts are invented.
+    for k, q in enumerate(WAY[6:-8:6]):
+        tangent = WAY[min(len(WAY)-1, 6 + k*6 + 2)] - WAY[max(0, 6 + k*6 - 2)]
+        a = math.atan2(tangent[1], tangent[0])
+        for side in (-1, 1):
+            x, y = polar(side * 14, a + math.pi/2, *q)
+            z = c.at(x, y)
+            if (z < 21 and gap(x, y, STREAM)[0] > 20 and not seat(x, y)):
+                c.house(x, y, a, 9.5, 6.5, z, 4.8, 2.7, ITHIL_ROOF, ITHIL_PALE, ASHLAR,
+                        hip=0.65, sunk=1.0, chimney=0.45)
 
 
 def crossroads(c):
