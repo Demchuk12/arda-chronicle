@@ -82,9 +82,20 @@ export function numenorShot(phase: number, aspect: number): NumenorShot {
         along((shot) => shot[portrait][i]),
       ),
     ) as [number, number, number];
+  const target = tuple('target', 'portraitTarget');
+  // On narrow screens the offshore Faithful fleet was outside the right
+  // edge at the final wave. Follow it modestly after the harbour shot while
+  // retaining the central ridge and the original desktop compositions.
+  const focusEase = (a: number, b: number) => {
+    const t = clamp((phase - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  };
+  const fleetFocus = weight * focusEase(0.595, 0.635) * (1 - focusEase(0.8, 0.84));
+  target[0] += 205 * fleetFocus + 70 * weight * focusEase(0.69, 0.74) * (1 - focusEase(0.8, 0.84));
+  target[2] += 32 * fleetFocus;
   return {
     position: tuple('position', 'portraitPosition'),
-    target: tuple('target', 'portraitTarget'),
+    target,
     fov: mix(
       along((shot) => shot.fov),
       along((shot) => shot.portraitFov),

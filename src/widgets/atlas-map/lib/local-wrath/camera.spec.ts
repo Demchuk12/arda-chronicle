@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { wrathShot } from './camera';
 import { THANGORODRIM, wrathHeightAt } from './environment';
+import { createWrathDragon } from './dragon';
 
 function project(phase: number, aspect: number) {
   const shot = wrathShot(phase, aspect);
@@ -63,26 +64,26 @@ describe('Thangorodrim local camera', () => {
   it.each(aspects)(
     'reserves space for the high falling silhouette in the opening sky at aspect %s',
     (aspect) => {
-      for (const phase of [0.255, 0.28, 0.31, 0.34, 0.37, 0.4, 0.43]) {
-        const t = Math.max(0, Math.min(1, (phase - 0.255) / 0.19));
-        const q = Math.max(0, Math.min(1, (phase - 0.255) / 0.192));
-        const x = -375 + 525 * t;
-        const y = 866 - 810 * t * t;
-        const z = -970 + 770 * q * q * (3 - 2 * q);
+      // Project the actual articulated geometry, including rotation and
+      // folded wings, not a duplicated approximation of the old trajectory.
+      const model = createWrathDragon(true);
+      const local = new Vector3();
+      for (const phase of [0.255, 0.28, 0.31, 0.34, 0.37, 0.4]) {
+        model.update(phase, phase * 26);
+        model.root.updateMatrixWorld(true);
         const screen = project(phase, aspect);
-        // Generous airborne envelope around the independent dragon reconstruction,
-        // with head/tail depth and broad wings. The final impact is obscured by dust.
-        for (const point of [
-          [x, y, z],
-          [x - 253, y + 70, z],
-          [x + 253, y + 70, z],
-          [x, y + 70, z + 190],
-        ] as const) {
-          const p = screen(point);
-          expect(Math.abs(p.x)).toBeLessThan(0.98);
-          expect(Math.abs(p.y)).toBeLessThan(0.98);
-        }
+        model.root.traverse((mesh) => {
+          if (!(mesh instanceof Mesh)) return;
+          const vertices = mesh.geometry.getAttribute('position');
+          for (let i = 0; i < vertices.count; i++) {
+            const world = local.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld);
+            const point = screen([world.x, world.y, world.z]);
+            expect(Math.abs(point.x)).toBeLessThan(0.98);
+            expect(Math.abs(point.y)).toBeLessThan(0.98);
+          }
+        });
       }
+      model.dispose();
     },
   );
 

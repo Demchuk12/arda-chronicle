@@ -79,11 +79,11 @@ export function impactDustPose(
 ) {
   const lifespan = Math.max(0.06, Math.min(0.29 + 0.06 * drift, 0.985 - contact.impact));
   const age = clamp((phase - contact.impact) / lifespan);
-  const run = (82 + 195 * drift) * (1 - (1 - age) ** 2);
+  const run = (100 + 220 * drift) * (1 - (1 - age) ** 2);
   const x = contact.ground[0] + Math.cos(angle) * run + 27 * age;
   const z = contact.ground[1] + Math.sin(angle) * run - 16 * age;
-  const size = (45 + contact.size * 0.7 + 145 * age) * (0.82 + 0.32 * seed);
-  const height = 7 + (21 + 15 * seed) * Math.sin(Math.PI * age) + size * 0.24;
+  const size = (53 + contact.size * 0.83 + 155 * age) * (0.82 + 0.32 * seed);
+  const height = 6 + (18 + 12 * seed) * Math.sin(Math.PI * age) + size * 0.2;
   return {
     x,
     y: groundHeight(x, z) + height,
@@ -94,6 +94,6 @@ export function impactDustPose(
       Number(phase >= contact.impact) *
       smooth(0, 0.09, age) *
       (1 - smooth(0.32, 1, age)) *
-      (0.27 + 0.19 * seed),
+      (0.39 + 0.24 * seed),
   };
 }

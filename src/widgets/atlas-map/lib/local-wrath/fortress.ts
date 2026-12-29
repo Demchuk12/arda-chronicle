@@ -21,10 +21,10 @@ type XY = readonly [number, number];
 type Tone = readonly [number, number, number];
 type Height = (x: number, z: number) => number;
 
-const BASALT: Tone = [0.105, 0.092, 0.089];
-const BLACK: Tone = [0.068, 0.064, 0.069];
-const IRON: Tone = [0.055, 0.057, 0.065];
-const STEEL: Tone = [0.145, 0.134, 0.137];
+const BASALT: Tone = [0.137, 0.124, 0.118];
+const BLACK: Tone = [0.085, 0.08, 0.083];
+const IRON: Tone = [0.067, 0.069, 0.076];
+const STEEL: Tone = [0.16, 0.149, 0.152];
 const COURSE: Tone = [0.15, 0.128, 0.116];
 const VOID: Tone = [0.003, 0.0025, 0.003];
 const EMBER: Tone = [0.23, 0.039, 0.01];
@@ -165,8 +165,12 @@ function stoneMaterial(phase: { value: number }) {
         `#include <color_fragment>
         float macro=grain(vMasonry*.34),fine=grain(vMasonry*2.7);
         float vertical=1.-smoothstep(.15,.65,abs(normalize(vStoneNormal).y));
-        float joint=1.-smoothstep(.02,.10,abs(fract(vMasonry.y*.21+.06*macro)-.04));
-        diffuseColor.rgb*=mix((.74+.22*macro+.17*fine)*(1.-vertical*joint*.14),1.,step(.01,vFurnace.x));`,
+        float course=vMasonry.y*.21+.06*macro;
+        float joint=1.-smoothstep(.018,.080,abs(fract(course)-.04));
+        float lateral=vMasonry.x*.097+vMasonry.z*.123+mod(floor(course),2.)*.5;
+        float upright=1.-smoothstep(.018,.065,abs(fract(lateral)-.04));
+        float mortar=max(joint,upright*.71);
+        diffuseColor.rgb*=mix((.71+.24*macro+.19*fine)*(1.-vertical*mortar*.20),1.,step(.01,vFurnace.x));`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -175,7 +179,7 @@ function stoneMaterial(phase: { value: number }) {
         totalEmissiveRadiance+=vec3(.90,.10,.012)*vFurnace.x*alive;`,
       );
   };
-  m.customProgramCacheKey = () => 'arda-angband-stone-v1';
+  m.customProgramCacheKey = () => 'arda-angband-stone-v2';
   return m;
 }
 
@@ -604,6 +608,26 @@ export function createWrathFortress(
     [0, 0, 0],
     2,
     (m) => {
+      // Low battered paving shoulders disappear into the excavated ash
+      // approach. The varied block sizes make the great gate read in scale.
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < (compact ? 13 : 23); i++) {
+          const z = 89 + i * (compact ? 6.1 : 3.45);
+          const x = side * (22 - (z - 89) * 0.052);
+          const y = height(x, z);
+          const gap = i % 5 === 3 ? 0.64 : 1;
+          m.add(
+            box(
+              [x, y - 0.35, z],
+              3.4 + 0.7 * (i % 3),
+              1.8 + 0.3 * (i % 2),
+              (compact ? 5.8 : 3.2) * gap,
+              side * 0.04,
+            ),
+            i % 4 === 1 ? COURSE : BASALT,
+          );
+        }
+      }
       const rockRandom = chance(632);
       for (let i = 0; i < (compact ? 30 : 55); i++) {
         const side = i % 2 === 0 ? -1 : 1;

@@ -27,7 +27,7 @@ import { mordorHeight, ORODRUIN } from './environment';
 import { impactDustPose, type MasonryContact } from './contact';
 
 export const MORDOR_FOG_COLOR = 0x4e4647;
-export const MORDOR_FOG_DENSITY = 0.00032;
+export const MORDOR_FOG_DENSITY = 0.00029;
 
 const skyVertex = /* glsl */ `
 varying vec3 direction;
@@ -335,8 +335,8 @@ export function createMordorAtmosphere(
 
   // Warm lateral key light separates dark masonry from the smoke. Cooler
   // sky bounce keeps unlit sides readable, rather than a uniformly black ruin.
-  const fill = new HemisphereLight(0xbac7d6, 0x685044, 1.38);
-  const key = new DirectionalLight(0xffe5c8, 2.35);
+  const fill = new HemisphereLight(0xc0cddd, 0x675548, 1.52);
+  const key = new DirectionalLight(0xffe2c8, 2.48);
   key.position.set(-720, 820, 900);
   key.target.position.set(0, 80, 0);
   key.castShadow = true;
@@ -349,9 +349,9 @@ export function createMordorAtmosphere(
   key.shadow.camera.far = 2500;
   key.shadow.bias = -0.00015;
   key.shadow.normalBias = 1.4;
-  const rim = new DirectionalLight(0x95a9cb, 0.92);
+  const rim = new DirectionalLight(0xa0b7dc, 1.1);
   rim.position.set(1050, 580, 300);
-  const fire = new PointLight(0xff7937, 19000, 620, 2);
+  const fire = new PointLight(0xff7937, 23000, 620, 2);
   fire.position.set(ORODRUIN.x, ventY + 35, ORODRUIN.z);
   root.add(fill, key, key.target, rim, fire);
 
@@ -362,8 +362,8 @@ export function createMordorAtmosphere(
   const soot = new Color(0x24232a);
   const ashGray = new Color(0x514c50);
   const hotSmoke = new Color(0x543a2f);
-  const stoneDust = new Color(0x74675a);
-  const powder = new Color(0x93877a);
+  const stoneDust = new Color(0x807467);
+  const powder = new Color(0xa09588);
   // Distribute the bounded billboard list across the actual masonry contacts
   // in time rather than letting the whole cloud begin in an arbitrary ring.
   const contactSectors = Array.from({ length: 4 }, (_, sector) =>
@@ -411,11 +411,11 @@ export function createMordorAtmosphere(
     const fallout = ease(0.61, 0.75, phase);
     skyUniforms.eruption.value = erupt;
     skyUniforms.ash.value = fallout;
-    key.intensity = 2.35 - 0.34 * collapse + 0.12 * fallout;
-    fill.intensity = 1.38 + 0.16 * fallout;
-    rim.intensity = 0.92 - 0.09 * collapse;
+    key.intensity = 2.48 - 0.3 * collapse + 0.15 * fallout;
+    fill.intensity = 1.52 + 0.13 * fallout;
+    rim.intensity = 1.1 - 0.06 * collapse;
     fire.intensity =
-      (19000 + 26000 * erupt) * (0.94 + 0.06 * Math.sin(time * 3.2 + Math.sin(time * 1.3)));
+      (23000 + 34000 * erupt) * (0.94 + 0.06 * Math.sin(time * 3.2 + Math.sin(time * 1.3)));
 
     // Orodruin: the crater emits a narrow rising column which expands into
     // soft billows and drifts away from Barad-dûr, leaving separate silhouettes.
@@ -426,18 +426,18 @@ export function createMordorAtmosphere(
       const age = anchored
         ? 0.014 + i * 0.045 + 0.008 * Math.sin(time * 1.9 + p.angle)
         : fract(p.life + time * (0.045 + 0.025 * erupt));
-      const edge = anchored ? 0.62 : swell(0, 0.08, 0.75, 1, age);
+      const edge = anchored ? 0.77 : swell(0, 0.08, 0.75, 1, age);
       const spread = 12 + age * (65 + 48 * erupt);
       const gust = Math.sin(time * 0.65 + p.seed * TAU) * (4 + 20 * age);
       p.x = ORODRUIN.x - (138 + 45 * erupt) * age ** 1.6 + Math.cos(p.angle) * spread + gust;
       p.y = ventY + (390 + 215 * erupt) * age + 19 * Math.sin(p.angle + 6 * age);
       p.z = ORODRUIN.z - 180 * age ** 1.42 + Math.sin(p.angle) * spread;
-      p.size = mix(64, 238 + 35 * erupt, age) * mix(0.83, 1.22, p.drift);
-      p.opacity = edge * mix(0.33, 0.61, erupt) * (1 - 0.3 * age);
+      p.size = mix(76, 253 + 43 * erupt, age) * mix(0.83, 1.22, p.drift);
+      p.opacity = edge * mix(0.39, 0.68, erupt) * (1 - 0.31 * age);
       p.color
         .copy(soot)
         .lerp(ashGray, age * 0.67)
-        .lerp(hotSmoke, (1 - age) * erupt * 0.23);
+        .lerp(hotSmoke, (1 - age) * erupt * 0.33);
     }
     volcano.upload(eye, time);
 
@@ -462,8 +462,8 @@ export function createMordorAtmosphere(
       p.size = mix(24 + contact.size * 0.48, 116, age) * mix(0.74, 1.2, p.seed);
       const floor = mordorHeight(p.x, p.z);
       p.y = Math.max(floor + p.size * 0.13, mix(sy, mordorHeight(gx, gz) + 12, age * age));
-      p.opacity = pulse * mix(0.18, 0.35, p.seed);
-      p.color.copy(stoneDust).lerp(powder, age * 0.48);
+      p.opacity = pulse * mix(0.27, 0.49, p.seed);
+      p.color.copy(stoneDust).lerp(powder, 0.12 + age * 0.52);
     }
     rubble.upload(eye, time);
 

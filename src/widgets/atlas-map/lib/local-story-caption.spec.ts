@@ -37,6 +37,33 @@ describe('local story captions', () => {
     expect(localStoryCaption(lamps, 0.52)).toBe('Ормал · південний Світильник');
     expect(localStoryCaption(lamps, 0.59)).toBe('Падіння Ормала');
     expect(localStoryCaption(lamps, 0.74)).toBe('Пил над зруйнованою землею');
-    expect(localStoryCaption(TRANSITIONS[2], 0.5)).toBeUndefined();
+    expect(localStoryCaption(TRANSITIONS[3], 0.5)).toBeUndefined();
+  });
+  it('describes the three local catastrophes before returning to geographic aftermath', () => {
+    const wrath = TRANSITIONS[2],
+      numenor = TRANSITIONS[4],
+      mordor = TRANSITIONS[5];
+    expect([0.24, 0.33, 0.43, 0.55].map((p) => localStoryCaption(wrath, p))).toEqual([
+      'Анґбанд і вершини Танґородріму',
+      'Падіння Анкалаґона',
+      'Обвал Танґородріму',
+      'Руїни Анґбанда',
+    ]);
+    expect(localStoryCaption(wrath, 0.64)).toBeUndefined();
+    expect([0.24, 0.4, 0.48, 0.65, 0.74].map((p) => localStoryCaption(numenor, p))).toEqual([
+      'Острів перед катастрофою',
+      'Буря над Нуменором',
+      'Хвилі затоплюють узбережжя',
+      'Міста й земля йдуть під воду',
+      'Море поглинає острів',
+    ]);
+    expect(localStoryCaption(numenor, 0.8)).toBeUndefined();
+    expect([0.24, 0.4, 0.57, 0.72].map((p) => localStoryCaption(mordor, p))).toEqual([
+      'Барад-дур над Мордором',
+      'Руйнування верхніх веж',
+      'Падають стіни фортеці',
+      'Пил над руїнами Барад-дура',
+    ]);
+    expect(localStoryCaption(mordor, 0.8)).toBeUndefined();
   });
 });

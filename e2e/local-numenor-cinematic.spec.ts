@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import {
   audit,
@@ -20,6 +21,22 @@ const progress = (page: Page) => scene(page).getByRole('progressbar');
 const pause = (page: Page) => scene(page).getByRole('button', { name: 'Призупинити' });
 const resume = (page: Page) => scene(page).getByRole('button', { name: 'Продовжити' });
 const skip = (page: Page) => scene(page).getByRole('button', { name: 'Пропустити' });
+
+/** Caption progress is a floored integer; consider the corresponding interval
+ * of the authored local action. A slow software GPU can legitimately stop
+ * one beat later than the initial RAF observation. */
+function captionsAtProgress(progress: number): readonly string[] {
+  const low = ((progress * 21700) / 100 - 1300) / 15000;
+  const high = (((progress + 1) * 21700) / 100 - 1300) / 15000;
+  const ranges = [
+    [0.24, 0.3, 'Острів перед катастрофою'],
+    [0.3, 0.43, 'Буря над Нуменором'],
+    [0.43, 0.58, 'Хвилі затоплюють узбережжя'],
+    [0.58, 0.71, 'Міста й земля йдуть під воду'],
+    [0.71, 0.76, 'Море поглинає острів'],
+  ] as const;
+  return ranges.filter(([start, end]) => high >= start && low <= end).map(([, , label]) => label);
+}
 
 async function forward(page: Page) {
   await page.getByRole('button', { name: 'Третя епоха' }).click();
@@ -47,7 +64,11 @@ async function waitForLocalPicture(page: Page, stage = STAGE, freeze = false) {
           button.click();
           return 'loading-paused';
         }
-        if (canvas?.getAttribute('data-cinematic-stage') !== stage || progress.value < 30)
+        if (
+          canvas?.getAttribute('data-cinematic-stage') !== stage ||
+          progress.value < 30 ||
+          !dialog?.querySelector('.active-beat')?.textContent?.trim()
+        )
           return false;
         if (freeze) button.click();
         return 'local-visible';
@@ -82,6 +103,23 @@ for (const [device, viewport] of [
       expect(await mordor()).toEqual([]);
       const original = (await canvas(page).elementHandle())!;
       const initial = await audit(page);
+      if (device === 'desktop') {
+        await page.evaluate(() => {
+          const labels = new Set<string>();
+          Object.assign(window, { __numenorGlobalCaptions: labels });
+          new MutationObserver(() => {
+            const marker = document.querySelector('canvas[data-geography-phase]');
+            const dialog = document.querySelector('ac-scene-caption');
+            const label = dialog?.querySelector('.eyebrow span')?.textContent?.trim();
+            if (marker && label && !dialog?.querySelector('.active-beat')) labels.add(label);
+          }).observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+          });
+        });
+      }
       expect(initial.contexts).toBeGreaterThan(0);
 
       // Observe the first frame before triggering the real epoch control;
@@ -96,13 +134,28 @@ for (const [device, viewport] of [
       await twoPaints(page);
       await expect(canvas(page)).toHaveAttribute('data-cinematic-stage', STAGE);
       const frozenProgress = await progress(page).getAttribute('value');
-      const frozen = await canvas(page).screenshot({ animations: 'disabled' });
+      const story = scene(page).locator('.active-beat');
+      await expect(story).toBeVisible();
+      const frozenCaption = (await story.textContent())?.trim() ?? '';
+      expect(captionsAtProgress(Number(frozenProgress))).toContain(frozenCaption);
+      expect(
+        (await audit(page)).localFrames.some((frame) => frame.draws > 5 && frame.triangles > 1000),
+      ).toBe(true);
+      const picture = test.info().outputPath('numenor' + device + '-paused.png');
+      const frozen = await canvas(page).screenshot({
+        path: picture,
+        animations: 'disabled',
+        timeout: 60_000,
+      });
       await page.waitForTimeout(750);
       await expect(progress(page)).toHaveAttribute('value', frozenProgress!);
-      expect((await canvas(page).screenshot({ animations: 'disabled' })).equals(frozen)).toBe(true);
+      await expect(story).toHaveText(frozenCaption);
+      expect(
+        (await canvas(page).screenshot({ animations: 'disabled', timeout: 60_000 })).equals(frozen),
+      ).toBe(true);
       await test
         .info()
-        .attach('paused-numenor-' + device, { body: frozen, contentType: 'image/png' });
+        .attach('paused-numenor-' + device, { path: picture, contentType: 'image/png' });
 
       await resume(page).click();
       await expect
@@ -118,18 +171,34 @@ for (const [device, viewport] of [
       const restored = await audit(page);
       expect(restored.contexts).toBe(initial.contexts);
       expect(restored.lost).toBe(initial.lost);
+      const profile = test.info().outputPath('numenor-' + device + '-gl-profile' + '.json');
+      await writeFile(
+        profile,
+        JSON.stringify(
+          {
+            pausedProgress: Number(frozenProgress),
+            pausedCaption: frozenCaption,
+            initial: initial.gpu,
+            beforeRestore: beforeRestore.gpu,
+            restored: restored.gpu,
+            submittedLocalFrames: restored.localFrames,
+          },
+          null,
+          2,
+        ),
+      );
       await test.info().attach('numenor-' + device + '-gl-profile', {
-        body: JSON.stringify({
-          pausedProgress: Number(frozenProgress),
-          initial: initial.gpu,
-          beforeRestore: beforeRestore.gpu,
-          restored: restored.gpu,
-          submittedLocalFrames: restored.localFrames,
-        }),
+        path: profile,
         contentType: 'application/json',
       });
 
       if (device === 'desktop') {
+        expect(
+          await page.evaluate(() => [
+            ...(window as unknown as { __numenorGlobalCaptions: Set<string> })
+              .__numenorGlobalCaptions,
+          ]),
+        ).toContain('Зникнення острова · новий світ');
         // The new optional stage must not prefetch or displace the original Mordor scene.
         await Promise.all([
           waitForLocalPicture(page, 'barad-dur-local', true),
@@ -165,12 +234,14 @@ test('a late Númenor import cannot replace the already-latched fallback chapter
     await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'fallback', {
       timeout: 60_000,
     });
+    await expect(scene(page).locator('.active-beat')).toHaveCount(0);
     // Held lazy import misses the approach deadline. Even a successful late
     // response cannot cut from the map into an already-running chapter.
     gate.release();
     await expect.poll(gate.delivered, { timeout: 30_000 }).toBeGreaterThan(0);
     await twoPaints(page);
     await expect(canvas(page)).not.toHaveAttribute('data-cinematic-stage', STAGE);
+    await expect(scene(page).locator('.active-beat')).toHaveCount(0);
     await skip(page).click();
     await restore(page, after);
     await page.waitForLoadState('networkidle', { timeout: 30_000 });
@@ -229,6 +300,7 @@ test('a failed Númenor import falls back; archival and reduced-motion travel ne
   await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'fallback', {
     timeout: 45_000,
   });
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   await expect(pause(page)).toBeEnabled({ timeout: 45_000 });
   await expect
     .poll(async () => Number(await progress(page).getAttribute('value')), { timeout: 25_000 })
@@ -240,6 +312,7 @@ test('a failed Númenor import falls back; archival and reduced-motion travel ne
   const requests = gate.requests();
   await page.getByRole('button', { name: 'Друга епоха' }).click();
   await expect(scene(page).getByText('Архівний погляд назад')).toBeVisible();
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   await expect(pause(page)).toBeEnabled({ timeout: 45_000 });
   await skip(page).click();
   await restore(page, before);
@@ -247,6 +320,7 @@ test('a failed Númenor import falls back; archival and reduced-motion travel ne
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: 'Третя епоха' }).click();
   await restore(page, after);
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   const final = await audit(page);
   expect(gate.requests()).toBe(requests);
   expect(final.markers.slice(markerCount).some((entry) => entry.after !== null)).toBe(false);

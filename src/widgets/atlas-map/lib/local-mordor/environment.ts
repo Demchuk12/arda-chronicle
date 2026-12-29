@@ -99,6 +99,15 @@ export function mordorHeight(x: number, z: number): number {
   // Asymmetric basalt flow layers and radial gullies cut the cliff below
   // the protected summit. Cliff scale is much coarser than the ash grains.
   const angular = fractal(Math.cos(theta) * 8.2 + 4, Math.sin(theta) * 8.2 - 2);
+  // Unequal, overlapping basalt flow ribs. The sharp scarps do not extend
+  // onto the protected building platform or through the western bridge cut.
+  const fractures = smooth(103, 132, r) * (1 - smooth(274, 380, r));
+  const joints =
+    0.55 * Math.cos(theta * 11 + r * 0.021 + 2.2 * angular) +
+    0.27 * Math.sin(theta * 19 - r * 0.031) +
+    0.18 * Math.sin(theta * 27 + 0.7 * noise(x / 31, z / 31));
+  const flowStrata = Math.sin((r + 11 * Math.sin(theta * 5) + 15 * angular) / 8.5);
+  const columnar = fractures * (13 * joints + 4.8 * flowStrata * (1 - smooth(180, 250, r)));
   const gullies =
     -19 * (1 - smooth(0.18, 0.46, angular)) * smooth(119, 155, r) * (1 - smooth(220, 306, r));
   const talus =
@@ -107,9 +116,13 @@ export function mordorHeight(x: number, z: number): number {
     16 * (fractal(x / 38, z / 38) - 0.5) +
     4 * (noise(x / 12 + theta, z / 18) - 0.5) +
     gullies +
-    talus;
+    talus +
+    columnar;
   const ridge =
-    65 * ellipse(x, z, 108, 65, 259, 87, 0.64) + 34 * ellipse(x, z, -115, 116, 216, 78, -0.76);
+    65 * ellipse(x, z, 108, 65, 259, 87, 0.64) +
+    34 * ellipse(x, z, -115, 116, 216, 78, -0.76) +
+    26 * ellipse(x, z, 99, -154, 148, 61, -0.84) +
+    21 * ellipse(x, z, -32, 207, 112, 65, 0.26);
   // Two imperfectly aligned lava-flow benches grade into a broad apron,
   // rather than a uniform round pedestal or repeated small toy rocks.
   const flowLip = lip + 39 + 14 * Math.sin(theta * 2 - 0.4) + 19 * (angular - 0.5);
@@ -131,12 +144,25 @@ export function mordorHeight(x: number, z: number): number {
   const a = Math.atan2(dz, dx);
   const radius = Math.hypot(dx, dz) / (1 + 0.08 * Math.sin(a * 5 + 1) + 0.04 * Math.cos(a * 9));
   // A broad shield apron beneath a steep, asymmetric cinder cone, not a perfect cylinder.
-  const cone = 283 * Math.pow(clamp(1 - radius / 310), 1.56);
+  const lobe =
+    1 +
+    0.105 * Math.cos(a * 3 + 0.7 * Math.sin(radius / 80)) +
+    0.05 * Math.sin(a * 7 + radius / 115);
+  const cone = 281 * Math.pow(clamp(1 - radius / (310 * lobe)), 1.47);
   const crater = 77 * (1 - smooth(8, 52, radius));
-  const rim = 20 * Math.exp(-(((radius - 50) / 20) ** 2)) * (0.6 + 0.4 * Math.sin(a + 1.5));
+  const rim =
+    23 *
+    Math.exp(-(((radius - 50) / 20) ** 2)) *
+    (0.66 + 0.24 * Math.sin(a + 1.5) + 0.1 * Math.sin(a * 6 + 0.3));
+  const volcanicRibs =
+    (9 * Math.cos(a * 7 + radius * 0.012 + 1.2 * noise(dx / 63, dz / 71)) +
+      4.5 * Math.cos(a * 12 - radius * 0.014) +
+      3.5 * Math.sin((dx * 0.8 + dz * 0.44) / 19 + 0.8 * noise(dx / 44, dz / 49))) *
+    smooth(40, 77, radius) *
+    (1 - smooth(240, 340, radius));
   const gully =
-    -25 *
-    (0.5 + 0.5 * Math.sin(a * 11 + radius * 0.021 + noise(dx / 63, dz / 63) * 2.7)) ** 3 *
+    -20 *
+    (0.5 + 0.5 * Math.sin(a * 9 + radius * 0.015 + noise(dx / 63, dz / 63) * 2.0)) ** 3 *
     smooth(45, 89, radius) *
     (1 - smooth(190, 335, radius));
   const lowerFan =
@@ -155,6 +181,7 @@ export function mordorHeight(x: number, z: number): number {
     rim +
     gully +
     lowerFan +
+    volcanicRibs +
     8 * (fractal(dx / 31, dz / 31) - 0.5) * (1 - smooth(270, 450, radius));
 
   // Ephel Dúath runs along the west and Ered Lithui along the northern edge;
@@ -173,7 +200,10 @@ export function mordorHeight(x: number, z: number): number {
     110 * ellipse(x, z, -1320, 620, 390, 115, 0.51) +
     180 * ellipse(x, z, 540, -1320, 450, 180, 0.56);
   const mountainMass = west + north + spurs;
-  const mountainDetail = mountainMass * 0.26 * (fractal(x / 49, z / 49) - 0.5);
+  const mountainDetail =
+    mountainMass *
+    (0.28 * (fractal(x / 53, z / 49) - 0.5) +
+      0.12 * Math.sin((x * 0.8 + z * 0.63) / 27 + 3.4 * noise(x / 110, z / 110)));
   const natural = rock - ravine + volcanic * smooth(105, 350, r) + mountainMass + mountainDetail;
   // Rocky shoulder supporting the western iron bridge's distant abutment.
   const shoulder =
@@ -188,7 +218,7 @@ export function mordorHeight(x: number, z: number): number {
 }
 
 function rockTexture() {
-  const size = 128;
+  const size = 192;
   const bytes = new Uint8Array(size * size * 4);
   // Periodic noise at exact octave periods for a seamless procedural stone tile.
   const tile = (x: number, z: number, period: number) => {
@@ -210,7 +240,13 @@ function rockTexture() {
       const strata = 0.5 + 0.5 * Math.sin(TAU * ((5 * z) / size + broad * 0.8 + coarse * 0.38));
       const fracture = smooth(0.03, 0.15, Math.abs(tile(x, z, 7) - tile(x + 13, z + 41, 7)));
       const gray = clamp(
-        0.33 + broad * 0.22 + grain * 0.14 + fine * 0.1 + strata * 0.09 + fracture * 0.1,
+        0.26 +
+          broad * 0.26 +
+          coarse * 0.1 +
+          grain * 0.15 +
+          fine * 0.12 +
+          strata * 0.09 +
+          fracture * 0.11,
       );
       const i = (z * size + x) * 4;
       bytes[i] = Math.round(gray * 255);
@@ -235,11 +271,11 @@ function terrainGeometry(compact: boolean) {
   const colors = new Float32Array(vertices.length);
   const uv = new Float32Array((n + 1) ** 2 * 2);
   const indices: number[] = [];
-  const ash = new Color('#6a625e');
-  const basalt = new Color('#3d4149');
-  const oxidized = new Color('#835a44');
-  const dust = new Color('#948477');
-  const scoria = new Color('#3b3738');
+  const ash = new Color('#69615b');
+  const basalt = new Color('#4c4f56');
+  const oxidized = new Color('#795747');
+  const dust = new Color('#817369');
+  const scoria = new Color('#38383a');
   const color = new Color();
   const axis = (i: number) => {
     const u = (i * 2) / n - 1;
@@ -265,12 +301,15 @@ function terrainGeometry(compact: boolean) {
       // darker, bluer volcanic stone. Weathered iron-brown seams separate
       // strata instead of uniform gray color noise.
       color.copy(ash).lerp(scoria, smooth(0.41, 0.69, field) * 0.91);
-      color.lerp(basalt, clamp(smooth(0.15, 0.63, slope) * 0.72 + crag * 0.32));
+      color.lerp(basalt, clamp(smooth(0.13, 0.65, slope) * 0.84 + crag * 0.36));
       color.lerp(oxidized, lavaZone * (0.11 + 0.38 * fractal(x / 79, z / 58)));
       const band = 1 - smooth(0.1, 0.2, Math.abs(Math.sin((y + broad * 16) * 0.102)));
-      color.lerp(oxidized, band * smooth(0.24, 0.87, slope) * crag * 0.15);
+      color.lerp(
+        oxidized,
+        band * smooth(0.22, 0.87, slope) * Math.max(crag, lavaZone * 0.76) * 0.3,
+      );
       color.lerp(dust, (1 - smooth(0.065, 0.4, slope)) * 0.34 * (1 - smooth(0.3, 0.62, field)));
-      color.multiplyScalar(0.79 + 0.42 * broad);
+      color.multiplyScalar(0.75 + 0.45 * broad);
       colors.set([color.r, color.g, color.b], index * 3);
       if (j < n && i < n) {
         const next = index + n + 1;
@@ -293,7 +332,7 @@ function terrainMaterial(texture: DataTexture) {
     roughness: 0.95,
     metalness: 0,
     bumpMap: texture,
-    bumpScale: 0.85,
+    bumpScale: 1.1,
   });
   // Tri-planar rock coloration keeps the steep plateau faces detailed without stretching a top-down map.
   material.onBeforeCompile = (shader) => {
@@ -328,11 +367,19 @@ function terrainMaterial(texture: DataTexture) {
         // not striped across the flat ash. Triplanar granular relief follows
         // the real rock faces.
         float strata=sin((mordorPoint.y + 25.0*(sediment-.5))*.31 + rock*4.5);
-        float seams=(1.-smoothstep(.06,.2,abs(strata)))*smoothstep(.34,.62,rock);
+        float seams=(1.-smoothstep(.055,.19,abs(strata)))*smoothstep(.28,.62,rock);
+        float cleft=1.-smoothstep(.018,.095,abs(sin((mordorPoint.x+mordorPoint.z*.47)/12.4+sediment*4.2)));
+        float volcano=1.-smoothstep(180.,470.,length(mordorPoint.xz-vec2(-560.,-420.)));
         float fan=texture2D(rockDetail,mordorPoint.xz/310.).r;
         float fineAsh=texture2D(rockDetail,mordorPoint.xz/33.).r;
         float crust=(.59+rock*.77)*(.74+sediment*.43);
-        diffuseColor.rgb *= crust*(.79+.40*fan)*(.75+.5*fineAsh)*(1.-seams*steep*nearCrag*.17);
+        float exposed=max(nearCrag,volcano*.8)*steep;
+        float bedding=sin((mordorPoint.y+10.*sediment)*.19+sin(mordorPoint.xz.x*.023)*.54);
+        float beddingEdge=(1.-smoothstep(.055,.22,abs(bedding)))*exposed;
+        diffuseColor.rgb *= crust*(.82+.34*fan)*(.73+.54*fineAsh)*(1.-seams*exposed*.27)*(1.-cleft*exposed*.16)*(1.-beddingEdge*.14);
+        // Finer dust follows the creases, while the exposed stone edges retain
+        // cooler basalt rather than being covered in uniformly pale sand.
+        diffuseColor.rgb *= mix(vec3(1.02,.99,.96),vec3(.90,.97,1.06),exposed*.8);
         // The western bridge recedes into a narrow compacted-ash approach.
         // Keep this interpretive scale cue on the terrain, at the existing
         // bridge abutment, rather than a painted line floating above it.
@@ -345,7 +392,7 @@ function terrainMaterial(texture: DataTexture) {
 `,
       );
   };
-  material.customProgramCacheKey = () => 'mordor-triplanar-rock-v2';
+  material.customProgramCacheKey = () => 'mordor-triplanar-rock-v3';
   return material;
 }
 
@@ -361,16 +408,19 @@ function rockDebris(compact: boolean) {
   }
   geometry.computeVertexNormals();
   const material = new MeshStandardMaterial({ roughness: 0.98, flatShading: true });
-  const amount = compact ? 600 : 1450;
+  const amount = compact ? 665 : 1650;
   const mesh = new InstancedMesh(geometry, material, amount);
   const object = new Object3D();
   const color = new Color();
-  const dull = new Color('#71665d');
+  const dull = new Color('#80756e');
   const dark = new Color('#34373b');
   for (let i = 0; i < amount; i++) {
     const near = i % 10 < 6;
     const volcano = i % 10 >= 8;
-    const a = hash(i, 36) * TAU;
+    // Concentrate most of the scree on the gully fans rather than
+    // a perfect evenly spaced ring around the fortress.
+    const baseAngle = ((i % 7) * TAU) / 7;
+    const a = near && i % 3 !== 0 ? baseAngle + (hash(i, 36) - 0.5) * 0.7 : hash(i, 36) * TAU;
     const r = near
       ? 137 + 205 * hash(i, 4) ** 0.85
       : volcano
@@ -389,8 +439,9 @@ function rockDebris(compact: boolean) {
     // remains much finer, lending the building a meaningful relative scale.
     const size =
       (0.38 + (near ? 7.4 : 5.3) * hash(i, 6) ** 3.2) *
-      (near && cluster > 0.55 ? 1.32 + slope * 0.3 : 0.75);
-    object.position.set(x, mordorHeight(x, z) - size * 0.06, z);
+        (near && cluster > 0.55 ? 1.32 + slope * 0.3 : 0.75) +
+      (near && i % 19 === 0 && r > 153 ? 4.2 + 6.1 * hash(i, 72) : 0);
+    object.position.set(x, mordorHeight(x, z) - size * (0.23 + Math.min(0.32, slope * 0.19)), z);
     object.rotation.set(hash(i, 5) * 2, hash(i, 8) * TAU, hash(i, 11) * 1.2);
     object.scale.set(size * (0.8 + hash(i, 9)), size * (0.31 + hash(i, 15) * 0.7), size);
     object.updateMatrix();
@@ -410,7 +461,7 @@ function makeLava(compact: boolean) {
   const lavaCooling = { value: 0 };
   const molten = new MeshStandardMaterial({
     color: '#8f2812',
-    emissive: '#ff4e0b',
+    emissive: '#e73d0b',
     emissiveIntensity: 1.3,
     roughness: 0.64,
     side: DoubleSide,
@@ -483,24 +534,29 @@ function makeLava(compact: boolean) {
         }
         float opening(){
           vec2 p=vec2(vHeatFlow.x*.13-lavaClock*.58,vHeatFlow.y*3.7);
-          float n=.66*lavaNoise(p)+.34*lavaNoise(p*2.37+12.);
-          return smoothstep(.21+.32*lavaCooling,.64+.21*lavaCooling,n);
+          float warp=lavaNoise(p*.52+vec2(18.,4.));
+          p.y+=.44*(warp-.5);
+          float n=.55*lavaNoise(p)+.28*lavaNoise(p*2.37+12.)+.17*lavaNoise(p*5.1-9.);
+          return smoothstep(.27+.28*lavaCooling,.66+.21*lavaCooling,n);
         }`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float open=opening()*smoothstep(.18,.66,vColor.r);
-        diffuseColor.rgb=mix(vec3(.027,.019,.015),diffuseColor.rgb,open);`,
+        float open=opening()*smoothstep(.20,.70,vColor.r);
+        float crustGrain=lavaNoise(vec2(vHeatFlow.x*.49,vHeatFlow.y*9.2));
+        diffuseColor.rgb=mix(vec3(.018,.015,.014)*(0.78+.45*crustGrain),diffuseColor.rgb,open);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         // Coherent, outward-moving molten gaps under a dark scoriaceous skin.
-        totalEmissiveRadiance*=vColor.r*vColor.r*(.16+.84*opening());`,
+        float core=opening()*smoothstep(.22,.80,vColor.r);
+        totalEmissiveRadiance*=vColor.r*vColor.r*(.045+.955*core);
+        totalEmissiveRadiance+=vec3(.85,.23,.025)*smoothstep(.72,1.,core)*(1.-lavaCooling)*.42;`,
       );
   };
-  molten.customProgramCacheKey = () => 'mordor-lava-flow-v2';
+  molten.customProgramCacheKey = () => 'mordor-lava-flow-v3';
   ribbon(0.2, 250, 5.4, 7);
   ribbon(1.57, 240, 6.4, 14);
   ribbon(2.8, 185, 3.7, 19);

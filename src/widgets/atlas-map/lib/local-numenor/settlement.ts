@@ -530,8 +530,8 @@ export function createNumenorSettlement(
   const rng = chance(3319);
   const material = new MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.84,
-    metalness: 0.035,
+    roughness: 0.79,
+    metalness: 0.045,
   });
   // Fine ashlar courses and weathered stone grain; world-coordinate geometry
   // keeps the detailing coherent across different terraces and roof sizes.
@@ -552,22 +552,45 @@ export function createNumenorSettlement(
         '#include <common>',
         `#include <common>
         varying vec3 vAshlar; varying vec3 vWallNormal;
-        float grit(vec3 p){return fract(sin(dot(floor(p),vec3(127.1,311.7,74.7)))*43758.5453);}`,
+        float grit(vec3 p){return fract(sin(dot(floor(p),vec3(127.1,311.7,74.7)))*43758.5453);}
+        float grain(vec3 p){
+          vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+          return mix(mix(mix(grit(i),grit(i+vec3(1,0,0)),u.x),
+            mix(grit(i+vec3(0,1,0)),grit(i+vec3(1,1,0)),u.x),u.y),
+            mix(mix(grit(i+vec3(0,0,1)),grit(i+vec3(1,0,1)),u.x),
+            mix(grit(i+vec3(0,1,1)),grit(i+vec3(1,1,1)),u.x),u.y),u.z);}`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float coarse=grit(vAshlar*.94), fine=grit(vAshlar*5.4);
-        float wall=1.-smoothstep(.15,.55,abs(normalize(vWallNormal).y));
-        float course=fract(vAshlar.y*1.05+.022*coarse);
-        float seam=1.-smoothstep(.021,.10,min(course,1.-course));
-        float along=abs(vWallNormal.x)>abs(vWallNormal.z)?vAshlar.z:vAshlar.x;
-        float joint=fract(along*.63+.5*mod(floor(vAshlar.y*1.05),2.));
-        float mortar=1.-smoothstep(.025,.08,min(joint,1.-joint));
-        diffuseColor.rgb*=(.81+.18*coarse+.14*fine)*(1.-wall*(.12*seam+.075*mortar));`,
+        vec3 wallNormal=abs(normalize(vWallNormal));
+        float broad=grain(vAshlar*.11),coarse=grain(vAshlar*.72),fine=grit(vAshlar*7.3);
+        float wall=1.-smoothstep(.14,.53,wallNormal.y);
+        // Stone has restrained chroma; red/blue roofs and timber retain their
+        // own grain rather than wearing ashlar mortar across every surface.
+        float red=diffuseColor.r-diffuseColor.g,blue=diffuseColor.b-diffuseColor.r;
+        float ceramic=max(smoothstep(.14,.27,red),smoothstep(.06,.18,blue));
+        float stone=(1.-ceramic)*smoothstep(.10,.23,diffuseColor.r);
+        float course=fract(vAshlar.y*.96+.058*broad);
+        float seam=1.-smoothstep(.021,.09,min(course,1.-course));
+        float along=wallNormal.x>wallNormal.z?vAshlar.z:vAshlar.x;
+        float row=floor(vAshlar.y*.96+.058*broad);
+        float joint=fract(along*.52+.5*mod(row,2.)+.07*coarse);
+        float mortar=1.-smoothstep(.018,.06,min(joint,1.-joint));
+        float block=grit(vec3(floor(along*.52+.5*mod(row,2.)),row,floor(vAshlar.x*.05+vAshlar.z*.04)));
+        float stoneGrain=(.84+.16*coarse+.08*fine)*(.86+.23*broad+.15*block);
+        diffuseColor.rgb*=mix(1.,stoneGrain*(1.-wall*(.17*seam+.11*mortar)),stone);
+        float tileRow=fract(vAshlar.y*1.72+(vAshlar.x+vAshlar.z)*.21);
+        float tileJoint=fract(along*1.31+.5*mod(floor(vAshlar.y*1.72),2.));
+        float tileSeam=(1.-smoothstep(.03,.13,min(tileRow,1.-tileRow)))+
+          .45*(1.-smoothstep(.02,.09,min(tileJoint,1.-tileJoint)));
+        diffuseColor.rgb*=mix(1.,(.81+.23*coarse+.09*fine)*(1.-.18*tileSeam),ceramic*(1.-wall*.55));
+        // Damp mottling is subtle and confined to the lowest faces.
+        float tide=1.-smoothstep(1.5,15.,vAshlar.y);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.83,.85),stone*tide*(.22+.37*broad));`,
       );
   };
-  material.customProgramCacheKey = () => 'arda-numenor-ashlar-v1';
+  material.customProgramCacheKey = () => 'arda-numenor-ashlar-v2-natural';
   const clothMaterial = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.89,
@@ -844,6 +867,20 @@ export function createNumenorSettlement(
       }
     }
     harbour.add(box([x0 + length - 1.3, y + 0.15, z], 3.5, 0.4, 6.4), PAVE);
+    for (const side of [-1, 1]) {
+      const zz = z + side * 1.9;
+      harbour.add(
+        beam([x0 + 2, y - 0.9, zz], [x0 + length * 0.62, y - 3.6, zz], 0.24, 5),
+        DARKWOOD,
+      );
+      harbour.add(cylinder(x0 + length - 2.7, y + 0.1, zz, 0.94, 0.35, 0.42, 7), WOOD);
+    }
+    for (let k = 0; k < 3; k++) {
+      const x = x0 + 3 + k * 2.1,
+        zz = z + (k % 2 ? 0.9 : -0.9);
+      harbour.add(box([x, y + 0.6, zz], 1.32, 0.83, 1.14, (rng() - 0.5) * 0.25), WOOD);
+      harbour.add(box([x, y + 0.65, zz], 1.38, 0.16, 1.18), DARKWOOD);
+    }
   }
   // The guild's harbour-facing hall, a roofed shipyard and simple cranes.
   const gx = 369;

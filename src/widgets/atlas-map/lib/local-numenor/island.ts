@@ -201,8 +201,15 @@ export function numenorHeight(x: number, z: number): number {
   const shoulder =
     1 + 0.08 * Math.cos(a * 5) + 0.045 * Math.sin(a * 13 + noise(x / 45, z / 45) * 2);
   const summit = 125 * (1 - smooth(27, 174, r / shoulder));
+  const slopeBand = smooth(30, 67, r) * (1 - smooth(156, 199, r));
+  // Uneven ravines and smaller rocky ribs on the slopes; leave the sacred
+  // broad summit and the capital/harbour grading intact.
   const mountainErosion =
-    8 * (noise(x / 19, z / 19) - 0.5) * smooth(28, 68, r) * (1 - smooth(155, 197, r));
+    slopeBand *
+    (10 * (fractal(x / 27, z / 27) - 0.5) +
+      8 * (fractal(x / 12 + z / 55, z / 24) - 0.5) +
+      4.5 * (noise(x / 6.5, z / 7.9) - 0.5));
+
   const roots = [
     [-Math.PI / 2, 260, 67, 34],
     [-0.58, 245, 63, 25],
@@ -223,11 +230,18 @@ export function numenorHeight(x: number, z: number): number {
     40 * elongated(x, z, -247, 346, 148, 73, 2.13);
   const eastHills =
     17 * elongated(x, z, 303, -155, 102, 59, -0.46) + 10 * elongated(x, z, 384, 232, 134, 78, 0.65);
-  const cliffRoughness = 7 * cliff * (fractal(x / 19, z / 19) - 0.5) * smooth(3, 19, d);
+  const cliffRoughness =
+    cliff *
+    (11 * (fractal(x / 22, z / 19) - 0.5) + 5 * (noise(x / 7.8, z / 11.4) - 0.5)) *
+    smooth(3, 22, d);
+  // A broken apron of talus at the foot of the western cliffs.
+  const talus =
+    cliff * (1.7 + 4.2 * fractal(x / 18, z / 16)) * smooth(0, 7, d) * (1 - smooth(12, 28, d));
   const roughTerrain =
     shelf +
     inland * (rolling + summit + mountainErosion + root + sorontil + westRidges + eastHills) +
-    cliffRoughness -
+    cliffRoughness +
+    talus -
     riverCut(x, z, d);
   // An inhabitable gentle east plateau and a lower, gently graded harbour ward.
   const raw = lerp(roughTerrain, 151, 1 - smooth(17, 38, r));
@@ -269,14 +283,18 @@ function detailTexture() {
     for (let x = 0; x < size; x++) {
       const coarse = tile(x, z, 7);
       const fine = tile(x, z, 37);
-      const striation = 0.5 + 0.5 * Math.sin(TAU * ((z * 7) / size + coarse * 1.25));
-      const crack = smooth(0.015, 0.17, Math.abs(tile(x, z, 11) - tile(x + 13, z + 31, 11)));
-      const stone = clamp(0.28 + 0.25 * coarse + 0.14 * fine + 0.16 * striation + 0.17 * crack);
-      const turf = clamp(0.45 + 0.25 * tile(x, z, 19) + 0.23 * fine);
+      const mids = tile(x, z, 17),
+        grit = tile(x, z, 53);
+      const crack = 1 - smooth(0.013, 0.18, Math.abs(tile(x, z, 11) - tile(x + 13, z + 31, 11)));
+      const stone = clamp(
+        0.24 + 0.28 * coarse + 0.24 * mids + 0.14 * fine + 0.08 * grit - 0.1 * crack,
+      );
+      const turf = clamp(0.38 + 0.29 * tile(x, z, 19) + 0.22 * fine + 0.1 * grit);
+      const moisture = clamp(0.28 + 0.35 * tile(x, z, 4) + 0.26 * mids + 0.12 * grit);
       const i = (z * size + x) * 4;
       bytes[i] = Math.round(stone * 255);
       bytes[i + 1] = Math.round(turf * 255);
-      bytes[i + 2] = bytes[i];
+      bytes[i + 2] = Math.round(moisture * 255);
       bytes[i + 3] = 255;
     }
   }
@@ -334,10 +352,10 @@ function terrainGeometry(compact: boolean) {
   const uv = new Float32Array((n + 1) ** 2 * 2);
   const farmland = new Float32Array((n + 1) ** 2);
   const indices: number[] = [];
-  const sand = new Color('#c7b995');
+  const sand = new Color('#b9aa8c');
   const damp = new Color('#6d7466');
-  const rock = new Color('#9e9686');
-  const darkRock = new Color('#6d7064');
+  const rock = new Color('#8f8d80');
+  const darkRock = new Color('#686b64');
   const rockFace = new Color();
   const grass = new Color('#536842');
   const pasture = new Color('#a69e5b');
@@ -379,7 +397,7 @@ function terrainGeometry(compact: boolean) {
       const exposure =
         smooth(0.22, 1.2, slope) * (0.54 + 0.34 * noise(x / 40, z / 40)) +
         smooth(116, 154, y) * 0.15;
-      color.lerp(rockFace, exposure);
+      color.lerp(rockFace, Math.min(1, exposure));
       color.lerp(sand, (1 - smooth(0, 15, d)) * (1 - smooth(0.18, 0.65, slope)));
       color.lerp(damp, 0.33 * smooth(3, 9, riverCut(x, z, d)));
       if (d <= 0) color.copy(damp).lerp(sand, (1 - smooth(-40, 0, d)) * 0.25);
@@ -406,7 +424,7 @@ function groundMaterial(tex: DataTexture) {
     roughness: 0.92,
     metalness: 0,
     bumpMap: tex,
-    bumpScale: 1.15,
+    bumpScale: 0.84,
   });
   mat.onBeforeCompile = (s) => {
     s.uniforms['numenorDetail'] = { value: tex };
@@ -428,27 +446,27 @@ function groundMaterial(tex: DataTexture) {
         '#include <color_fragment>',
         `#include <color_fragment>
         vec3 w=pow(abs(normalize(islandN)),vec3(3.0)); w/=max(dot(w,vec3(1.0)),.001);
-        vec3 p=islandP/13.0;
-        vec3 layerP=islandP/vec3(17.,8.7,19.);
+        vec3 p=islandP/17.3;
+        vec3 layerP=islandP/vec3(20.3,12.6,19.7);
         float rocky=texture2D(numenorDetail,layerP.yz).r*w.x+texture2D(numenorDetail,p.xz).r*w.y+texture2D(numenorDetail,layerP.xy).r*w.z;
         float grassy=texture2D(numenorDetail,p.xz).g;
         float slope=1.0-abs(normalize(islandN).y);
-        float side=smoothstep(.06,.36,slope);
-        // Weathered sediment seams and vertical erosion rills: macro variation uses
-        // noncommensurate scales so that no checker texture repeats over the summit.
-        float broad=texture2D(numenorDetail,islandP.xz/57.3+vec2(.131,.57)).r;
-        float warpRock=texture2D(numenorDetail,islandP.xz/38.6).r-.55;
-        vec2 fractureX=vec2(islandP.z/13.4+warpRock*.55,islandP.y/39.0+islandP.x*.013);
-        vec2 fractureZ=vec2(islandP.x/12.1-warpRock*.48,islandP.y/37.6-islandP.z*.01);
+        float side=smoothstep(.05,.34,slope);
+        float broad=texture2D(numenorDetail,islandP.xz/68.4+vec2(.131,.57)).b;
+        float warpRock=texture2D(numenorDetail,islandP.xz/38.6).g-.55;
+        vec2 fractureX=vec2(islandP.z/21.5+warpRock*.69,islandP.y/31.6+islandP.x*.009);
+        vec2 fractureZ=vec2(islandP.x/19.8-warpRock*.57,islandP.y/35.1-islandP.z*.008);
         float fracture=texture2D(numenorDetail,fractureX).r*w.x
           +texture2D(numenorDetail,fractureZ).r*w.z + broad*w.y;
-        float bedding=.5+.29*sin(islandP.y*.48 + warpRock*11.4 + broad*4.5 + islandP.x*.031-islandP.z*.014)
-          +.21*sin(islandP.y*.87-warpRock*8.2+islandP.z*.013);
-        float strata=smoothstep(.14,.39,bedding)*(0.6+0.4*smoothstep(.25,.70,broad));
-        float fissure=smoothstep(.40,.59,fracture);
-        float stoneShade=(.52+rocky*.67)*(.86+0.16*strata+.27*fissure)*(.70+.52*broad);
-        diffuseColor.rgb*=mix(.67+grassy*.51,stoneShade,side);
-        diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.81,.88,.84),vec3(1.15,1.07,.86),smoothstep(.4,.69,broad)),side*.48);
+        // Irregular dark seams, weathered exposed stone, talus and wet lower
+        // rock contrast without the previous repeating horizontal stripes.
+        float seams=smoothstep(.26,.58,fracture);
+        float scree=smoothstep(.36,.70,texture2D(numenorDetail,islandP.xz/25.7+warpRock*.3).g);
+        float stoneShade=(.43+rocky*1.05)*(.72+.39*seams+.20*scree)*(.69+.56*broad);
+        diffuseColor.rgb*=mix(.75+grassy*.43,stoneShade,side);
+        diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.76,.84,.83),vec3(1.13,1.09,.95),smoothstep(.32,.67,broad)),side*.51);
+        float wet=1.-smoothstep(.2,8.5,islandP.y);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.73,.83,.83),wet*.31);
         // Irregular crop plots on shallow lowland only; breaks and gaps avoid grid-like
         // repeated linework over the whole island.
         vec2 parcel=mat2(.955,-.296,.296,.955)*islandP.xz;
@@ -459,8 +477,9 @@ function groundMaterial(tex: DataTexture) {
         float id=texture2D(numenorDetail,(floor(cell)+.5)/31.).g;
         float hedge=1.-smoothstep(.018,.065,min(min(q.x,1.-q.x),min(q.y,1.-q.y)));
         float crops=.5+.5*sin(parcel.y*1.8+id*13.);
-        float cultivation=smoothstep(.41,.70,id)*islandFields;
-        diffuseColor.rgb*=1.+cultivation*(id*.58-.32-hedge*.39+crops*.045);
+        float district=texture2D(numenorDetail,islandP.xz/110.+vec2(.22,.77)).g;
+        float cultivation=smoothstep(.44,.72,id)*smoothstep(.36,.61,district)*islandFields;
+        diffuseColor.rgb*=1.+cultivation*(id*.44-.23-hedge*.19+crops*.035);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(.79,.94,.76),vec3(1.42,1.17,.70),smoothstep(.55,.78,id)),cultivation*.68);
         // Narrow, subdued river-water colours follow the sculpted valleys. The
         // low-lying Siril mouth vanishes gradually under the independent sea.
@@ -478,7 +497,7 @@ function groundMaterial(tex: DataTexture) {
       `,
       );
   };
-  mat.customProgramCacheKey = () => 'numenor-terrain-v2';
+  mat.customProgramCacheKey = () => 'numenor-terrain-v3-natural';
   return mat;
 }
 

@@ -143,13 +143,13 @@ void main(){
   vec2 curl=texture2D(noiseMap,p*.13+vec2(seed,.41)).rg-.45;
   float billow=texture2D(noiseMap,p*.29+curl*.32+vec2(seed*.71,seed)).r;
   float grain=texture2D(noiseMap,p*vec2(.69,.78)+curl*.16+vec2(.63,seed*.44)).g;
-  float edge=1.-smoothstep(.25,1.,length(p+curl*.39));
-  float folds=smoothstep(.24,.70,billow*.78+grain*.22);
+  float edge=1.-smoothstep(.27,1.,length(p+curl*.59));
+  float folds=smoothstep(.19,.74,billow*.72+grain*.28);
   float alpha=shade.a*edge*(.19+.81*folds);
   if(alpha<.004)discard;
   // Ash-grey lit dust, subtly denser below. Its edges scatter pale
   // light; this is not black smoke or incandescent volcanic debris.
-  vec3 color=shade.rgb*(.65+.28*folds+.18*smoothstep(-.4,.8,p.y));
+  vec3 color=shade.rgb*(.44+.51*folds+.23*smoothstep(-.4,.8,p.y));
   float fog=1.-exp(-fogDensity*fogDensity*fogDepth*fogDepth);
   gl_FragColor=vec4(mix(color,horizon,fog),alpha*(1.-fog*.42));
   #include <colorspace_fragment>
@@ -331,9 +331,9 @@ export function createWrathAtmosphere(
   root.add(dust);
   const eye = new Vector3(250, 200, 900);
   const gateY = height(0, 30);
-  const darkDust = new Color(0x777d7f);
-  const lightDust = new Color(0xa5aaa8);
-  const gateDust = new Color(0x989184);
+  const darkDust = new Color(0x686260);
+  const lightDust = new Color(0xa29b90);
+  const gateDust = new Color(0x89786b);
 
   const ash = makeBillows(compact ? 15 : 28, 1729);
   const ashRoutes = ash.map((_, i) => wrathDebrisRoute(compact, false, i * 7));
@@ -370,9 +370,9 @@ export function createWrathAtmosphere(
     skyUniforms.collapse.value = turmoil;
     // The bright overcast is unchanged in kind; dust merely reduces the
     // direct light during failure and releases it as the debris settles.
-    key.intensity = 2.3 - 0.25 * turmoil;
-    fill.intensity = 1.36 + 0.08 * turmoil;
-    front.intensity = 1.19 - 0.08 * turmoil;
+    key.intensity = 2.5 - 0.46 * turmoil;
+    fill.intensity = 1.12 + 0.12 * turmoil;
+    front.intensity = 1.05 - 0.16 * turmoil;
 
     for (const [i, p] of billows.entries()) {
       if (i < perPeak * 3) {
@@ -383,7 +383,7 @@ export function createWrathAtmosphere(
         const life = mix(0.1, 0.154, p.speed);
         const age = clamp((phase - birth) / life);
         const pulse = swell(0, 0.1, 0.6, 1, age) * +(phase >= birth);
-        p.opacity = amounts[index] * pulse * mix(0.3, 0.51, p.seed);
+        p.opacity = amounts[index] * pulse * mix(0.39, 0.67, p.seed);
         if (p.opacity <= 0.004) continue;
         // The powder wake is generated at the same route as a moving
         // fragment. The slower cloud remains just behind the moving rock
@@ -391,15 +391,17 @@ export function createWrathAtmosphere(
         const follow = wrathSlideProgress(Math.max(birth, phase - 0.01 - p.speed * 0.006), route);
         const point = wrathRoutePoint(route, follow);
         const drift = ease(0.37, 1, age);
-        p.x = point.x + Math.cos(p.angle) * (4 + 23 * drift) + peak.turn * 32 * drift;
-        p.z = point.z + Math.sin(p.angle) * (4 + 14 * drift) + 37 * drift;
-        p.size = mix(78, 242, age) * mix(0.78, 1.17, p.seed);
-        p.aspect = mix(0.43, 0.72, p.offset);
+        const wake = Math.sqrt(age);
+        p.x = point.x + Math.cos(p.angle) * (4 + 70 * drift) + peak.turn * 58 * drift;
+        p.z = point.z + Math.sin(p.angle) * (4 + 34 * drift) + 122 * drift;
+        p.size = mix(92, 306, wake) * mix(0.73, 1.12, p.seed);
+        p.aspect = mix(0.53, 1.03, p.offset);
         // Embed the lower cloud in the terrain while its turbulent wake
         // thickens. The silhouettes of surviving ridges remain readable.
-        p.y = surfaceHeight(p.x, p.z, phase) + p.size * p.aspect * 0.22 + 18 * drift;
+        p.y =
+          surfaceHeight(p.x, p.z, phase) + p.size * p.aspect * 0.23 + (34 + p.speed * 42) * wake;
         p.spin = (p.speed - 0.5) * 0.58 + peak.turn * drift * 0.19;
-        p.tint.copy(darkDust).lerp(lightDust, 0.32 + 0.48 * age);
+        p.tint.copy(darkDust).lerp(lightDust, 0.17 + 0.39 * age);
       } else {
         // Crown cracks first, then the main masonry fragments reach the
         // approach. Keep the portal readable until it actually fails.
@@ -407,17 +409,17 @@ export function createWrathAtmosphere(
         const birth = upper ? mix(0.404, 0.455, p.offset) : mix(0.46, 0.54, p.offset);
         const age = clamp((phase - birth) / mix(0.09, 0.16, p.speed));
         const pulse = swell(0, 0.11, 0.47, 1, age) * +(phase >= birth);
-        p.opacity = impact * pulse * (upper ? mix(0.12, 0.22, p.seed) : mix(0.18, 0.36, p.seed));
+        p.opacity = impact * pulse * (upper ? mix(0.16, 0.29, p.seed) : mix(0.28, 0.51, p.seed));
         if (p.opacity <= 0.004) continue;
-        const travel = upper ? mix(20, 94, ease(0, 1, age)) : mix(38, 190, 1 - (1 - age) ** 2);
+        const travel = upper ? mix(20, 94, ease(0, 1, age)) : mix(38, 270, 1 - (1 - age) ** 2);
         p.x = Math.cos(p.angle) * travel + 31 * age;
-        p.z = 32 + Math.sin(p.angle) * travel * 0.7 + (upper ? 32 : 85) * age;
+        p.z = 32 + Math.sin(p.angle) * travel * 0.7 + (upper ? 32 : 190) * age;
         const ground = surfaceHeight(p.x, p.z, phase);
         const release = gateY + mix(98, 125, p.seed);
         p.y = upper
           ? Math.max(ground + 6, mix(release, ground + 9, age ** 1.25))
-          : ground + 5 + (19 + 38 * p.seed) * Math.sin(age * Math.PI);
-        p.size = upper ? mix(43, 105, age) : mix(57, 180, age) * mix(0.79, 1.06, p.seed);
+          : ground + 5 + (31 + 65 * p.seed) * Math.sin(age * Math.PI);
+        p.size = upper ? mix(43, 105, age) : mix(77, 250, Math.sqrt(age)) * mix(0.79, 1.06, p.seed);
         p.aspect = mix(0.49, 0.79, p.offset);
         p.spin = (p.speed - 0.5) * 0.54;
         p.tint.copy(gateDust).lerp(lightDust, age * 0.5);

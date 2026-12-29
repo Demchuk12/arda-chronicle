@@ -21,7 +21,7 @@ import { bathymetryGLSL, createBathymetry, shoalCoupling } from './bathymetry';
 /** Original reconstruction in local scene units, not claimed wave dimensions.
  * Three west-to-east swells reach the shore in sequence. The leading face is
  * much steeper than the trailing swell, rather than a flat rising water plane. */
-const TRAINS = [
+export const NUMENOR_TRAINS = [
   { start: 0.27, end: 0.65, from: -1160, to: 1150, height: 61, width: 142, bend: 0.84 },
   { start: 0.34, end: 0.74, from: -1230, to: 1020, height: 45, width: 117, bend: 2.6 },
   { start: 0.4, end: 0.81, from: -1320, to: 1050, height: 29, width: 96, bend: 4.4 },
@@ -34,23 +34,52 @@ const smooth = (a: number, b: number, x: number) => {
 };
 const square = (x: number) => x * x;
 
-function trainHeight(x: number, z: number, phase: number, train: (typeof TRAINS)[number]) {
-  const travel = smooth(train.start, train.end, phase);
-  const front =
+/** The three broad travelling swells have unequal curling sections along each
+ * front. Mist uses these same locations, and vessels use the same height. */
+export function numenorTrainFront(
+  z: number,
+  phase: number,
+  train: (typeof NUMENOR_TRAINS)[number],
+) {
+  const travel = smooth(train.start, train.end, phase),
+    b = train.bend;
+  return (
     train.from +
     (train.to - train.from) * travel +
-    42 * Math.sin(z * 0.006 + train.bend) +
-    18 * Math.sin(z * 0.018 - train.bend);
-  const delta = (x - front) / train.width;
+    42 * Math.sin(z * 0.006 + b) +
+    18 * Math.sin(z * 0.018 - b) +
+    10 * Math.sin(z * 0.038 + b * 1.7 + 0.4 * Math.sin(z * 0.011)) +
+    3 * Math.cos(z * 0.073 - b * 0.8)
+  );
+}
+export function numenorTrainAmplitude(z: number, train: (typeof NUMENOR_TRAINS)[number]) {
+  const b = train.bend;
+  return (
+    0.94 +
+    0.12 * Math.sin(z * 0.0053 + b) +
+    0.075 * Math.cos(z * 0.0147 - b * 1.6) +
+    0.026 * Math.sin(z * 0.041 + b * 0.9)
+  );
+}
+function trainWidth(z: number, train: (typeof NUMENOR_TRAINS)[number]) {
+  return (
+    train.width *
+    (1 + 0.11 * Math.sin(z * 0.012 + train.bend) + 0.055 * Math.cos(z * 0.027 - train.bend * 1.1))
+  );
+}
+function trainHeight(x: number, z: number, phase: number, train: (typeof NUMENOR_TRAINS)[number]) {
+  const front = numenorTrainFront(z, phase, train);
+  const delta = (x - front) / trainWidth(z, train);
   const gain = smooth(train.start, train.start + 0.065, phase);
   const decay = 1 - 0.72 * smooth(train.end - 0.045, train.end + 0.055, phase);
-  const reach = 1 - smooth(1250, 3300, Math.abs(z));
-  const width = delta > 0 ? 0.36 : 1.12;
+  const reach = 1 - smooth(1250, 3300, Math.abs(z)),
+    width = delta > 0 ? 0.36 : 1.12;
   return (
     train.height *
     gain *
     decay *
     reach *
+    numenorTrainAmplitude(z, train) *
     (Math.exp(-square(delta / width)) - 0.17 * Math.exp(-square((delta - 0.63) / 0.38)))
   );
 }
@@ -66,7 +95,7 @@ export function numenorWaterHeight(
   const storm = smooth(0.3, 0.44, phase) * (1 - 0.57 * smooth(0.72, 0.8, phase));
   const shoal = shoalCoupling(ground);
   const swell =
-    TRAINS.reduce((y, train) => y + trainHeight(x + 48 * shoal, z, phase, train), 0) *
+    NUMENOR_TRAINS.reduce((y, train) => y + trainHeight(x + 48 * shoal, z, phase, train), 0) *
     (1 + 0.22 * shoal);
   const detail = 1 - smooth(1000, 2450, Math.hypot(x, z));
   return (
@@ -116,7 +145,7 @@ function oceanGeometry(compact: boolean) {
 }
 
 const f = (value: number) => value.toFixed(4);
-const trainCode = TRAINS.map(
+const trainCode = NUMENOR_TRAINS.map(
   (t) =>
     `s += swell(refracted,${f(t.start)},${f(t.end)},${f(t.from)},${f(t.to)},${f(t.height)},${f(t.width)},${f(t.bend)},waterWake);`,
 ).join('\n');
@@ -132,22 +161,32 @@ const oceanVertex = /* glsl */ `
   vec2 bell(float q){float v=exp(-q*q);return vec2(v,-2.*q*v);}
   // Height, dY/dX, dY/dZ, normalized crest intensity.
   vec4 swell(vec2 p,float begin,float end,float from,float to,float amp,float width,float bend,inout float wake){
-    float travel=smoothstep(begin,end,phase);
-    float front=mix(from,to,travel)+42.*sin(p.y*.006+bend)+18.*sin(p.y*.018-bend);
-    float dz=42.*.006*cos(p.y*.006+bend)+18.*.018*cos(p.y*.018-bend);
-    float q=(p.x-front)/width;
+    float travel=smoothstep(begin,end,phase),z=p.y;
+    float curve=z*.038+bend*1.7+.4*sin(z*.011);
+    float front=mix(from,to,travel)+42.*sin(z*.006+bend)+18.*sin(z*.018-bend)
+      +10.*sin(curve)+3.*cos(z*.073-bend*.8);
+    float dz=42.*.006*cos(z*.006+bend)+18.*.018*cos(z*.018-bend)
+      +10.*cos(curve)*(.038+.4*.011*cos(z*.011))-3.*.073*sin(z*.073-bend*.8);
+    float localWidth=width*(1.+.11*sin(z*.012+bend)+.055*cos(z*.027-bend*1.1));
+    float dwidth=width*(.11*.012*cos(z*.012+bend)-.055*.027*sin(z*.027-bend*1.1));
+    float q=(p.x-front)/localWidth;
     float w=q>0.?.36:1.12;
-    vec2 top=bell(q/w);
-    vec2 trough=bell((q-.63)/.38);
-    float a=amp*smoothstep(begin,begin+.065,phase)*(1.-.72*smoothstep(end-.045,end+.055,phase))*(1.-smoothstep(1250.,3300.,abs(p.y)));
-    float y=a*(top.x-.17*trough.x);
-    float d=a*(top.y/w-.17*trough.y/.38)/width;
+    vec2 top=bell(q/w), trough=bell((q-.63)/.38);
+    float reach=1.-smoothstep(1250.,3300.,abs(z));
+    float gain=amp*smoothstep(begin,begin+.065,phase)*(1.-.72*smoothstep(end-.045,end+.055,phase));
+    float modulate=.94+.12*sin(z*.0053+bend)+.075*cos(z*.0147-bend*1.6)+.026*sin(z*.041+bend*.9);
+    float modSlope=.12*.0053*cos(z*.0053+bend)-.075*.0147*sin(z*.0147-bend*1.6)+.026*.041*cos(z*.041+bend*.9);
+    float a=gain*reach*modulate, profile=top.x-.17*trough.x;
+    float y=a*profile;
+    float du=a*(top.y/w-.17*trough.y/.38);
+    float d=du/localWidth;
+    float zGradient=du*(-dz-q*dwidth)/localWidth+
+      gain*(reach*modSlope-modulate*slopeEase(1250.,3300.,abs(z))*sign(z))*profile;
     float c=(q+.035)/.11;
     float crest=(a/61.)*exp(-c*c);
-    // Turbulence remains in the bore's trailing water, not only on its crest.
     float tail=(q+.55)/.88;
     wake+=(a/61.)*exp(-tail*tail)*smoothstep(.04,.38,-q);
-    return vec4(y,d,-d*dz,crest);
+    return vec4(y,d,zGradient,crest);
   }
   void main(){
     vec2 p=position.xz;
@@ -189,20 +228,37 @@ const oceanFragment = /* glsl */ `
   varying float crestStrength,wakeStrength;
   #include <fog_pars_fragment>
   ${bathymetryGLSL}
+  float hashSea(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  vec3 noiseSlope(vec2 p){
+    vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),du=6.*f*(1.-f);
+    float a=hashSea(i),b=hashSea(i+vec2(1.,0.)),c=hashSea(i+vec2(0.,1.)),d=hashSea(i+vec2(1.));
+    return vec3(mix(mix(a,b,u.x),mix(c,d,u.x),u.y),
+      mix(b-a,d-c,u.y)*du.x,mix(c-a,d-b,u.x)*du.y);
+  }
   void main(){
     vec2 p=seaPosition.xz;
     vec3 V=normalize(cameraPosition-seaPosition);
     float dist=length(cameraPosition-seaPosition);
-    // Make small capillary waves fade with distance; the visible large
-    // swell geometry and long foam ribbons remain even at the horizon.
-    float detail=1.-smoothstep(980.,3600.,dist);
+    // Geometry carries the tsunami; independent, derivative-filtered wind
+    // ripples supply finer surface slopes. Do not magnify far mesh wave
+    // crossings into repeated V-shaped bands on the ocean.
+    float footprint=max(length(dFdx(p)),length(dFdy(p)));
+    float detail=(1.-smoothstep(800.,2500.,dist))*(1.-smoothstep(1.9,12.,footprint));
+    float medium=1.-smoothstep(5.,35.,footprint);
     vec2 drift=vec2(clock*.014,-clock*.006);
     vec2 q=p*.007+drift;
-    vec2 n1=texture2D(noiseMap,q).rg;
-    vec3 n2=texture2D(noiseMap,q*2.4-vec2(clock*.018,.25)).rgb;
-    vec3 N=normalize(seaNormal+vec3((n1.x-.38)*.68+(n2.x-.38)*.22,0.,(n1.y-.38)*.67+(n2.y-.38)*.22)*detail);
+    vec2 warp=texture2D(noiseMap,q*.36+vec2(.15,.43)).rg-.46;
+    vec2 w=p+warp*42.;
+    vec3 s1=noiseSlope(w*.035+vec2(clock*.04,-clock*.015));
+    vec3 s2=noiseSlope(w*vec2(.065,.124)-vec2(clock*.09,-clock*.03));
+    vec3 s3=noiseSlope(w*vec2(.31,.18)+vec2(clock*.23,clock*.07));
+    vec2 ripple=(.032+.037*storm)*s1.yz+medium*(.043+.034*storm)*s2.yz+detail*(.024+.026*storm)*s3.yz;
+    float large=max(smoothstep(.035,.22,1.-seaNormal.y),max(crestStrength,wakeStrength));
+    float keep=max(large,1.-smoothstep(840.,2160.,dist));
+    vec3 N=normalize(mix(vec3(0.,1.,0.),seaNormal,keep)+vec3(ripple.x,0.,ripple.y));
     float facing=clamp(dot(N,V),0.,1.);
     float fresnel=.027+.973*pow(1.-facing,4.6);
+    vec3 n2=texture2D(noiseMap,q*2.4-vec2(clock*.018,.25)).rgb;
     // The texture stores original terrain heights + live subsidence so the
     // breaking surf follows the coastline as the island disappears.
     float within=1.-smoothstep(720.,800.,max(abs(p.x),abs(p.y)));
@@ -218,45 +274,49 @@ const oceanFragment = /* glsl */ `
     sea=mix(sea,shallowWater,shallow*(1.-.74*storm));
     sea=mix(sea,vec3(.115,.125,.09),suspended*.68);
     sea=mix(sea,deepWater,.38*smoothstep(20.,95.,depth));
-    vec3 sun=normalize(vec3(-.85,.26,.44));
-    vec3 H=normalize(sun+V);
-    float sparkle=pow(max(dot(N,H),0.),mix(74.,28.,storm));
-    float glimmer=pow(max(dot(N,H),0.),12.);
+    vec3 sun=normalize(vec3(-.85,.26,.44)),R=reflect(-V,N);
+    float spec=max(0.,dot(R,sun));
+    float glitter=pow(spec,mix(82.,48.,storm));
+    float glimmer=pow(spec,16.);
+    float clouds=texture2D(noiseMap,R.xz/(.25+max(0.,R.y))*.36+drift*.34).r;
     vec3 reflected=mix(cloudColor,stormReflection,storm);
-    reflected+=sunColor*glimmer*(.28+.38*(1.-storm));
-    vec3 color=mix(sea,reflected,fresnel*.89);
-    color+=sunColor*sparkle*(.85-.66*storm)*(.5+.5*n2.b);
-    color*=.82+.26*max(0.,dot(N,sun));
-    float bands=texture2D(noiseMap,p*vec2(.011,.028)+drift*.7).r;
-    float lace=texture2D(noiseMap,p*.033+drift*1.4).r;
-    float fragmented=smoothstep(.37,.75,.84*bands+.48*lace);
-    // Jagged lace, not an opaque uniform white crest. The front rolls
-    // forward across geometry while a fainter field remains on its back.
-    float breaking=smoothstep(.18,.78,crestStrength)*(.07+.93*fragmented);
-    // Only the immediate wet contact breaks into white surf. On broad
-    // flooded flats/harbours the water remains visible between fragments.
-    float surf=within*(1.-smoothstep(.9,4.2+storm*3.6,depth))*
-      smoothstep(-1.4,.6,seaPosition.y-terrain)*(.16+.84*fragmented);
-    // Advect turbulence eastward and turn it down the actual slope. The
-    // broken lace on the wave face is narrower than its recirculating wake.
-    // Use a local slope displacement, not a rotation of absolute world
-    // coordinates (which would stretch the turbulence near sharp ridges).
+    reflected*=mix(.68,1.17,smoothstep(.27,.69,clouds));
+    reflected*=mix(1.04,.69,smoothstep(.01,.82,R.y));
+    reflected+=sunColor*glimmer*(.17+.3*(1.-storm));
+    vec3 color=mix(sea,reflected,fresnel*.91);
+    color+=sunColor*glitter*(.74-.54*storm)*(.27+.73*n2.b);
+    color*=.81+.30*max(0.,dot(N,sun));
+    // Broken spindrift on crest and open, backlit water between patches.
+    // Different anisotropic scales avoid a uniform white wall.
     vec2 advected=vec2(p.x-clock*12.,p.y)-bed.yz*18.*shoalCoupling(terrain);
-    vec2 warped=texture2D(noiseMap,p*.012+drift*2.).rg-.44;
-    float streak=texture2D(noiseMap,advected*vec2(.009,.041)+warped*.35).g;
-    float cellular=1.-smoothstep(.035,.19,abs(streak-.49));
-    float churn=smoothstep(.15,.7,wakeStrength)*(.06+.94*cellular)*
-      (.42+.58*fragmented);
-    float splash=smoothstep(.12,.62,crestStrength)*smoothstep(.15,.74,1.-seaNormal.y)*
-      smoothstep(.28,.59,streak);
+    vec2 curl=texture2D(noiseMap,p*.012+drift*2.).rg-.44;
+    vec2 foamQ=advected+curl*23.;
+    float coarse=texture2D(noiseMap,foamQ*vec2(.009,.018)+drift).r;
+    float lace=texture2D(noiseMap,foamQ*vec2(.026,.053)+drift*1.7).g;
+    float filament=texture2D(noiseMap,foamQ*vec2(.045,.078)-drift*.8).r;
+    float foamPatch=smoothstep(.39,.71,.77*coarse+.32*lace);
+    float holes=smoothstep(.34,.66,filament+.12*(lace-.45));
+    float fragmented=foamPatch*(.35+.65*holes);
+    float crest=smoothstep(.20,.78,crestStrength);
+    float breaking=crest*(.07+.93*fragmented);
+    float slopeFront=smoothstep(.14,.68,1.-seaNormal.y);
+    float thrown=crest*slopeFront*smoothstep(.39,.71,lace);
+    // Depth gives a wet leading contact, not permanent white paint around
+    // every part of the island. Sediment and gaps remain visible.
+    float wetness=smoothstep(-1.5,.85,seaPosition.y-terrain);
+    float surf=within*(1.-smoothstep(.65,3.2+storm*2.9,depth))*wetness*(.08+.92*fragmented);
+    float streak=texture2D(noiseMap,foamQ*vec2(.012,.062)+curl*.35).g;
+    float cellular=(1.-smoothstep(.022,.14,abs(streak-.51)))*smoothstep(.30,.63,coarse);
+    float churn=smoothstep(.18,.73,wakeStrength)*(.08+.92*cellular)*(.34+.66*foamPatch);
     float wash=within*shoalCoupling(terrain)*storm*
-      smoothstep(.12,.68,crestStrength+wakeStrength)*(1.-smoothstep(12.,36.,depth));
-    float foam=max(surf*.58,breaking*.85);
-    foam=max(foam,churn*.49+splash*.23+wash*cellular*.27);
-    float cap=smoothstep(.55,.78,n2.b+.4*n1.x)*smoothstep(.025,.11,1.-N.y)*storm;
-    cap*=1.-smoothstep(.065,.16,1.-seaNormal.y);
-    foam=max(foam,cap*.06*detail);
-    color=mix(color,foamColor*(.70+.30*fragmented),clamp(foam,0.,.83));
+      smoothstep(.13,.69,crestStrength+wakeStrength)*(1.-smoothstep(8.,31.,depth));
+    float foam=max(surf*.69,breaking*.84+thrown*.13);
+    foam=max(foam,churn*.48+wash*cellular*.25);
+    float cap=smoothstep(.70,.91,s2.x+.20*s3.x)*smoothstep(.035,.12,length(ripple))*storm;
+    foam=max(foam,cap*.14*detail);
+    vec3 white=foamColor*mix(.63,1.10,fragmented);
+    white=mix(white,vec3(.22,.29,.29),storm*(1.-holes)*.19);
+    color=mix(color,white,clamp(foam,0.,.82));
     gl_FragColor=vec4(color,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -295,10 +355,10 @@ export function createNumenorOcean(
     clock: { value: 0 },
     storm: { value: 0 },
     subsidence: { value: 0 },
-    calmWater: { value: new Color(0x256c79) },
-    deepWater: { value: new Color(0x184752) },
-    shallowWater: { value: new Color(0x419f93) },
-    stormWater: { value: new Color(0x233f48) },
+    calmWater: { value: new Color(0x235663) },
+    deepWater: { value: new Color(0x173b47) },
+    shallowWater: { value: new Color(0x488f85) },
+    stormWater: { value: new Color(0x223d48) },
     sunColor: { value: new Color(0xfad8a0) },
     cloudColor: { value: new Color(0x93aaba) },
     stormReflection: { value: new Color(0x526b7a) },

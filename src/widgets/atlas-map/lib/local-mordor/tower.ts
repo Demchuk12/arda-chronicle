@@ -24,11 +24,11 @@ type Stone = readonly [number, number, number];
 type XY = readonly [number, number];
 
 const TAU = Math.PI * 2;
-const BASALT: Stone = [0.097, 0.091, 0.09];
-const BLACKSTONE: Stone = [0.066, 0.065, 0.075];
-const MOLDING: Stone = [0.13, 0.116, 0.109];
-const ROCK: Stone = [0.071, 0.065, 0.061];
-const IRON: Stone = [0.043, 0.045, 0.052];
+const BASALT: Stone = [0.117, 0.122, 0.13];
+const BLACKSTONE: Stone = [0.074, 0.079, 0.088];
+const MOLDING: Stone = [0.152, 0.149, 0.146];
+const ROCK: Stone = [0.082, 0.081, 0.079];
+const IRON: Stone = [0.05, 0.056, 0.065];
 const VOID: Stone = [0.007, 0.006, 0.007];
 const EMBER: Stone = [0.15, 0.031, 0.008];
 
@@ -100,8 +100,8 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
   const material = new MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.94,
-    metalness: 0.06,
+    roughness: 0.92,
+    metalness: 0.045,
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms['collapsePhase'] = phase;
@@ -111,14 +111,17 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
         '#include <common>',
         `#include <common>
         attribute vec2 furnace;
+        attribute vec3 stoneAtlas;
         varying vec2 vFurnace;
-        varying vec3 vMasonry;`,
+        varying vec3 vMasonry;
+        varying vec3 vFace;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         vFurnace=furnace;
-        vMasonry=position;`,
+        vMasonry=stoneAtlas;
+        vFace=normal;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -128,6 +131,7 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
         uniform float sceneClock;
         varying vec2 vFurnace;
         varying vec3 vMasonry;
+        varying vec3 vFace;
         float grain(vec3 p){
           return fract(sin(dot(floor(p),vec3(127.1,311.7,74.7)))*43758.5453);
         }`,
@@ -135,21 +139,43 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float coarse=grain(vMasonry*.62);
-        float fine=grain(vMasonry*3.1);
-        float course=1.-smoothstep(.03,.14,abs(fract(vMasonry.y*.25+.035*coarse)-.025));
-        float worn=.80+.25*coarse+.13*fine;
-        diffuseColor.rgb*=mix(worn*(1.-.13*course),1.,step(.01,vFurnace.x));`,
+        // The original unfractured stone coordinates stay attached to each
+        // rigid piece. Staggered ashlar joints do not slide through the tower
+        // or restart at each fractured section when the piece rotates.
+        vec3 n=abs(normalize(vFace));
+        float along=mix(vMasonry.x,vMasonry.z,smoothstep(.24,.76,n.x));
+        float height=mix(vMasonry.y,vMasonry.z,smoothstep(.63,.93,n.y));
+        float row=floor(height/3.15);
+        vec2 grid=vec2(along/6.15+mod(row,2.)*.5,height/3.15);
+        vec2 cell=floor(grid);
+        vec2 dist=min(fract(grid),1.-fract(grid));
+        vec2 aa=fwidth(grid);
+        float seamX=(1.-smoothstep(.024,.069+aa.x,dist.x))*(1.-smoothstep(.18,.57,aa.x));
+        float seamY=(1.-smoothstep(.025,.074+aa.y,dist.y))*(1.-smoothstep(.16,.54,aa.y));
+        float mortar=max(seamX*.75,seamY);
+        float block=grain(vec3(cell,row*.23));
+        float coarse=grain(vMasonry*.36);
+        float fine=grain(vMasonry*2.8);
+        float damp=grain(vec3(floor(along*.32),floor(height*.035),0.));
+        float worn=.88+.12*coarse+.08*fine+.17*(block-.38)-.11*damp;
+        // Just before a masonry section releases, newly exposed narrow
+        // cracks darken instead of pretending the stone is molten.
+        float strain=smoothstep(vFurnace.y-.055,vFurnace.y-.014,collapsePhase)*
+            (1.-smoothstep(vFurnace.y+.04,vFurnace.y+.13,collapsePhase));
+        float cut=abs(sin(along*.37+height*.21+coarse*.91));
+        float fissure=(1.-smoothstep(.012,.075,cut))*strain*(1.-smoothstep(.11,.56,fwidth(cut)));
+        float stoneTint=worn*(1.-.39*mortar)*(1.-.34*fissure);
+        diffuseColor.rgb*=mix(stoneTint,1.,step(.01,vFurnace.x));`,
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         float alive=1.-smoothstep(vFurnace.y-.045,vFurnace.y+.06,collapsePhase);
         float flicker=.88+.12*sin(sceneClock*9.+vFurnace.x*31.);
-        totalEmissiveRadiance+=vec3(1.15,.23,.028)*vFurnace.x*alive*flicker;`,
+        totalEmissiveRadiance+=vec3(1.42,.31,.046)*vFurnace.x*alive*flicker;`,
       );
   };
-  material.customProgramCacheKey = () => 'arda-local-masonry-v1';
+  material.customProgramCacheKey = () => 'arda-local-masonry-v2';
   return material;
 }
 
@@ -178,6 +204,8 @@ class Masonry {
       emit[i * 2] = glow;
       emit[i * 2 + 1] = this.release;
     }
+    const unbroken = new Float32Array(g.getAttribute('position').array);
+    g.setAttribute('stoneAtlas', new Float32BufferAttribute(unbroken, 3));
     g.setAttribute('color', new Float32BufferAttribute(colors, 3));
     g.setAttribute('furnace', new Float32BufferAttribute(emit, 2));
     this.parts.push(g);
@@ -316,8 +344,8 @@ export function createMordorTower(
     const landingY =
       groundHeight(landX, landZ) -
       minYAfterRotation(geometry.boundingBox!, axis, angle) +
-      1.5 +
-      rng() * 4.5;
+      0.45 +
+      rng() * 1.8;
     pieces.push({
       mesh,
       origin,
@@ -647,12 +675,21 @@ export function createMordorTower(
   // Angular rock fragments shed from several heights, instanced in a single
   // draw call, with independent gravity, drift and rotation. No mesh shrinking.
   const chipGeometry = new DodecahedronGeometry(1, 0);
+  const chipPosition = chipGeometry.getAttribute('position');
+  for (let i = 0; i < chipPosition.count; i++) {
+    const x = chipPosition.getX(i),
+      y = chipPosition.getY(i),
+      z = chipPosition.getZ(i);
+    const shear = 0.79 + 0.24 * Math.abs(Math.sin(x * 17 + y * 23 + z * 13));
+    chipPosition.setXYZ(i, x * shear + y * 0.11, y * shear, z * shear + x * 0.07);
+  }
+  chipGeometry.computeVertexNormals();
   const chipMaterial = new MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.96,
     metalness: 0.02,
   });
-  const count = compact ? 120 : 240;
+  const count = compact ? 152 : 300;
   const chips = new InstancedMesh(chipGeometry, chipMaterial, count);
   chips.castShadow = true;
   chips.receiveShadow = true;
@@ -667,7 +704,7 @@ export function createMordorTower(
       .add(new Vector3((rng() - 0.5) * 12, (rng() - 0.5) * 16, (rng() - 0.5) * 12));
     const a = Math.atan2(origin.z, origin.x) + (rng() - 0.5) * 1.6;
     const direction = new Vector3(Math.cos(a), 0, Math.sin(a));
-    const size = i < count * 0.16 ? 4.1 + rng() * 4.6 : 0.68 + rng() * 2.8;
+    const size = i < count * 0.14 ? 4.1 + rng() * 4.3 : 0.62 + rng() * 2.9;
     const scale = new Vector3(
       size * (0.7 + rng() * 1.1),
       size * (0.6 + rng() * 0.8),

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh, ShaderMaterial } from 'three';
-import { createNumenorOcean, numenorWaterHeight } from './ocean';
+import {
+  createNumenorOcean,
+  numenorWaterHeight,
+  NUMENOR_TRAINS,
+  numenorTrainFront,
+  numenorTrainAmplitude,
+} from './ocean';
 
 describe('Númenor local ocean', () => {
   it('starts with calm water, then transports multiple swells from west to east', () => {
@@ -20,6 +26,22 @@ describe('Númenor local ocean', () => {
     expect(peak(0.64)).toBeGreaterThan(400);
     expect(numenorWaterHeight(0, 0, 0.5, 4)).toBe(numenorWaterHeight(0, 0, 0.5, 4));
     expect(Math.abs(numenorWaterHeight(0, 0, 0.78, 10))).toBeLessThan(9);
+  });
+
+  it('varies crest amplitude and curved fronts while all three travel coherently', () => {
+    for (const train of NUMENOR_TRAINS) {
+      const z = [-530, -270, -65, 80, 275, 530];
+      const amplitudes = z.map((v) => numenorTrainAmplitude(v, train));
+      expect(Math.max(...amplitudes) - Math.min(...amplitudes)).toBeGreaterThan(0.07);
+      expect(amplitudes.every((a) => a > 0.7 && a < 1.2)).toBe(true);
+      for (const v of z) {
+        const begin = numenorTrainFront(v, train.start, train);
+        const middle = numenorTrainFront(v, (train.start + train.end) / 2, train);
+        const end = numenorTrainFront(v, train.end, train);
+        expect(begin < middle && middle < end).toBe(true);
+        expect(end - begin).toBeCloseTo(train.to - train.from);
+      }
+    }
   });
 
   it('refracts and increases a shallow-water crest while retaining a calm deep sea', () => {

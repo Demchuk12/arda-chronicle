@@ -98,6 +98,20 @@ function plainHeight(x: number, z: number) {
   const sill = 10 * ellipse(x, z, 0, -78, 115, 45, 0) * smooth(-4, -25, z);
   const western = 51 * ellipse(x, z, -485, -202, 300, 103, -0.47);
   const eastern = 43 * ellipse(x, z, 502, -188, 284, 116, 0.42);
+  // Weathered toes connect the massif to a much broader slag shelf. The
+  // two adjacent shoulders embrace the gate's recessed footing instead of
+  // putting Angband at the foot of a detached trio of conical hills.
+  const basalShelf =
+    (43 * ellipse(x, z, -273, -165, 315, 140, -0.35) +
+      47 * ellipse(x, z, 276, -151, 290, 131, 0.31) +
+      27 * ellipse(x, z, -148, -63, 132, 60, -0.48) +
+      31 * ellipse(x, z, 155, -60, 158, 67, 0.45)) *
+    (0.72 + 0.56 * fractal(x / 56, z / 38)) *
+    smooth(55, 145, Math.min(...THANGORODRIM.map((p) => Math.hypot(x - p.x, z - p.z)))) *
+    (1 - smooth(260, 405, Math.abs(x)));
+  // Dry channels comb the ash plain; the excavated entrance remains clear.
+  const erodedPlain =
+    -5.5 * ellipse(x, z, -305, 345, 340, 37, -0.71) - 6.2 * ellipse(x, z, 384, 410, 385, 45, 0.82);
   // The northern Ered Engrin is distant. Layered spurs framing the slag towers
   // keep the view spatial, while the open Anfauglith plain stretches south.
   const farAxis = -1420 + 128 * Math.sin(x / 360) + 58 * Math.sin(x / 180);
@@ -107,8 +121,23 @@ function plainHeight(x: number, z: number) {
     112 * ellipse(x, z, -930, -790, 425, 134, -0.68) +
     128 * ellipse(x, z, 1120, -950, 485, 125, 0.59) +
     94 * ellipse(x, z, -1300, -390, 320, 132, -0.29);
-  const mountainDetail = (far + spurs) * 0.24 * (fractal(x / 39, z / 39) - 0.5);
-  return (plain + shoulder + sill + western + eastern + far + spurs + mountainDetail) * (1 - gate);
+  const mountainDetail =
+    (far + spurs) *
+    (0.24 * (fractal(x / 39, z / 39) - 0.5) +
+      0.18 * (Math.abs(fractal(x / 70, z / 120) - 0.49) * 2 - 0.31));
+  return (
+    (plain +
+      shoulder +
+      sill +
+      western +
+      eastern +
+      basalShelf +
+      erodedPlain +
+      far +
+      spurs +
+      mountainDetail) *
+    (1 - gate)
+  );
 }
 
 function peakRaw(x: number, z: number, peak: Peak, index: number) {
@@ -125,7 +154,7 @@ function peakRaw(x: number, z: number, peak: Peak, index: number) {
       0.08 * Math.cos(a * 5 - index * 0.72) +
       0.05 * Math.sin(a * 9 + 1.9));
   const shoulderBias = noise(Math.cos(a) * 2.9 + index * 11, Math.sin(a) * 2.9);
-  const core = peak.height * Math.pow(clamp(1 - r), 1.15 + 0.29 * shoulderBias);
+  const core = peak.height * Math.pow(clamp(1 - r), 1.04 + 0.3 * shoulderBias);
   // Deep, winding runnels cut through chunky asymmetric buttresses; the
   // domain warp stops repeating radial stripes. Small talus channels are
   // suppressed near the summit and at the continuous contact with the plain.
@@ -139,11 +168,17 @@ function peakRaw(x: number, z: number, peak: Peak, index: number) {
   const coarse = fractal(x / 41, z / 39);
   const shale = fractal(x / 16.7, z / 19.1);
   const fractured =
-    (52 * spur - 49 * channel + 62 * (coarse - 0.5) + 25 * (shale - 0.5)) * ridgeMask;
+    (58 * spur - 56 * channel + 73 * (coarse - 0.5) + 29 * (shale - 0.5)) * ridgeMask;
   // Broken crest slabs and oblique seams form steep, exposed mineral faces,
   // rather than thin painted horizontal bands.
-  const bedding = 8.5 * Math.sin(r * 23 + coarse * 8.1 + a * 0.7) * ridgeMask * (coarse - 0.33);
-  return Math.max(0, core + (fractured + bedding) * clamp(1 - r + 0.24));
+  const bedding = 13 * Math.sin(r * 25 + coarse * 8.1 + a * 0.9) * ridgeMask * (coarse - 0.29);
+  // Narrow lower-angle scars slope across the dominant ridges. Their
+  // angle changes independently between the three peaks.
+  const seam =
+    (1 - smooth(0.035, 0.18, Math.abs(Math.sin(r * 9.6 + a * 0.61 + coarse * 2.2)))) *
+    -16 *
+    ridgeMask;
+  return Math.max(0, core + (fractured + bedding + seam) * clamp(1 - r + 0.24));
 }
 
 /** Shared finite reconstruction, so entrance and falling fixtures agree at both endpoints. */
@@ -160,14 +195,21 @@ function terrainPieces(x: number, z: number) {
   const end = intact.map((v, i) => {
     const peak = THANGORODRIM[i];
     const apron =
-      32 * ellipse(x, z, peak.x + peak.turn * 72, peak.z + 121, 147, 97, 0.15 + peak.turn * 0.39);
+      38 * ellipse(x, z, peak.x + peak.turn * 92, peak.z + 128, 188, 113, 0.15 + peak.turn * 0.39);
     const tail =
-      17 * ellipse(x, z, peak.x + peak.turn * 123, peak.z + 186, 176, 74, 0.2 + peak.turn * 0.45);
+      25 * ellipse(x, z, peak.x + peak.turn * 153, peak.z + 205, 211, 83, 0.2 + peak.turn * 0.45);
     const talus = fractal(x / 24.1 + i * 11, z / 19.7);
-    const rough = 0.11 + 0.135 * fractal(x / 21 + i * 5, z / 21);
+    const rough = 0.08 + 0.105 * fractal(x / 21 + i * 5, z / 21);
     // The fallen mass lands in oblique, rough scree fans and fractured
     // stumps rather than disappearing into a uniformly scaled cone.
-    return v * rough + (apron + tail) * (0.74 + 0.52 * talus) * smooth(-3, -82, z) * clear;
+    return (
+      v * rough +
+      (apron + tail) *
+        (0.74 + 0.52 * talus) *
+        smooth(-3, -82, z) *
+        clear *
+        (1 - smooth(315, 465, Math.abs(x)))
+    );
   });
   return { base, intact, end };
 }
@@ -261,8 +303,8 @@ function terrainGeometry(compact: boolean) {
       }
     }
   const sample = (i: number, j: number) => grid[clamp(j, 0, n) * (n + 1) + clamp(i, 0, n)];
-  const ash = new Color('#80736a'),
-    darkAsh = new Color('#514c49');
+  const ash = new Color('#6d625a'),
+    darkAsh = new Color('#42403d');
   const stone = new Color('#545257'),
     darkRock = new Color('#2d3035');
   const scoria = new Color('#78584d'),
@@ -412,10 +454,15 @@ function terrainMaterial(tex: DataTexture) {
         float fines=texture2D(wrathRockDetail,wrathPoint.xz/14.9+warp.xz).g;
         float slope=1.-abs(normalLocal.y);
         float side=smoothstep(.045,.42,slope);
-        float bedding=sin(wrathSurface.y*.21+warp.z*7.1+wrathSurface.x*.019+wrathSurface.z*.012);
+        float bedding=sin(wrathSurface.y*.21+warp.z*12.1+wrathSurface.x*.019+wrathSurface.z*.012+coarse*3.7);
         float debris=smoothstep(.36,.65,stone*.47+coarse*.36+fines*.17);
-        float rockShade=(.62+.77*stone)*(.86+.16*coarse+.064*bedding)*(.68+.53*broad);
-        float ashShade=(.77+.42*ash)*(.76+.46*broad)*(.90+.20*fines);
+        float joint=sin(wrathSurface.y*.13+wrathSurface.x*.016-wrathSurface.z*.025+warp.x*12.+coarse*4.3);
+        float strata=smoothstep(.42,.89,abs(joint))*smoothstep(.32,.69,coarse);
+        float veins=smoothstep(.53,.85,stone)*smoothstep(.18,.48,slope);
+        float rockShade=(.43+1.02*stone)*(.78+.33*coarse+.065*bedding)*(.62+.68*broad);
+        rockShade*=1.-strata*.17+veins*.25;
+        float grit=texture2D(wrathRockDetail,wrathPoint.xz/7.3+warp.xz*.5).r;
+        float ashShade=(.69+.59*ash)*(.70+.57*broad)*(.81+.32*fines)*(.82+.34*grit);
         diffuseColor.rgb*=mix(ashShade,rockShade,side);
         // Warm-brown scoria and light ash scree occur in patches, distinct
         // from the continuous blue-black slag on the exposed slopes.
@@ -428,14 +475,14 @@ function terrainMaterial(tex: DataTexture) {
         float moved=wrathPoint.y-wrathSurface.y;
         float exposed=smoothstep(7.,62.,moved);
         float deposit=smoothstep(1.2,18.,-moved);
-        vec3 newlyBroken=vec3(.15,.139,.13)*(.60+.64*stone+.23*coarse);
-        vec3 freshScree=vec3(.19,.158,.128)*(.70+.60*ash);
-        diffuseColor.rgb=mix(diffuseColor.rgb,newlyBroken,exposed*(.37+.25*side));
+        vec3 newlyBroken=vec3(.105,.087,.072)*(.54+.84*stone+.34*coarse);
+        vec3 freshScree=vec3(.13,.102,.082)*(.60+.78*ash+.19*fines);
+        diffuseColor.rgb=mix(diffuseColor.rgb,newlyBroken,exposed*(.47+.31*side));
         diffuseColor.rgb=mix(diffuseColor.rgb,freshScree,deposit*.59);
       `,
       );
   };
-  mat.customProgramCacheKey = () => 'wrath-slag-terrain-v2';
+  mat.customProgramCacheKey = () => 'wrath-slag-terrain-v3';
   return mat;
 }
 
@@ -499,7 +546,7 @@ export function wrathSlideRoute(
     let best: SlidePoint | undefined;
     let score = -Infinity;
     let bearing = heading;
-    for (const turn of [0, -0.28, 0.28, -0.58, 0.58, -0.92, 0.92]) {
+    for (const turn of [0, -0.28, 0.28, -0.58, 0.58, -0.92, 0.92, -1.24, 1.24, -1.45, 1.45]) {
       const candidate = heading + turn;
       const nx = current.x + Math.cos(candidate) * step;
       const nz = current.z + Math.sin(candidate) * step * 0.88;
@@ -743,17 +790,21 @@ function foothillRubble(compact: boolean) {
     aColor = new Color('#4c4746'),
     bColor = new Color('#7c6a5f');
   for (let i = 0; i < count; i++) {
-    const a = hash(i, 5) * TAU;
-    const r = 240 + 650 * Math.sqrt(hash(i, 8));
+    // Broken stone lies in irregular alluvial clusters rather than
+    // uniformly sized isolated dots over the Anfauglith.
+    const clustered = i % 4 !== 0;
+    const a = clustered ? ((i % 7) * TAU) / 7 + (hash(i, 5) - 0.5) * 0.59 : hash(i, 5) * TAU;
+    const r = clustered ? 262 + 510 * hash(i, 8) ** 1.25 : 240 + 650 * Math.sqrt(hash(i, 8));
     const x = Math.cos(a) * r,
       z = Math.sin(a) * r * 0.68 - 120;
-    const size = 0.65 + 7.4 * hash(i, 11) ** 2;
+    const size = 0.48 + (clustered ? 9.7 : 5.4) * hash(i, 11) ** 2.7;
     const h = wrathHeight(x, z);
     const nearGate = Math.abs(x) < 105 && z > -40 && z < 170;
     const movingGround = Math.abs(h - wrathAftermathHeight(x, z)) > 3;
     obj.position.set(x, h - size * 0.12, z);
     obj.rotation.set(hash(i, 13) * TAU, hash(i, 17) * TAU, hash(i, 19) * TAU);
-    obj.scale.setScalar(nearGate || movingGround ? 0.001 : size);
+    const scale = nearGate || movingGround ? 0.001 : size;
+    obj.scale.set(scale, scale * (0.43 + 0.55 * hash(i, 27)), scale * (0.73 + 0.56 * hash(i, 31)));
     obj.updateMatrix();
     mesh.setMatrixAt(i, obj.matrix);
     c.copy(aColor).lerp(bColor, hash(i, 21));

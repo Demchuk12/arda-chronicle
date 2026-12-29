@@ -19,6 +19,7 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { terrainNoise, terrainNoiseSize } from '../terrain-noise';
+import { NUMENOR_TRAINS, numenorTrainFront } from './ocean';
 
 export const NUMENOR_FOG_COLOR = 0x758695;
 export const NUMENOR_FOG_DENSITY = 0.00019;
@@ -358,38 +359,29 @@ export function createNumenorAtmosphere(
       .copy(warm)
       .lerp(stormLight, storm)
       .lerp(late, aftermath * 0.48);
-    key.intensity = mix(2.35, 0.64, storm) + flash * 0.86 - aftermath * 0.42;
+    key.intensity = mix(2.35, 0.96, storm) + flash * 0.86 - aftermath * 0.42;
     fill.color.copy(clearBounce).lerp(stormBounce, storm);
     fill.groundColor.copy(sandBounce).lerp(stormGround, storm);
-    fill.intensity = mix(1.36, 1.1, storm) + flash * 0.34;
-    rim.intensity = mix(0.82, 0.65, storm) + aftermath * 0.18;
+    fill.intensity = mix(1.36, 1.24, storm) + flash * 0.34;
+    rim.intensity = mix(0.82, 0.78, storm) + aftermath * 0.18;
 
     // The three moving mist bands follow the actual western swell
     // trajectories. Their elevation is injected from the ocean sampler;
     // white-water geometry and foam belong exclusively to the sea.
-    const trains = [
-      { start: 0.27, end: 0.65, from: -1160, to: 1150, bend: 0.84 },
-      { start: 0.34, end: 0.74, from: -1230, to: 1020, bend: 2.6 },
-      { start: 0.4, end: 0.81, from: -1320, to: 1050, bend: 4.4 },
-    ] as const;
     const waveCount = Math.round(wisps.length * 0.74);
     for (const [index, p] of wisps.entries()) {
       const age = fract(p.offset + time * mix(0.065, 0.1, p.speed));
       const shape = swell(0, 0.18, 0.64, 1, age);
       if (index < waveCount) {
-        const train = trains[index % trains.length];
-        const travel = ease(train.start, train.end, phase);
+        const train = NUMENOR_TRAINS[index % NUMENOR_TRAINS.length];
         p.z = mix(-690, 690, p.seed) + 50 * Math.sin(p.angle + age) + 56 * age;
-        const front =
-          mix(train.from, train.to, travel) +
-          42 * Math.sin(p.z * 0.006 + train.bend) +
-          18 * Math.sin(p.z * 0.018 - train.bend);
+        const front = numenorTrainFront(p.z, phase, train);
         // The light mist blows ahead of the crest, with the tallest part of
         // each wisp still near the actual sloping water surface.
         p.x = front - crestShift(front, p.z, phase) + mix(-34, 25, p.offset) + 52 * age;
         p.y =
           waterHeight(p.x, p.z, phase, time) + 7 + (10 + 23 * p.speed) * Math.sin(age * Math.PI);
-        p.size = mix(85, 188, age) * mix(0.74, 1.12, p.speed);
+        p.size = mix(65, 167, age) * mix(0.74, 1.12, p.speed);
         const waveLife = swell(
           train.start + 0.015,
           train.start + 0.08,
@@ -397,7 +389,7 @@ export function createNumenorAtmosphere(
           train.end + 0.05,
           phase,
         );
-        p.alpha = breaking * shape * waveLife * mix(0.11, 0.24, p.seed);
+        p.alpha = breaking * shape * waveLife * mix(0.15, 0.3, p.seed);
       } else {
         // A separate low marine-mist population fades in after the land
         // disappears. No particle teleports at the storm/aftermath cut.

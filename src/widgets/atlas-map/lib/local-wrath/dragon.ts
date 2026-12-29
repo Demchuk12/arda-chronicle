@@ -227,19 +227,23 @@ function wing(
 export function wrathDragonPose(phase: number) {
   const travel = clamp((phase - 0.255) / 0.19);
   const fall = travel * travel;
-  const hit = ease(0.35, 0.44, phase);
+  const hit = ease(0.36, 0.429, phase);
+  // The creature tumbles into the central failing massif, not through the
+  // still-upright eastern peak. Its nose pitches down and wings fold
+  // under their own weight. The last trajectory descends into rock.
+  const burial = ease(0.405, 0.432, phase);
   return {
-    visible: phase >= 0.255 && phase <= 0.452,
+    visible: phase >= 0.255 && phase <= 0.432,
     position: [
-      -375 + 525 * travel,
-      866 - 810 * fall,
-      -970 + 770 * ease(0.255, 0.447, phase),
+      -375 + 385 * ease(0.255, 0.422, phase),
+      866 - 790 * fall - 185 * burial,
+      -970 + 695 * ease(0.255, 0.423, phase),
     ] as Point,
-    yaw: 0.46 + hit * 0.58,
-    pitch: -0.12 + (-0.95 - 0.1 * Math.sin(travel * 6)) * fall,
-    bank: 0.16 + hit * 0.58,
-    left: 0.08 + 0.36 * Math.sin(travel * 9 + 0.2) - hit * 0.3,
-    right: -0.06 - 0.31 * Math.sin(travel * 9 + 0.7) - hit * 0.17,
+    yaw: 0.42 - hit * 0.29,
+    pitch: -0.1 + (1.22 + 0.08 * Math.sin(travel * 6)) * fall + hit * 0.28,
+    bank: 0.16 + hit * 0.4,
+    left: 0.08 + 0.36 * Math.sin(travel * 9 + 0.2) * (1 - hit) + hit * 1.17,
+    right: -0.06 - 0.31 * Math.sin(travel * 9 + 0.7) * (1 - hit) - hit * 1.12,
   };
 }
 

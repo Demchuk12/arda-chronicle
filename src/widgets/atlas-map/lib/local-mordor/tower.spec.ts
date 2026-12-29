@@ -58,6 +58,25 @@ describe('local Dark Tower', () => {
     tower.dispose();
   });
 
+  it('anchors the staggered ashlar coordinates to rigid fracture geometry', () => {
+    const tower = createMordorTower(true, mordorHeight);
+    const part = tower.root.children.find(
+      (obj): obj is Mesh =>
+        obj instanceof Mesh && !(obj instanceof InstancedMesh) && obj.position.y > 250,
+    )!;
+    const p = part.geometry.getAttribute('position'),
+      stone = part.geometry.getAttribute('stoneAtlas');
+    expect(stone.count).toBe(p.count);
+    expect(stone.getX(0)).toBeCloseTo(p.getX(0) + part.position.x, 3);
+    expect(stone.getY(0)).toBeCloseTo(p.getY(0) + part.position.y, 3);
+    expect(stone.getZ(0)).toBeCloseTo(p.getZ(0) + part.position.z, 3);
+    const snapshot = Array.from(stone.array);
+    tower.update(0.71, 8.2);
+    expect(Array.from(stone.array)).toEqual(snapshot);
+    tower.update(0.24, 2);
+    expect(Array.from(stone.array)).toEqual(snapshot);
+    tower.dispose();
+  });
   it('emits ordered masonry contacts and retains terrain-supported chips through a deterministic seek', () => {
     const tower = createMordorTower(true, mordorHeight);
     expect(tower.contacts.length).toBeGreaterThan(30);

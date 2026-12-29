@@ -25,6 +25,27 @@ describe('Local Angband atmospheric timing', () => {
     expect(wrathGateDust(0.62)).toBe(0);
   });
 
+  it('brings rising ash off the collapsing peaks and into the distant gate apron', () => {
+    const atmosphere = createWrathAtmosphere(true, wrathHeight);
+    const dust = atmosphere.root.getObjectByName(
+      'Three independent slope avalanches and gate dust',
+    ) as Mesh<InstancedBufferGeometry>;
+    const body = dust.geometry.getAttribute('body');
+    atmosphere.update(0.48, 6);
+    const raised = Array.from(
+      { length: dust.geometry.instanceCount },
+      (_, i) => body.getY(i) - wrathHeightAt(body.getX(i), body.getZ(i), 0.48),
+    );
+    expect(Math.max(...raised)).toBeGreaterThan(90);
+    atmosphere.update(0.55, 7);
+    expect(
+      Array.from({ length: dust.geometry.instanceCount }, (_, i) => body.getZ(i)).some(
+        (z) => z > 150,
+      ),
+    ).toBe(true);
+    atmosphere.dispose();
+  });
+
   it('anchors visible billows to the actual moving slopes, limits compact count and restores deterministic seeks', () => {
     const atmosphere = createWrathAtmosphere(true, wrathHeight);
     const dust = atmosphere.root.getObjectByName(

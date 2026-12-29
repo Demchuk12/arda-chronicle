@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import {
   audit,
@@ -38,6 +39,21 @@ async function stepForward(page: Page) {
   expect(boundary - range.value).toBeLessThanOrEqual(8);
   for (let step = range.value; step < boundary; step++) await slider.press('ArrowRight');
   await expect(page).toHaveURL(/t=FA-588(?:&|$)/);
+}
+
+/** Caption progress is a floored integer; consider the corresponding interval
+ * of the authored local action. A slow software GPU can legitimately stop
+ * one beat later than the initial RAF observation. */
+function captionsAtProgress(progress: number): readonly string[] {
+  const low = ((progress * 18020) / 100 - 1300) / 13000;
+  const high = (((progress + 1) * 18020) / 100 - 1300) / 13000;
+  const ranges = [
+    [0.24, 0.255, 'Анґбанд і вершини Танґородріму'],
+    [0.255, 0.4, 'Падіння Анкалаґона'],
+    [0.4, 0.5, 'Обвал Танґородріму'],
+    [0.5, 0.6, 'Руїни Анґбанда'],
+  ] as const;
+  return ranges.filter(([start, end]) => high >= start && low <= end).map(([, , label]) => label);
 }
 
 async function forward(page: Page) {
@@ -86,7 +102,8 @@ async function pauseFirstRevealedFrame(page: Page) {
       if (
         canvas?.getAttribute('data-cinematic-stage') !== stage ||
         !progress ||
-        progress.value < 30
+        progress.value < 30 ||
+        !dialog?.querySelector('.active-beat')?.textContent?.trim()
       )
         return false;
       const button = [...dialog!.querySelectorAll('button')].find(
@@ -136,13 +153,28 @@ for (const [device, viewport] of [
       await twoPaints(page);
       await expect(canvas(page)).toHaveAttribute('data-cinematic-stage', STAGE);
       const frozenProgress = await progress(page).getAttribute('value');
-      const frozen = await canvas(page).screenshot({ animations: 'disabled' });
+      const story = scene(page).locator('.active-beat');
+      await expect(story).toBeVisible();
+      const frozenCaption = (await story.textContent())?.trim() ?? '';
+      expect(captionsAtProgress(Number(frozenProgress))).toContain(frozenCaption);
+      expect(
+        (await audit(page)).localFrames.some((frame) => frame.draws > 5 && frame.triangles > 1000),
+      ).toBe(true);
+      const picture = test.info().outputPath('war-of-wrath' + device + '-paused.png');
+      const frozen = await canvas(page).screenshot({
+        path: picture,
+        animations: 'disabled',
+        timeout: 60_000,
+      });
       await page.waitForTimeout(750);
       await expect(progress(page)).toHaveAttribute('value', frozenProgress!);
-      expect((await canvas(page).screenshot({ animations: 'disabled' })).equals(frozen)).toBe(true);
+      await expect(story).toHaveText(frozenCaption);
+      expect(
+        (await canvas(page).screenshot({ animations: 'disabled', timeout: 60_000 })).equals(frozen),
+      ).toBe(true);
       await test
         .info()
-        .attach('paused-war-of-wrath-' + device, { body: frozen, contentType: 'image/png' });
+        .attach('paused-war-of-wrath-' + device, { path: picture, contentType: 'image/png' });
 
       await resume(page).click();
       await expect
@@ -164,7 +196,10 @@ for (const [device, viewport] of [
               canvas?.hasAttribute('data-cinematic-stage') ||
               canvas?.hasAttribute('data-cinematic-stage-state') ||
               !progress ||
-              progress.value < 73
+              progress.value < 73 ||
+              !canvas?.hasAttribute('data-geography-phase') ||
+              dialog?.querySelector('.eyebrow span')?.textContent?.trim() !==
+                'Море поглинає Белеріанд'
             )
               return false;
             const button = [...dialog!.querySelectorAll('button')].find(
@@ -179,9 +214,20 @@ for (const [device, viewport] of [
         );
         await expect(resume(page)).toBeVisible();
         await twoPaints(page);
-        const global = await canvas(page).screenshot({ animations: 'disabled' });
+        await expect(
+          scene(page).getByText('Море поглинає Белеріанд', { exact: true }),
+        ).toBeVisible();
+        await expect(scene(page).locator('.active-beat')).toHaveCount(0);
+        const globalPicture = test.info().outputPath('wrath-global-flood.png');
+        const global = await canvas(page).screenshot({
+          path: globalPicture,
+          animations: 'disabled',
+          timeout: 60_000,
+        });
         expect(global.equals(frozen)).toBe(false);
-        await test.info().attach('wrath-global-flood', { body: global, contentType: 'image/png' });
+        await test
+          .info()
+          .attach('wrath-global-flood', { path: globalPicture, contentType: 'image/png' });
         await resume(page).click();
       }
       await restore(page, after, device === 'desktop' ? 70_000 : 30_000);
@@ -191,14 +237,24 @@ for (const [device, viewport] of [
       const restored = await audit(page);
       expect(restored.contexts).toBe(initial.contexts);
       expect(restored.lost).toBe(initial.lost);
+      const profile = test.info().outputPath('war-of-wrath-' + device + '-gl-profile' + '.json');
+      await writeFile(
+        profile,
+        JSON.stringify(
+          {
+            pausedProgress: Number(frozenProgress),
+            pausedCaption: frozenCaption,
+            initial: initial.gpu,
+            beforeRestore: beforeRestore.gpu,
+            restored: restored.gpu,
+            submittedLocalFrames: restored.localFrames,
+          },
+          null,
+          2,
+        ),
+      );
       await test.info().attach('war-of-wrath-' + device + '-gl-profile', {
-        body: JSON.stringify({
-          pausedProgress: Number(frozenProgress),
-          initial: initial.gpu,
-          beforeRestore: beforeRestore.gpu,
-          restored: restored.gpu,
-          submittedLocalFrames: restored.localFrames,
-        }),
+        path: profile,
         contentType: 'application/json',
       });
 
@@ -221,12 +277,14 @@ test('a late War of Wrath scene import cannot replace the already-latched fallba
     await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'fallback', {
       timeout: 60_000,
     });
+    await expect(scene(page).locator('.active-beat')).toHaveCount(0);
     // Held lazy import misses the approach deadline. Even a successful late
     // response cannot cut from the map into an already-running chapter.
     gate.release();
     await expect.poll(gate.delivered, { timeout: 30_000 }).toBeGreaterThan(0);
     await twoPaints(page);
     await expect(canvas(page)).not.toHaveAttribute('data-cinematic-stage', STAGE);
+    await expect(scene(page).locator('.active-beat')).toHaveCount(0);
     await skip(page).click();
     await restore(page, after);
     await page.waitForLoadState('networkidle', { timeout: 30_000 });
@@ -257,6 +315,7 @@ test('a failed War of Wrath scene import falls back; archival and reduced-motion
   await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'fallback', {
     timeout: 45_000,
   });
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   await expect(pause(page)).toBeEnabled({ timeout: 45_000 });
   await expect
     .poll(async () => Number(await progress(page).getAttribute('value')), { timeout: 25_000 })
@@ -269,6 +328,7 @@ test('a failed War of Wrath scene import falls back; archival and reduced-motion
   await timeline(page).press('ArrowLeft');
   await expect(page).toHaveURL(/t=FA-587(?:&|$)/);
   await expect(scene(page).getByText('Архівний погляд назад')).toBeVisible();
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   await expect(pause(page)).toBeEnabled({ timeout: 45_000 });
   await skip(page).click();
   await restore(page, 'FA-587');
@@ -276,6 +336,7 @@ test('a failed War of Wrath scene import falls back; archival and reduced-motion
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await stepForward(page);
   await restore(page, after);
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   const final = await audit(page);
   expect(gate.requests()).toBe(requests);
   expect(final.markers.slice(markerCount).some((entry) => entry.after !== null)).toBe(false);

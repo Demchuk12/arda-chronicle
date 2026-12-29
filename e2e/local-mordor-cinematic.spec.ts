@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import {
   audit,
@@ -14,6 +15,22 @@ test.describe.configure({ timeout: 180_000 });
 
 const STAGE = 'barad-dur-local';
 const STAGE_MODULE = 'arda-local-mordor-stage';
+
+/** Caption progress is a floored integer; consider the corresponding interval
+ * of the authored local action. A slow software GPU can legitimately stop
+ * one beat later than the initial RAF observation. */
+function captionsAtProgress(progress: number): readonly string[] {
+  const low = ((progress * 19300) / 100 - 1300) / 12000;
+  const high = (((progress + 1) * 19300) / 100 - 1300) / 12000;
+  const ranges = [
+    [0.24, 0.35, 'Барад-дур над Мордором'],
+    [0.35, 0.5, 'Руйнування верхніх веж'],
+    [0.5, 0.65, 'Падають стіни фортеці'],
+    [0.65, 0.76, 'Пил над руїнами Барад-дура'],
+  ] as const;
+  return ranges.filter(([start, end]) => high >= start && low <= end).map(([, , label]) => label);
+}
+
 async function forward(page: Page) {
   await page.getByRole('button', { name: 'Четверта епоха' }).click();
   await expect(scene(page)).toBeVisible({ timeout: 30_000 });
@@ -54,22 +71,50 @@ test('Barad-dûr is loaded on demand and the actual mobile local scene freezes a
   const progress = scene(page).getByRole('progressbar');
   // The first local frame is intentionally covered by a cloud cut. Wait past the
   // 24% action-phase reveal (about 28% chapter progress) to test the visible scene.
-  await expect
-    .poll(async () => Number(await progress.getAttribute('value')), { timeout: 30_000 })
-    .toBeGreaterThanOrEqual(29);
-  await expect(canvas(page)).toHaveAttribute('data-cinematic-stage', STAGE);
-  await pause.click();
+  await page.waitForFunction(
+    (stage) => {
+      const canvas = document.querySelector('.sheet canvas');
+      const dialog = document.querySelector('ac-scene-caption');
+      if (
+        canvas?.getAttribute('data-cinematic-stage') !== stage ||
+        (dialog?.querySelector('progress')?.value ?? 0) < 29 ||
+        !dialog?.querySelector('.active-beat')?.textContent?.trim()
+      )
+        return false;
+      const button = [...(dialog?.querySelectorAll('button') ?? [])].find(
+        (candidate) => candidate.textContent?.trim() === 'Призупинити',
+      );
+      if (!button || button.disabled) return false;
+      button.click();
+      return true;
+    },
+    STAGE,
+    { timeout: 60_000, polling: 'raf' },
+  );
   await expect(resume).toBeVisible();
   await twoPaints(page);
   await expect(canvas(page)).toHaveAttribute('data-cinematic-stage', STAGE);
   const frozenProgress = Number(await progress.getAttribute('value'));
-  const frozen = await canvas(page).screenshot({ animations: 'disabled' });
+  const story = scene(page).locator('.active-beat');
+  await expect(story).toBeVisible();
+  const frozenCaption = (await story.textContent())?.trim() ?? '';
+  expect(captionsAtProgress(Number(frozenProgress))).toContain(frozenCaption);
+  expect(
+    (await audit(page)).localFrames.some((frame) => frame.draws > 5 && frame.triangles > 1000),
+  ).toBe(true);
+  const picture = test.info().outputPath('mordor-mobile-paused.png');
+  const frozen = await canvas(page).screenshot({
+    path: picture,
+    animations: 'disabled',
+    timeout: 60_000,
+  });
   await page.waitForTimeout(750);
   await expect(progress).toHaveAttribute('value', String(frozenProgress));
-  const frozenAgain = await canvas(page).screenshot({ animations: 'disabled' });
+  await expect(story).toHaveText(frozenCaption);
+  const frozenAgain = await canvas(page).screenshot({ animations: 'disabled', timeout: 60_000 });
   expect(frozenAgain.equals(frozen)).toBe(true);
   await test.info().attach('paused-mobile-local-stage', {
-    body: frozen,
+    path: picture,
     contentType: 'image/png',
   });
 
@@ -87,16 +132,25 @@ test('Barad-dûr is loaded on demand and the actual mobile local scene freezes a
   expect(final.contexts).toBe(initial.contexts);
   expect(final.lost).toBe(initial.lost);
   expect(errors).toEqual([]);
-  await test.info().attach('local-stage-webgl-profile', {
-    body: JSON.stringify({
-      pausedProgress: frozenProgress,
-      initial: initial.gpu,
-      beforeSkip: beforeSkip.gpu,
-      restored: final.gpu,
-      submittedLocalFrames: final.localFrames,
-    }),
-    contentType: 'application/json',
-  });
+  const profile = test.info().outputPath('local-stage-webgl-profile' + '.json');
+  await writeFile(
+    profile,
+    JSON.stringify(
+      {
+        pausedProgress: frozenProgress,
+        pausedCaption: frozenCaption,
+        initial: initial.gpu,
+        beforeSkip: beforeSkip.gpu,
+        restored: final.gpu,
+        submittedLocalFrames: final.localFrames,
+      },
+      null,
+      2,
+    ),
+  );
+  await test
+    .info()
+    .attach('local-stage-webgl-profile', { path: profile, contentType: 'application/json' });
 });
 
 test('skipping while the local scene module is still loading restores the atlas and ignores its late result', async ({
@@ -144,6 +198,7 @@ test('a failed local scene import falls back to the map cinematic; archival and 
   await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'fallback', {
     timeout: 45_000,
   });
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   await expect(scene(page).getByRole('button', { name: 'Призупинити' })).toBeEnabled({
     timeout: 45_000,
   });
@@ -160,6 +215,7 @@ test('a failed local scene import falls back to the map cinematic; archival and 
   const requests = gate.requests();
   await page.getByRole('button', { name: 'Третя епоха' }).click();
   await expect(scene(page).getByText('Архівний погляд назад')).toBeVisible();
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   await expect(scene(page).getByRole('button', { name: 'Призупинити' })).toBeEnabled({
     timeout: 45_000,
   });
@@ -169,6 +225,7 @@ test('a failed local scene import falls back to the map cinematic; archival and 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: 'Четверта епоха' }).click();
   await restore(page, 'FO-1');
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   const final = await audit(page);
   expect(gate.requests()).toBe(requests);
   expect(final.markers.slice(markerCount).some((entry) => entry.after !== null)).toBe(false);

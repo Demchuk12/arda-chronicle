@@ -1,0 +1,5 @@
+# Local Mordor cinematic: reconstruction notes
+
+_The Return of the King_, Book VI, chapter 3 (Mount Doom) and chapter 4 (The Field of Cormallen) describe Orodruin's violent activity, the collapse of Barad-dûr and the end of Sauron's power. Appendix B dates the event to 25 March, TA 3019. The book describes an enormous fortress founded on a rocky height, with walls and towers; the exact profile and dimensions are not given.
+
+The original procedural fortress, multiple tiers, masonry courses, iron bridge, local basalt promontory, Orodruin crater, gully fans, stone palette, relative distance between the reconstructed landmarks, compressed sequence of fracture contacts and rolling cloud are artistic interpretation, not a canonical survey or a film replica. In particular, the low remnant at the end represents a shattered stone scar and debris upon the natural crag, not the intact magical foundations surviving the destruction of the Ring. The local rocky geography is not a change to the atlas continent; only the separate established local chapter is rendered here.
