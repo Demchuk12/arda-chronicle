@@ -21,11 +21,19 @@ test('the ambiguous Grey Mountains search keeps the two mountain ranges separate
   await options.first().click();
   await expect(page).toHaveURL(/place=grey-mountains/);
   await expect(page).toHaveURL(/t=TA-3019/);
+  await expect(
+    page.getByRole('complementary', { name: 'Сірі гори', exact: true }).getByText('Існування'),
+  ).toBeVisible();
   await search.fill('Давні Сірі гори');
   await page.getByRole('option', { name: /Давні Сірі гори/ }).click();
   await expect(page).toHaveURL(/place=ancient-grey-mountains/);
   await expect(page).toHaveURL(/t=YT-1098/);
-  await expect(page.getByRole('complementary', { name: 'Давні Сірі гори' })).toBeVisible();
+  const ancient = page.getByRole('complementary', { name: 'Давні Сірі гори' });
+  await expect(ancient).toBeVisible();
+  await expect(ancient.getByText('Період реконструкції', { exact: true })).toBeVisible();
+  await expect(
+    ancient.getByText('Межі показу на карті, не дати виникнення чи зникнення.'),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Давні Сірі гори', exact: true })).toHaveCount(1);
 });
 
@@ -36,6 +44,9 @@ test('source articles link the early mountain ranges and the awakening places', 
   await page.getByRole('link', { name: 'Жовтими горами', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Жовті гори', exact: true })).toBeVisible();
   await expect(page.getByText(/Відсутність пасма на мапі V/)).toBeVisible();
+  await expect(
+    page.locator('.ac-facts').getByText('Період реконструкції', { exact: true }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Червоних гір', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Орокарні', exact: true })).toBeVisible();
   await expect(page.getByText(/Аннали Аману.*§ 41/)).toBeVisible();

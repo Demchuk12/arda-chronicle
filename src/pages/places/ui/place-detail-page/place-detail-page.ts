@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ARTIFACTS } from '@entities/artifact';
 import { BATTLES, BATTLE_MARKERS } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
-import { PLACE_KIND_LABELS, placeBySlug, placeNameAt, placeSpanLabel } from '@entities/place';
+import { PLACE_KIND_LABELS, placeBySlug, placeDateWindow, placeNameAt } from '@entities/place';
 import { findGuidedJourney } from '@features/guided-journey';
 import { formatParam, formatShort, nameTab, parseDate } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
@@ -50,10 +50,7 @@ export class PlaceDetailPage {
       : undefined;
   });
 
-  protected readonly spanLabel = computed(() => {
-    const place = this.place();
-    return place ? placeSpanLabel(place) : 'Із давніх часів';
-  });
+  protected readonly dateWindow = placeDateWindow;
 
   protected readonly battles = computed(() => {
     const s = this.slug();

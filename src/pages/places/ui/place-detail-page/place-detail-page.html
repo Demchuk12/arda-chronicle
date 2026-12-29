@@ -36,8 +36,14 @@
         <dl class="ac-facts">
           <dt>Вид</dt>
           <dd>{{ kindLabels[p.kind] }}</dd>
-          <dt>Існування</dt>
-          <dd>{{ spanLabel() }}</dd>
+          @let window = dateWindow(p);
+          <dt>{{ window.label }}</dt>
+          <dd>
+            {{ window.span }}
+            @if (window.caveat; as caveat) {
+              <div>{{ caveat }}</div>
+            }
+          </dd>
         </dl>
 
         <section class="ac-section">

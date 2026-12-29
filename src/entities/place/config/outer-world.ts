@@ -39,6 +39,7 @@ export const OUTER_WORLD_PLACES: readonly PlaceEntry[] = [
     coords: [340, 2140],
     labelSide: 'end',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: AFTER_WAR,
     summary:
       'Окремий материк на півдні та південному сході давньої Арди, відділений від Середзем’я Війною валар.',
@@ -54,6 +55,7 @@ export const OUTER_WORLD_PLACES: readonly PlaceEntry[] = [
     coords: [2733, 1080],
     labelSide: 'start',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: OLD_WORLD,
     summary: 'Далекий східний материк пласкої Арди, відділений від Середзем’я Східним морем.',
     retelling:
@@ -68,6 +70,7 @@ export const OUTER_WORLD_PLACES: readonly PlaceEntry[] = [
     coords: [2791, 670],
     labelSide: 'start',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: OLD_WORLD,
     summary: 'Великий вигнутий гірський хребет на далекому сході Арди, відповідник Пелорі.',
     retelling:
@@ -82,6 +85,7 @@ export const OUTER_WORLD_PLACES: readonly PlaceEntry[] = [
     coords: [1140, 1920],
     labelSide: 'end',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: OLD_WORLD,
     summary:
       'Південне внутрішнє море давнього Середзем’я, яке згодом стало частиною великого міжматерикового водного проходу.',
@@ -97,6 +101,7 @@ export const OUTER_WORLD_PLACES: readonly PlaceEntry[] = [
     coords: [2530, 900],
     labelSide: 'start',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: OLD_WORLD,
     summary: 'Океан між Середзем’ям і далеким східним материком, Землею Сонця.',
     retelling:

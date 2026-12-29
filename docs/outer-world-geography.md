@@ -64,3 +64,13 @@ These articles contain no invented volcanic characteristics, settlements,
 or peoples. Representative positions are intentionally approximate and
 do not purport to locate ancient summits. The new place records themselves
 do not change global terrain or coastline geometry.
+
+## Date window in the interface
+
+The nine early outer-world and distant-range records whose visibility is
+limited to a reconstruction carry `dateWindowKind: 'reconstruction'`.
+Their map-place panel and article show **Період реконструкції**, with a
+visible note distinguishing the atlas display interval from the creation
+or disappearance of the landform. The existing `exists` intervals,
+coast geometry, search selection and ordinary historical place labels
+remain unchanged. Ered Mithrin still uses the ordinary place date label.

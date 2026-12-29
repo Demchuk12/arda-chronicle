@@ -1,10 +1,52 @@
 import { WORLD_LABELS } from '../../atlas/config/world';
 import { BOOK_TITLES } from '@shared/model';
 import { describe, expect, it } from 'vitest';
-import { placeBySlug } from '../config/places';
-import { placeDate, placeVisibleAt, searchPlaces } from './place-search';
+import { PLACES, placeBySlug } from '../config/places';
+import {
+  placeDate,
+  placeDateWindow,
+  placeSpanLabel,
+  placeVisibleAt,
+  searchPlaces,
+} from './place-search';
 
 describe('the early-world encyclopedia', () => {
+  it('labels only the documented reconstruction windows without altering their intervals', () => {
+    const reconstructionSlugs = [
+      'ancient-grey-mountains',
+      'dark-land',
+      'east-sea',
+      'lands-of-sun',
+      'mountains-of-the-wind',
+      'orocarni',
+      'sea-of-ringil',
+      'walls-of-sun',
+      'yellow-mountains',
+    ];
+    expect(
+      PLACES.filter((place) => place.dateWindowKind === 'reconstruction')
+        .map((place) => place.slug)
+        .sort(),
+    ).toEqual(reconstructionSlugs);
+
+    for (const slug of reconstructionSlugs) {
+      const place = placeBySlug(slug)!;
+      expect(placeDateWindow(place)).toEqual({
+        label: 'Період реконструкції',
+        span: placeSpanLabel(place),
+        caveat: 'Межі показу на карті, не дати виникнення чи зникнення.',
+      });
+    }
+
+    for (const slug of ['dale', 'grey-mountains']) {
+      const place = placeBySlug(slug)!;
+      expect(placeDateWindow(place)).toEqual({
+        label: 'Існування',
+        span: placeSpanLabel(place),
+      });
+    }
+  });
+
   it('selects the separate Dark Land only after the Battle of the Powers', () => {
     const place = placeBySlug('dark-land')!;
     expect(placeVisibleAt(place, { era: 'YT', year: 1098 })).toBe(false);

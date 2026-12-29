@@ -20,8 +20,20 @@ test('search navigates to the independent Dark Land when historically appropriat
   await page.getByRole('option', { name: /Темна Земля/ }).click();
   await expect(page).toHaveURL(/t=YT-1099/);
   await expect(page).toHaveURL(/place=dark-land/);
-  await expect(page.getByRole('complementary', { name: 'Темна Земля' })).toBeVisible();
+  const panel = page.getByRole('complementary', { name: 'Темна Земля' });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText('Період реконструкції', { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText('Межі показу на карті, не дати виникнення чи зникнення.'),
+  ).toBeVisible();
+  await expect(panel.getByText('Існування', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Темна Земля', exact: true })).toHaveCount(1);
+  const panelDate = await panel.locator('dl dd').innerText();
+  await panel.getByRole('link', { name: 'Сторінка місця' }).click();
+  const facts = page.locator('.ac-facts');
+  await expect(facts.getByText('Період реконструкції', { exact: true })).toBeVisible();
+  await expect(facts.locator('dd').last()).toHaveText(panelDate.replace(/\s+/g, ' '));
+  await expect(facts.getByText('Існування', { exact: true })).toHaveCount(0);
 });
 
 test('the catalog links the early drafts and uncertainty rather than invented inhabitants', async ({

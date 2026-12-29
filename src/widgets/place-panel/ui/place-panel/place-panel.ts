@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { ArdaIcon } from '@shared/ui';
 import { BATTLES } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
-import { placeNameAt, type PlaceEntry, type PlaceKind } from '@entities/place';
-import { formatParam, formatShort, type ArdaDate } from '@shared/lib';
+import { placeDateWindow, placeNameAt, type PlaceEntry, type PlaceKind } from '@entities/place';
+import { formatParam, type ArdaDate } from '@shared/lib';
 
 const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
   city: 'Місто',
@@ -50,15 +50,7 @@ export class PlacePanel {
   protected readonly displayName = computed(() => placeNameAt(this.place(), this.date()));
   protected readonly kindLabel = computed(() => KIND_LABELS[this.place().kind]);
 
-  protected readonly spanLabel = computed(() => {
-    const exists = this.place().exists;
-    if (!exists?.length) return 'Із давніх часів';
-    return exists
-      .map((s) =>
-        s.to ? `${formatShort(s.from)} — ${formatShort(s.to)}` : `від ${formatShort(s.from)}`,
-      )
-      .join('; ');
-  });
+  protected readonly dateWindow = computed(() => placeDateWindow(this.place()));
 
   protected readonly relatedBattles = computed(() => {
     const slug = this.place().slug;

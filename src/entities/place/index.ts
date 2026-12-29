@@ -4,6 +4,7 @@ export {
   PLACE_KIND_LABELS,
   normalizePlaceName,
   placeDate,
+  placeDateWindow,
   placeSpanLabel,
   placeVisibleAt,
   searchPlaces,

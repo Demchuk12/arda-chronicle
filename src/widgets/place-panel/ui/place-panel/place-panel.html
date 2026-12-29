@@ -44,8 +44,13 @@
   </div>
   @if (!planOpen()) {
     <dl class="meta">
-      <dt>Існування</dt>
-      <dd>{{ spanLabel() }}</dd>
+      <dt>{{ dateWindow().label }}</dt>
+      <dd>
+        {{ dateWindow().span }}
+        @if (dateWindow().caveat; as caveat) {
+          <div>{{ caveat }}</div>
+        }
+      </dd>
     </dl>
 
     @if (relatedBattles().length) {

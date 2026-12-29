@@ -13,6 +13,8 @@ export interface PlaceEntry {
   /** Whether this place has a marker on the atlas map: always, never, once a region fills the view, or only in a close view. */
   showOnMap: boolean | 'local' | 'near';
   exists?: Existence;
+  /** The interval bounds an atlas reconstruction, not the historically established lifetime. */
+  dateWindowKind?: 'reconstruction';
   summary: string;
   retelling: string;
   note?: string;

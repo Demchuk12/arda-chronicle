@@ -109,6 +109,22 @@ export function placeSpanLabel(place: PlaceEntry): string {
   );
 }
 
+/** Present the same visibility interval without claiming unsupported historical dates. */
+export function placeDateWindow(place: PlaceEntry): {
+  label: string;
+  span: string;
+  caveat?: string;
+} {
+  const span = placeSpanLabel(place);
+  return place.dateWindowKind === 'reconstruction'
+    ? {
+        label: 'Період реконструкції',
+        span,
+        caveat: 'Межі показу на карті, не дати виникнення чи зникнення.',
+      }
+    : { label: 'Існування', span };
+}
+
 export function searchPlaces(query: string, date: ArdaDate, kind?: PlaceKind): PlaceSearchHit[] {
   const q = normalizePlaceName(query.trim());
   const results: { hit: PlaceSearchHit; rank: number }[] = [];

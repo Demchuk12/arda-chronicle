@@ -32,6 +32,7 @@ export const DISTANT_RANGES: readonly PlaceEntry[] = [
     coords: [840, 1880],
     labelSide: 'start',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: MAP_IV_PERIOD,
     summary: 'Давнє південно-західне пасмо Середзем’я на докатастрофічній мапі IV «Амбарканти».',
     retelling:
@@ -46,6 +47,7 @@ export const DISTANT_RANGES: readonly PlaceEntry[] = [
     coords: [1470, 1870],
     labelSide: 'end',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: MAP_IV_PERIOD,
     summary: 'Давнє південно-східне гірське пасмо, зображене у ранній космографії Толкіна.',
     retelling:
@@ -60,6 +62,7 @@ export const DISTANT_RANGES: readonly PlaceEntry[] = [
     coords: [2000, 1050],
     labelSide: 'start',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: MAP_IV_PERIOD,
     summary: 'Давній гірський рубіж на захід від Гільдоріену в ранніх схемах Середзем’я.',
     retelling:
@@ -79,6 +82,7 @@ export const DISTANT_RANGES: readonly PlaceEntry[] = [
     coords: [2163, 256],
     labelSide: 'end',
     showOnMap: false,
+    dateWindowKind: 'reconstruction',
     exists: [{ from: { era: 'YT', year: 1 }, to: { era: 'FA', year: 587 } }],
     summary: 'Червоні гори на далекому північному сході Середзем’я, поблизу колиски ельфів.',
     retelling:
