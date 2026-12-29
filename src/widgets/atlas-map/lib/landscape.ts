@@ -526,8 +526,12 @@ void main(){
   // Thickets follow the streambeds of the plains and leave lone trees on the slopes above.
   // The Field of Celebrant stays open.
   float bareLand=falloff(hills,vec2(1118.,650.),34.)*(1.-lamps)*(1.-trees);
+  // Dry open pasture should not inherit a dense woodland corridor on every
+  // synthetic erosion-tile streambed. Preserve riparian and authored stands.
+  float openTemperate=flats*(1.-dry)*(1.-floodplain)*(1.-smoothstep(.15,.55,field.y));
+  float bedAffinity=mix(.62*smoothstep(.04,.40,worn.z),.23*smoothstep(.13,.52,worn.z),openTemperate);
   wood=max(wood,fine*flats*(1.-dry)*(1.-.8*rohan)*(1.-.92*min(1.,1.6*bareLand))
-    *(.62*smoothstep(.04,.40,worn.z)*smoothstep(.34,.50,tussock.g)+.06*smoothstep(.5,.66,grit.b)));
+    *(bedAffinity*smoothstep(.34,.50,tussock.g)+.06*smoothstep(.5,.66,grit.b)));
   vec3 herbs=mix(vec3(.25,.33,.15),vec3(.66,.59,.35),straw);
   herbs=mix(herbs,vec3(.56,.52,.30),steppe);
   herbs=mix(herbs,vec3(.58,.40,.24),desert);
