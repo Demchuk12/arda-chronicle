@@ -1,0 +1,19 @@
+/* The real perspective canvas remains the only renderer. This transparent
+   surface receives pointer/touch gestures and keyboard focus, not map artwork. */
+.flight-surface {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ac-cinnabar);
+    outline-offset: -3px;
+  }
+}

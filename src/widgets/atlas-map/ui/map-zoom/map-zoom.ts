@@ -28,10 +28,12 @@ const LAYER_OPTIONS: readonly { id: MapLayer; label: string; icon: ArdaIconName 
 export class MapZoom {
   readonly styleChoice = input.required<MapStyle>();
   readonly reliefAvailable = input.required<boolean>();
+  readonly exploreAvailable = input(false);
   readonly layers = input.required<Readonly<Record<MapLayer, boolean>>>();
 
   readonly changeScale = output<number>();
   readonly resetRequested = output<void>();
+  readonly exploreRequested = output<void>();
   readonly changeStyle = output<MapStyle>();
   readonly changeLayer = output<MapLayer>();
   readonly layoutChanged = output<void>();

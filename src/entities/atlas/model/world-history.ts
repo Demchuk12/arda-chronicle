@@ -10,6 +10,8 @@ export interface CameraKeyframe {
   tilt: number;
   /** Optional flight-only heading in radians, measured from the southward eye. */
   bearing?: number;
+  /** Explicit interactive perspective; never an authored historical transition. */
+  explore?: true;
 }
 
 /** Regional stories are not geographical states. */

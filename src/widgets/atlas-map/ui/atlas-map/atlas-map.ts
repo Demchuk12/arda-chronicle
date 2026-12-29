@@ -44,6 +44,8 @@ import {
   guidedRouteKey,
   guidedSegments,
 } from './guided-route';
+import { FreeFlightController, flightKeyAction, type FreeFlightAction } from './free-flight';
+import type { ExplorationView } from '../../lib/exploration-lens';
 
 const LABEL_GAP = 16;
 const SETTLEMENTS = new Set([
@@ -96,7 +98,7 @@ const TOL_SIRION_FREED: ArdaDate = { era: 'FA', year: 465 };
   imports: [MapLegend, MapZoom, MapReference, SceneCaptionComponent],
   host: { '(document:keydown.escape)': 'skip()' },
   templateUrl: './atlas-map.html',
-  styleUrls: ['./atlas-map.scss', './guided-route.scss'],
+  styleUrls: ['./atlas-map.scss', './guided-route.scss', './free-flight.scss'],
 })
 export class AtlasMap {
   readonly trip = input<AtlasTrip>();
@@ -117,7 +119,57 @@ export class AtlasMap {
   private overviewScale = 1;
   private fitEra?: () => void;
   private readonly journey = signal<Journey | undefined>(undefined);
-  private view: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
+  private mapView: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
+  private view: CameraKeyframe = this.mapView;
+  readonly exploring = input(false);
+  readonly exploreRequested = output<void>();
+  readonly exploreUnavailable = output<void>();
+  readonly exploreExited = output<void>();
+  private readonly flightRunning = signal(false);
+  readonly flightActive = this.flightRunning.asReadonly();
+  private readonly flightSurface = viewChild<ElementRef<HTMLElement>>('flightSurface');
+  private readonly flightView = signal<ExplorationView | undefined>(undefined);
+  private flight?: FreeFlightController;
+  private savedFlightTransform?: ZoomTransform;
+  private restoreMapCamera?: (transform: ZoomTransform) => void;
+  private restoreEngraving = false;
+  private flightUnavailableSent = false;
+  private flightPointer?: { id: number; x: number; y: number; surface: HTMLElement };
+  readonly flightState = computed(() => {
+    const view = this.flightView();
+    const span = view?.span ?? 1000;
+    let landmark: ReturnType<typeof this.places>[number] | undefined;
+    if (view) {
+      let nearest = Math.min(180, Math.max(30, span * 0.18));
+      for (const place of this.places()) {
+        if (!place.shown) continue;
+        const distance = Math.hypot(place.x - view.x, place.y - view.y);
+        if (distance < nearest || (distance === nearest && place.slug === this.selected())) {
+          nearest = distance;
+          landmark = place;
+        }
+      }
+    }
+    // Internal bearing describes the eye around its target; the HUD reports
+    // conventional clockwise viewing heading (north = 0, east = 90).
+    const degrees = (-(view?.bearing ?? 0) * 180) / Math.PI;
+    return {
+      bearing: (degrees + 360) % 360,
+      pitch: ((view?.tilt ?? 0.66) * 180) / Math.PI,
+      zoom: 1000 / span,
+      span,
+      landmark: landmark?.name,
+      landmarkSlug: landmark?.slug,
+    };
+  });
+  protected readonly exploreAvailable = computed(
+    () =>
+      this.rendered() &&
+      !this.guidedActive() &&
+      !this.caption() &&
+      !this.diving() &&
+      !this.planOpen(),
+  );
   private readonly lamps = computed(() => this.date().era === 'YL');
   readonly cartouche = input.required<HTMLElement>();
   readonly west = input(0);
@@ -398,6 +450,11 @@ export class AtlasMap {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    // The queried element exists only after the conditional flight view is
+    // rendered. Focusing here avoids racing the parent render on entry.
+    afterRenderEffect(() => {
+      this.flightSurface()?.nativeElement.focus({ preventScroll: true });
+    });
     afterRenderEffect(() => {
       this.date();
       this.selected();
@@ -408,6 +465,42 @@ export class AtlasMap {
     });
     afterNextRender(() => {
       document.fonts.addEventListener('loadingdone', this.scheduleLabels);
+      const keydown = (event: KeyboardEvent) => {
+        if (!this.flight || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.closest('input,textarea,select,[contenteditable="true"]')
+        )
+          return;
+        const action = flightKeyAction(event.key);
+        if (!action) return;
+        event.preventDefault();
+        this.flight.press(action);
+      };
+      const keyup = (event: KeyboardEvent) => {
+        const action = flightKeyAction(event.key);
+        if (action) this.flight?.release(action);
+      };
+      const stopFlightMotion = () => {
+        this.releaseFlightPointer();
+        this.flight?.stopMotion();
+      };
+      const visibility = () => {
+        if (document.hidden) stopFlightMotion();
+      };
+      document.addEventListener('keydown', keydown);
+      document.addEventListener('keyup', keyup);
+      document.addEventListener('visibilitychange', visibility);
+      window.addEventListener('blur', stopFlightMotion);
+      destroy.onDestroy(() => {
+        document.removeEventListener('keydown', keydown);
+        document.removeEventListener('keyup', keyup);
+        document.removeEventListener('visibilitychange', visibility);
+        window.removeEventListener('blur', stopFlightMotion);
+        this.releaseFlightPointer();
+        this.flight?.dispose();
+        this.flight = undefined;
+      });
       destroy.onDestroy(() => {
         document.fonts.removeEventListener('loadingdone', this.scheduleLabels);
         cancelAnimationFrame(this.layoutFrame);
@@ -510,12 +603,13 @@ export class AtlasMap {
         .on('zoom', (event) => {
           const [[x, y], [right, bottom]] = visible();
           const transform = event.transform;
-          this.view = {
+          this.mapView = {
             x: transform.invertX((x + right) / 2),
             y: transform.invertY((y + bottom) / 2),
             span: (right - x) / transform.k,
             tilt: 0,
           };
+          if (!untracked(this.flightRunning)) this.view = this.mapView;
           const journey = untracked(this.journey);
           if (event.sourceEvent) journey?.skip();
           journey?.redraw();
@@ -524,7 +618,7 @@ export class AtlasMap {
             'regional',
             transform.k >= 2 || (bottom - y) / transform.k <= 1250,
           );
-          const scale = this.view.span / Math.max(1, svg.clientWidth);
+          const scale = this.mapView.span / Math.max(1, svg.clientWidth);
           svg.parentElement?.style.setProperty(
             '--map-menu-height',
             Math.max(90, svg.clientHeight - 124) + 'px',
@@ -544,7 +638,7 @@ export class AtlasMap {
           this.localView.set(scale < 1.5);
           const detail = Math.max(0, Math.min(1, (0.5 - scale) / 0.23));
           // The relief draws its own water once the ground is detailed enough.
-          const water = Math.max(0, Math.min(1, (760 - this.view.span) / 330));
+          const water = Math.max(0, Math.min(1, (760 - this.mapView.span) / 330));
           layer.style.setProperty('--track-scale', String(Math.min(1, scale * 7)));
           layer.style.setProperty('--water-ink', String(+(0.88 * (1 - water)).toFixed(3)));
           layer.style.setProperty('--settlement', String(detail));
@@ -671,6 +765,9 @@ export class AtlasMap {
         this.guidedManual = false;
         untracked(() => focusGuided(guide));
       } else untracked(focusSelected);
+      // If the user reached a different era/browser route during flight,
+      // the newly fitted ordinary map is the appropriate return camera.
+      if (untracked(this.flightRunning)) this.savedFlightTransform = zoomTransform(svg);
       selection.on('wheel.fit pointerdown.fit', () => (initial = false));
       let lastWidth = svg.clientWidth;
       let lastHeight = svg.clientHeight;
@@ -688,6 +785,12 @@ export class AtlasMap {
         if (!changed) return;
         lastWidth = svg.clientWidth;
         lastHeight = svg.clientHeight;
+        if (untracked(this.flightRunning)) {
+          // Flight has its own world-space camera; a responsive sheet resize
+          // only changes the perspective projection, never the saved D3 view.
+          untracked(this.journey)?.redraw();
+          return;
+        }
         const guide = untracked(this.guidedRoute);
         if (guide) {
           // A responsive layout change should reframe a guided stop, but
@@ -701,6 +804,13 @@ export class AtlasMap {
         focusSelected();
       });
       resize.observe(svg);
+      this.restoreMapCamera = (transform) => {
+        // The page has already restored its ordinary map layout. Do not let
+        // the ResizeObserver's next notification re-fit the saved transform.
+        lastWidth = svg.clientWidth;
+        lastHeight = svg.clientHeight;
+        selection.call(zoomer.transform, transform);
+      };
       this.focusSelected = focusSelected;
       onCleanup(() => {
         this.previous = undefined;
@@ -709,6 +819,7 @@ export class AtlasMap {
         this.fitEra = undefined;
         this.focusSelected = undefined;
         this.focusGuided = undefined;
+        this.restoreMapCamera = undefined;
         this.cancelGuidedGlide();
         resize.disconnect();
         selection.on('.zoom', null).on('.fit', null);
@@ -718,7 +829,7 @@ export class AtlasMap {
       const slug = this.selected();
       untracked(() => {
         if (this.planOpen()) this.togglePlan();
-        if (slug) this.focusSelected?.();
+        if (slug && !this.flightRunning()) this.focusSelected?.();
       });
     });
     afterRenderEffect(() => {
@@ -754,6 +865,7 @@ export class AtlasMap {
       const date = this.date();
       const trip = this.trip();
       const guided = this.guidedActive();
+      const exploring = this.exploring();
       const engraving = this.engraving();
       const visible = new Set(
         this.places()
@@ -767,8 +879,10 @@ export class AtlasMap {
       }
       if (!journey) return;
       const request =
-        !guided && trip && consumed !== trip && !compareDates(date, trip.to) ? trip : undefined;
-      if (request || guided) consumed = trip;
+        !guided && !exploring && trip && consumed !== trip && !compareDates(date, trip.to)
+          ? trip
+          : undefined;
+      if (request || guided || exploring) consumed = trip;
       journey.show(
         date,
         request?.from,
@@ -777,6 +891,138 @@ export class AtlasMap {
         request?.replay,
       );
     });
+
+    afterRenderEffect(() => {
+      const requested = this.exploring();
+      const available = this.reliefAvailable();
+      const ready = this.reliefReady();
+      const engraved = this.engraving();
+      const guided = this.guidedActive();
+      const cinematic = !!this.caption();
+      const diving = this.diving();
+      if (!requested) {
+        this.flightUnavailableSent = false;
+        untracked(() => this.leaveFlight());
+        return;
+      }
+      if (!available || guided || diving) {
+        untracked(() => {
+          this.leaveFlight();
+          if (!this.flightUnavailableSent) {
+            this.flightUnavailableSent = true;
+            this.exploreUnavailable.emit();
+          }
+        });
+        return;
+      }
+      if (cinematic) {
+        untracked(() => this.skip());
+        return;
+      }
+      if (engraved) {
+        // A direct flight URL is an explicit request for perspective, even
+        // if an earlier visit used the engraving. Restore that preference on exit.
+        this.restoreEngraving = true;
+        this.engraving.set(false);
+        return;
+      }
+      // A transient terrain load during an active flight is not context loss.
+      if (!ready && !this.flightRunning()) return;
+      if (!this.flightRunning()) untracked(() => this.enterFlight());
+    });
+  }
+
+  protected requestExplore(): void {
+    if (this.exploreAvailable()) this.exploreRequested.emit();
+  }
+
+  private enterFlight(): void {
+    if (!this.zoomer || this.flight) return;
+    this.cancelGuidedGlide();
+    this.skip();
+    this.savedFlightTransform = zoomTransform(this.svg().nativeElement);
+    this.flightRunning.set(true);
+    // The explicit selected place is the flight target; the ordinary D3
+    // pose still belongs to the map and is restored unchanged on return.
+    const place = this.places().find((item) => item.slug === this.selected() && item.shown);
+    const start = place ? { ...this.mapView, x: place.x, y: place.y } : this.mapView;
+    this.flight = new FreeFlightController(start, (view) => {
+      this.view = view;
+      this.flightView.set(view);
+      this.journey()?.redraw();
+    });
+  }
+
+  private leaveFlight(): void {
+    const saved = this.savedFlightTransform;
+    this.savedFlightTransform = undefined;
+    if (this.flight) {
+      this.releaseFlightPointer();
+      this.flight.dispose();
+      this.flight = undefined;
+      this.flightView.set(undefined);
+      this.flightRunning.set(false);
+      this.view = this.mapView;
+      if (saved) this.restoreMapCamera?.(saved);
+      this.journey()?.redraw();
+    }
+    if (this.restoreEngraving) {
+      this.restoreEngraving = false;
+      this.engraving.set(true);
+    }
+  }
+
+  /** Discrete, accessible flight controls; motion stays in the same live renderer. */
+  fly(action: FreeFlightAction): void {
+    this.flight?.command(action);
+  }
+
+  protected flightPointerDown(event: PointerEvent): void {
+    if (!this.flight || event.button !== 0 || this.flightPointer) return;
+    const surface = event.currentTarget as HTMLElement;
+    event.preventDefault();
+    surface.focus({ preventScroll: true });
+    surface.setPointerCapture(event.pointerId);
+    this.flightPointer = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      surface,
+    };
+  }
+
+  protected flightPointerMove(event: PointerEvent): void {
+    const pointer = this.flightPointer;
+    if (!pointer || pointer.id !== event.pointerId) return;
+    const dx = event.clientX - pointer.x;
+    const dy = event.clientY - pointer.y;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    this.flight?.drag(dx, dy, pointer.surface.clientWidth);
+  }
+
+  protected flightPointerEnd(event: PointerEvent): void {
+    if (this.flightPointer?.id === event.pointerId) this.releaseFlightPointer();
+  }
+
+  private releaseFlightPointer(): void {
+    const pointer = this.flightPointer;
+    this.flightPointer = undefined;
+    if (pointer?.surface.hasPointerCapture(pointer.id))
+      pointer.surface.releasePointerCapture(pointer.id);
+  }
+
+  protected flightWheel(event: WheelEvent): void {
+    if (!this.flight) return;
+    event.preventDefault();
+    const pixels =
+      event.deltaY *
+      (event.deltaMode === 1
+        ? 16
+        : event.deltaMode === 2
+          ? this.svg().nativeElement.clientHeight
+          : 1);
+    this.flight.wheel(pixels);
   }
 
   togglePlan(): void {

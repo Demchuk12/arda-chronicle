@@ -1,0 +1,61 @@
+// Independent flight overlay. The ordinary map keeps its original layout.
+:host(.exploring) {
+  grid-template-rows: minmax(17rem, 1fr);
+
+  .map-search,
+  .scale,
+  .cartouche {
+    display: none;
+  }
+}
+
+.flight-context {
+  position: absolute;
+  inset-block-start: var(--map-ui-gap);
+  inset-inline-start: var(--map-ui-gap);
+  display: grid;
+  gap: 0.18rem;
+  max-inline-size: calc(100% - 2 * var(--map-ui-gap));
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--ac-divider);
+  background: var(--ac-surface) var(--ac-stone-texture, none) center / 512px no-repeat;
+  color: var(--ac-ink);
+  font: 0.9rem/1.4 var(--map-ui-font);
+  z-index: 3;
+
+  p {
+    margin: 0.3rem 0;
+  }
+}
+
+.flight-cancel {
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--ac-surface);
+  border: 1px solid var(--ac-control-rule);
+  color: var(--ac-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.flight-controls {
+  position: absolute;
+  inset-block-end: var(--map-ui-gap);
+  inset-inline-start: 50%;
+  inline-size: min(37rem, calc(100% - 2 * var(--map-ui-gap)));
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+.flight-feedback {
+  position: absolute;
+  inset-block-end: calc(var(--map-ui-gap) + 3.5rem);
+  inset-inline-start: var(--map-ui-gap);
+  max-inline-size: min(22rem, calc(100% - 2 * var(--map-ui-gap)));
+  padding: 0.5rem 0.7rem;
+  background: var(--ac-surface);
+  border: 1px solid var(--ac-control-rule);
+  color: var(--ac-ink);
+  font: 0.85rem/1.4 var(--map-ui-font);
+  z-index: 3;
+}

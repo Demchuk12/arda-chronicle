@@ -58,6 +58,7 @@ import { atmosphere } from './atmosphere';
 import { geographyPhase } from './geography-act';
 import { skyFragment } from './sky';
 import { cinematicLens } from './cinematic-lens';
+import { clampExplorationView, explorationLens } from './exploration-lens';
 import { groundVertex, groundFragment, objectFragment, objectVertex } from './landscape';
 import { createPlumes, TREE_FEET, type Leaf } from './plumes';
 import { raiseLamp } from './lamps';
@@ -843,6 +844,9 @@ export function createRelief(
     // The local narrative shares its previous/next terrain. Only the six
     // original world chapters have cataclysm shader IDs and global effects.
     const worldEvent = event?.localScene ? undefined : event;
+    // Free exploration has its own explicit camera mode and no event or stage.
+    const exploring = !event && view.explore === true;
+    if (exploring) view = clampExplorationView(view);
     const currentTerrain = terrainKey(from, date);
     uniforms.eventId.value = worldEvent ? TRANSITIONS.indexOf(worldEvent) + 1 : 0;
     // Calm archival flights use the resting geographical material, but their moving camera
@@ -850,14 +854,14 @@ export function createRelief(
     const cinematic = !!event || view.tilt > 0.0001 || veil > 0.001;
     if (cinematic && !software) frameBudget.observe(performance.now());
     else if (!cinematic) frameBudget.idle();
-    if (event) {
+    if (event || exploring) {
       // The regular renderer now has the cinematic program; a queued rehearsal is redundant.
       warmed = true;
       clearTimeout(warmUp);
       warmUp = undefined;
     } else if (!cinematic && !software && !warmUp && !warmed) warmFlight(900);
-    terrain.geometry = event ? flyingPlain : restingPlain;
-    terrain.material = event ? flyingGround : ground;
+    terrain.geometry = event || exploring ? flyingPlain : restingPlain;
+    terrain.material = event || exploring ? flyingGround : ground;
     const aspect = resize(cinematic);
     delete canvas.dataset['cinematicStage'];
     delete canvas.dataset['geographyPhase'];
@@ -915,17 +919,23 @@ export function createRelief(
       if (event) openStage(event, time);
       else {
         clearStage();
-        if (cinematic) {
+        if (cinematic && !exploring) {
           clearLocalRequest();
         } else {
           if (localRequestedState !== undefined && localRequestedState !== currentTerrain)
             clearLocalRequest();
-          refine(view, height, currentTerrain);
+          // A square tile around the target retains nearby detail as bearing changes.
+          refine(view, exploring ? Math.max(width, height) * 1.4 : height, currentTerrain);
         }
       }
     }
     const sceneAir = atmosphere(from, event ? to : from, phase);
-    const lens = sceneAir.globe > 0 ? undefined : cinematicLens(view, aspect, worldEvent, phase);
+    const lens =
+      sceneAir.globe > 0
+        ? undefined
+        : exploring
+          ? explorationLens(view, aspect)
+          : cinematicLens(view, aspect, worldEvent, phase);
     if (lens) {
       camera = sceneCamera;
       sceneCamera.fov = lens.fov;
@@ -999,7 +1009,9 @@ export function createRelief(
     uniforms.hillOfSlain.value = +earlySurface.hillOfSlain;
     uniforms.ivrinDefiled.value = +(worldEvent?.from === 'beleriand' || earlySurface.ivrinDefiled);
     uniforms.time.value = time;
-    uniforms.phase.value = phase;
+    // The perspective shader shares the flight program, but a free view is
+    // the settled field rather than an interpolation between historical endpoints.
+    uniforms.phase.value = exploring ? 0 : phase;
     // During the overhead geography act light and clouds must reveal the land.
     // Return to the ordinary grade at the exact end of the terrain transition.
     uniforms.overviewClarity.value = geographyAct ? Math.min(1, (1 - phase) * 25) : 0;
@@ -1021,7 +1033,9 @@ export function createRelief(
     uniforms.renewal.value = sceneAir.renewal;
     // Reuse only the existing resting atlas lighting grade. Historical
     // chapters keep their authored grade and previous system behavior.
-    uniforms.night.value = (cinematic ? dark.matches : isNightAtlasTheme(document, dark.matches))
+    uniforms.night.value = (
+      cinematic && !exploring ? dark.matches : isNightAtlasTheme(document, dark.matches)
+    )
       ? 1
       : 0;
     // The extra masonry lengths have no draw-call cost in the later ages.

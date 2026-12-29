@@ -28,6 +28,7 @@ import {
 } from '@shared/lib';
 import { ArdaIcon } from '@shared/ui';
 import { AtlasMap } from '@widgets/atlas-map';
+import { FreeFlightControls } from '@widgets/free-flight-controls';
 import { GuidedJourneyPanel } from '@widgets/guided-journey';
 import { hasHistoricalViews, hasModel } from '@widgets/model-viewer';
 import { PlacePanel } from '@widgets/place-panel';
@@ -41,10 +42,23 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 /** The map with the time scale and a separate, URL-addressable guided itinerary. */
 @Component({
   selector: 'ac-atlas-page',
-  imports: [ArdaIcon, AtlasMap, CityFlight, GuidedJourneyPanel, PlacePanel, PlaceSearch, TimeScale],
+  imports: [
+    ArdaIcon,
+    AtlasMap,
+    CityFlight,
+    FreeFlightControls,
+    GuidedJourneyPanel,
+    PlacePanel,
+    PlaceSearch,
+    TimeScale,
+  ],
   templateUrl: './atlas-page.html',
-  styleUrl: './atlas-page.scss',
-  host: { '[class.cinematic]': 'cinematic()', '(keydown.escape)': 'escapeGuided($event)' },
+  styleUrls: ['./atlas-page.scss', './atlas-flight.scss'],
+  host: {
+    '[class.cinematic]': 'cinematic()',
+    '[class.exploring]': 'exploring()',
+    '(keydown.escape)': 'escapeMode($event)',
+  },
 })
 export class AtlasPage {
   private readonly router = inject(Router);
@@ -71,6 +85,10 @@ export class AtlasPage {
   protected readonly guidedPanelOpen = computed(
     () => this.journey() === 'list' || !!this.activeJourney(),
   );
+  protected readonly exploring = computed(
+    () => this.view() === 'flight' && !this.guidedPanelOpen(),
+  );
+  protected readonly flightUnavailable = signal(false);
   protected readonly guidedPlaying = signal(false);
   private readonly committed = computed(
     () => this.activeStop()?.date ?? parseDate(this.t()) ?? DEFAULT_DATE,
@@ -224,6 +242,47 @@ export class AtlasPage {
           : host.querySelector<HTMLInputElement>('ac-time-scale input[type="range"]');
       target?.focus({ preventScroll: true });
     });
+  }
+
+  protected beginFlight(): void {
+    if (this.cinematic() || this.city() || this.diving()) return;
+    this.flightUnavailable.set(false);
+    this.pauseGuided();
+    this.preview.set(undefined);
+    this.trip.set(undefined);
+    this.update(
+      {
+        t: formatParam(this.committed()),
+        view: 'flight',
+        place: this.selected(),
+        journey: null,
+        stop: null,
+      },
+      false,
+    );
+  }
+
+  protected leaveFlight(): void {
+    if (!this.exploring()) return;
+    void this.navigateGuided({ view: null }, true, '.flight-launch');
+  }
+
+  protected onFlightUnavailable(): void {
+    if (!this.exploring()) return;
+    this.flightUnavailable.set(true);
+    this.update({ view: null });
+  }
+
+  protected canOpenFlightCity(slug: string | undefined): boolean {
+    const place = slug ? placeBySlug(slug) : undefined;
+    return !!place && hasModel(place.slug) && placeVisibleAt(place, this.date());
+  }
+
+  protected openFlightCity(slug: string | undefined): void {
+    if (!this.exploring() || !slug || !this.canOpenFlightCity(slug)) return;
+    this.dived = false;
+    this.trip.set(undefined);
+    this.update({ view: '3d', place: slug, t: formatParam(this.committed()) }, false);
   }
 
   protected async descend(slug: string): Promise<void> {
@@ -419,10 +478,15 @@ export class AtlasPage {
     );
   }
 
-  protected escapeGuided(event: Event): void {
-    if (event.defaultPrevented || !this.guidedPanelOpen() || this.cinematic()) return;
-    event.preventDefault();
-    this.closeGuided();
+  protected escapeMode(event: Event): void {
+    if (event.defaultPrevented || this.cinematic()) return;
+    if (this.exploring()) {
+      event.preventDefault();
+      this.leaveFlight();
+    } else if (this.guidedPanelOpen()) {
+      event.preventDefault();
+      this.closeGuided();
+    }
   }
 
   private async navigateGuided(

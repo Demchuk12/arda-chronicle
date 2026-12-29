@@ -1,7 +1,7 @@
 <div
   class="area"
   [class.has-selection]="
-    !cinematic() && !diving() && !city() && (!!selectedPlace() || guidedPanelOpen())
+    !exploring() && !cinematic() && !diving() && !city() && (!!selectedPlace() || guidedPanelOpen())
   "
   [class.guided-open]="guidedPanelOpen()"
   [class.plan-open]="map.planOpen()"
@@ -13,25 +13,29 @@
     [cartouche]="cartouche"
     [west]="showWest() ? -1780 : 0"
     [date]="date()"
-    [trip]="preview() ? undefined : trip()"
+    [trip]="exploring() || preview() ? undefined : trip()"
     [selected]="selected()"
     [guidedRoute]="guidedRoute()"
+    [exploring]="exploring()"
     (placeSelect)="togglePlace($event)"
     (viewReset)="clearPlace()"
     (cinematicChange)="setCinematic($event)"
     (guidedInteraction)="pauseGuided()"
     (guidedStopSelected)="goToGuidedStop($event)"
+    (exploreRequested)="beginFlight()"
+    (exploreExited)="leaveFlight()"
+    (exploreUnavailable)="onFlightUnavailable()"
   />
   <ac-place-search
     class="map-search"
     [date]="date()"
-    [inert]="diving() || !!city() || cinematic()"
+    [inert]="diving() || !!city() || cinematic() || exploring()"
     (placeSelected)="jumpToPlace($event)"
     (dateSelected)="jumpToDate($event)"
     (layoutChanged)="map.relayout()"
   />
   <div
-    [hidden]="map.planOpen() || cinematic()"
+    [hidden]="map.planOpen() || cinematic() || exploring()"
     #cartouche
     class="cartouche"
     [class.world]="showWest()"
@@ -64,7 +68,7 @@
   @if (!cinematic() && notice()) {
     <div role="status" class="notice">{{ notice() }}</div>
   }
-  @if (!cinematic() && !diving() && !city() && selectedPlace(); as p) {
+  @if (!exploring() && !cinematic() && !diving() && !city() && selectedPlace(); as p) {
     <ac-place-panel
       [place]="p"
       [date]="
@@ -110,10 +114,40 @@
       (closed)="closeGuided()"
     />
   }
+  @if (exploring()) {
+    <div class="flight-context">
+      <div class="sheet small-caps">Вільне дослідження</div>
+      <h1 class="title small-caps">{{ showWest() ? 'Арда' : "Середзем'я" }}</h1>
+      <div class="when">{{ shortWhen() }}</div>
+      @if (!map.flightActive()) {
+        <p role="status">Підготовка рельєфу…</p>
+        <button type="button" class="flight-cancel" (click)="leaveFlight()">
+          Повернутися до карти
+        </button>
+      }
+    </div>
+    @if (map.flightActive()) {
+      <ac-free-flight-controls
+        class="flight-controls"
+        [bearing]="map.flightState().bearing"
+        [pitch]="map.flightState().pitch"
+        [zoom]="map.flightState().zoom"
+        [landmark]="map.flightState().landmark"
+        [cityAvailable]="canOpenFlightCity(map.flightState().landmarkSlug)"
+        (action)="map.fly($event)"
+        (closed)="leaveFlight()"
+        (citySelected)="openFlightCity(map.flightState().landmarkSlug)"
+      />
+    }
+  } @else if (flightUnavailable()) {
+    <div class="flight-feedback" role="status">
+      3D-політ недоступний у цьому браузері. Звичайна карта працює.
+    </div>
+  }
 </div>
 <ac-time-scale
   class="scale"
-  [inert]="cinematic()"
+  [inert]="cinematic() || exploring()"
   [date]="date()"
   (preview)="previewDate($event)"
   (dateChange)="setDate($event)"

@@ -55,8 +55,24 @@
   border-block-end: 1px solid var(--ac-divider);
 }
 
-:host .minus {
+:host .flight-launch {
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-content: center;
   border-block-end: 0;
+  font-size: 0.7rem;
+  line-height: 1.1;
+
+  strong {
+    font-size: 0.9rem;
+  }
+
+  &:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    background: none;
+    color: var(--ac-ink);
+  }
 }
 
 .layers-menu {
@@ -148,18 +164,21 @@
 
 @media (width < 48rem) and (height < 700px) {
   :host {
-    grid-template-columns: repeat(2, 2.75rem);
+    grid-template-columns: repeat(3, 2.75rem);
   }
   :host .layers-menu,
-  :host .minus {
+  :host .plus,
+  :host .flight-launch {
     border-inline-start: 1px solid var(--ac-divider);
   }
-  :host .plus,
   :host .minus {
     border-block-end: none;
   }
+  :host .flight-launch {
+    grid-column: span 2;
+  }
   .layer-panel {
-    max-inline-size: calc(100vw - 7rem);
+    max-inline-size: calc(100vw - 10rem);
     max-block-size: min(19rem, var(--map-menu-height, 16rem));
   }
 }

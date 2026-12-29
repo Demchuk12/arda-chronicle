@@ -1,0 +1,81 @@
+<section class="flight-hud" aria-label="Керування вільним польотом">
+  <header class="flight-head">
+    <h2>Вільний політ</h2>
+    <button type="button" class="exit-button" (click)="closed.emit()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h15" /></svg>
+      Повернутися до карти
+    </button>
+  </header>
+  <div class="flight-state" aria-label="Поточний вигляд">
+    <div class="compass" title="Напрямок камери">
+      <svg class="compass-dial" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" />
+        <path d="M16 2v4M30 16h-4M16 30v-4M2 16h4" />
+        <g class="needle" [attr.transform]="'rotate(' + compassAngle() + ' 16 16)'">
+          <path class="needle-head" d="M16 6 11 18l5-2 5 2Z" />
+          <path d="m16 26-5-8 5-2 5 2Z" />
+        </g>
+      </svg>
+      <span class="reading"><span class="state-label">Курс</span> {{ heading() }}</span>
+    </div>
+    <span class="reading" title="Нахил камери від вертикалі">
+      <span class="state-label">Нахил</span> {{ pitchLabel() }}
+    </span>
+    <span class="reading" title="Відносний масштаб карти">
+      <span class="state-label">Масштаб</span> {{ zoomLabel() }}
+    </span>
+  </div>
+  @if (landmark(); as name) {
+    <div class="landmark-row">
+      <p class="landmark" [title]="name">
+        Поруч: <strong>{{ name }}</strong>
+      </p>
+      @if (cityAvailable()) {
+        <button
+          type="button"
+          class="city-button"
+          aria-label="Відкрити 3D-модель місця"
+          (click)="citySelected.emit()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 3 9 5v8l-9 5-9-5V8Zm0 10 9-5m-9 5-9-5m9 5v8" />
+          </svg>
+          Відкрити 3D-модель
+        </button>
+      }
+    </div>
+  }
+  <div class="flight-actions">
+    @for (group of groups; track group.label) {
+      <div class="action-group" role="group" [attr.aria-label]="group.label">
+        <span class="group-label" aria-hidden="true">{{ group.label }}</span>
+        <div class="group-buttons">
+          @for (control of group.buttons; track control.action) {
+            <button
+              type="button"
+              class="flight-button"
+              [attr.aria-label]="control.label"
+              [attr.aria-keyshortcuts]="control.key ?? null"
+              [title]="control.label + (control.key ? ' (' + control.key + ')' : '')"
+              (click)="action.emit(control.action)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="control.path" /></svg>
+            </button>
+          }
+        </div>
+      </div>
+    }
+    <details class="help">
+      <summary aria-label="Довідка про керування польотом" title="Керування польотом">?</summary>
+      <div class="help-popover">
+        <h3>Керування</h3>
+        <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> або стрілки — рух</p>
+        <p><kbd>Q</kbd> <kbd>E</kbd> — поворот камери</p>
+        <p><kbd>R</kbd> <kbd>F</kbd> — нахил; <kbd>+</kbd> <kbd>−</kbd> — масштаб.</p>
+        <p>Перетягування мишею або пальцем — рух по карті; коліщатко миші — масштаб.</p>
+        <p>Сенсорні кнопки дають ті самі команди.</p>
+        <p>Це схематична подорож над атласом, а не вимірювання висоти.</p>
+      </div>
+    </details>
+  </div>
+</section>

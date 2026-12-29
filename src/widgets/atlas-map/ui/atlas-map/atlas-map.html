@@ -8,6 +8,8 @@
     class="sheet"
     [class.relief]="rendered()"
     [class.cinema]="caption()"
+    [class.exploration]="flightActive()"
+    [attr.data-exploring]="flightActive() ? 'true' : null"
     [style.border]="caption() ? '0' : null"
     [style.background]="caption() ? '#131b20' : null"
   >
@@ -21,9 +23,9 @@
       (pointerdown)="skip()"
       (focusin)="skip()"
       class="map"
-      [style.visibility]="caption() ? 'hidden' : null"
-      [style.pointer-events]="caption() ? 'none' : null"
-      [attr.aria-hidden]="caption() ? true : null"
+      [style.visibility]="caption() || flightActive() ? 'hidden' : null"
+      [style.pointer-events]="caption() || flightActive() ? 'none' : null"
+      [attr.aria-hidden]="caption() || flightActive() ? true : null"
       [attr.viewBox]="west() + ' 0 ' + (atlas().width - west()) + ' ' + atlas().height"
       role="group"
       aria-label="Карта Арди"
@@ -413,24 +415,42 @@
       </g>
     </svg>
 
+    @if (flightActive()) {
+      <div
+        #flightSurface
+        class="flight-surface"
+        role="group"
+        tabindex="0"
+        aria-label="Керування 3D-польотом. Перетягніть карту або використовуйте клавіші зі стрілками."
+        (pointerdown)="flightPointerDown($event)"
+        (pointermove)="flightPointerMove($event)"
+        (pointerup)="flightPointerEnd($event)"
+        (pointercancel)="flightPointerEnd($event)"
+        (lostpointercapture)="flightPointerEnd($event)"
+        (wheel)="flightWheel($event)"
+      ></div>
+    }
+
     @if (caption(); as scene) {
       <ac-scene-caption [scene]="scene" (skip)="skip()" (playbackToggle)="togglePlayback()" />
     }
     <ac-map-zoom
-      [inert]="!!caption()"
-      [style.display]="caption() ? 'none' : null"
+      [inert]="!!caption() || flightActive()"
+      [style.display]="caption() || flightActive() ? 'none' : null"
       class="zoom"
       [styleChoice]="styleChoice()"
       [reliefAvailable]="reliefAvailable()"
+      [exploreAvailable]="exploreAvailable()"
       [layers]="layers()"
       (changeScale)="zoomBy($event)"
       (resetRequested)="resetView()"
+      (exploreRequested)="requestExplore()"
       (changeStyle)="changeStyle($event)"
       (changeLayer)="changeLayer($event)"
       (layoutChanged)="scheduleLabels()"
     />
 
-    @if (!caption()) {
+    @if (!caption() && !flightActive()) {
       <ac-map-legend [relief]="rendered()" (layoutChanged)="scheduleLabels()" />
       @if (reference().units) {
         <ac-map-reference
