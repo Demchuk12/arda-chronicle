@@ -142,6 +142,13 @@ export function chapterCheckpoints(
           // The new island needs visible submerged, emerging, and dry-land
           // poses even when a slow GPU leaps through most of its chapter.
           ...(sceneId === 'numenor-rise-local' ? [window.reveal, 0.48, 0.72] : []),
+          // The covered entry alone is not a visible reconstruction. Even a
+          // severely stalled GPU must paint establishment, failure, contact,
+          // and aftermath before returning to the continental scene.
+          ...(sceneId === 'wrath-local' ? [window.reveal, 0.36, 0.45, 0.55, window.departure] : []),
+          ...(sceneId === 'barad-dur-local'
+            ? [window.reveal, 0.45, 0.6, 0.7, window.departure]
+            : []),
           // A second optical cut separates two distant Lamp sites. Paint
           // both impacts and the fully covered edit even on a slow GPU.
           ...(sceneId === 'lamps-local' ? LAMPS_STORY_CHECKPOINTS : []),

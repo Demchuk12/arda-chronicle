@@ -91,6 +91,18 @@ describe('cinematic timing', () => {
         expect(localStageFrame(actual, window)).toEqual({ local: true, veil: 0 });
       }
     }
+    if (event.to === 'remnants' || event.to === 'renewed') {
+      const visible =
+        event.to === 'remnants'
+          ? [window.reveal, 0.36, 0.45, 0.55, window.departure]
+          : [window.reveal, 0.45, 0.6, 0.7, window.departure];
+      for (const phase of visible) {
+        const actual = sample();
+        expect(actual).toBeCloseTo(phase);
+        expect(localStageFrame(actual, window).local).toBe(true);
+        expect(localStageFrame(actual, window).veil).toBeCloseTo(0);
+      }
+    }
     if (event.to === 'trees') {
       for (const phase of LAMPS_STORY_CHECKPOINTS) {
         const actual = sample();

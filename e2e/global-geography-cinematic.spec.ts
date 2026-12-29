@@ -52,7 +52,13 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
     ({ start, event }) => {
       const trace: { phase: number; event: number; marker: number }[] = [];
       const frames: Record<string, { phase: number; png: string }> = {};
-      Object.assign(window, { __geographyTrace: trace, __geographyFrames: frames });
+      const localDraws: number[] = [];
+      const wrathFrames: number[] = [];
+      Object.assign(window, {
+        __geographyTrace: trace,
+        __geographyFrames: frames,
+        __wrathFrames: wrathFrames,
+      });
       // Capture the actual submitted image immediately after the app's own RAF
       // draw, without pausing or mutating its clock. A second Playwright action
       // after a screenshot can consume the entire remaining beat on a slow GPU.
@@ -75,7 +81,7 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
       const uniforms = new WeakMap<WebGLUniformLocation, { program: WebGLProgram; name: string }>();
       const programs = new WeakMap<
         WebGLProgram,
-        { names: Set<string>; phase?: number; event?: number }
+        { names: Set<string>; phase?: number; event?: number; wrathPhase?: number }
       >();
       const active = new WeakMap<WebGL2RenderingContext, WebGLProgram | null>();
       const locate = gl.getUniformLocation;
@@ -99,6 +105,7 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
         float.call(this, location, value);
         const info = location && uniforms.get(location);
         if (info?.name === 'phase') programs.get(info.program)!.phase = value;
+        if (info?.name === 'wrathPhase') programs.get(info.program)!.wrathPhase = value;
       };
       const integer = gl.uniform1i;
       gl.uniform1i = function (location, value) {
@@ -109,6 +116,7 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
       const submitted = (context: WebGL2RenderingContext) => {
         const program = active.get(context);
         const state = program && programs.get(program);
+        if (state?.wrathPhase !== undefined) localDraws.push(state.wrathPhase);
         const canvas = context.canvas;
         if (!(canvas instanceof HTMLCanvasElement) || canvas.dataset.cinematicStage) return;
         const marker = Number(canvas.dataset.geographyPhase);
@@ -135,8 +143,13 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
       window.requestAnimationFrame = (callback) =>
         raf((now) => {
           const first = trace.length;
+          const beginLocal = localDraws.length;
           callback(now);
           const canvas = document.querySelector<HTMLCanvasElement>('.sheet canvas');
+          if (canvas?.dataset.cinematicStage === 'wrath-local') {
+            const phases = localDraws.slice(beginLocal);
+            if (phases.length) wrathFrames.push(...new Set(phases));
+          }
           const marker = Number(canvas?.dataset.geographyPhase);
           if (!canvas || canvas.dataset.cinematicStage || !Number.isFinite(marker)) return;
           if (
@@ -290,6 +303,14 @@ for (const item of cases) {
       expect(frames[names[1]].png).not.toBe(frames[names[0]].png);
       expect(frames[names[2]].png).not.toBe(frames[names[1]].png);
       if (item.stage === 'wrath-local') {
+        const localPhases = await page.evaluate(
+          () => (window as unknown as { __wrathFrames: number[] }).__wrathFrames,
+        );
+        // Mandatory visible local shots must actually be submitted, not just a
+        // covered entry followed by the map when a slow GPU leaps in time.
+        for (const phase of [0.24, 0.36, 0.45, 0.55, 0.6]) {
+          expect(localPhases.some((actual) => Math.abs(actual - phase) < 0.001)).toBe(true);
+        }
         const ratios = await waterRatios(
           page,
           names.map((name) => frames[name].png),
