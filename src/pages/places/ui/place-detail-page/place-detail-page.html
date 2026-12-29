@@ -18,6 +18,12 @@
       </p>
     </header>
 
+    @if (tuorJourney(); as target) {
+      <a class="ac-back" routerLink="/" [queryParams]="target"
+        >Подорож Туора до Ґондоліна на карті →</a
+      >
+    }
+
     @if (city(); as model) {
       <!-- Each city gets its own stage, so a way from place to place starts anew. -->
       @for (one of [model]; track one.slug + (period()?.viewId ?? '')) {

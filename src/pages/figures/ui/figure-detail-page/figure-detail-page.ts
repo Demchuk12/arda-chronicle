@@ -38,7 +38,9 @@ export class FigureDetailPage {
               ? 'feanor-exile'
               : slug === 'fingolfin'
                 ? 'fingolfin-ice'
-                : '',
+                : slug === 'tuor'
+                  ? 'tuor-gondolin'
+                  : '',
     );
     const first = journey?.stops[0];
     return journey && first

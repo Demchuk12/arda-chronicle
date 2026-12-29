@@ -175,7 +175,7 @@ test('Frodo route opens from atlas, follows real camera and dated route, and res
   const initialUrl = page.url();
   await launch(page).click();
   await expect(page).toHaveURL(/journey=list/);
-  await expect(panel(page).locator('.journey-choice')).toHaveCount(6);
+  await expect(panel(page).locator('.journey-choice')).toHaveCount(7);
   await panel(page)
     .getByRole('button', { name: /Шлях Фродо і Сема/ })
     .click();

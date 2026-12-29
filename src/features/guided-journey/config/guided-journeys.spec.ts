@@ -1,4 +1,4 @@
-import { WORLD } from '@entities/atlas';
+import { ATLAS_GEOGRAPHY, WORLD } from '@entities/atlas';
 import { eventBySlug } from '@entities/event';
 import { figureBySlug } from '@entities/figure';
 import { placeBySlug, placeVisibleAt } from '@entities/place';
@@ -8,6 +8,42 @@ import { describe, expect, it } from 'vitest';
 import { findGuidedJourney, GUIDED_JOURNEYS, journeyStopBySlug } from '../index';
 
 describe('guided journeys', () => {
+  it('keeps Tuor on the 495 land itinerary and uses the actual Sirion ford', () => {
+    const route = findGuidedJourney('tuor-gondolin')!;
+    expect(route.stops.map(({ placeSlug }) => placeSlug)).toEqual([
+      'androth',
+      'annon-in-gelydh',
+      'vinyamar',
+      'woods-of-nuath',
+      'ivrin-north-bank',
+      'old-south-road',
+      'brithiach',
+      'gondolin',
+    ]);
+    expect(route.stops.every(({ date }) => formatParam(date) === 'FA-495')).toBe(true);
+    expect(route.note).toContain('496');
+    expect(route.note).toContain('Морська подорож Воронве');
+    expect(route.stops[4].coords).not.toEqual(placeBySlug('ivrin')!.coords);
+    expect(route.stops[5].coords).not.toEqual(placeBySlug('tol-sirion')!.coords);
+    expect(ATLAS_GEOGRAPHY.rivers.find(({ id }) => id === 'sirion')!.d).toContain(
+      'T22 377 Q18 404 43 427',
+    );
+    const t = 0.6;
+    const [x, y] = route.stops[6].coords;
+    expect(x).toBeCloseTo((1 - t) ** 2 * 22 + 2 * t * (1 - t) * 18 + t * t * 43, 6);
+    expect(y).toBeCloseTo((1 - t) ** 2 * 377 + 2 * t * (1 - t) * 404 + t * t * 427, 6);
+    expect(route.stops.at(-1)!.via!.map(({ certainty }) => certainty)).toEqual([
+      'approximate',
+      'approximate',
+      'approximate',
+    ]);
+    expect(
+      route.stops.every(
+        ({ placeSlug }) => !placeVisibleAt(placeBySlug(placeSlug)!, { era: 'SA', year: 1 }),
+      ),
+    ).toBe(true);
+  });
+
   it('has stable unique journey IDs and globally unique stop IDs', () => {
     expect(GUIDED_JOURNEYS.map(({ slug }) => slug)).toEqual([
       'frodo-sam',
@@ -16,6 +52,7 @@ describe('guided journeys', () => {
       'beren-luthien',
       'feanor-exile',
       'fingolfin-ice',
+      'tuor-gondolin',
     ]);
     const slugs = GUIDED_JOURNEYS.flatMap(({ stops }) => stops.map(({ slug }) => slug));
     expect(new Set(slugs).size).toBe(slugs.length);
