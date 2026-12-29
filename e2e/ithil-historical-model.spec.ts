@@ -101,3 +101,39 @@ test('historical illustration remains the correct city if WebGL is unavailable',
     )
     .toBeGreaterThan(0);
 });
+
+test('historical poster comparisons remain interactive without transferring a mesh', async ({
+  page,
+}) => {
+  const meshes: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('.glb')) meshes.push(request.url());
+  });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(original, this, [type, ...args]);
+    } as typeof original;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/mistsia/minas-morgul?t=TA-1900');
+  const viewer = page.locator('ac-model-viewer');
+  const before = viewer.getByRole('button', { name: 'До захоплення · Мінас Ітіль' });
+  const after = viewer.getByRole('button', { name: 'Після захоплення · Мінас-Морґул' });
+  await expect(before).toHaveAttribute('aria-pressed', 'true');
+  await after.click();
+  await expect(after).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewer.locator('img.poster')).toHaveAttribute('src', 'models/minas-morgul.webp');
+  expect(meshes).toEqual([]);
+  await viewer.getByRole('button', { name: 'Роздивитися у 3D' }).click();
+  await expect(viewer.getByRole('status')).toContainText('Залишено ілюстрацію');
+  await before.click();
+  await expect(viewer.locator('img.poster')).toHaveAttribute(
+    'src',
+    'models/minas-morgul.ithil.webp',
+  );
+  await expect(viewer.getByRole('status')).toContainText('Залишено ілюстрацію');
+  await expect(before).toHaveAttribute('aria-pressed', 'true');
+  expect(meshes).toEqual([]);
+});

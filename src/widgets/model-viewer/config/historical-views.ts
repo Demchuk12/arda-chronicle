@@ -1,7 +1,7 @@
 import type { ArdaDate } from '@shared/lib';
 
-/** Two existing reconstructions of the same site. A calendar year cannot resolve the day of a fall;
- * we do not guess which side of it the reader meant. Neither scene is a surveyed city plan.
+/** Multiple reconstructions of the same site. A calendar year cannot resolve the day of a fall;
+ * we do not guess which side of it the reader meant. No scene is a surveyed city plan.
  */
 export interface HistoricalModelState {
   viewId: string;
@@ -10,7 +10,11 @@ export interface HistoricalModelState {
 
 export function hasHistoricalViews(slug: string): boolean {
   return (
-    slug === 'fornost' || slug === 'weathertop' || slug === 'utumno' || slug === 'minas-morgul'
+    slug === 'fornost' ||
+    slug === 'weathertop' ||
+    slug === 'utumno' ||
+    slug === 'minas-morgul' ||
+    slug === 'isengard'
   );
 }
 
@@ -19,6 +23,48 @@ export function historicalModelState(
   date?: ArdaDate | null,
 ): HistoricalModelState | undefined {
   if (!date || !hasHistoricalViews(slug)) return;
+  if (slug === 'isengard') {
+    // The annual atlas cannot distinguish the Ents' March attack from the
+    // Treegarth seen by the travellers in August of the same year. The
+    // gradual conversion under Saruman is likewise not dated year by year.
+    const green = { viewId: 'green', label: 'Зелений Анґреност до перетворень Сарумана' };
+    const works = { viewId: 'whole', label: 'Ізенґард із кузнями за влади Сарумана' };
+    const restored = {
+      viewId: 'flooded',
+      label: 'Відновлений Сад Ортанка: вигляд після подій 3019 року',
+    };
+    if (date.era === 'SA') {
+      if (date.year < 3320) return;
+      return date.year < 3430
+        ? { ...green, label: 'Ранній Анґреност: точний рік спорудження невідомий' }
+        : green;
+    }
+    if (date.era === 'FO') {
+      return { ...restored, label: 'Сад Ортанка: реконструкція стану після 3019 року' };
+    }
+    if (date.era !== 'TA') return;
+    if (date.year < 2759) return green;
+    if (date.year < 2953) {
+      return {
+        ...green,
+        label: 'Початок влади Сарумана: зелений стан є ранньою реконструкцією',
+      };
+    }
+    if (date.year < 3018) {
+      return {
+        ...works,
+        label: 'Поступові перетворення після 2953 року: показано пізній стан кузень',
+      };
+    }
+    if (date.year === 3018) return works;
+    if (date.year === 3019) {
+      return {
+        ...works,
+        label: 'Рік падіння Ізенґарда: порівняйте кузні, ранній вигляд і Сад Ортанка',
+      };
+    }
+    return restored;
+  }
   if (slug === 'minas-morgul') {
     const before = { viewId: 'ithil', label: 'Мінас Ітіль до захоплення назґулами' };
     const after = { viewId: 'whole', label: 'Мінас-Морґул під владою назґулів' };
@@ -102,6 +148,24 @@ export function historicalComparisons(slug: string): readonly HistoricalComparis
           views: ['whole', 'bridge', 'tower', 'gate', 'flowers', 'crossroads', 'cirith-ungol'],
         },
       ];
+    case 'isengard':
+      return [
+        {
+          label: 'Анґреност · до перетворень',
+          viewId: 'green',
+          views: ['green', 'green-gate', 'green-orthanc'],
+        },
+        {
+          label: 'Ізенґард · кузні Сарумана',
+          viewId: 'whole',
+          views: ['whole', 'gate', 'orthanc', 'works', 'hand'],
+        },
+        {
+          label: 'Сад Ортанка · після падіння',
+          viewId: 'flooded',
+          views: ['flooded', 'flooded-gate', 'flooded-orthanc'],
+        },
+      ];
     case 'utumno':
       return [
         { label: 'Стан до облоги', viewId: 'whole', views: ['whole', 'shaft', 'horns', 'gate'] },
@@ -112,9 +176,13 @@ export function historicalComparisons(slug: string): readonly HistoricalComparis
   }
 }
 
-/** The three alternate state posters are rendered from their actual camera stop. */
+/** Alternate state posters are rendered from their actual camera stop. */
 export function historicalPoster(slug: string, state?: HistoricalModelState): string | undefined {
   const id = state?.viewId;
+  if (slug === 'isengard') {
+    if (id === 'green' || id?.startsWith('green-')) return 'models/isengard.green.webp';
+    if (id === 'flooded' || id?.startsWith('flooded-')) return 'models/isengard.flooded.webp';
+  }
   if (slug === 'minas-morgul' && (id === 'ithil' || id?.startsWith('ithil-'))) {
     return 'models/minas-morgul.ithil.webp';
   }

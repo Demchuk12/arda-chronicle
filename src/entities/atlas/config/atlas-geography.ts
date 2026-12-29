@@ -30,6 +30,16 @@ import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
 import { HARROWDALE_ROADS } from './rohan-highlands';
 import { DEEPING_APPROACH, DEEPING_STREAM, DEEPING_LABEL } from './helm-highlands';
 import { DURIN_APPROACH, SIRANNON, SIRANNON_LABEL } from './moria-passages';
+import {
+  ADORN,
+  ADORN_LABEL,
+  ISEN,
+  ISEN_TO_ADORN,
+  ISEN_BRIDGE,
+  ISEN_EAST_FORD,
+  ISENGARD_ROAD,
+  ISENGARD_WOODLAND,
+} from './isengard-valley';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
 
@@ -191,6 +201,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...HARROWDALE_ROADS,
     DEEPING_APPROACH,
     DURIN_APPROACH,
+    ISENGARD_ROAD,
+    ISEN_BRIDGE,
     {
       id: 'harad-road',
       exists: [{ from: { era: 'SA', year: 3320 } }],
@@ -205,11 +217,11 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'greenway',
       d:
-        'M648 398 Q664 448 660 496 Q701 582 711 692 L770 762 876 840 ' +
-        'C887 848 891 853 907 855 S935 875 950 877 Q960 878 968 888 ' +
+        'M648 398 Q664 448 660 496 Q701 582 711 692 L770 762 Q827 791 869 840 ' +
+        'L876 840 884 840 C892 843 891 853 907 855 S935 875 950 877 Q960 878 968 888 ' +
         'C981 878 998 886 1018 881 S1056 879 1074 878 Q1100 876 1124 884 ' +
         'C1135 887 1140 892 1147 890 S1163 879 1177 884 Q1195 888 1205 901 T1236 940',
-      exists: span(at('TA', 1)),
+      exists: span(at('SA', 3320)),
     },
     {
       id: 'mordor-road',
@@ -233,9 +245,15 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'rohan',
       d:
-        'M833 841 Q851 804 882 793 L909 767 931 777 Q957 751 994 751 L1031 758 ' +
-        'Q1074 778 1110 801 L1162 819 1175 848 Q1190 874 1202 895 L1164 905 1126 898 ' +
-        'L1082 914 1043 909 1007 925 953 919 912 939 879 930 843 949 Q830 900 833 841 Z',
+        'M750 986 C766 972 778 964 796 960 Q812 955 826 963 L843 949 879 930 912 939 ' +
+        'L953 919 1007 925 1043 909 1082 914 1126 898 1164 905 1202 895 ' +
+        'Q1190 874 1175 848 L1162 819 1110 801 Q1074 778 1031 758 L994 751 ' +
+        'Q957 751 931 777 Q919 792 898 808 Q890 823 884 829 ' +
+        'Q884 833 881 840 Q879 845 872 852 ' +
+        // Follow the shared river reach down to the Adorn confluence; this is
+        // territorial extent, not a claim of uninterrupted control.
+        ISEN_TO_ADORN +
+        ' Z',
       exists: span(at('TA', 2510)),
     },
     {
@@ -394,11 +412,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       width: 1.4,
       d: 'M486 513 Q508 518 525 521 T568 519 Q592 515 616 518',
     },
-    {
-      id: 'isen',
-      d: 'M905 766 Q899 801 887 807 T876 840 C866 880 831 868 829 915 S772 944 750 986 Q714 1047 589 1102 L556 1109',
-      width: 2.8,
-    },
+    ISEN,
+    ISEN_EAST_FORD,
+    ADORN,
     {
       id: 'limlight',
       width: 1.85,
@@ -698,6 +714,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     ...WEST_FORESTS,
     ...SPRING_FORESTS,
+    ...ISENGARD_WOODLAND,
     {
       id: 'hildorien-woods',
       points: [
@@ -896,6 +913,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...GONDOR_RIVER_LABELS,
     DEEPING_LABEL,
     SIRANNON_LABEL,
+    ADORN_LABEL,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
     {

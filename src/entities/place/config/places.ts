@@ -10,6 +10,7 @@ import { ROHAN_HIGHLAND_PLACES } from './rohan-highlands';
 import { HELM_HIGHLAND_PLACES } from './helm-highlands';
 import { EREBOR_HIGHLAND_PLACES } from './erebor-highlands';
 import { MORIA_PASSAGE_PLACES } from './moria-passages';
+import { ISENGARD_VALLEY_PLACES } from './isengard-valley';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): readonly Interval[] => [{ from, to }];
@@ -304,11 +305,18 @@ export const PLACES: readonly PlaceEntry[] = [
     labelSide: 'end',
     showOnMap: true,
     exists: span(at('SA', 3320)),
-    summary: 'Кільцева фортеця Анґреност із чорною вежею Ортанк, передана під опіку Сарумана.',
+    summary: 'Кільцева фортеця Анґреност на західному боці долини Ізену з чорною вежею Ортанк.',
     retelling:
-      'Збудована нуменорцями в проході Рогану, фортеця зберігала [[orthanc-palantir|палантір Ортанка]]. У 2759 році намісник Берен передав ключі від вежі [[saruman|Саруману]], який згодом перетворив долину на кузні війни. У березні 3019 року енти зруйнували мури й затопили Ізенґард, замкнувши зрадника в Ортанку.',
+      'Дунедайни спорудили [[ring-of-isengard|кам’яне кільце]] навколо [[orthanc|Ортанка]], що зберігав [[orthanc-palantir|палантір]]. Давній шлях із [[fords-of-isen|Бродів Ізену]] вів до [[gate-of-isengard|південної брами]]. У 2510 році, коли Каленардон став Роганом, фортеця лишилася під владою Ґондору. У 2759 році намісник Берен передав ключі від Ортанка [[saruman|Саруману]], за яким долина отримала назву [[nan-curunir|Нан-Курунір]]. Згодом він перетворив зелену твердиню на кузні війни. У березні 3019 року енти перегородили [[isen|Ізен]], затопили фортецю й зруйнували мури, не пошкодивши Ортанк. Пізніше тут виріс [[treegarth-of-orthanc|Деревний сад Ортанка]].',
+    note: 'Точний рік будівництва невідомий. 3320 рік Другої епохи є умовною початковою межею; річна шкала не розділяє окремі місяці руйнування й відновлення у 3019 році.',
     sources: [
-      { book: 'lotr-tt', section: 'кн. III, розд. 8–10 «Дорога на Ізенґард», «Голос Сарумана»' },
+      {
+        book: 'lotr-tt',
+        section:
+          'кн. III, розд. 8–10 «The Road to Isengard», «Flotsam and Jetsam», «The Voice of Saruman»',
+      },
+      { book: 'unfinished-tales', section: 'Част. III, розд. 3 «Cirion and Eorl»' },
+      { book: 'lotr-rotk', section: 'кн. VI, розд. 6 «Many Partings»' },
       { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2759, 3019)' },
     ],
   },
@@ -318,11 +326,19 @@ export const PLACES: readonly PlaceEntry[] = [
     kind: 'river-crossing',
     coords: [876, 840],
     labelSide: 'end',
-    showOnMap: false,
-    summary: 'Стратегічні броди через річку Ізен на західному кордоні Рогану.',
+    showOnMap: 'local',
+    exists: span(at('SA', 3320)),
+    summary: 'Подвійний брід із низьким острівцем, де давня дорога перетинає Ізен.',
     retelling:
-      'Наприкінці лютого й на початку березня 3019 року тут відбулися дві жорстокі сутички рогіримів із військами [[saruman|Сарумана]]: у першій поліг син [[theoden|Теодена]] Теодред, а після другої ворог прорвався до [[helms-deep|Гельмового Яру]].',
-    sources: [{ book: 'unfinished-tales', section: 'Част. III, розд. 5 «Битви при Бродах Ізену»' }],
+      'Два мілкі рукави [[isen|Ізену]] оточують [[isen-fords-eyot|острівець]]. На західному березі давня дорога розходилася до Еріадору й [[isengard|Ізенґарда]], а східніше починалася Велика Західна дорога до Ґондору. Наприкінці лютого й на початку березня 3019 року тут відбулися [[fords-of-isen-battle|дві битви]] рогіримів із військами [[saruman|Сарумана]]: у першій поліг син [[theoden|Теодена]] Теодред, а після другої ворог прорвався до [[helms-deep|Гельмового Яру]].',
+    note: 'Форми бродів і острівця схематичні; початок показу прив’язано до давньої дороги королівств у вигнанні, а не до виникнення природного об’єкта.',
+    sources: [
+      { book: 'lotr-tt', section: 'кн. III, розд. 8 «The Road to Isengard»' },
+      {
+        book: 'unfinished-tales',
+        section: 'Част. III, розд. 5 «The Battles of the Fords of Isen»',
+      },
+    ],
   },
   {
     slug: 'helms-deep',
@@ -933,6 +949,7 @@ export const PLACES: readonly PlaceEntry[] = [
   ...HELM_HIGHLAND_PLACES,
   ...EREBOR_HIGHLAND_PLACES,
   ...MORIA_PASSAGE_PLACES,
+  ...ISENGARD_VALLEY_PLACES,
   ...BELERIAND_PLACES,
   ...FAR_PLACES,
   ...ELDER_AND_LATER_PLACES,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cityBySlug } from './cities';
+import { hasModel, modelFile } from './modelled-places';
 import { historicalComparisons, historicalModelState, historicalPoster } from './historical-views';
 
 describe('historical city opening views', () => {
@@ -53,6 +54,63 @@ describe('historical city opening views', () => {
     expect(view('ithil').at).toEqual(view('whole').at);
     expect(view('ithil').apart?.weather).toBe('morning');
     expect(city.weather).toBe('morgul');
+  });
+  it('distinguishes Isengard before Saruman, the gradual works, the year of the attack, and the Treegarth', () => {
+    const slug = 'isengard';
+    expect(historicalModelState(slug, { era: 'FA', year: 590 })).toBeUndefined();
+    expect(historicalModelState(slug, { era: 'SA', year: 3319 })).toBeUndefined();
+    expect(historicalModelState(slug, { era: 'SA', year: 3320 })?.viewId).toBe('green');
+    expect(historicalModelState(slug, { era: 'TA', year: 2758 })?.viewId).toBe('green');
+    expect(historicalModelState(slug, { era: 'TA', year: 2759 })?.label).toContain('ранньою');
+    expect(historicalModelState(slug, { era: 'TA', year: 2952 })?.viewId).toBe('green');
+    expect(historicalModelState(slug, { era: 'TA', year: 2953 })?.label).toContain('Поступові');
+    expect(historicalModelState(slug, { era: 'TA', year: 3017 })?.viewId).toBe('whole');
+    expect(historicalModelState(slug, { era: 'TA', year: 3018 })?.viewId).toBe('whole');
+    expect(historicalModelState(slug, { era: 'TA', year: 3019 })?.label).toContain('Рік падіння');
+    expect(historicalModelState(slug, { era: 'TA', year: 3019 })?.viewId).toBe('whole');
+    expect(historicalModelState(slug, { era: 'TA', year: 3020 })?.viewId).toBe('flooded');
+    expect(historicalModelState(slug, { era: 'FO', year: 1 })?.viewId).toBe('flooded');
+    expect(historicalPoster(slug, historicalModelState(slug, { era: 'TA', year: 2500 }))).toBe(
+      'models/isengard.green.webp',
+    );
+    expect(historicalPoster(slug, historicalModelState(slug, { era: 'TA', year: 3020 }))).toBe(
+      'models/isengard.flooded.webp',
+    );
+    expect(historicalPoster(slug, { viewId: 'flooded-gate', label: '' })).toBe(
+      'models/isengard.flooded.webp',
+    );
+    expect(historicalPoster(slug, { viewId: 'works', label: '' })).toBeUndefined();
+  });
+  it('uses distinct assets, lightweight phone variants and identical overview framing across Isengard periods', () => {
+    const slug = 'isengard';
+    const city = cityBySlug(slug)!;
+    const [green, industrial, restored] = historicalComparisons(slug);
+    const groups = [green, industrial, restored];
+    expect(new Set(groups.flatMap((group) => group.views))).toEqual(
+      new Set(city.views.map((v) => v.id)),
+    );
+    const modelAssets = ['isengard-green', 'isengard', 'isengard-flooded'] as const;
+    for (const [i, group] of groups.entries()) {
+      const expectedAsset = modelAssets[i]!;
+      for (const id of group.views) {
+        const view = city.views.find((v) => v.id === id)!;
+        expect(view.asset ?? slug).toBe(expectedAsset);
+      }
+      expect(modelFile(expectedAsset, true)).toBe('models/' + expectedAsset + '.phone.glb.gz');
+      expect(modelFile(expectedAsset, false)).toBe('models/' + expectedAsset + '.glb.gz');
+    }
+    expect(hasModel('isengard-green')).toBe(false);
+    expect(hasModel('isengard-flooded')).toBe(false);
+    const whole = city.views.find((v) => v.id === 'whole')!;
+    for (const id of ['green', 'flooded']) {
+      const view = city.views.find((v) => v.id === id)!;
+      expect([view.at, view.from, view.lift, view.distance]).toEqual([
+        whole.at,
+        whole.from,
+        whole.lift,
+        whole.distance,
+      ]);
+    }
   });
   it('references actual camera stops, not invented geometry', () => {
     for (const slug of ['fornost', 'weathertop']) {

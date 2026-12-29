@@ -66,3 +66,39 @@ test('historical chronology and genealogy have readable dark-mode links', async 
     expect(report.violations, path).toEqual([]);
   }
 });
+
+test('Isengard events distinguish the decades of change and the two events of 3019', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      return type === 'webgl2' ? null : Reflect.apply(original, this, [type, ...args]);
+    } as typeof original;
+  });
+  await page.goto('/epokhy/third-age');
+  const events = [
+    ['event-saruman-isengard', '2759'],
+    ['event-isengard-fortified', '2953'],
+    ['event-ent-march-isengard', '3019'],
+    ['event-treegarth-of-orthanc', '3019'],
+  ];
+  for (const [slug, year] of events) {
+    const event = page.locator('#' + slug);
+    await expect(event.locator('.timeline-date')).toContainText(year);
+    await expect(event.getByRole('link', { name: /На карті: Ізенґард/ })).toHaveAttribute(
+      'href',
+      new RegExp('t=TA-' + year + '.*place=isengard'),
+    );
+    await event.getByText('Джерела події').click();
+    await expect(event.locator('.ac-sources')).toBeVisible();
+  }
+  await expect(page.locator('#event-ent-march-isengard')).toContainText('березня');
+  await expect(page.locator('#event-treegarth-of-orthanc')).toContainText('22 серпня');
+  await page
+    .locator('#event-treegarth-of-orthanc')
+    .getByRole('link', { name: /На карті: Ізенґард/ })
+    .click();
+  await expect(page).toHaveURL(/t=TA-3019.*place=isengard/);
+  await expect(page.getByRole('complementary', { name: 'Ізенґард' })).toBeVisible();
+});

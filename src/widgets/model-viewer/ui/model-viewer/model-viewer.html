@@ -106,25 +106,25 @@
         <strong>Початковий ракурс за вибраною датою:</strong> {{ period.label }}.
       </p>
     }
+    @if (comparisons().length) {
+      <div
+        class="ac-chips historical-comparison"
+        role="group"
+        aria-label="Порівняння історичних станів"
+      >
+        @for (choice of comparisons(); track choice.viewId) {
+          <button
+            type="button"
+            class="ac-chip"
+            [attr.aria-pressed]="choice.views.includes(view().id)"
+            (click)="chooseHistorical(choice.viewId)"
+          >
+            {{ choice.label }}
+          </button>
+        }
+      </div>
+    }
     @if (state() === 'ready' || state() === 'loading') {
-      @if (comparisons().length) {
-        <div
-          class="ac-chips historical-comparison"
-          role="group"
-          aria-label="Порівняння історичних станів"
-        >
-          @for (choice of comparisons(); track choice.viewId) {
-            <button
-              type="button"
-              class="ac-chip"
-              [attr.aria-pressed]="choice.views.includes(view().id)"
-              (click)="chooseHistorical(choice.viewId)"
-            >
-              {{ choice.label }}
-            </button>
-          }
-        </div>
-      }
       <div class="ac-chips" role="group" aria-label="Ракурси моделі">
         @for (item of model().views; track item.id) {
           <button
@@ -147,8 +147,11 @@
       }
     } @else {
       <p class="note">{{ model().description }}.</p>
-      @if (historical() && state() === 'closed') {
-        <p class="note">Відкрийте 3D, щоб порівняти історичні стани місця.</p>
+      @if (comparisons().length) {
+        <p class="note" aria-live="polite">{{ view().note }}</p>
+        @if (state() === 'closed') {
+          <p class="note">Порівняйте ілюстрації або відкрийте вибраний стан у 3D.</p>
+        }
       }
     }
     @if (model().kind === 'city') {

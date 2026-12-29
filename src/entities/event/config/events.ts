@@ -320,6 +320,16 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'unfinished-tales', section: 'Част. III, розд. 2 «Кіріон і Еорл»' }],
   },
   {
+    slug: 'event-saruman-isengard',
+    name: NAMES['event-saruman-isengard'],
+    date: at('TA', 2759),
+    placeSlug: 'isengard',
+    summary:
+      'Після вигнання дунлендинґів з [[isengard|Анґреноста]] Фреалафом намісник Берен доручив [[saruman|Саруманові]] нагляд за фортецею та передав йому ключі від Ортанка. Саруман оселився у вежі; точний час наступних перетворень долини невідомий.',
+    figures: ['saruman'],
+    sources: [{ book: 'lotr-appendices', section: 'Додатки А і Б (ТЕ 2759)' }],
+  },
+  {
     slug: 'event-quest-of-erebor',
     name: NAMES['event-quest-of-erebor'],
     date: at('TA', 2941),
@@ -330,6 +340,20 @@ export const EVENTS: readonly ChronicleEvent[] = [
     artifacts: ['one-ring', 'sting', 'mithril-coat', 'arkenstone'],
     battleSlug: 'five-armies',
     sources: [{ book: 'hobbit', section: 'Розд. 1–18' }],
+  },
+  {
+    slug: 'event-isengard-fortified',
+    name: NAMES['event-isengard-fortified'],
+    date: at('TA', 2953),
+    placeSlug: 'isengard',
+    summary:
+      'Після останнього засідання Білої Ради [[saruman]] відступив до [[isengard|Ізенґарда]] та почав його укріплювати як власну твердиню. Згодом гаї поступилися місцем шахтам і кузням; повний пізній стан відомий з описів 3018–3019 років, а не з точного плану 2953 року.',
+    figures: ['saruman'],
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2953)' },
+      { book: 'lotr-fotr', section: 'кн. II, розд. 2 «Рада в Елронда»' },
+      { book: 'lotr-tt', section: 'кн. III, розд. 8 «Дорога до Ізенґарда»' },
+    ],
   },
   {
     slug: 'event-council-of-elrond',
@@ -368,6 +392,19 @@ export const EVENTS: readonly ChronicleEvent[] = [
     ],
   },
   {
+    slug: 'event-ent-march-isengard',
+    name: NAMES['event-ent-march-isengard'],
+    date: at('TA', 3019),
+    placeSlug: 'isengard',
+    summary:
+      'У ніч на 3 березня енти на чолі з Деревобородом, разом із [[merry|Мері]] та [[pippin|Піпіном]], рушили на [[isengard|Ізенґард]], зруйнували браму та частини кам’яного кільця, а водою Ізену затопили шахти. Неприступна чорна вежа встояла, і [[saruman|Саруман]] залишився в ній. 5 березня [[gandalf|Ґандальф]] прибув до Ортанка.',
+    figures: ['saruman', 'merry', 'pippin', 'gandalf'],
+    sources: [
+      { book: 'lotr-tt', section: 'кн. III, розд. 9–10 «Уламки й рештки», «Голос Сарумана»' },
+      { book: 'lotr-appendices', section: 'Додаток Б (2–5 березня ТЕ 3019)' },
+    ],
+  },
+  {
     slug: 'event-ring-destroyed',
     name: NAMES['event-ring-destroyed'],
     date: at('TA', 3019),
@@ -400,6 +437,19 @@ export const EVENTS: readonly ChronicleEvent[] = [
     ],
     artifacts: ['narsil-anduril', 'elessar'],
     sources: [{ book: 'lotr-rotk', section: 'кн. VI, розд. 5 «Намісник і король»' }],
+  },
+  {
+    slug: 'event-treegarth-of-orthanc',
+    name: NAMES['event-treegarth-of-orthanc'],
+    date: at('TA', 3019),
+    placeSlug: 'isengard',
+    summary:
+      '22 серпня подорожні повернулися до [[isengard|Ізенґарда]] й побачили відроджену долину: замість кільця та кузень виросли дерева й сади, а біля незруйнованої вежі з’явилося озеро. Король [[aragorn|Елессар]] отримав ключі від Ортанка і передав навколишні землі під опіку ентів.',
+    figures: ['aragorn', 'gandalf', 'merry', 'pippin'],
+    sources: [
+      { book: 'lotr-rotk', section: 'кн. VI, розд. 6 «Численні прощання»' },
+      { book: 'lotr-appendices', section: 'Додаток Б (22 серпня ТЕ 3019)' },
+    ],
   },
   {
     slug: 'event-grey-havens-departure',

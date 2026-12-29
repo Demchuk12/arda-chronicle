@@ -68,7 +68,11 @@ export class ModelViewer implements OnChanges {
   );
   protected readonly portraitPoster = computed(() => {
     const model = this.model();
-    return model.kind === 'city' && model.portraitPoster;
+    return (
+      model.kind === 'city' &&
+      model.portraitPoster &&
+      !historicalPoster(model.slug, { viewId: this.view().id, label: '' })
+    );
   });
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -182,7 +186,14 @@ export class ModelViewer implements OnChanges {
 
   protected chooseHistorical(viewId: string) {
     const view = this.model().views.find((v) => v.id === viewId);
-    if (view) this.choose(view);
+    if (!view) return;
+    // Historical illustrations can be compared without allocating WebGL or
+    // transferring any mesh; a failed renderer retains the same useful controls.
+    if (this.state() === 'closed' || this.state() === 'failed') {
+      this.view.set(view);
+      return;
+    }
+    this.choose(view);
   }
 
   private viewAsset(view: ModelView): ModelAsset | undefined {
