@@ -87,6 +87,8 @@ export class AmbientClock {
 export interface ChapterTiming {
   lead: number;
   action: number;
+  baseAction: number;
+  geographyAt: number;
   hold: number;
   restore: number;
   total: number;
@@ -101,10 +103,25 @@ export function chapterTiming(
   const lead = montage ? 850 : 1300;
   // Give disasters their distinctive timing, instead of squeezing every event into 5.5 seconds.
   // Archival views need less time: no destruction is replayed in reverse.
-  const action = reverse ? 5200 : Math.round(event.seconds * 1000 * (montage ? 0.78 : 1));
+  const baseAction = reverse ? 5200 : Math.round(event.seconds * 1000 * (montage ? 0.78 : 1));
+  // Local beats retain their authored time. The actual continental terrain needs a
+  // separate visible movement after the close-up, not the last 16% of the local clock.
+  const geographyAt = reverse ? 1 : localStageWindow(localSceneFor(event.to)).exit;
+  const geographyDuration = reverse ? 0 : montage ? 4500 : 6500;
+  const action = reverse
+    ? baseAction
+    : Math.max(baseAction, Math.round(baseAction * geographyAt + geographyDuration));
   const hold = 700;
   const restore = final ? 1200 : 0;
-  return { lead, action, hold, restore, total: lead + action + hold + restore };
+  return {
+    lead,
+    action,
+    baseAction,
+    geographyAt,
+    hold,
+    restore,
+    total: lead + action + hold + restore,
+  };
 }
 
 /** The camera/terrain must actually paint these poses even on a slow frame. */
@@ -129,12 +146,16 @@ export function chapterCheckpoints(
           // both impacts and the fully covered edit even on a slow GPU.
           ...(sceneId === 'lamps-local' ? LAMPS_STORY_CHECKPOINTS : []),
           window.exit,
-        ].map((phase) => timing.lead + timing.action * phase)
+        ].map((phase) => phaseTime(timing, phase))
       : []),
     // After Angband's local prologue, do not jump from the covered cut
     // straight to the final shore on an overloaded renderer.
-    ...(!reverse && sceneId === 'wrath-local'
-      ? [window.clear, 0.82].map((phase) => timing.lead + timing.action * phase)
+    ...(!reverse && sceneId
+      ? [
+          window.clear,
+          window.clear + (1 - window.clear) / 2,
+          window.clear + (1 - window.clear) * 0.8,
+        ].map((phase) => phaseTime(timing, phase))
       : []),
     timing.lead + timing.action,
     ...(timing.restore ? [timing.total - timing.restore] : []),
@@ -148,8 +169,24 @@ export function chapterSlowdownBudget(timing: ChapterTiming): number {
   return Math.min(2400, timing.total * 0.18);
 }
 
+function phaseTime(timing: ChapterTiming, phase: number) {
+  const split = timing.baseAction * timing.geographyAt;
+  if (phase <= timing.geographyAt || timing.geographyAt >= 1)
+    return timing.lead + timing.baseAction * phase;
+  return (
+    timing.lead +
+    split +
+    ((phase - timing.geographyAt) / (1 - timing.geographyAt)) * (timing.action - split)
+  );
+}
+
 export function chapterPhase(timing: ChapterTiming, elapsed: number) {
-  return Math.max(0, Math.min(1, (elapsed - timing.lead) / timing.action));
+  const actionTime = Math.max(0, Math.min(timing.action, elapsed - timing.lead));
+  const split = timing.baseAction * timing.geographyAt;
+  if (actionTime <= split || timing.geographyAt >= 1) return actionTime / timing.baseAction;
+  return (
+    timing.geographyAt + ((actionTime - split) / (timing.action - split)) * (1 - timing.geographyAt)
+  );
 }
 
 export function returnPhase(timing: ChapterTiming, elapsed: number) {

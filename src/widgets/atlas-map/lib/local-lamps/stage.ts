@@ -1,6 +1,6 @@
 import { Color } from 'three';
 import { createLocalCinematicStage } from '../local-cinematic-stage';
-import { createLampsEnvironment, lampSiteHeight } from './environment';
+import { createLampsEnvironment, lampSiteHeightAt, type LampSite } from './environment';
 import { createLampsMonuments } from './monuments';
 import {
   createLampsAtmosphere,
@@ -41,9 +41,13 @@ export function createLampsStage(compact: boolean) {
     },
     build(own) {
       const environment = own(createLampsEnvironment(compact));
-      const monuments = own(createLampsMonuments(compact, lampSiteHeight));
-      const atmosphere = own(createLampsAtmosphere(compact, lampSiteHeight));
+      let terrainPhase = 0.24;
+      const height = (site: LampSite, x: number, z: number) =>
+        lampSiteHeightAt(site, x, z, terrainPhase);
+      const monuments = own(createLampsMonuments(compact, height));
+      const atmosphere = own(createLampsAtmosphere(compact, height));
       return (phase, time, camera) => {
+        terrainPhase = phase;
         environment.update(phase, time);
         monuments.update(phase, time);
         atmosphere.update(phase, time, camera);

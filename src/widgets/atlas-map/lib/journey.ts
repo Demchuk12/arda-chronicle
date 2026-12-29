@@ -8,6 +8,7 @@ import {
 import { ERAS, formatShort, type ArdaDate } from '@shared/lib';
 import { ease } from './atmosphere';
 import { blend, flight } from './flight';
+import { geographyFlight } from './geography-act';
 import {
   AmbientClock,
   archivePhase,
@@ -346,7 +347,7 @@ export class Journey {
           // No waves, collapsing pillars or explosions are played backwards.
           const landmark = archive
             ? flight(event, aspect, archive.before ? 0 : 1)
-            : flight(event, aspect, phase);
+            : geographyFlight(event, aspect, phase);
           if (archive) landmark.tilt = Math.min(landmark.tilt, 0.48);
           const panorama = blend(previousView, landmark, Math.min(1, elapsed / timing.lead));
           const view = returnToMap > 0 ? blend(panorama, this.view(), returnToMap) : panorama;

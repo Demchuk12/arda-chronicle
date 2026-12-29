@@ -55,6 +55,7 @@ import {
   existsAt,
 } from '@entities/atlas';
 import { atmosphere } from './atmosphere';
+import { geographyPhase } from './geography-act';
 import { skyFragment } from './sky';
 import { cinematicLens } from './cinematic-lens';
 import { groundVertex, groundFragment, objectFragment, objectVertex } from './landscape';
@@ -331,6 +332,7 @@ export function createRelief(
     state === 'trees' ? 'beleriand' : state === 'renewed' ? 'exile' : state;
 
   let localSceneId: LocalSceneId | undefined;
+  let renderedLocal: LocalSceneId | undefined;
   const localScene = new OptionalLocalStage<LocalStage>((state) => {
     if (state === 'idle') delete canvas.dataset['cinematicStageState'];
     else canvas.dataset['cinematicStageState'] = state;
@@ -341,6 +343,7 @@ export function createRelief(
     delete canvas.dataset['cinematicStage'];
   };
   function prepareLocalScene(id: LocalSceneId) {
+    renderedLocal = undefined;
     localSceneId = id;
     localScene.prepare(
       async (current) => {
@@ -412,6 +415,7 @@ export function createRelief(
   /** A skip or a replacement journey drops queued optional scenery immediately. The single
    * already-running bake may finish, but its stale response never becomes a GPU texture. */
   function cancelPreparation() {
+    renderedLocal = undefined;
     clearLocalScene();
     clearStage();
     clearLocalRequest();
@@ -834,6 +838,7 @@ export function createRelief(
     terrain.material = event ? flyingGround : ground;
     const aspect = resize(cinematic);
     delete canvas.dataset['cinematicStage'];
+    delete canvas.dataset['geographyPhase'];
     // Only prepare() for a forward chapter can arm this optional scene.
     // Archival/reduced-motion draws have no event and cannot enter it.
     const sceneId = localSceneFor(event?.to);
@@ -848,12 +853,20 @@ export function createRelief(
         chapterScene.asset.draw(renderer, phase, time, aspect);
         chapterScene.asset.veil(renderer, Math.max(veil, chapterScene.veil), time);
         canvas.dataset['cinematicStage'] = sceneId;
+        renderedLocal = sceneId;
         return;
       } catch {
         // The global atlas already has both endpoint fields. A failed optional
         // shader or draw must not strand the historical journey.
+        renderedLocal = undefined;
         localScene.abandon();
       }
+    }
+    const geographyAct =
+      !!event && renderedLocal === sceneId && !!sceneId && phase >= cutWindow.exit;
+    if (event && geographyAct) {
+      phase = geographyPhase(event, phase);
+      canvas.dataset['geographyPhase'] = phase.toFixed(4);
     }
     const width = view.span,
       height = width / aspect;
@@ -980,9 +993,10 @@ export function createRelief(
     uniforms.renewal.value = sceneAir.renewal;
     uniforms.night.value = dark.matches ? 1 : 0;
     // The extra masonry lengths have no draw-call cost in the later ages.
-    lampModels.visible = event?.to === 'trees' || (!event && from === 'lamps');
+    lampModels.visible = !geographyAct && (event?.to === 'trees' || (!event && from === 'lamps'));
     treeModels.visible =
-      event?.to === 'trees' || event?.to === 'beleriand' || (!event && from === 'trees');
+      !geographyAct &&
+      (event?.to === 'trees' || event?.to === 'beleriand' || (!event && from === 'trees'));
     plumes.visible =
       sceneAir.globe <= 0 && veil < 0.6 && (!!event || from === 'lamps' || from === 'trees');
     for (const town of towns)
@@ -996,9 +1010,11 @@ export function createRelief(
           : !event && from === 'numenor' && visible.has(city.slug));
     for (const [state, grove] of groves)
       grove.visible = tilt > 0 && width < 740 && event?.to === state;
-    tower.visible = event
-      ? event.to === 'renewed' || (from === 'numenor' && visible.has('barad-dur'))
-      : tilt > 0 && visible.has('barad-dur');
+    tower.visible =
+      !geographyAct &&
+      (event
+        ? event.to === 'renewed' || (from === 'numenor' && visible.has('barad-dur'))
+        : tilt > 0 && visible.has('barad-dur'));
     // Models would stand out of the clouds that cover a cut.
     // Local miniatures are not curved onto the global sphere; keep them out of the star field.
     objects.visible = veil < 0.6 && sceneAir.globe <= 0;

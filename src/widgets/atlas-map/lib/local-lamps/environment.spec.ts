@@ -3,6 +3,7 @@ import { Mesh, InstancedMesh } from 'three';
 import {
   createLampsEnvironment,
   lampDamageProgress,
+  lampShockRadius,
   lampSiteHeight,
   lampSiteAftermathHeight,
   lampSiteHeightAt,
@@ -31,7 +32,7 @@ describe('two local Spring of Arda lamp landscapes', () => {
     expect(lampSiteHeight(0, 0, -1000)).toBeGreaterThan(200);
     expect(lampSiteHeight(1, 0, -1000)).toBeLessThan(100);
   });
-  it('fractures only a bounded area near each bowl impact at distinct times', () => {
+  it('fractures regional valleys and ridges after each separate bowl impact', () => {
     expect(lampDamageProgress(0, 0.36)).toBe(0);
     expect(lampDamageProgress(0, 0.45)).toBe(1);
     expect(lampDamageProgress(1, 0.63)).toBe(0);
@@ -41,9 +42,23 @@ describe('two local Spring of Arda lamp landscapes', () => {
       const x = sign * 492,
         z = sign * 9;
       expect(lampSiteAftermathHeight(site, x, z)).toBeLessThan(lampSiteHeight(site, x, z) - 6);
-      expect(lampSiteHeightAt(site, 0, -1000, 0.76)).toBeCloseTo(lampSiteHeight(site, 0, -1000));
+      const remote = sign * 650;
+      expect(
+        Math.abs(lampSiteHeightAt(site, remote, -550, 0.76) - lampSiteHeight(site, remote, -550)),
+      ).toBeGreaterThan(12);
+      expect(
+        Math.abs(lampSiteHeightAt(site, remote, 480, 0.76) - lampSiteHeight(site, remote, 480)),
+      ).toBeGreaterThan(12);
+      expect(lampSiteHeightAt(site, 0, -1900, 0.76)).toBeCloseTo(lampSiteHeight(site, 0, -1900));
       expect(lampSiteHeightAt(site, x, z, 0.76)).toBeCloseTo(lampSiteAftermathHeight(site, x, z));
     }
+  });
+  it('moves the ground shockfront hundreds of units outward without carrying it to the other site', () => {
+    expect(lampShockRadius(0, 0.4)).toBe(0);
+    expect(lampShockRadius(0, 0.425)).toBeGreaterThan(600);
+    expect(lampShockRadius(0, 0.445)).toBeGreaterThan(1200);
+    expect(lampShockRadius(1, 0.52)).toBe(0);
+    expect(lampShockRadius(1, 0.73)).toBeGreaterThan(700);
   });
   it('separates site transforms, only renders one at a time and applies the local terrain morph', () => {
     const env = createLampsEnvironment(true);
@@ -51,8 +66,8 @@ describe('two local Spring of Arda lamp landscapes', () => {
     const [north, south] = env.root.children;
     expect(north.position.x).toBe(LAMP_SITE_ORIGINS[0]);
     expect(south.position.x).toBe(LAMP_SITE_ORIGINS[1]);
-    const ng = north.getObjectByName('Local terrain with bounded impact rupture') as Mesh;
-    const sg = south.getObjectByName('Local terrain with bounded impact rupture') as Mesh;
+    const ng = north.getObjectByName('Local terrain with regional impact rupture') as Mesh;
+    const sg = south.getObjectByName('Local terrain with regional impact rupture') as Mesh;
     expect(ng.geometry.morphAttributes['position']).toHaveLength(1);
     env.update(0.42, 4);
     expect(north.visible).toBe(true);

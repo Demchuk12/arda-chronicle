@@ -24,6 +24,7 @@ import {
 } from 'three';
 import { terrainNoise, terrainNoiseSize } from '../terrain-noise';
 import { lampMonumentPose, type LampSite } from './monuments';
+import { lampShockRadius } from './environment';
 
 export const LAMPS_FOG_COLOR = 0x62788e;
 export const LAMPS_SOUTH_FOG_COLOR = 0x9b8063;
@@ -298,7 +299,7 @@ export function createLampsAtmosphere(
   // stone remains identifiable while the ground is broadly lit.
   const vessel = new PointLight(silver, 950, 2600, 1);
   vessel.name = 'Actual moving luminous vessel';
-  const spilled = new PointLight(silver, 0, 580, 1);
+  const spilled = new PointLight(silver, 0, 1600, 1);
   spilled.name = 'Local light spilled at impact';
   const bounce = new HemisphereLight(0xc1d4e4, 0x778e69, 0.94);
   const starFill = new DirectionalLight(0x9eb4d1, 0);
@@ -404,6 +405,7 @@ export function createLampsAtmosphere(
     const pose = lampMonumentPose(site, phase, height);
     const { glow } = pose;
     const strike = landing[site];
+    strike.y = height(site, strike.x - origin, strike.z);
     const dustPower = swell(impact - 0.018, impact + 0.007, impact + 0.066, impact + 0.125, phase);
     if (camera) camera.getWorldPosition(eye);
     sky.position.copy(eye);
@@ -427,7 +429,7 @@ export function createLampsAtmosphere(
     spilled.position.copy(strike);
     spilled.position.y += 32;
     spilled.color.copy(hue);
-    spilled.intensity = 520 * spill * (0.94 + 0.06 * Math.sin(time * 3.1));
+    spilled.intensity = 770 * spill * (0.94 + 0.06 * Math.sin(time * 3.1));
     bounce.color.copy(cold ? northBounce : southBounce).lerp(darkBounce, darkness);
     bounce.groundColor.copy(openGround).lerp(darkGround, darkness);
     bounce.intensity = mix(0.94, 0.78, darkness);
@@ -468,15 +470,16 @@ export function createLampsAtmosphere(
         const birth = impact + mix(-0.018, 0.015, p.shift);
         const age = clamp((phase - birth) / mix(0.09, 0.14, p.speed));
         const pulse = swell(0, 0.15, 0.51, 1, age) * +(phase >= birth);
-        p.alpha = dustPower * pulse * mix(0.22, 0.42, p.seed);
+        p.alpha = dustPower * pulse * mix(0.31, 0.51, p.seed);
         if (p.alpha <= 0.004) continue;
         const travel = ease(0, 1, age);
-        const along = mix(0.24, 1, p.seed);
-        p.x = mix(origin, strike.x, along) + Math.cos(p.angle) * mix(20, 148, travel);
-        p.z = strike.z * along + Math.sin(p.angle) * mix(17, 132, travel);
-        p.y = height(site, p.x - origin, p.z) + 5 + (18 + 64 * p.shift) * Math.sin(age * Math.PI);
-        p.size = mix(59, 213, age) * mix(0.76, 1.13, p.seed);
-        p.aspect = mix(0.51, 0.84, p.speed);
+        const radial =
+          lampShockRadius(site, phase) * mix(0.47, 0.92, p.shift) + mix(35, 115, travel);
+        p.x = strike.x + Math.cos(p.angle) * radial;
+        p.z = strike.z + Math.sin(p.angle) * radial * 0.86;
+        p.y = height(site, p.x - origin, p.z) + 18 + (35 + 103 * p.shift) * Math.sin(age * Math.PI);
+        p.size = mix(95, 330, age) * mix(0.82, 1.2, p.seed);
+        p.aspect = mix(0.35, 0.56, p.speed);
         p.spin = (p.speed - 0.5) * 0.75;
         p.tint
           .copy(groundColor)
@@ -490,11 +493,11 @@ export function createLampsAtmosphere(
         p.alpha = smoke * swell(0, 0.11, 0.6, 1, age) * +(phase >= birth) * mix(0.18, 0.32, p.seed);
         if (p.alpha <= 0.004) continue;
         const rise = ease(0, 1, age);
-        const spread = mix(18, 85, rise);
-        p.x = strike.x + direction * 112 * rise + Math.cos(p.angle) * spread;
-        p.z = strike.z + 66 * rise + Math.sin(p.angle) * spread * 0.6;
-        p.y = height(site, p.x - origin, p.z) + 13 + mix(20, 140, rise) * mix(0.76, 1.1, p.seed);
-        p.size = mix(67, 219, age) * mix(0.78, 1.14, p.seed);
+        const spread = mix(35, 360, rise);
+        p.x = strike.x + direction * 198 * rise + Math.cos(p.angle) * spread;
+        p.z = strike.z + 145 * rise + Math.sin(p.angle) * spread * 0.6;
+        p.y = height(site, p.x - origin, p.z) + 13 + mix(35, 240, rise) * mix(0.76, 1.1, p.seed);
+        p.size = mix(98, 370, age) * mix(0.78, 1.14, p.seed);
         p.aspect = mix(0.78, 1.05, p.shift);
         p.spin = (p.speed - 0.5) * 0.64 + rise * 0.22 * direction;
         p.tint.copy(smokeColor).lerp(paleAsh, age * 0.35);

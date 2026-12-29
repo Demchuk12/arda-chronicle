@@ -3,11 +3,12 @@
 export const LAMP_SITE_X = [-3500, 3500] as const;
 export type LampSite = 0 | 1;
 export const LAMPS_INTERNAL_CUT = 0.47;
-export const LAMPS_CUT_APPROACH = 0.43;
+export const LAMPS_CUT_APPROACH = 0.445;
 export const LAMPS_CUT_CLEAR = 0.51;
 export const LAMPS_STORY_CHECKPOINTS = [
   0.24,
   0.41,
+  LAMPS_CUT_APPROACH,
   LAMPS_INTERNAL_CUT,
   LAMPS_CUT_CLEAR,
   0.68,

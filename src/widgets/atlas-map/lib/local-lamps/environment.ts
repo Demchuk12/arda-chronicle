@@ -135,20 +135,37 @@ export function lampSiteHeight(site: LampSite, x: number, z: number): number {
 export function lampDamageProgress(site: LampSite, phase: number): number {
   return site === 0 ? smooth(0.388, 0.445, phase) : smooth(0.674, 0.735, phase);
 }
+/** The bowl strike starts a regional system of rifts and depressed shelves.
+ * Keep the pedestal stable enough for the independent rigid monument motion,
+ * but do not limit the damage to the impact crater itself. */
 function ruptureMask(site: LampSite, x: number, z: number) {
-  const u = (x * direction(site) - 492) / 210,
-    v = (z - 9 * direction(site)) / 150;
-  return 1 - smooth(0.22, 1.1, Math.hypot(u, v));
+  const dx = x * direction(site) - 492;
+  const localZ = z - 9 * direction(site);
+  const foundation = smooth(98, 180, Math.hypot(x, z));
+  const footprint = 1 - smooth(0.12, 1.08, Math.hypot(dx / 1050, localZ / 1240));
+  return foundation * footprint;
 }
+
 function ruptureHeight(site: LampSite, x: number, z: number) {
   const dx = x * direction(site) - 492;
   const localZ = z - 9 * direction(site);
   const mask = ruptureMask(site, x, z);
-  const primary = 1 - smooth(2.3, 9.3, Math.abs(localZ - 0.19 * dx - 9 * Math.sin(dx / 26)));
-  const branch =
-    1 - smooth(1.2, 6.4, Math.abs(localZ + 0.54 * dx + 17 - 6 * Math.sin(dx / 21 + 1.2)));
-  const raised = 0.5 + 0.5 * Math.sin(dx * 0.079 + z * 0.035 + noise(x / 28, z / 28) * 1.8);
-  return mask * (-8.7 * primary - 5.3 * branch + 3.9 * raised * (1 - Math.max(primary, branch)));
+  const main = 1 - smooth(13, 84, Math.abs(localZ - 0.24 * dx - 32 * Math.sin(dx / 110)));
+  const north = 1 - smooth(11, 62, Math.abs(dx + 0.43 * localZ + 46 * Math.sin(localZ / 94)));
+  const fork = 1 - smooth(8, 43, Math.abs(localZ + 0.65 * dx + 58 * Math.sin(dx / 131 + 1)));
+  // Large tilted slabs and valleys make the distant land silhouette change.
+  const downthrow = smooth(-65, 125, localZ - 0.24 * dx) * (1 - smooth(210, 890, Math.abs(dx)));
+  const basin = Math.exp(-((dx / 370) ** 2 + (localZ / 410) ** 2));
+  const uplift =
+    smooth(50, 260, -localZ - 0.3 * dx) * (1 - smooth(410, 990, Math.hypot(dx, localZ)));
+  return mask * (-38 * main - 51 * north - 25 * fork - 49 * downthrow - 35 * basin + 48 * uplift);
+}
+
+/** Several hundred local units of ground are swept in a few seconds.
+ * A deterministic expanding front, independent of frame rate or wall clock. */
+export function lampShockRadius(site: LampSite, phase: number): number {
+  const impact = site === 0 ? 0.41 : 0.68;
+  return 1800 * clamp((phase - impact) / (site === 0 ? 0.045 : 0.12)) ** 0.78;
 }
 export function lampSiteAftermathHeight(site: LampSite, x: number, z: number): number {
   return lampSiteHeight(site, x, z) + ruptureHeight(site, x, z);
@@ -329,6 +346,7 @@ function terrainGeometry(site: LampSite, compact: boolean) {
 
 function terrainMaterial(site: LampSite, tex: DataTexture) {
   const damage = { value: 0 },
+    shock = { value: 0 },
     fallDirection = { value: direction(site) };
   const mat = new MeshStandardMaterial({
     vertexColors: true,
@@ -340,6 +358,7 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms['lampsDetail'] = { value: tex };
     shader.uniforms['lampsDamage'] = damage;
+    shader.uniforms['lampsShockRadius'] = shock;
     shader.uniforms['lampsDirection'] = fallDirection;
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -354,7 +373,7 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D lampsDetail; uniform float lampsDamage; uniform float lampsDirection; varying vec3 lampsPoint; varying vec3 lampsNormal;',
+        '#include <common>\nuniform sampler2D lampsDetail; uniform float lampsDamage; uniform float lampsShockRadius; uniform float lampsDirection; varying vec3 lampsPoint; varying vec3 lampsNormal;',
       )
       .replace(
         '#include <color_fragment>',
@@ -368,26 +387,35 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         float side=smoothstep(.07,.39,1.-abs(normalize(lampsNormal).y));
         float band=.5+.27*sin(lampsPoint.y*.43+broad*6.2+lampsPoint.x*.024)+.23*sin(lampsPoint.y*.91-detailField*7.1+lampsPoint.z*.018);
         diffuseColor.rgb*=mix((.66+.57*moss)*(.74+.38*broad),(.54+.76*stone)*(.80+.19*band+.24*broad),side);
-        // Localized impact scar only. The mountain horizon and remote woods do
-        // not burn or sink; larger changes are depicted by the atlas afterward.
+        // Branching fractures and ash reach far beyond the initial contact crater.
         float dx=lampsPoint.x*lampsDirection-492.;
         float localZ=lampsPoint.z-9.*lampsDirection;
-        float distanceToImpact=length(vec2(dx/222.,localZ/158.));
-        float injured=(1.-smoothstep(.19,1.04,distanceToImpact+(detailField-.5)*.15))*lampsDamage;
-        float crack1=1.-smoothstep(1.2,5.8,abs(localZ-.19*dx-9.*sin(dx/26.)));
-        float crack2=1.-smoothstep(.7,4.,abs(localZ+.54*dx+17.-6.*sin(dx/21.+1.2)));
-        float darkFissure=max(crack1,crack2)*injured;
-        vec3 charcoal=vec3(.045,.043,.038)*(.75+.45*stone);
+        float radial=length(vec2(dx,localZ));
+        float distanceToImpact=length(vec2(dx/1050.,localZ/1240.));
+        float pedestal=smoothstep(98.,180.,length(lampsPoint.xz));
+        float injured=(1.-smoothstep(.12,1.08,distanceToImpact+(detailField-.5)*.10))*pedestal*lampsDamage;
+        float crack1=1.-smoothstep(13.,84.,abs(localZ-.24*dx-32.*sin(dx/110.)));
+        float crack2=1.-smoothstep(11.,62.,abs(dx+.43*localZ+46.*sin(localZ/94.)));
+        float crack3=1.-smoothstep(8.,43.,abs(localZ+.65*dx+58.*sin(dx/131.+1.)));
+        float darkFissure=max(crack1,max(crack2,crack3))*injured;
+        vec3 charcoal=vec3(.072,.064,.053)*(.6+.7*stone);
         diffuseColor.rgb=mix(diffuseColor.rgb,charcoal,injured*.78);
-        diffuseColor.rgb*=1.-darkFissure*.67;
+        diffuseColor.rgb*=1.-darkFissure*.66;
+        // Dust squeezed out of the ground along uneven, propagating compression fronts.
+        // No holographic or emissive circles: the moving front is a mottled band of debris.
+        float frontDistance=abs(radial-lampsShockRadius+(broad-.5)*125.);
+        float gate=smoothstep(15.,120.,lampsShockRadius)*(1.-smoothstep(1350.,1800.,lampsShockRadius));
+        float front=(1.-smoothstep(18.,145.,frontDistance))*gate*pedestal;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.17)*(.66+.65*stone),front*.64);
       `,
       );
   };
-  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v1';
+  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v2';
   return {
     mat,
-    update(progress: number) {
+    update(progress: number, phase: number) {
       damage.value = progress;
+      shock.value = lampShockRadius(site, phase);
     },
   };
 }
@@ -579,7 +607,8 @@ function vegetation(site: LampSite, compact: boolean) {
           const burned = clamp(p.injury * 1.4) * damage;
           const tilt = (0.32 + 1.08 * hash(p.id, 97)) * burned;
           obj.position.set(p.x, p.y + ruptureHeight(site, p.x, p.z) * damage - 0.12, p.z);
-          obj.rotation.set(0.16 * Math.sin(p.id) * tilt, p.yaw, -direction(site) * tilt);
+          const bearing = Math.atan2(p.z - 9 * direction(site), p.x - 492 * direction(site));
+          obj.rotation.set(Math.sin(bearing) * tilt, p.yaw, -Math.cos(bearing) * tilt);
           obj.scale.set(p.h * p.wide, p.h, p.h);
           obj.updateMatrix();
           mesh.setMatrixAt(i, obj.matrix);
@@ -647,8 +676,9 @@ function pond(site: LampSite) {
   mesh.name = 'Ancient quiet inland water';
   return {
     mesh,
-    update(time: number) {
+    update(time: number, phase: number) {
       clock.value = time;
+      mesh.position.y = ruptureHeight(site, p.x, p.z) * lampDamageProgress(site, phase);
     },
     dispose() {
       geo.dispose();
@@ -676,30 +706,52 @@ function stones(site: LampSite, compact: boolean) {
   const dark = new Color(site === 0 ? '#454d54' : '#665e50'),
     light = new Color(site === 0 ? '#757a7c' : '#937f68');
   let used = 0;
+  const groundStones: { x: number; z: number; y: number; scale: number[]; rotation: number[] }[] =
+    [];
   for (let i = 0; i < count * 3 && used < count; i++) {
     const a = hash(i, 17) * TAU,
       r = 150 + 690 * Math.sqrt(hash(i, 21));
     const x = Math.cos(a) * r,
       z = Math.sin(a) * r;
-    if (
-      fallClearance(site, x, z) > 0.25 ||
-      pondRadius(site, x, z) < 1.1 ||
-      ruptureMask(site, x, z) > 0.13
-    )
-      continue;
+    if (fallClearance(site, x, z) > 0.25 || pondRadius(site, x, z) < 1.1) continue;
     const size = (site === 0 ? 1.4 : 1.0) + (site === 0 ? 9.6 : 6.4) * hash(i, 25) ** 2;
     obj.position.set(x, lampSiteHeight(site, x, z) - size * 0.24, z);
     obj.rotation.set(hash(i, 31) * TAU, hash(i, 37) * TAU, hash(i, 41) * TAU);
     obj.scale.set(size, size * (0.39 + 0.44 * hash(i, 53)), size * (0.65 + 0.44 * hash(i, 61)));
     obj.updateMatrix();
     mesh.setMatrixAt(used, obj.matrix);
+    groundStones.push({
+      x,
+      z,
+      y: obj.position.y,
+      scale: obj.scale.toArray(),
+      rotation: [obj.rotation.x, obj.rotation.y, obj.rotation.z],
+    });
     c.copy(dark).lerp(light, hash(i, 71));
     mesh.setColorAt(used, c);
     used++;
   }
   mesh.count = used;
+  let previous = -1;
   return {
     mesh,
+    update(phase: number) {
+      const damage = lampDamageProgress(site, phase);
+      if (damage === previous) return;
+      previous = damage;
+      groundStones.forEach((p, i) => {
+        obj.position.set(p.x, p.y + ruptureHeight(site, p.x, p.z) * damage, p.z);
+        obj.scale.set(p.scale[0], p.scale[1], p.scale[2]);
+        obj.rotation.set(
+          p.rotation[0],
+          p.rotation[1],
+          p.rotation[2] + damage * ruptureMask(site, p.x, p.z) * 0.22,
+        );
+        obj.updateMatrix();
+        mesh.setMatrixAt(i, obj.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
     dispose() {
       mesh.dispose();
       geo.dispose();
@@ -717,7 +769,7 @@ function createSite(site: LampSite, compact: boolean) {
     geo = terrainGeometry(site, compact),
     surface = terrainMaterial(site, tex);
   const ground = new Mesh(geo, surface.mat);
-  ground.name = 'Local terrain with bounded impact rupture';
+  ground.name = 'Local terrain with regional impact rupture';
   ground.receiveShadow = true;
   const plants = vegetation(site, compact),
     water = pond(site),
@@ -728,9 +780,10 @@ function createSite(site: LampSite, compact: boolean) {
     update(phase: number, time: number) {
       const progress = lampDamageProgress(site, phase);
       if (ground.morphTargetInfluences) ground.morphTargetInfluences[0] = progress;
-      surface.update(progress);
+      surface.update(progress, phase);
       plants.update(phase);
-      water.update(time);
+      rocks.update(phase);
+      water.update(time, phase);
     },
     dispose() {
       geo.dispose();

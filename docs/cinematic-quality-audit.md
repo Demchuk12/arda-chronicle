@@ -22,6 +22,30 @@ their separate sites through a fully opaque internal cut.
 These changes concern resource life cycles and visual budgets, not a measured
 frame-rate improvement on any physical phone.
 
+## Geographic continuity follow-up (29 December)
+
+The local reconstruction once hid much of the atlas terrain morph. Each
+forward chapter now gives its geographical consequences a separate panoramic
+act, preserving the authored close-up timings and reserving 6.5 seconds
+(including the short cloud reveal; 4.5 in montages) after the local edit.
+The renderer resumes the actual heightfield change at an intermediate
+historically relevant phase and paints multiple intermediate checkpoints.
+The camera holds almost overhead so the moving coastlines can be compared
+directly. The fallback still uses the continuous global transition without
+an optional local reconstruction. Reverse and reduced-motion navigation
+retain their existing behavior.
+
+The changes visible on the map are the restructuring after the Lamps,
+the drowning of Beleriand, Númenor's emergence, and its Downfall and world
+curvature. The Trees and Barad-dûr chapters show the lighting and regional
+aftermath rather than inventing new continental borders.
+
+The Lamps' local impact now expands across a regional fault network, with
+displaced terrain shelves, a basin, a dust/compression front and grounded
+vegetation and debris. The local site cut still uses a fully opaque frame
+between Illuin and Ormal. These are interpretive terrain dimensions in the
+reconstruction, not measurements quoted from Tolkien.
+
 ## Visual priorities for the next cycle
 
 1. **Near-field material and terrain realism.** The original shapes and

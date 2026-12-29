@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { lampsShot } from './camera';
 import { lampMonumentPose } from './monuments';
-import { lampSiteHeight, lampSiteHeightAt } from './environment';
+import { lampSiteHeightAt } from './environment';
 import { LAMP_SITE_X, LAMPS_INTERNAL_CUT, lampSiteAt, lampsInternalVeil } from './timing';
 
 function projection(phase: number, aspect: number) {
@@ -25,7 +25,9 @@ describe('Two distant local Lamps', () => {
       ]) {
         const site = lampSiteAt(phase);
         const x = LAMP_SITE_X[site];
-        const pose = lampMonumentPose(site, phase, lampSiteHeight);
+        const pose = lampMonumentPose(site, phase, (site, x, z) =>
+          lampSiteHeightAt(site, x, z, phase),
+        );
         const screen = projection(phase, aspect);
         // Sample the moving bowl and the independently rotating crown above it.
         // The enclosing radius allows for the cage and a small debris spread.
@@ -77,6 +79,17 @@ describe('Two distant local Lamps', () => {
     }
   });
 
+  it('cranes upward after each impact to show the regional fracture field', () => {
+    const north = lampsShot(0.445, 1.6);
+    const south = lampsShot(0.8, 1.6);
+    expect(north.position[1]).toBeGreaterThan(350);
+    expect(north.position[2]).toBeGreaterThan(1100);
+    expect(south.position[1]).toBeGreaterThan(500);
+    expect(south.position[2]).toBeGreaterThan(1400);
+    expect(south.target[2]).toBeLessThan(-100);
+    // Tall displays get their own overview rather than cropping the rift field.
+    expect(lampsShot(0.8, 390 / 844).position[2]).toBeGreaterThan(1700);
+  });
   it('edits only under the exact opaque ash cut and never flies between sites', () => {
     const left = lampsShot(LAMPS_INTERNAL_CUT - 0.000001, 1.6);
     const right = lampsShot(LAMPS_INTERNAL_CUT, 1.6);
@@ -100,8 +113,8 @@ describe('Two distant local Lamps', () => {
         ).toBeGreaterThan(80);
         if (previous && previousSite === site) {
           const movement = position.clone().sub(previous);
-          expect(movement.length()).toBeLessThan(9.3);
-          if (velocity) expect(movement.clone().sub(velocity).length()).toBeLessThan(1.4);
+          expect(movement.length()).toBeLessThan(11.4);
+          if (velocity) expect(movement.clone().sub(velocity).length()).toBeLessThan(2.0);
           velocity = movement;
           if (previousFov !== undefined) expect(Math.abs(s.fov - previousFov)).toBeLessThan(0.65);
         } else {

@@ -103,13 +103,13 @@ describe('cinematic timing', () => {
     const exit = sample();
     expect(exit).toBeCloseTo(window.exit);
     expect(localStageFrame(exit, window).veil).toBeCloseTo(1);
-    if (event.to === 'remnants') {
-      const clear = sample();
-      expect(clear).toBeCloseTo(0.68);
-      expect(localStageFrame(clear, window)).toEqual({ local: false, veil: 0 });
-      const activeFlood = sample();
-      expect(activeFlood).toBeCloseTo(0.82);
-      expect(localStageFrame(activeFlood, window)).toEqual({ local: false, veil: 0 });
+    const clear = sample();
+    expect(clear).toBeCloseTo(window.clear);
+    expect(localStageFrame(clear, window)).toEqual({ local: false, veil: 0 });
+    for (const fraction of [0.5, 0.8]) {
+      const active = sample();
+      expect(active).toBeCloseTo(window.clear + (1 - window.clear) * fraction);
+      expect(localStageFrame(active, window)).toEqual({ local: false, veil: 0 });
     }
     expect(clock.advance((now += 100_000), checkpoints)).toBe(timing.lead + timing.action);
   });
