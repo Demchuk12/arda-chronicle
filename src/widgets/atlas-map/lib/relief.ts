@@ -8,6 +8,11 @@ import type {
   TerrainWorkerResponse,
 } from './terrain-field';
 import { TerrainQueue, type TerrainPriority } from './terrain-queue';
+import {
+  coversLocalTerrain,
+  localTerrainTarget,
+  LocalTerrainRequest,
+} from './local-terrain-request';
 import { FrameBudget } from './frame-budget';
 import { compactLocalStage } from './local-stage-budget';
 import {
@@ -210,8 +215,7 @@ export function createRelief(
   let disposed = false;
   let local: Field['region'];
   let localState: TerrainState | undefined;
-  let localRequest: number | undefined;
-  let localRequestedState: TerrainState | undefined;
+  const localRequest = new LocalTerrainRequest();
   const lights = new Map<DataTexture, DataTexture>();
   let localTexture: DataTexture | undefined;
   let tileTimer = 0;
@@ -245,8 +249,7 @@ export function createRelief(
   function clearLocalRequest() {
     clearTimeout(tileTimer);
     queue.discardQueued((job) => job.purpose === 'local');
-    localRequest = undefined;
-    localRequestedState = undefined;
+    localRequest.clear();
   }
 
   function rejectPending(error: Error) {
@@ -287,9 +290,8 @@ export function createRelief(
           for (const texture of stageFields.values()) releaseField(texture);
           stageFields.clear();
           stageOpened = undefined;
-        } else if (job.purpose === 'local' && localRequest === data.id) {
-          localRequest = undefined;
-          localRequestedState = undefined;
+        } else if (job.purpose === 'local' && localRequest.accepts(data.id)) {
+          localRequest.clear();
         }
         return;
       }
@@ -297,7 +299,7 @@ export function createRelief(
       // Do not even allocate a texture for a response belonging to a cancelled scene/view.
       if (
         (job.purpose === 'stage' && (result.stage !== stage || job.revision !== stageRevision)) ||
-        (job.purpose === 'local' && data.id !== localRequest)
+        (job.purpose === 'local' && !localRequest.accepts(data.id))
       )
         return;
       const field = new DataTexture(result.pixels, result.width, result.height);
@@ -324,8 +326,7 @@ export function createRelief(
         localTexture = field;
         localState = result.state;
         local = result.region;
-        localRequest = undefined;
-        localRequestedState = undefined;
+        localRequest.clear();
         refresh();
         return;
       }
@@ -793,13 +794,18 @@ export function createRelief(
   let lastCinematic = false;
   let lastLocal: DataTexture | undefined;
   let lastState: TerrainState | undefined;
+  // Use the CSS surface dimensions so adaptive framebuffer rounding does not
+  // repeatedly invalidate an otherwise stationary camera.
+  let lastSurfaceWidth = 0;
+  let lastSurfaceHeight = 0;
   function refine(view: CameraKeyframe, height: number, state: TerrainState) {
-    const span = Math.max(view.span, height);
-    const resolution = compact ? 896 : 1344;
-    // Include offscreen ridges and shores in the distance transform.
-    const level = span < 100 ? 260 : span < 230 ? 450 : span < 400 ? 640 : span < 850 ? 1120 : 1900;
-    if (span > 1450) return;
-    const margin = Math.min(96, level * 0.14);
+    const viewport = { x: view.x, y: view.y, span: view.span, height, state };
+    const target = localTerrainTarget(viewport);
+    // A distant pan, zoom change, resize or state change may make an already
+    // posted tile obsolete. Drop queued work and reject the stale response
+    // before any texture allocation; let the active worker finish on its own.
+    if (localRequest.staleFor(viewport, target)) clearLocalRequest();
+    if (!target) return;
     const active = localState === state;
     if (local && active && localTexture) {
       uniforms.localMap.value = localTexture;
@@ -810,23 +816,16 @@ export function createRelief(
       uniforms.localBounds.value.set(local.x, local.y, local.width, local.height);
     }
     if (
-      localRequest !== undefined ||
-      (local &&
-        active &&
-        local.width === level &&
-        Math.abs(local.x + level / 2 - view.x) < (level - view.span) / 2 - margin &&
-        Math.abs(local.y + level / 2 - view.y) < (level - height) / 2 - margin)
+      localRequest.pending ||
+      (local && active && coversLocalTerrain({ state, region: local }, viewport, target))
     )
       return;
-    const region: TerrainWindow = {
-      x: view.x - level / 2,
-      y: view.y - level / 2,
-      width: level,
-      height: level,
-    };
     tileTimer = window.setTimeout(() => {
-      localRequestedState = state;
-      localRequest = queue.request({ purpose: 'local', state, width: resolution, region }, 'local');
+      const id = queue.request(
+        { purpose: 'local', state, width: compact ? 896 : 1344, region: target.region },
+        'local',
+      );
+      localRequest.start(id, target);
     }, 320);
   }
   function draw(
@@ -904,12 +903,16 @@ export function createRelief(
       view !== previousView ||
       cinematic !== lastCinematic ||
       lastLocal !== localTexture ||
-      currentTerrain !== lastState
+      currentTerrain !== lastState ||
+      canvas.clientWidth !== lastSurfaceWidth ||
+      canvas.clientHeight !== lastSurfaceHeight
     ) {
       previousView = view;
       lastCinematic = cinematic;
       lastLocal = localTexture;
       lastState = currentTerrain;
+      lastSurfaceWidth = canvas.clientWidth;
+      lastSurfaceHeight = canvas.clientHeight;
       clearTimeout(tileTimer);
       uniforms.localBounds.value.set(0, 0, 0, 0);
       uniforms.localMap.value = null;
@@ -922,8 +925,6 @@ export function createRelief(
         if (cinematic && !exploring) {
           clearLocalRequest();
         } else {
-          if (localRequestedState !== undefined && localRequestedState !== currentTerrain)
-            clearLocalRequest();
           // A square tile around the target retains nearby detail as bearing changes.
           refine(view, exploring ? Math.max(width, height) * 1.4 : height, currentTerrain);
         }
