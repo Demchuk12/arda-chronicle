@@ -65,7 +65,12 @@
               <path [attr.d]="coast.d" class="ripple" stroke-width="24" opacity=".6" />
               <path [attr.d]="coast.d" class="ripple-gap" stroke-width="19" />
             }
-            <path [attr.d]="coast.d" class="land" fill-rule="evenodd" />
+            <path
+              [attr.d]="coast.d"
+              class="land"
+              [class.ice-floe]="coast.id === 'ice'"
+              fill-rule="evenodd"
+            />
           </g>
         }
         @for (realm of realms(); track realm.id) {

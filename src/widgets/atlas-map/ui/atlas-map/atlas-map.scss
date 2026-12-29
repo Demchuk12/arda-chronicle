@@ -64,6 +64,12 @@
   stroke-width: calc(3px * var(--type-scale));
 }
 
+// A distinct cold wash for the authored floes, not ordinary paper land.
+.land.ice-floe {
+  fill: light-dark(#d9e9eb, #485c70);
+  stroke: light-dark(#547483, #b0c8d4);
+}
+
 .realm {
   fill: var(--ac-ochre);
   fill-opacity: 0.1;

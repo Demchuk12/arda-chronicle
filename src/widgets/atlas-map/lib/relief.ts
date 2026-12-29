@@ -60,6 +60,7 @@ import {
   existsAt,
 } from '@entities/atlas';
 import { atmosphere } from './atmosphere';
+import { helcaraxeWeight } from './helcaraxe-ice';
 import { geographyPhase } from './geography-act';
 import { skyFragment } from './sky';
 import { cinematicLens } from './cinematic-lens';
@@ -565,6 +566,7 @@ export function createRelief(
     eruption: { value: 0 },
     volcanicActivity: { value: 0 },
     night: { value: 0 },
+    helcaraxePresence: { value: 0 },
     renewal: { value: 0 },
     tilt: { value: 0 },
     meres: { value: 0 },
@@ -1013,6 +1015,7 @@ export function createRelief(
     // The perspective shader shares the flight program, but a free view is
     // the settled field rather than an interpolation between historical endpoints.
     uniforms.phase.value = exploring ? 0 : phase;
+    uniforms.helcaraxePresence.value = helcaraxeWeight(date, worldEvent, phase);
     // During the overhead geography act light and clouds must reveal the land.
     // Return to the ordinary grade at the exact end of the terrain transition.
     uniforms.overviewClarity.value = geographyAct ? Math.min(1, (1 - phase) * 25) : 0;

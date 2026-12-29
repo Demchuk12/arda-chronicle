@@ -1,5 +1,6 @@
 import { spectacle, upheaval } from './cataclysm';
 import { airPalette, skyDecks } from './sky';
+import { helcaraxeMaterialGLSL } from './helcaraxe-ice';
 
 export const geography =
   `
@@ -392,6 +393,7 @@ vec3 lightField(vec2 p,vec2 origin,vec3 color,float radius){
   return color*strength*(.80+.42*haze);
 }
 ` +
+  helcaraxeMaterialGLSL +
   spectacle +
   `
 void main(){
@@ -927,6 +929,20 @@ void main(){
   // The Twilight Meres lie dark between their reeds.
   ocean=mix(ocean,mix(vec3(.13,.25,.20),vec3(.045,.125,.15),smoothstep(.3,3.,depth))*(.88+.24*streak),marsh);
   vec3 color=mix(ocean,land,smoothstep(-edge,edge,h));
+  // Only the three date-limited floes: retain the authoritative land mask
+  // and elevation, replace terrestrial pigment and gently cool wet margins.
+  // The coarse bounding box avoids any extra material work elsewhere.
+  float iceFootprint=length(fwidth(p));
+  if(helcaraxePresence>0. && p.x>-431. && p.x<-266. && p.y>-13. && p.y<73.){
+    float d=helcaraxeDistance(p);
+    float aa=clamp(iceFootprint*.72,.12,1.6);
+    float plate=smoothstep(0.,aa,d)*smoothstep(-edge,edge,h)*helcaraxePresence;
+    if(plate>.001) color=mix(color,grindingIce(p,d,diffuse,fine,iceFootprint),plate);
+    if(d<0. && h<0.){
+      float wet=(1.-smoothstep(.15,2.4,-d))*helcaraxePresence;
+      color=mix(color,vec3(.10,.24,.35)*(.88+.18*streak),.32*wet);
+    }
+  }
   if(eventId!=0) color=spectacle(color,p,h,field,n,grit,wave);
   float cloud=noiseAt(p*.37+vec2(time*4.,time*.7))*.7+.3*noiseAt(p*1.25+time*3.);
   float cover=smoothstep(.62-.3*storm,.84-.19*storm,cloud);

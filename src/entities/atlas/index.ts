@@ -4,6 +4,7 @@ export { ATLAS_GEOGRAPHY } from './config/atlas-geography';
 export { AMAN, NUMENOR_LAKES } from './config/west';
 export { BELERIAND, BELERIAND_LAKES } from './config/beleriand';
 export { LAKES, WORLD } from './config/world';
+export { HELCARAXE_FLOES, HELCARAXE_ICE } from './config/helcaraxe';
 export {
   crossing,
   geographyAt,

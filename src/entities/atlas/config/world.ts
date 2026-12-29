@@ -1,5 +1,6 @@
 import type { Coast, Existence, MapLabel, MountainRange } from '../model/atlas.types';
 import { NAMES } from '@shared/config';
+import { HELCARAXE_ICE } from './helcaraxe';
 
 export const WORLD = { x: -1800, y: -600, width: 4800, height: 3200 };
 export const LAMPS: Existence = [{ from: { era: 'YL', year: 1 }, to: { era: 'YL', year: 1000 } }];
@@ -313,11 +314,7 @@ export const OUTER_LANDS: Coast[] = [
 ];
 
 export const ISLANDS: Coast[] = [
-  {
-    id: 'ice',
-    d: 'M-428 45l31 -23 25 6 10 29 -40 13Z M-355 43l28 -29 31 13 -8 28 -27 11Z M-312 3l31 -13 12 21 -33 6Z',
-    exists: [{ from: { era: 'YT', year: 1 }, to: { era: 'FA', year: 587 } }],
-  },
+  HELCARAXE_ICE,
   {
     id: 'himling',
     d: 'M237 331 Q239 325 247 326 L253 319 259 322 261 329 269 331 Q273 336 270 340 L263 343 258 351 247 357 241 352 241 345 235 341Z',

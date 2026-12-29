@@ -49,3 +49,22 @@ Source-check indexes used to locate the primary passages:
 [YT1497](https://tolkiengateway.net/wiki/Year_of_the_Trees_1497),
 [YT1500](https://tolkiengateway.net/wiki/Year_of_the_Trees_1500),
 [FA1](https://tolkiengateway.net/wiki/First_Age_1).
+
+## Grinding ice material
+
+The earlier relief rendered the authored floe polygons as green terrestrial
+islets. Their existing vertices are now the single source for both the exact
+original SVG path and a compact shader mask. The material replaces the
+green/rock pigment with bluish compact ice, pale snow crust and subtle,
+scale-filtered irregular fracture seams. A narrow cold-water tint reaches at
+most 2.4 atlas units beyond the nearby floe edge and only affects water.
+No shoreline, elevation, continent, historical stage, additional floe,
+texture asset or tile is changed. The shader skips the entire localized
+material outside a small bounding rectangle; its activation follows the
+existing ice coast's date interval and fades only at established world
+transitions. The engraving has a distinct cool fill for the same polygons.
+
+The regression checks exact path equality, convex mask boundaries, distant
+mainland exclusion and date boundaries. The browser test samples the actual
+relief canvas at the three floes and an adjacent unfrozen gap, rather than
+only checking a CSS class or shader uniform.
