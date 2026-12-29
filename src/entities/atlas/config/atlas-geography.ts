@@ -28,6 +28,8 @@ import {
 } from './southern-gondor';
 import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
 import { HARROWDALE_ROADS } from './rohan-highlands';
+import { DEEPING_APPROACH, DEEPING_STREAM, DEEPING_LABEL } from './helm-highlands';
+import { DURIN_APPROACH, SIRANNON, SIRANNON_LABEL } from './moria-passages';
 import { ArdaDate, EraId } from '@shared/lib';
 import { Atlas, Interval } from '../model/atlas.types';
 
@@ -164,12 +166,19 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'erebor-road',
       exists: [{ from: { era: 'TA', year: 1999 } }],
-      d: 'M1543.6 146 Q1536 159 1540 171.5 M1539.6 180.5 Q1535 198 1538 212 T1542.2 224.2',
+      // The ancient approach follows the eastern bank and branches across
+      // the Running River to Dale, then toward the lake on the west bank.
+      d: 'M1544.1 145.6 Q1556 149 1559 159 Q1557 166 1555 172 Q1549 172 1540 176 M1540 176 Q1535 198 1538 212 T1542.2 224.2',
+    },
+    {
+      id: 'ravenhill-road',
+      exists: [{ from: { era: 'TA', year: 1999 } }],
+      d: 'M1540 176 Q1536 173 1532 169',
     },
     {
       id: 'iron-hills-road',
       exists: [{ from: { era: 'TA', year: 2590 } }],
-      d: 'M1546 172 Q1602 177 1654 165 T1718 150',
+      d: 'M1555 172 Q1602 177 1654 165 T1718 150',
     },
     {
       id: 'belfalas-road',
@@ -180,6 +189,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     GONDOR_CROSSINGS_ROAD,
     ...HARROWDALE_ROADS,
+    DEEPING_APPROACH,
+    DURIN_APPROACH,
     {
       id: 'harad-road',
       exists: [{ from: { era: 'SA', year: 3320 } }],
@@ -403,6 +414,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       d: 'M964 784 C980 776 1002 808 1028 817 S1074 851 1101 838 Q1138 822 1155 841 T1210 840',
       width: 2.4,
     },
+    DEEPING_STREAM,
+    SIRANNON,
     {
       id: 'snowbourn',
       width: 1.45,
@@ -881,6 +894,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...LAND_LABELS,
     ...NORTHERN_LABELS,
     ...GONDOR_RIVER_LABELS,
+    DEEPING_LABEL,
+    SIRANNON_LABEL,
     { id: 'eriador', text: 'ЕРІАДОР', x: 600, y: 760, kind: 'region' },
     { id: 'rohan', text: 'РОГАН', x: 1040, y: 850, kind: 'region', exists: span(at('TA', 2510)) },
     {

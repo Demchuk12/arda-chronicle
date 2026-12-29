@@ -5,7 +5,10 @@ cliff with the Doors of Durin before a dark lake. Within: a vast hall upheld by 
 pillars; the square chamber with the tomb under a shaft of light; the Second Hall, where a
 double line of pillars is carved like boles of trees with branching boughs of stone; a fiery
 fissure; and a slender bridge without kerb or rail that spans the chasm in one curving
-spring of fifty feet. The halls stand apart from the gate, without their roofs. In the west the dammed
+spring of fifty feet. The Second Hall is loftier and far longer than the resting hall; its western reaches
+fade into darkness. Dimensions of either hall and the depth of the unmeasured chasm are
+interpretive, not distances established by the book. The roofless cutaways stand apart
+from the gate. In the west the dammed
 Sirannon fills the valley, and stairs climb beside its old falls. Chapter 6 leads out by worn steps to
 the Mirrormere, a long oval pointing north, Durin's Stone by the road, the torrent of the Dimrill Stair,
 the three white peaks and the separate spring of the Silverlode below the lake.
@@ -23,8 +26,12 @@ from places.utumno import demon, soldier
 HALL = (1500.0, 0.0)
 SECOND = (1500.0, -240.0)
 DALE = (620.0, 1650.0)
-BLACKISH = (0.105, 0.105, 0.115)
-FLOOR = (0.13, 0.128, 0.13)
+BLACKISH = (0.093, 0.101, 0.113)
+FLOOR = (0.115, 0.122, 0.134)
+GREAT_HALL_SIZE = (260, 132, 48)
+SECOND_WEST, SECOND_EAST = SECOND[0] - 320, SECOND[0] + 46
+SECOND_HALF_WIDTH, SECOND_HEIGHT = 38, 66
+BRIDGE_SPAN, BRIDGE_WIDTH, CHASM_DEPTH = 15.4, 1.35, -104
 MITHRIL = (0.30, 0.44, 0.55)
 
 
@@ -190,8 +197,9 @@ def falls_of_sirannon(c):
 
 def pillar(c, x, y, z, h, r, color=BLACKISH):
     """A mighty pillar of the Dwarves: a stepped foot, sixteen flutes, bands of metal and a head like an anvil."""
-    c.box(x, y, 0, r * 4.0, r * 4.0, z, z + 0.7, color, BASALT)
-    c.box(x, y, 0, r * 3.3, r * 3.3, z + 0.7, z + 1.5, color, BASALT)
+    # Beveled plinths feel cut from heavy stone rather than stacked boxes.
+    c.prism(c.corners(x, y, 0, r * 4.0, r * 4.0), z, z + 0.7, color, BASALT, taper=0.93)
+    c.prism(c.corners(x, y, 0, r * 3.3, r * 3.3), z + 0.7, z + 1.5, color, BASALT, taper=0.92)
     a = np.linspace(0, TAU, 33)
     flute = np.where(np.arange(33) % 2, 0.9, 1.0)
     levels = ((1.5, 1.35), (2.4, 1.12), (3.0, 1.0), (h - 5.2, 0.94), (h - 4.4, 1.12))
@@ -199,8 +207,8 @@ def pillar(c, x, y, z, h, r, color=BLACKISH):
     c.surface(np.stack(rows), color, BASALT, True, flat=True)
     for k, wide in enumerate((2.5, 3.1, 3.8)):
         c.box(x, y, math.pi / 4 * (k == 0), r * wide, r * wide, z + h - 4.5 + 1.5 * k, z + h - 3.0 + 1.5 * k, color, BASALT)
-    for k in (0.16, 0.5, 0.78):
-        c.lathe(x, y, [(r * 1.0, z + h * k), (r * 1.09, z + h * k + 0.1), (r * 1.09, z + h * k + 0.8), (r * 1.0, z + h * k + 0.9)], (0.34, 0.28, 0.16), METAL, 16, flat=True)
+    for k in (0.16, 0.78):
+        c.lathe(x, y, [(r * 1.0, z + h * k), (r * 1.09, z + h * k + 0.1), (r * 1.09, z + h * k + 0.8), (r * 1.0, z + h * k + 0.9)], (0.22, 0.19, 0.145), METAL, 16, flat=True)
 
 
 def band(c, x0, x1, y, side, z, h=0.7, color=(0.34, 0.27, 0.15)):
@@ -216,23 +224,28 @@ def lamp(c, x, y, z, color=(0.75, 0.30, 0.055)):
 
 
 def hall(c):
-    """The vast hall where the Company slept: rows of mighty pillars on a floor polished like glass."""
+    """The vast hall where the Company slept: rows of mighty pillars within polished black walls."""
     x, y = HALL
-    long, wide, high = 260, 132, 48
+    long, wide, high = GREAT_HALL_SIZE
+    first = len(c.parts)
     c.room(x, y, long, wide, 0, high, BLACKISH, FLOOR, BASALT)
+    # The dark hewn hall has a polished, nearly continuous floor, not tiled
+    # street pavers. Keep the wide slab intact in the compact asset as well.
+    c.parts[first][4][..., 0] = BASALT
+    c.parts[first][4][..., 3] |= WHOLE
     us, vs = np.linspace(-114, 114, 11), np.array([-50.0, -30.0, -10.5, 10.5, 30.0, 50.0])
     stone = np.asarray(BLACKISH) * 1.15
     for i, u in enumerate(us):
         for j, v in enumerate(vs):
             pillar(c, x + u, y + v, 0, 36, 2.3)
             if i + 1 < len(us):
-                c.rib((x + u, y + v), (x + us[i + 1], y + v), 36, 9, 0.9, stone, BASALT)
+                c.rib((x + u, y + v), (x + us[i + 1], y + v), 36, 9, 1.18, stone, BASALT, n=12)
             if j + 1 < len(vs):
-                c.rib((x + u, y + v), (x + u, y + vs[j + 1]), 36, 9, 0.9, stone, BASALT)
+                c.rib((x + u, y + v), (x + u, y + vs[j + 1]), 36, 9, 1.18, stone, BASALT, n=12)
                 if i + 1 < len(us):
                     # Cross ribs meet over every bay.
-                    c.rib((x + u, y + v), (x + us[i + 1], y + vs[j + 1]), 36, 11, 0.55, stone, BASALT)
-                    c.rib((x + us[i + 1], y + v), (x + u, y + vs[j + 1]), 36, 11, 0.55, stone, BASALT)
+                    c.rib((x + u, y + v), (x + us[i + 1], y + vs[j + 1]), 36, 11, 0.65, stone, BASALT, n=10)
+                    c.rib((x + us[i + 1], y + v), (x + u, y + vs[j + 1]), 36, 11, 0.65, stone, BASALT, n=10)
     for v in (-wide / 2, wide / 2):
         s = math.copysign(1, v)
         for h in (4.6, 20, 36):
@@ -252,25 +265,35 @@ def hall(c):
             c.box(x + u, y + v - s * 0.9, 0, 3.6, 1.8, 0, 40, stone, BASALT)
     for s in (-1, 1):
         a = 0 if s < 0 else math.pi
-        c.window(x + s * (long / 2 - 0.3), y, 0, a, 13, 24, color=(0.012, 0.012, 0.014), frame=1.4, out=0.3)
+        c.window(x + s * (long / 2 - 0.3), y, 0, a, 13, 24, color=(0.008, 0.009, 0.012), frame=0.8, out=0.3)
+        # A dimensional stone archivolt projects toward the hall around the
+        # dark portal. The cutaway still leaves the far passage in shadow.
+        c.arch(x + s * (long / 2 - 1.8), y, a, 13.1, 24.1, 3.0, 18.5, 28.5, 0,
+               (0.14, 0.14, 0.15), BASALT, sides=16)
         for v in (-30, 30):
             # Shafts cut through the mountain let in a pale morning.
             c.window(x + s * (long / 2 - 0.3), y + v, 25, a, 4.2, 9, color=(0.40, 0.47, 0.54) if s > 0 else (0.02, 0.02, 0.022), frame=0.8, out=0.3, glow=s > 0)
     # A path of paler stone with inlaid stars runs down the middle, narrow ones cross it.
-    c.box(x, y, 0, long - 2, 9, -1, 0.06, (0.24, 0.235, 0.225), PAVING)
+    c.box(x, y, 0, long - 2, 9, -1, 0.06, (0.17, 0.177, 0.185), PAVING)
     for u in us[::2]:
-        c.box(x + u + 11.4, y, 0, 3, wide - 6, -1, 0.05, (0.21, 0.205, 0.20), PAVING)
+        c.box(x + u + 11.4, y, 0, 3, wide - 6, -1, 0.05, (0.145, 0.15, 0.16), PAVING)
     for u in us[:-1] + 11.4:
         star = [polar(3.6 if k % 2 == 0 else 1.5, k * TAU / 16, x + u, y) for k in range(16)]
         for p, q in zip(star, star[1:] + star[:1]):
-            c.quads([(x + u, y, 0.14), (*p, 0.14), (*q, 0.14), (*q, 0.14)], (0.40, 0.33, 0.18), METAL)
+            c.quads([(x + u, y, 0.14), (*p, 0.14), (*q, 0.14), (*q, 0.14)], (0.27, 0.25, 0.19), METAL)
     for u in us[:-1:2] + 11.4:
         for v in (-20, 20, -40, 40):
             lamp(c, x + u, y + v, 0)
     for _ in range(130):
         u, v = c.rng.uniform(-126, 126), c.rng.uniform(-63, 63)
         s = c.rng.uniform(0.3, 1.2)
-        c.box(x + u, y + v, c.rng.uniform(0, 3), s * 1.4, s, 0, s * 0.6, c.tint((0.16, 0.16, 0.165), 0.2), BASALT)
+        # The central walking lane stays open. Small chips accumulate by
+        # the supports or against walls instead of floating through the aisle.
+        if abs(v) < 5.0:
+            v = math.copysign(11.5 + abs(v), v)
+        a = c.rng.uniform(0, 3)
+        tone = c.tint((0.12, 0.13, 0.14), 0.2)
+        c.prism(c.corners(x + u, y + v, a, s * 1.4, s), 0, s * 0.55, tone, BASALT, taper=0.73)
 
 
 def dwarf(c, x, y, z, a, tall=11.0, color=(0.17, 0.168, 0.17)):
@@ -343,45 +366,58 @@ def mazarbul(c):
         lamp(c, x + u, y + v, 0)
 
 
-def bole(c, x, y, z, h):
-    """A pillar like a great tree with boughs of stone."""
-    rng = c.rng
-    a = np.linspace(0, TAU, 15)
+def bole(c, x, y, z, h, along=13.2, across=13.5):
+    """Carved stone trees, tapering trunks and structural boughs meeting the bays.
+
+    Their angular stone sections are an interpretation of the description, not
+    organic trees or a reproduction of a film design. The roof plane remains
+    open so the original aerial cutaway can still be inspected.
+    """
+    a = np.linspace(0, TAU, 21)
     rows = []
-    for t, r in ((0, 3.4), (0.04, 2.4), (0.12, 1.9), (0.45, 1.6), (0.68, 1.75), (0.8, 2.0)):
-        q = r * (1 + 0.09 * np.cos(7 * a + 1.4 * t))
-        rows.append(np.column_stack([x + q * np.cos(a), y + q * np.sin(a), np.full(15, z + t * h)]))
-    c.surface(np.stack(rows), BLACKISH, BASALT, True)
-    for k in range(8):
-        b = k * TAU / 8 + 0.2
-        reach = 6.4
-        limb = [(*polar(0.8, b, x, y), z + 0.70 * h), (*polar(1.9, b, x, y), z + 0.83 * h), (*polar(reach * 0.6, b, x, y), z + 0.95 * h), (*polar(reach, b, x, y), z + h)]
-        limb = spline(limb, 2.2)
-        c.tube(limb, 0.85, BLACKISH, BASALT, 5, 0.42)
-        for d in (-0.42, 0.42):
-            m = limb[len(limb) // 2]
-            tip = (*polar(reach * 0.95, b + d, x, y), z + h * 1.01)
-            c.tube([m, (np.array(m) + tip) / 2 + (0, 0, 0.8), tip], 0.42, BLACKISH, BASALT, 4, 0.25)
+    for t, r in ((0, 4.75), (0.025, 4.4), (0.075, 3.05), (0.18, 2.48),
+                 (0.47, 2.22), (0.66, 2.45), (0.80, 2.92)):
+        q = r * (1 + 0.08 * np.cos(8 * a + 0.6 * t))
+        rows.append(np.column_stack([x + q * np.cos(a), y + q * np.sin(a), np.full(len(a), z + t * h)]))
+    c.surface(np.stack(rows), BLACKISH, BASALT, True, flat=True)
+    # Four massive load-bearing boughs follow the bay axes; a second, finer
+    # set of carved forks joins the upper ribs. Their tips meet the arch level.
+    for k in range(4):
+        bearing = k * TAU / 4
+        reach = along if k % 2 == 0 else across
+        limb = [(*polar(1.25, bearing, x, y), z + 0.60 * h),
+                (*polar(3.25, bearing, x, y), z + 0.73 * h),
+                (*polar(reach * 0.67, bearing, x, y), z + 0.90 * h),
+                (*polar(reach, bearing, x, y), z + h)]
+        c.tube(spline(limb, 3.2), 1.75, BLACKISH, BASALT, 6, 1.02, flat=True)
+        for side in (-1, 1):
+            fork = [limb[1], (*polar(reach * 0.53, bearing + side * 0.4, x, y), z + 0.86 * h),
+                    (*polar(reach * 0.88, bearing + side * 0.44, x, y), z + 0.99 * h)]
+            c.tube(spline(fork, 3.5), 0.90, (0.105, 0.112, 0.123), BASALT, 5, 0.52, flat=True)
+    # A low beveled footing emphasises the human scale without a gilded band.
+    c.prism(c.corners(x, y, math.pi / 4, 7.8, 7.8), z, z + 0.85, BLACKISH, BASALT, taper=0.92)
 
 
 def second(c):
     x, y = SECOND
     z = 0.0
-    west, east = x - 104, x + 46
-    # The floor breaks off at the chasm, then a landing and a stair beyond.
-    y0, y1 = y - 21, y + 21
-    gap_w = 15.4
-    deep = -44
-    ash = (0.13, 0.128, 0.13)
-    mid = (west + east) / 2
+    # Tolkien makes this hall loftier and far longer than the one where the
+    # Company rested. Extend its western reaches while preserving the eastern
+    # bridge, characters and the ascent toward the First Hall.
+    west, east = SECOND_WEST, SECOND_EAST
+    y0, y1 = y - SECOND_HALF_WIDTH, y + SECOND_HALF_WIDTH
+    gap_w = BRIDGE_SPAN
+    deep = CHASM_DEPTH
+    ash = (0.105, 0.115, 0.128)
     flame0, flame1 = east - 34, east - 29
     for a, b in ((west, flame0), (flame1, east)):
         n = max(1, round((b - a) / 24))
         for k in range(n):
             u, v = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
             c.quads([(u, y0, z), (v, y0, z), (v, y1, z), (u, y1, z)], ash, PAVING)
-    for v0, v1 in ((y0, y - 7.5), (y + 7.5, y1)):
-        # The fissure with red light leaves a way through in the middle.
+    for v0, v1 in ((y0, y), (y, y1)):
+        # The cleft crosses the entire floor. The troll-thrown slabs in
+        # journey(c) make crossings; no convenient unbroken central path.
         c.quads([(flame0, v0, -9), (flame1, v0, -9), (flame1, v1, -9), (flame0, v1, -9)], (0.95, 0.30, 0.05), GLOW)
         c.quads([(flame0, v1, -9), (flame0, v1, z), (flame0, v0, z), (flame0, v0, -9)], (0.25, 0.10, 0.05), ROCK)
         c.quads([(flame1, v0, -9), (flame1, v0, z), (flame1, v1, z), (flame1, v1, -9)], (0.25, 0.10, 0.05), ROCK)
@@ -389,70 +425,97 @@ def second(c):
             u, v = c.rng.uniform(flame0 + 0.6, flame1 - 0.6), c.rng.uniform(v0 + 0.5, v1 - 0.5)
             h = c.rng.uniform(4, 9.5)
             c.lathe(u, v, [(0.7, -9), (0.55, -9 + h * 0.4), (0.18, -9 + h * 0.8), (0, -9 + h)], (1.0, 0.36, 0.07), GLOW, 5)
-    c.quads([(flame0, y - 7.5, z), (flame1, y - 7.5, z), (flame1, y + 7.5, z), (flame0, y + 7.5, z)], ash, PAVING)
-    height = 30
+    height = SECOND_HEIGHT
     for s, v in ((1, y1), (-1, y0)):
-        us = np.linspace(west, east + gap_w + 40, 13)
+        us = np.linspace(west, east + gap_w + 40, 26)
         for a, b in zip(us, us[1:]):
             q = [(b, v, z), (a, v, z), (a, v, z + height), (b, v, z + height)]
-            c.quads([q[1], q[0], q[3], q[2]] if s > 0 else q, (0.115, 0.112, 0.118), BASALT)
+            c.quads([q[1], q[0], q[3], q[2]] if s > 0 else q, (0.095, 0.106, 0.12), BASALT)
         band(c, west, east, v - s * 0.2, -s, 4)
     for a, sign in ((west, 1), (east + gap_w + 40, -1)):
         q = [(a, y1, z), (a, y0, z), (a, y0, z + height), (a, y1, z + height)]
-        c.quads(q if sign < 0 else q[::-1], (0.115, 0.112, 0.118), BASALT)
+        c.quads(q if sign < 0 else q[::-1], (0.095, 0.106, 0.12), BASALT)
         c.window(a, y, z if sign > 0 else z + 7.2, 0 if sign > 0 else math.pi, 7, 13, color=(0.012, 0.012, 0.014) if sign > 0 else (0.22, 0.28, 0.33), frame=0.6, out=0.35, glow=sign < 0)
-    for u in np.linspace(west + 14, east - 40, 7):
-        for v in (-9.5, 9.5):
-            bole(c, u, y + v, z, 26)
-    for v in (-11, 11):
-        bole(c, east - 14, y + v, z, 26)
-    # The chasm: rough walls fall into darkness with a glow far below.
+    columns = np.linspace(west + 22, east - 54, 12)
+    along = (columns[1] - columns[0]) / 2
+    for u in columns:
+        for v in (-13.5, 13.5):
+            bole(c, u, y + v, z, 58, along=along, across=13.5)
+    for v in (-13.5, 13.5):
+        bole(c, east - 14, y + v, z, 58, along=13.5, across=13.5)
+    # The terminal bay by the chasm is larger. Thick ribs span its upper
+    # masonry; the rest of the great roof is left off for the map-like view.
+    for v in (-13.5, 13.5):
+        c.rib((columns[-1], y + v), (east - 14, y + v), 55, 7.2, 1.2, BLACKISH, BASALT, n=13)
+    # The chasm: rough walls fall into darkness behind shadowed rock strata.
     for u, s in ((east, 1), (east + gap_w, -1)):
         vs = np.linspace(y0 - 2, y1 + 2, 16)
         hs = np.linspace(z, deep, 14)
-        rough = c.rng.uniform(-1.4, 1.4, (14, 16)) * np.minimum(1, np.arange(14) / 3)[:, None]
-        g = np.stack(np.broadcast_arrays(u - s * (rough + 0.05 * np.arange(14)[:, None]), vs[None], hs[:, None]), 2)
+        # Strata and broken ledges emerge below the lip, then taper into the
+        # black depths. Keep the top fixed at the actual bridge abutments.
+        rough = c.rng.uniform(-1.4, 1.4, (14, 16))
+        level = np.arange(14)[:, None]
+        ribs = 1.3 * np.sin(vs[None] * .19 + level * .68) + .85 * np.sin(vs[None] * .42 - level * .4)
+        shelves = 2.4 * (np.sin(level * 1.85) > .55)
+        offset = (rough + ribs + shelves) * np.minimum(1, level / 3)
+        g = np.stack(np.broadcast_arrays(u - s * (offset + 0.12 * level), vs[None], hs[:, None]), 2)
         g = g[::-1] if s > 0 else g[::-1, ::-1]
-        shade = np.clip(1 - np.arange(14) / 12, 0.06, 1)[::-1]
-        fire = np.stack([0.15 * shade + 0.42 * shade[::-1] ** 2, 0.14 * shade + 0.09 * shade[::-1] ** 2, 0.145 * shade], 1)
-        c.surface(g, np.broadcast_to(fire[:, None], g.shape), ROCK, flat=False)
-    c.quads([(east - 2, y0, deep), (east + gap_w + 2, y0, deep), (east + gap_w + 2, y1, deep), (east - 2, y1, deep)], (0.75, 0.20, 0.03), GLOW)
+        shade = np.clip(1 - np.arange(14) / 9, 0.035, 1)[::-1]
+        dark = np.stack([.125 * shade, .124 * shade, .145 * shade], 1)
+        c.surface(g, np.broadcast_to(dark[:, None], g.shape), ROCK, flat=False)
+    # The abyss's true depth is not known; hide the cutaway limit in darkness
+    # rather than inventing a visible floor of lava.
+    c.quads([(east - 5, y0, deep), (east + gap_w + 5, y0, deep), (east + gap_w + 5, y1, deep), (east - 5, y1, deep)], (0.0025, 0.003, 0.0045), BASALT)
     for v, s in ((y1, 1), (y0, -1)):
         # The side walls go down with it.
         us = np.linspace(east - 2.5, east + gap_w + 2.5, 8)
         hs = np.linspace(deep, z, 12)
         rough = c.rng.uniform(0, 1.5, (12, 8)) * np.minimum(1, (11 - np.arange(12)) / 3)[:, None]
         g = np.stack(np.broadcast_arrays(us[None], v - s * rough, hs[:, None]), 2)
-        shade = np.clip(np.linspace(0.06, 1, 12), 0.06, 1)
-        fire = np.stack([0.15 * shade + 0.42 * shade[::-1] ** 2, 0.14 * shade + 0.09 * shade[::-1] ** 2, 0.145 * shade], 1)
-        c.surface(g if s > 0 else g[:, ::-1], np.broadcast_to(fire[:, None], g.shape), ROCK, flat=False)
-    for u in np.append(np.linspace(west + 2, east - 40, 8), (east - 20, east - 3, east + gap_w + 3, east + gap_w + 38)):
+        shade = np.clip(np.linspace(0.035, 1, 12), 0.035, 1)
+        dark = np.stack([.125 * shade, .124 * shade, .145 * shade], 1)
+        c.surface(g if s > 0 else g[:, ::-1], np.broadcast_to(dark[:, None], g.shape), ROCK, flat=False)
+    for u in np.append(np.linspace(west + 2, east - 40, 16), (east - 20, east - 3, east + gap_w + 3, east + gap_w + 38)):
         for v, s in ((y1, 1), (y0, -1)):
             # Half pillars and dark side doors along the walls.
-            c.box(u, v - s * 0.7, 0, 2.6, 1.4, z, z + 26, (0.13, 0.127, 0.132), BASALT)
+            c.box(u, v - s * 0.7, 0, 2.6, 1.4, z, z + 58, (0.11, 0.117, 0.13), BASALT)
             c.box(u, v - s * 0.9, 0, 3.4, 1.8, z, z + 1.6, (0.13, 0.127, 0.132), BASALT)
-            c.box(u, v - s * 0.9, 0, 3.4, 1.8, z + 25, z + 27, (0.13, 0.127, 0.132), BASALT)
-    for u in np.linspace(west + 2, east - 40, 8)[:-1] + 4.6:
+            c.box(u, v - s * 0.9, 0, 3.4, 1.8, z + 57, z + 60, (0.11, 0.117, 0.13), BASALT)
+    for u in np.linspace(west + 2, east - 40, 16)[:-1] + 4.6:
         for v, s in ((y1, 1), (y0, -1)):
             c.window(u, v - s * 0.1, z, -s * math.pi / 2, 4, 8, color=(0.012, 0.012, 0.014), frame=0.6, out=0.25)
     for _ in range(60):
         # Arrows, slabs and dust: the hall was fought over.
-        u, v = c.rng.uniform(west + 4, east - 2), c.rng.uniform(y0 + 2, y1 - 2)
-        if not flame0 - 1 < u < flame1 + 1:
+        # Preserve the previous random draw sequence (the exterior dale
+        # follows this function in the same seeded generator).
+        old_west = x - 104
+        u0, v0 = c.rng.uniform(old_west + 4, east - 2), c.rng.uniform(y - 19, y + 19)
+        if not flame0 - 1 < u0 < flame1 + 1:
             q = c.rng.uniform(0.2, 0.9)
-            c.box(u, v, c.rng.uniform(0, 3), q * 1.6, q, z, z + q * 0.6, c.tint((0.16, 0.157, 0.16), 0.2), BASALT)
+            a = c.rng.uniform(0, 3)
+            tone = c.tint((0.13, 0.136, 0.145), 0.2)
+            u = west + 4 + (u0 - old_west - 4) * (east - west - 6) / (east - old_west - 6)
+            v = y + (v0 - y) * 1.76
+            if flame0 - 1 < u < flame1 + 1:
+                u = flame0 - 2
+            if abs(v - y) < 4.5:
+                v = y + math.copysign(8 + abs(v - y), v - y)
+            c.prism(c.corners(u, v, a, q * 1.6, q), z, z + q * 0.55, tone, BASALT, taper=.7)
     # One curving spring of fifty feet, no kerb and no rail.
-    n = 15
+    # Single-file passage on a slender, continuous curving spring. The clear
+    # span stays very close to the fifty-foot description; width is an artistic
+    # reconstruction. No parapet, kerb or visible invented support in the gulf.
+    n = 28
     t = np.linspace(0, 1, n)
     xs = east - 0.6 + (gap_w + 1.2) * t
     top = z + 1.5 * np.sin(math.pi * t)
-    low = top - 0.55 - 2.3 * np.abs(2 * t - 1) ** 2.2
-    w = 0.95
-    tone = (0.27, 0.26, 0.245)
+    low = top - 0.38 - 1.65 * np.abs(2 * t - 1) ** 2.2
+    w = BRIDGE_WIDTH / 2
+    tone = (0.15, 0.157, 0.169)
     for i in range(n - 1):
         a, b = i, i + 1
         P = lambda k, v, h: (xs[k], y + v, h[k])
-        c.quads([P(a, -w, top), P(b, -w, top), P(b, w, top), P(a, w, top)], tone, PAVING)
+        c.quads([P(a, -w, top), P(b, -w, top), P(b, w, top), P(a, w, top)], tone, BASALT)
         c.quads([P(a, w, low), P(b, w, low), P(b, -w, low), P(a, -w, low)], tone, ASHLAR)
         c.quads([P(a, -w, low), P(b, -w, low), P(b, -w, top), P(a, -w, top)], tone, ASHLAR)
         c.quads([P(b, w, low), P(a, w, low), P(a, w, top), P(b, w, top)], tone, ASHLAR)
