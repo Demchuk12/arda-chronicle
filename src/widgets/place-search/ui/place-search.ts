@@ -26,7 +26,7 @@ import {
   selector: 'ac-place-search',
   imports: [RouterLink, ArdaIcon],
   templateUrl: './place-search.html',
-  styleUrl: './place-search.scss',
+  styleUrls: ['./place-search.scss', './place-search-responsive.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlaceSearch {
@@ -51,6 +51,7 @@ export class PlaceSearch {
   protected readonly maximumYear = computed(() => eraOf(this.era()).length);
   protected readonly dateError = signal('');
   private readonly searchInput = viewChild.required<ElementRef<HTMLInputElement>>('search');
+  private readonly dateToggle = viewChild.required<ElementRef<HTMLButtonElement>>('dateToggle');
 
   constructor() {
     // Search results and the exact date picker are map overlays. Refresh label
@@ -72,7 +73,7 @@ export class PlaceSearch {
 
   protected handleKey(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
-      this.expanded.set(false);
+      this.closeSearchEscape(event);
       return;
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -92,6 +93,16 @@ export class PlaceSearch {
       event.preventDefault();
       this.choose(this.results()[this.active()]);
     }
+  }
+
+  protected closeSearchEscape(event: Event): void {
+    // A nested search overlay owns its first Escape. Once dismissed, let
+    // another Escape reach the enclosing journey or comparison.
+    if (!this.open()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.searchInput().nativeElement.focus({ preventScroll: true });
+    this.expanded.set(false);
   }
 
   protected closeSearch(event: FocusEvent): void {
@@ -115,6 +126,14 @@ export class PlaceSearch {
       this.year.set(this.date().year);
       this.dateError.set('');
     }
+  }
+
+  protected closeDate(event: Event): void {
+    if (!this.dateOpen()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.dateOpen.set(false);
+    this.dateToggle().nativeElement.focus({ preventScroll: true });
   }
 
   protected selectEra(event: Event): void {

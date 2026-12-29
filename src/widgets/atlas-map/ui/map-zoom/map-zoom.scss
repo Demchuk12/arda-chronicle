@@ -182,3 +182,20 @@
     max-block-size: min(19rem, var(--map-menu-height, 16rem));
   }
 }
+
+// Text zoom must not force this icon-only toolbar beyond the map's edge.
+@container (inline-size < 18rem) {
+  :host {
+    grid-template-columns: 44px;
+    grid-auto-rows: 44px;
+
+    svg {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+  }
+
+  :host .flight-launch {
+    grid-column: auto;
+  }
+}

@@ -46,7 +46,11 @@
         @if (!results().length) {
           <p class="empty">Місць не знайдено.</p>
         }
-        <a routerLink="/mistsia" [queryParams]="{ q: query(), t: formatParam(date()) }">
+        <a
+          routerLink="/mistsia"
+          [queryParams]="{ q: query(), t: formatParam(date()) }"
+          (keydown.escape)="closeSearchEscape($event)"
+        >
           Усі результати ({{ allResults().length }}) →
         </a>
       </div>
@@ -59,11 +63,13 @@
     <span>Каталог</span>
   </a>
   <button
+    #dateToggle
     type="button"
     class="date-toggle"
     [attr.aria-expanded]="dateOpen()"
     aria-controls="exact-date"
     (click)="toggleDate()"
+    (keydown.escape)="closeDate($event)"
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <rect x="4" y="6" width="16" height="15" rx="1" />
@@ -73,7 +79,12 @@
   </button>
 </div>
 @if (dateOpen()) {
-  <form id="exact-date" class="date-form" (submit)="jump($event)">
+  <form
+    id="exact-date"
+    class="date-form"
+    (submit)="jump($event)"
+    (keydown.escape)="closeDate($event)"
+  >
     <label>
       Епоха
       <select aria-label="Епоха" (change)="selectEra($event)">

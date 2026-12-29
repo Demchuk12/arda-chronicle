@@ -4,6 +4,7 @@
   font-family: var(--map-ui-font, system-ui, sans-serif);
   font-size: 0.95rem;
   pointer-events: none;
+  container-type: inline-size;
 }
 
 .search-bar {
@@ -184,8 +185,16 @@ button,
 
   label {
     display: grid;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     gap: 0.3rem;
     font-size: 0.85rem;
+  }
+
+  input,
+  select {
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   input {
@@ -201,47 +210,5 @@ button,
   p {
     flex-basis: 100%;
     margin: 0;
-  }
-}
-
-@media (width < 48rem) {
-  .search-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .catalog {
-    padding-inline: 0.65rem;
-  }
-  .date-toggle {
-    grid-column: 2;
-    justify-self: end;
-  }
-  .date-form {
-    inset-inline: 0;
-  }
-  .popover {
-    max-block-size: min(48dvh, 21rem);
-    // Rows may use the full phone width; no clipped alternative name/date.
-    inline-size: min(calc(100vw - 1rem), 32rem);
-  }
-  input[type='search'] {
-    font-size: 1rem;
-  }
-}
-@media (width < 23rem) {
-  .catalog span {
-    // Keep the name available to assistive technology without narrowing input.
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .catalog {
-    min-inline-size: 2.75rem;
-  }
-  .date-toggle {
-    font-size: 0.85rem;
-    padding-inline: 0.6rem;
   }
 }

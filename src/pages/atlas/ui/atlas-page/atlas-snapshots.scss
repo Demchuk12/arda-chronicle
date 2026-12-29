@@ -164,3 +164,24 @@
     block-size: min(50%, 23rem);
   }
 }
+
+@container (inline-size < 18rem) {
+  .atlas-actions {
+    flex-wrap: wrap;
+
+    .action-label {
+      display: none;
+    }
+  }
+
+  .map-action {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+
+    svg,
+    ac-icon {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+  }
+}

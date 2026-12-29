@@ -4,6 +4,7 @@
   --map-footer-offset: var(--map-ui-gap);
   display: grid;
   grid-template-rows: minmax(17rem, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   block-size: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
@@ -31,6 +32,7 @@
   min-inline-size: 0;
   min-block-size: 0;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 .map-search {
@@ -56,6 +58,8 @@
   text-align: start;
   pointer-events: none;
   max-inline-size: calc(100% - 5rem);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .sheet {
@@ -187,5 +191,14 @@
 
   .area.has-selection .notice {
     display: none;
+  }
+}
+
+// At large default text sizes, move the cartouche below the enlarged
+// search rows and preserve physical room for the map toolbar.
+@container (inline-size < 18rem) {
+  .cartouche {
+    inset-block-start: 6.5rem;
+    max-inline-size: calc(100% - 3.5rem);
   }
 }
