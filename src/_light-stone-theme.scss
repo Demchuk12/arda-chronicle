@@ -1,0 +1,32 @@
+// Original honed pale stone inspired by the White Tower of Ecthelion.
+// Texture is a transparent decorative UI layer, never a geographical material.
+@mixin light-stone-theme {
+  :root[data-ac-theme='parchment'] {
+    --ac-paper: #f0eee6;
+    --ac-surface: #f6f3ec;
+    --ac-raised: #fdfaf4;
+    --ac-ink: #2d2b27;
+    --ac-muted: #5e574e;
+    --ac-rule: #887c6e;
+    --ac-cinnabar: #963c28;
+    --ac-water: #5b6e79;
+    --ac-ochre: #9b7649;
+    --ac-action-bg: #37352f;
+    --ac-action-ink: #fff9ed;
+    --ac-stone-texture: url('/textures/white-tower.webp');
+    --ac-stone-editorial-texture: linear-gradient(#f0eee6a6, #f0eee6a6), var(--ac-stone-texture);
+  }
+
+  // The newly honed UI palette must not recolor cartography. The same original
+  // engraved land, map lettering, halo, rivers and historical overlay inks
+  // remain in use inside the actual geographic SVG.
+  :root[data-ac-theme='parchment'] ac-atlas-map svg.map {
+    --ac-paper: #f3ecdc;
+    --ac-ink: #2b2118;
+    --ac-muted: #5e5040;
+    --ac-rule: #cdbd9c;
+    --ac-cinnabar: #a3301d;
+    --ac-water: #56697a;
+    --ac-ochre: #a8722a;
+  }
+}

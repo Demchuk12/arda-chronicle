@@ -2,6 +2,8 @@
   display: block;
   border-block-start: 1px solid var(--ac-rule);
   background: var(--ac-surface);
+  background-image: var(--ac-stone-texture, none);
+  background-size: 512px 512px;
   color: var(--ac-ink);
   font-family: var(--map-ui-font, system-ui, sans-serif);
 }

@@ -1,3 +1,10 @@
+.panel,
+.head {
+  background: var(--ac-surface);
+  background-image: var(--ac-stone-texture, none);
+  background-size: 512px 512px;
+}
+
 .panel {
   position: absolute;
   inset-block-start: 4.3rem;
@@ -9,7 +16,6 @@
   padding: 0.8rem 1rem 1rem;
   border: 1px solid var(--ac-rule);
   border-radius: 3px;
-  background: var(--ac-surface);
   color: var(--ac-ink);
   box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
   z-index: 2;
@@ -27,7 +33,6 @@
   padding-block: 0.35rem 0.5rem;
   margin-block-start: -0.35rem;
   border-block-end: 1px solid var(--ac-rule);
-  background: var(--ac-surface);
 }
 
 .kind {

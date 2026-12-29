@@ -1,4 +1,5 @@
 @use './atlas-motion' as motion;
+@use './light-stone-theme' as light-stone;
 
 @layer vd.reset, vd.tokens, vd.base, vd.components;
 
@@ -12,9 +13,9 @@
 @import '@vadem/ui/styles/components/slider.css';
 
 /*
- * Two cartographic interfaces, sharing the same geography. The archival palette uses
- * warm paper, walnut ink and cinnabar. The cinematic palette borrows graphite/bronze
- * from the scene caption without changing physical relief or authored lighting.
+ * Two cartographic interfaces, sharing the same geography. The White Tower uses
+ * honed ivory, ink and terracotta. Orthanc uses graphite stone and bronze.
+ * Both original materials are UI decoration, not geological or film reproductions.
  */
 :root {
   --vd-hue-accent: 30;
@@ -24,11 +25,13 @@
   --vd-font-sans: 'EB Garamond', Georgia, 'Times New Roman', serif;
 
   --ac-paper: light-dark(#f3ecdc, #191b1c);
-  --ac-surface: light-dark(#f7f0e3, #252828);
-  --ac-raised: light-dark(#fff8ec, #2e3231);
+  --ac-surface: light-dark(#f7f0e3, #222526);
+  --ac-raised: light-dark(#fff8ec, #2b2e2f);
+  --ac-stone-texture: none;
+  --ac-stone-editorial-texture: none;
   --ac-ink: light-dark(#2b2118, #f1e4cc);
   --ac-muted: light-dark(#5e5040, #c2b69f);
-  --ac-rule: light-dark(#cdbd9c, #837460);
+  --ac-rule: light-dark(#cdbd9c, #96846c);
   --ac-cinnabar: light-dark(#a3301d, #e8b67e);
   --ac-water: light-dark(#56697a, #9cb5bf);
   --ac-sea: light-dark(#dde0d7, #14181d);
@@ -50,7 +53,17 @@
   color-scheme: light;
 }
 
+// Orthanc's black, hard, gleaming stone (The Two Towers III.8) inspires
+// this original restrained material. The alpha-overlay pattern is UI chrome,
+// not a terrain texture, and does not alter authored geography/lighting.
+@mixin orthanc-material {
+  --ac-stone-texture: url('/textures/orthanc-stone.webp');
+  --ac-stone-editorial-texture:
+    linear-gradient(rgb(25 27 28 / 58%), rgb(25 27 28 / 58%)), var(--ac-stone-texture);
+}
+
 :root[data-ac-theme='night'] {
+  @include orthanc-material;
   color-scheme: dark;
   --vd-hue-accent: 62;
   --vd-chroma-accent: 0.105;
@@ -60,12 +73,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-ac-theme]) {
+    @include orthanc-material;
     --vd-hue-accent: 62;
     --vd-chroma-accent: 0.105;
     --vd-hue-neutral: 90;
     --vd-chroma-neutral: 0.015;
   }
 }
+
+@include light-stone.light-stone-theme;
 
 /* Spaced capitals, as on old maps. Not font-variant-caps: the font has no Cyrillic small caps. */
 .small-caps {

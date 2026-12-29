@@ -56,6 +56,125 @@ async function palette(page: Page) {
   }));
 }
 
+// Read the actual computed image on each painted chrome surface, never
+// infer texture from a theme token alone.  Decode the CSS-requested asset and
+// inspect browser resource timing to ensure the production file really loads.
+const stoneSurfaces = [
+  '.header',
+  '#atlas-place-search',
+  '.cartouche',
+  'ac-map-zoom',
+  'ac-time-scale',
+  'ac-place-panel .panel',
+  'ac-place-panel .head',
+];
+
+async function material(page: Page, theme: Theme, extra: string[] = []) {
+  const result = await page.evaluate(
+    async (selectors) => {
+      const surfaces = selectors.map((selector) => {
+        const element = document.querySelector(selector)!;
+        const style = getComputedStyle(element);
+        return { selector, image: style.backgroundImage, repeat: style.backgroundRepeat };
+      });
+      const terrain = ['.sheet', '.sheet canvas', 'svg.map'].map((selector) => ({
+        selector,
+        image: getComputedStyle(document.querySelector(selector)!).backgroundImage,
+      }));
+      const urls = [
+        ...new Set(
+          surfaces.flatMap(({ image }) =>
+            [...image.matchAll(/url\(["']?(.*?)["']?\)/g)].map((match) => match[1]),
+          ),
+        ),
+      ];
+      const resources = await Promise.all(
+        urls.map(async (url) => {
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          return {
+            url: new URL(url).pathname,
+            width: image.naturalWidth,
+            height: image.naturalHeight,
+            loaded: performance.getEntriesByName(image.src).length > 0,
+          };
+        }),
+      );
+      // Axe marks image-backed text as needing manual review. For simple
+      // repeated transparent tiles, independently composite the loaded texture
+      // over each element's actual opaque base, and measure the worst pixel
+      // against the actual foreground (WCAG relative luminance). No averaging
+      // away a high-contrast vein or highlight.
+      const contrastSamples = [];
+      const pairs = [
+        ['.header', '.header .brand'],
+        ['#atlas-place-search', '#atlas-place-search'],
+        ['.cartouche', '.cartouche .when'],
+        ['ac-time-scale', 'ac-time-scale .caption'],
+        ['ac-place-panel .panel', 'ac-place-panel .summary'],
+        ['ac-place-panel .head', 'ac-place-panel .original'],
+      ];
+      const surfaceCanvas = document.createElement('canvas');
+      const context = surfaceCanvas.getContext('2d', { willReadFrequently: true })!;
+      const light = (v: number) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      const luminance = (r: number, g: number, b: number) =>
+        0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b);
+      for (const [surface, text] of pairs) {
+        const bg = getComputedStyle(document.querySelector(surface)!);
+        const fg = getComputedStyle(document.querySelector(text)!);
+        const match = /^url\(["']?(.*?)["']?\)$/.exec(bg.backgroundImage);
+        if (!match || bg.backgroundBlendMode !== 'normal') continue;
+        const tile = new Image();
+        tile.src = match[1];
+        await tile.decode();
+        surfaceCanvas.width = tile.naturalWidth;
+        surfaceCanvas.height = tile.naturalHeight;
+        context.fillStyle = fg.color;
+        context.fillRect(0, 0, 1, 1);
+        const foreground = context.getImageData(0, 0, 1, 1).data;
+        context.clearRect(0, 0, surfaceCanvas.width, surfaceCanvas.height);
+        context.fillStyle = bg.backgroundColor;
+        context.fillRect(0, 0, surfaceCanvas.width, surfaceCanvas.height);
+        context.drawImage(tile, 0, 0);
+        const pixels = context.getImageData(0, 0, surfaceCanvas.width, surfaceCanvas.height).data;
+        const fontLuminance = luminance(foreground[0], foreground[1], foreground[2]);
+        let minimum = Infinity;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const pixelLuminance = luminance(pixels[i], pixels[i + 1], pixels[i + 2]);
+          minimum = Math.min(
+            minimum,
+            (Math.max(fontLuminance, pixelLuminance) + 0.05) /
+              (Math.min(fontLuminance, pixelLuminance) + 0.05),
+          );
+        }
+        contrastSamples.push({ surface, text, minimum });
+      }
+      return { surfaces, terrain, resources, contrastSamples };
+    },
+    [...stoneSurfaces, ...extra],
+  );
+  const expected =
+    theme === 'night' ? '/textures/orthanc-stone.webp' : '/textures/white-tower.webp';
+  for (const surface of result.surfaces) {
+    expect(surface.image, surface.selector).toContain(expected);
+    expect(surface.repeat, surface.selector).toContain('repeat');
+  }
+  for (const surface of result.terrain)
+    expect(surface.image, surface.selector).not.toContain('/textures/');
+  expect(result.resources).toHaveLength(1);
+  expect(result.resources[0]).toMatchObject({ url: expected, loaded: true });
+  expect(result.resources[0].width).toBeGreaterThan(0);
+  expect(result.resources[0].height).toBeGreaterThan(0);
+  expect(result.contrastSamples).toHaveLength(6);
+  for (const sample of result.contrastSamples)
+    expect(sample.minimum, sample.text).toBeGreaterThanOrEqual(4.5);
+  return result;
+}
+
 async function contrast(page: Page) {
   // WCAG contrast is evaluated on the actual opaque controls, not on a
   // hypothetical token value nor on the decorative terrain image.
@@ -99,12 +218,14 @@ for (const [device, viewport, system, initialTheme, chosenTheme] of [
       expect(initial.contexts).toBeGreaterThan(0);
 
       const initialPalette = await palette(page);
+      const initialMaterial = await material(page, initialTheme);
       await screenshot(page, device + '-' + initialTheme);
       await themeControl(page).focus();
       await themeControl(page).press('Enter');
       await expect(option(page, initialTheme)).toHaveAttribute('aria-pressed', 'true');
       await expect(option(page, chosenTheme)).toHaveAttribute('aria-pressed', 'false');
       await contrast(page);
+      await material(page, initialTheme, ['.theme-options']);
       await page.keyboard.press('Escape');
       await expect(option(page, initialTheme)).toBeHidden();
       await expect(themeControl(page)).toBeFocused();
@@ -115,6 +236,11 @@ for (const [device, viewport, system, initialTheme, chosenTheme] of [
       await expect(panel).toBeVisible();
       await expect(scene(page)).toHaveCount(0);
       const explicitPalette = await palette(page);
+      const explicitMaterial = await material(page, chosenTheme);
+      await writeFile(
+        test.info().outputPath('chrome-texture-samples.json'),
+        JSON.stringify({ initialMaterial, explicitMaterial }, null, 2),
+      );
       expect(explicitPalette.scheme).not.toBe(initialPalette.scheme);
       expect(explicitPalette.header).not.toBe(initialPalette.header);
       expect(explicitPalette.search).not.toBe(initialPalette.search);
@@ -130,6 +256,7 @@ for (const [device, viewport, system, initialTheme, chosenTheme] of [
       await themeControl(page).press('Enter');
       await expect(option(page, chosenTheme)).toHaveAttribute('aria-pressed', 'true');
       await contrast(page);
+      await material(page, chosenTheme, ['.theme-options']);
       await page.keyboard.press('Escape');
 
       // A reload creates a fresh renderer, but the explicitly selected style

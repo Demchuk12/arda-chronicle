@@ -8,6 +8,8 @@
   border: 1px solid var(--ac-rule);
   border-radius: 3px;
   background: var(--ac-surface);
+  background-image: var(--ac-stone-texture, none);
+  background-size: 512px 512px;
   color: var(--ac-ink);
   box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
   font: 0.8rem/1.25 var(--map-ui-font, system-ui, sans-serif);

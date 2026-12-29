@@ -55,6 +55,8 @@
   inline-size: 15rem;
   max-inline-size: calc(100vw - 1.3rem);
   background: var(--ac-raised);
+  background-image: var(--ac-stone-texture, none);
+  background-size: 512px 512px;
   border: 1px solid var(--ac-rule);
   border-radius: 3px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 20%);
@@ -124,18 +126,20 @@
   }
 
   &.parchment {
-    background: #f3ecdc;
+    background: #f6f3ec;
+    background-image: url('/textures/white-tower.webp');
+    background-size: 64px 64px;
 
     i:first-child {
-      background: #2b2118;
+      background: #2d2b27;
     }
     i:last-child {
-      background: #a3301d;
+      background: #963c28;
     }
   }
 
   &.night {
-    background: #252828;
+    background: #222526 url('/textures/orthanc-stone.webp') repeat 0 0 / 170px 170px;
 
     i:first-child {
       background: #f1e4cc;

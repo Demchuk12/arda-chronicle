@@ -28,6 +28,8 @@
   min-block-size: 3.25rem;
   border-block-end: 1px solid var(--ac-rule);
   background: var(--ac-surface);
+  background-image: var(--ac-stone-texture, none);
+  background-size: 512px 512px;
 }
 
 .brand {
@@ -147,6 +149,8 @@
       overflow: auto;
       overscroll-behavior: contain;
       background: var(--ac-surface);
+      background-image: var(--ac-stone-texture, none);
+      background-size: 512px 512px;
       border: 1px solid var(--ac-rule);
       border-radius: 3px;
       box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
@@ -187,4 +191,11 @@
   min-inline-size: 0;
   min-block-size: 0;
   overflow: auto;
+}
+
+/* Attenuated material behind reading surfaces only. The atlas canvas, relief
+   and cinematic cut remain completely outside the textured editorial surface. */
+:host:not(:has(ac-atlas-page)) .main {
+  background-image: var(--ac-stone-editorial-texture, none);
+  background-size: 512px 512px;
 }
