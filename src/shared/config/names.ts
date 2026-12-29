@@ -292,7 +292,22 @@ export const NAMES = {
   fanuidhol: { uk: 'Фануїдол', original: 'Fanuidhol' },
   celebdil: { uk: 'Келебділ', original: 'Celebdil' },
   nimrodel: { uk: 'Німродель', original: 'Nimrodel' },
-  'grey-mountains': { uk: 'Сірі гори', original: 'Grey Mountains' },
+  'grey-mountains': {
+    uk: 'Сірі гори',
+    original: 'Grey Mountains',
+    aliases: [{ uk: 'Еред-Мітрін', original: 'Ered Mithrin' }],
+  },
+  'ancient-grey-mountains': { uk: 'Давні Сірі гори', original: 'Grey Mountains (ancient)' },
+  'yellow-mountains': { uk: 'Жовті гори', original: 'Yellow Mountains' },
+  'mountains-of-the-wind': { uk: 'Гори Вітру', original: 'Mountains of the Wind' },
+  orocarni: {
+    uk: 'Орокарні',
+    original: 'Orocarni',
+    aliases: [
+      { uk: 'Червоні гори', original: 'Red Mountains' },
+      { uk: 'Східні гори', original: 'Mountains of the East' },
+    ],
+  },
   'withered-heath': { uk: 'Суха Пустка', original: 'Withered Heath' },
   forodwaith: { uk: 'Фородвайт', original: 'Forodwaith' },
   mirkwood: {

@@ -8,6 +8,7 @@ import {
 import { Journey, type SceneCaption } from './journey';
 import type { Relief } from './relief';
 import { MAX_VISUAL_STEP } from './journey-timing';
+import type { TerrainState } from './state-dates';
 
 type Draw = Parameters<Relief['draw']>;
 
@@ -22,6 +23,8 @@ describe('rendered journey continuity', () => {
   let captions: (SceneCaption | null)[];
   let journey: Journey;
   let prepared: WorldTransition[];
+  let loads: TerrainState[];
+  let readiness: boolean[];
   let paintedBeat: 'geography' | 'local' | undefined;
   const view: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
   const visible = new Set<string>();
@@ -45,6 +48,8 @@ describe('rendered journey continuity', () => {
     draws = [];
     captions = [];
     prepared = [];
+    loads = [];
+    readiness = [];
     paintedBeat = undefined;
     frames = new Map();
     motions = new Set();
@@ -67,7 +72,10 @@ describe('rendered journey continuity', () => {
     }));
     const relief = {
       ambientMotion: false,
-      load: vi.fn(async () => ({})),
+      load: vi.fn(async (key: TerrainState) => {
+        loads.push(key);
+        return {};
+      }),
       prepare: vi.fn((event: WorldTransition) => prepared.push(event)),
       use: vi.fn(),
       draw: vi.fn((...args: Draw) => {
@@ -83,7 +91,7 @@ describe('rendered journey continuity', () => {
       () => view,
       () => 1.2,
       (caption) => captions.push(caption),
-      () => undefined,
+      (ready) => readiness.push(ready),
       (error) => {
         throw error;
       },
@@ -94,6 +102,28 @@ describe('rendered journey continuity', () => {
     journey.dispose();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('reloads the actual terrain key on same-age Ringil boundary and reverse without a fake chapter', async () => {
+    const before = { era: 'YT', year: 1098 } as const;
+    const after = { era: 'YT', year: 1099 } as const;
+    journey.show(before, undefined, visible, () => visible);
+    await flush();
+    expect(loads.at(-1)).toBe('ringil-inland');
+    expect(readiness.at(-1)).toBe(true);
+    journey.show(after, before, visible, () => visible);
+    expect(readiness.at(-1)).toBe(false);
+    await flush();
+    expect(loads.at(-1)).toBe('beleriand');
+    expect(painted()[7]).toEqual(after);
+    expect(painted()[4]).toBeUndefined();
+    expect(captions.at(-1)).toBeNull();
+    journey.show(before, after, visible, () => visible);
+    expect(readiness.at(-1)).toBe(false);
+    await flush();
+    expect(loads.at(-1)).toBe('ringil-inland');
+    expect(painted()[7]).toEqual(before);
+    expect(prepared).toEqual([]);
   });
 
   it('freezes the actual shader time and camera phase, bounds a stall, and resumes without a time jump on skip', async () => {

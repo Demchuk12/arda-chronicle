@@ -33,7 +33,9 @@ test('the catalog links the early drafts and uncertainty rather than invented in
   await expect(page.getByText(/Перстень Морґота.*Аннали Аману/)).toBeVisible();
   await page.getByRole('link', { name: 'море Рінґіль', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Море Рінґіль', exact: true })).toBeVisible();
-  await expect(page.getByText(/позначка вказує на пізніший морський прохід/)).toBeVisible();
+  await expect(
+    page.getByText(/спільна позначка допомагає порівняти давнє внутрішнє море/),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Східним морем', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Східне море', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Землі Сонця', exact: true }).click();

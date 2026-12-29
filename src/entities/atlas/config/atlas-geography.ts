@@ -1,4 +1,5 @@
 import { NAMES } from '@shared/config';
+import { AFTER_RINGIL, BEFORE_RINGIL, inlandRingilCoast } from './ringil-coast';
 import {
   ANCIENT_LAND,
   OUTER_LANDS,
@@ -98,6 +99,17 @@ const EASTERN_SHORE =
   'L635 1145 618 1152 610 1137 594 1142 586 1142 563 1154 549 1146 524 1148 514 1152 ' +
   '508 1151 493 1164 ';
 
+const BELERIAND_COAST =
+  'M-279 -58 L-261 -65 -251 -80 -244 -98 -238 -112 -236 -129 -230 -141 -222 -142 ' +
+  '-210 -147 -196 -170 -167 -172 -154 -167 -145 -166 -121 -170 -107 -171 -97 -177 ' +
+  '-85 -193 -72 -183 -60 -182 -43 -172 -25 -159 -12 -159 -2 -156 22 -155 31 -153 ' +
+  '41 -139 55 -138 72 -147 88 -154 102 -153 115 -148 ' +
+  EASTERN_SHORE +
+  BELERIAND_SHORE +
+  BELERIAND_LAKES +
+  LAKES +
+  HELCAR;
+
 export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   width: 2000,
   height: 1400,
@@ -106,18 +118,17 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...ISLANDS,
     ...OUTER_LANDS,
     {
+      id: 'beleriand-ringil-inland',
+      d: inlandRingilCoast(
+        BELERIAND_COAST,
+        OUTER_LANDS.find((coast) => coast.id === 'dark-land')!.d,
+      ),
+      exists: BEFORE_RINGIL,
+    },
+    {
       id: 'beleriand',
-      d:
-        'M-279 -58 L-261 -65 -251 -80 -244 -98 -238 -112 -236 -129 -230 -141 -222 -142 ' +
-        '-210 -147 -196 -170 -167 -172 -154 -167 -145 -166 -121 -170 -107 -171 -97 -177 ' +
-        '-85 -193 -72 -183 -60 -182 -43 -172 -25 -159 -12 -159 -2 -156 22 -155 31 -153 ' +
-        '41 -139 55 -138 72 -147 88 -154 102 -153 115 -148 ' +
-        EASTERN_SHORE +
-        BELERIAND_SHORE +
-        BELERIAND_LAKES +
-        LAKES +
-        HELCAR,
-      exists: BELERIAND,
+      d: BELERIAND_COAST,
+      exists: AFTER_RINGIL,
     },
     {
       id: 'middle-earth',

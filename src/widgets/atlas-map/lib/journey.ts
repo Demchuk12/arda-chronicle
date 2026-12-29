@@ -3,10 +3,9 @@ import {
   type AtlasReplayId,
   geographyAt,
   type CameraKeyframe,
-  type GeographyState,
   type WorldTransition,
 } from '@entities/atlas';
-import { ERAS, formatShort, type ArdaDate } from '@shared/lib';
+import { formatShort, type ArdaDate } from '@shared/lib';
 import { ease } from './atmosphere';
 import { blend, flight } from './flight';
 import { GEOGRAPHY_CAPTIONS, geographyFlight } from './geography-act';
@@ -22,6 +21,13 @@ import {
   returnPhase,
 } from './journey-timing';
 import type { Relief } from './relief';
+import {
+  historicalDate,
+  terrainKey,
+  transitionTerrainKeys,
+  type TerrainState,
+} from './state-dates';
+export { historicalDate } from './state-dates';
 
 export interface SceneCaption {
   title: string;
@@ -53,19 +59,10 @@ export function highlights(events: readonly WorldTransition[]) {
   return events.filter((event) => chosen.has(event));
 }
 
-/** The years immediately to either side of an atlas boundary, not the requested destination. */
-export function historicalDate(event: WorldTransition, after: boolean): ArdaDate {
-  const { era, year } = event.boundary;
-  if (after) return event.boundary;
-  if (year > 1) return { era, year: year - 1 };
-  const previous = ERAS[ERAS.findIndex((item) => item.id === era) - 1];
-  return previous ? { era: previous.id, year: previous.length } : event.boundary;
-}
-
 // Keep the loader contract explicit: visible terrain upgrades an existing look-ahead request.
 type JourneyRelief = Relief & {
-  load(state: GeographyState, priority?: 'visible' | 'lookahead'): ReturnType<Relief['load']>;
-  trim?(keep: readonly GeographyState[]): void;
+  load(state: TerrainState, priority?: 'visible' | 'lookahead'): ReturnType<Relief['load']>;
+  trim?(keep: readonly TerrainState[]): void;
   cancelPreparation?(): void;
   resetFrameCadence?(): void;
 };
@@ -74,7 +71,7 @@ export class Journey {
   private frame = 0;
   private generation = 0;
   private current?: CameraKeyframe;
-  private displayed?: ReturnType<typeof geographyAt>;
+  private displayed?: TerrainState;
   private draw?: () => void;
   private playing = false;
   private manualPause = false;
@@ -179,6 +176,7 @@ export class Journey {
     const { events: crossed, reverse } = journeyChapters(origin ?? date, date, replay);
     const events = highlights(crossed);
     const state = geographyAt(date);
+    const targetTerrain = terrainKey(state, date);
     const start = this.current ?? this.view();
     this.draw = undefined;
     this.clock = undefined;
@@ -186,7 +184,7 @@ export class Journey {
     cancelAnimationFrame(this.frame);
     this.playing = events.length > 0 && !this.reduced.matches;
     this.emitCaption(null);
-    if (!this.playing && this.displayed !== state) this.ready(false);
+    if (!this.playing && this.displayed !== targetTerrain) this.ready(false);
 
     const current = () => id === this.generation;
     const fail = (error: unknown) => {
@@ -207,7 +205,7 @@ export class Journey {
       }
     };
     // Look-ahead failures must not strand the caption or become unhandled rejections.
-    const lookAhead = (geography: GeographyState) => {
+    const lookAhead = (geography: TerrainState) => {
       void this.relief.load(geography, 'lookahead').catch(() => undefined);
     };
     let settling = false;
@@ -223,13 +221,13 @@ export class Journey {
       this.emitCaption(null);
       this.draw = undefined;
       cancelAnimationFrame(this.frame);
-      if (this.displayed !== state) this.ready(false);
+      if (this.displayed !== targetTerrain) this.ready(false);
       try {
-        const field = await this.relief.load(state, 'visible');
+        const field = await this.relief.load(targetTerrain, 'visible');
         if (!current()) return;
-        this.displayed = state;
+        this.displayed = targetTerrain;
         this.relief.use(field, field);
-        this.relief.trim?.([state]);
+        this.relief.trim?.([targetTerrain]);
         let last = -Infinity;
         this.draw = guarded(() => {
           const now = performance.now();
@@ -267,8 +265,15 @@ export class Journey {
       chapterTiming(event, events.length > 1, reverse, index === events.length - 1),
     );
     const total = timings.reduce((sum, timing) => sum + timing.total, 0);
-    const cut = (a: WorldTransition, b: WorldTransition) =>
-      reverse ? a.from !== b.to : a.to !== b.from;
+    const cut = (a: WorldTransition, b: WorldTransition) => {
+      const first = transitionTerrainKeys(a);
+      const next = transitionTerrainKeys(b);
+      // A montage skips the War of the Powers between the two Trees chapters.
+      // Hide that unplayed dated geography change under the usual archival cut.
+      return reverse
+        ? a.from !== b.to || first.from !== next.to
+        : a.to !== b.from || first.to !== next.from;
+    };
     const target = formatShort(date);
 
     let completed = 0;
@@ -293,22 +298,27 @@ export class Journey {
       this.emitCaption(caption);
       try {
         // The first scene need not wait for all countries in the montage to load.
+        const endpoints = transitionTerrainKeys(event);
         const pair = Promise.all([
-          this.relief.load(event.from, 'visible'),
-          this.relief.load(event.to, 'visible'),
+          this.relief.load(endpoints.from, 'visible'),
+          this.relief.load(endpoints.to, 'visible'),
         ]);
         // A synchronous preparation failure must not leave the pending pair unhandled.
         void pair.catch(() => undefined);
         if (!reverse) this.relief.prepare(event);
-        if (state !== event.from && state !== event.to) lookAhead(state);
+        if (targetTerrain !== endpoints.from && targetTerrain !== endpoints.to)
+          lookAhead(targetTerrain);
         if (next) {
-          if (next.from !== event.from && next.from !== event.to) lookAhead(next.from);
-          if (next.to !== event.from && next.to !== event.to) lookAhead(next.to);
+          const upcoming = transitionTerrainKeys(next);
+          if (upcoming.from !== endpoints.from && upcoming.from !== endpoints.to)
+            lookAhead(upcoming.from);
+          if (upcoming.to !== endpoints.from && upcoming.to !== endpoints.to)
+            lookAhead(upcoming.to);
         }
         const [from, to] = await pair;
         if (!current() || !this.playing) return;
         this.relief.use(from, to);
-        this.relief.trim?.([event.from, event.to]);
+        this.relief.trim?.([endpoints.from, endpoints.to]);
         const beforeDate = historicalDate(event, false);
         const afterDate = historicalDate(event, true);
         const beforePlaces = visibleAt(beforeDate);

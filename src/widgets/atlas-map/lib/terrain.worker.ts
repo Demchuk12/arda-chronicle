@@ -8,8 +8,8 @@ import {
   type TerrainWorkerRequest,
   type TerrainWorkerResponse,
 } from './terrain-field';
-import { existsAt, WORLD, type Atlas, type Existence, type GeographyState } from '@entities/atlas';
-import { STATE_DATES } from './state-dates';
+import { existsAt, WORLD, type Atlas, type Existence } from '@entities/atlas';
+import { STATE_DATES, terrainGeography, type TerrainState } from './state-dates';
 
 // Regional ridges extend from the central highlands along the island's arms.
 const numenorRidges = [
@@ -190,11 +190,12 @@ function blendProfiles(mask: Uint8ClampedArray, width: number, height: number, r
 
 async function bake(
   atlas: Atlas,
-  state: GeographyState,
+  terrain: TerrainState,
   width: number,
   terrainBase: string,
   region?: TerrainWindow,
 ) {
+  const state = terrainGeography(terrain);
   const area = region ?? WORLD;
   const height = Math.round((width * area.height) / area.width);
   const scale = width / area.width;
@@ -213,7 +214,7 @@ async function bake(
     ctx.clearRect(area.x, area.y, area.width, area.height);
     return pixels;
   };
-  const date = STATE_DATES[state];
+  const date = STATE_DATES[terrain];
   // Anything without dates belongs to the world after the Lamps.
   const stands = ({ exists }: { exists?: Existence }) =>
     existsAt(exists, date) && (state !== 'lamps' || !!exists);

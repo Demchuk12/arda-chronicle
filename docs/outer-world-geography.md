@@ -24,17 +24,43 @@ Primary texts, as indexed by Tolkien Gateway:
   the eastern continent and possibly Dark Land.
 - _The Silmarillion_, “Akallabêth”; Quenta chapter 12 for Hildórien.
 
-The atlas keeps its pre-existing approximate coastline and mountain
-geometry. The Dark Land label and searchable place are only available from
-YT 1099, conservatively using the end of the war rather than assigning an
-exact date to the separation. The displayed boundary at SA 3319 is the
-limit of the flat-world view, not a proven extinction date. Ringil's
-representative point is in the reconstructed later channel: Map IV and V
-differ, and the atlas does not reproduce the initial inland sea separately.
-No permanent duplicate markers are added. No invented settlements,
-peoples, exact altitudes, or adaptation/fan names are used.
+The atlas displays a separate reconstruction of the coastlines for the
+Years of the Trees before and after YT 1099, with an inland Ringil basin
+in the earlier state and an open seaway in the later state. The Dark
+Land label and searchable place are available from YT 1099, using the
+conventional end of the war rather than assigning an exact date to the
+separation. The displayed boundary at SA 3319 is the limit of the
+flat-world view, not a proven extinction date. The representative point
+of Ringil is shared between the two approximate states. The coastline
+changes represent the relationships described by Maps IV and V, not
+their exact proportions or a tracing. No permanent duplicate markers
+are added. No invented settlements, peoples, exact altitudes, or
+adaptation/fan names are used.
 
-The ancient southern Grey/Yellow mountains and Mountains of the Wind are
-not assigned precise positions or long-lived post-war boundaries here,
-because current atlas geometry does not distinguish the pre-war and
-post-war mountain schemes.
+## Additional distant ranges
+
+- Ancient Grey Mountains, Yellow Mountains, and Mountains of the Wind:
+  _The Shaping of Middle-earth_, V, pp. 239, 248–251, 257 (Map IV and Map
+  V comparison). [Ancient Grey Mountains](<https://tolkiengateway.net/wiki/Grey_Mountains_(ancient)>),
+  [Yellow Mountains](https://tolkiengateway.net/wiki/Yellow_Mountains),
+  [Mountains of the Wind](https://tolkiengateway.net/wiki/Mountains_of_the_Wind).
+  The chart permits relative placement, not an accurate modern range.
+  Before the conventional YT 1099 transition, selected-only markers indicate
+  approximate geographic relationships; the war itself began YT 1090.
+  The label cutoff does not claim any range disappeared that year.
+- Orocarni: the above source, Map IV and p. 256, _Morgoth's Ring_, part II,
+  p. 77, note to §41, and _The Silmarillion_, Quenta chapter 1.
+  _The Peoples of Middle-earth_, X, “Of Dwarves and Men,” p. 301,
+  mentions eastern Dwarves but does not locate their homes precisely.
+  [Reference index](https://tolkiengateway.net/wiki/Orocarni).
+- Ered Mithrin: separate northern range in _Unfinished Tales_, map of the
+  West of Middle-earth at the end of the Third Age, _The Lord of the Rings_
+  Appendix A (III) and Appendix B, and _The Peoples of Middle-earth_ X.
+  [Reference index](https://tolkiengateway.net/wiki/Grey_Mountains).
+  Its catalog entry disambiguates the ancient southern Grey Mountains.
+  Northern geography follows the existing atlas's SA onwards naming.
+
+These articles contain no invented volcanic characteristics, settlements,
+or peoples. Representative positions are intentionally approximate and
+do not purport to locate ancient summits. The new place records themselves
+do not change global terrain or coastline geometry.

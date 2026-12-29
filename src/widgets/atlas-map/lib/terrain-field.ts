@@ -1,4 +1,5 @@
 import type { Atlas, GeographyState } from '@entities/atlas';
+import type { TerrainState } from './state-dates';
 
 export interface TerrainWindow {
   x: number;
@@ -8,7 +9,7 @@ export interface TerrainWindow {
 }
 
 export interface TerrainBakeRequest {
-  readonly state: GeographyState;
+  readonly state: TerrainState;
   readonly width: number;
   readonly region?: TerrainWindow;
   readonly stage?: GeographyState;
@@ -22,7 +23,7 @@ export type TerrainWorkerResponse =
   { readonly id: number; readonly field: Field } | { readonly id: number; readonly error: string };
 
 export interface Field {
-  state: GeographyState;
+  state: TerrainState;
   pixels: Uint8Array;
   width: number;
   height: number;

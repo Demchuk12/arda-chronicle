@@ -63,7 +63,13 @@ import { createPlumes, TREE_FEET, type Leaf } from './plumes';
 import { raiseLamp } from './lamps';
 import { LAMP_HEIGHT } from './elder-motion';
 import { createBaradDurFall } from './barad-dur-fall';
-import { beleriandSurface, STATE_DATES } from './state-dates';
+import {
+  beleriandSurface,
+  STATE_DATES,
+  terrainKey,
+  transitionTerrainKeys,
+  type TerrainState,
+} from './state-dates';
 import type { ArdaDate } from '@shared/lib';
 import { growTree, LAURELIN, paintFoliage, TELPERION } from './two-trees';
 import { broadleaf, conifer, plantTrees } from './woodland';
@@ -187,9 +193,9 @@ export function createRelief(
       request: { state, width, region, stage },
     } satisfies TerrainWorkerRequest);
   });
-  const fields = new Map<GeographyState, DataTexture>();
+  const fields = new Map<TerrainState, DataTexture>();
   const pending = new Map<
-    GeographyState,
+    TerrainState,
     {
       id: number;
       promise: Promise<DataTexture>;
@@ -197,14 +203,14 @@ export function createRelief(
       reject: (error: Error) => void;
     }
   >();
-  const touched = new Map<GeographyState, number>();
+  const touched = new Map<TerrainState, number>();
   let serial = 0;
   const floods = new Map<DataTexture, DataTexture>();
   let disposed = false;
   let local: Field['region'];
-  let localState: GeographyState | undefined;
+  let localState: TerrainState | undefined;
   let localRequest: number | undefined;
-  let localRequestedState: GeographyState | undefined;
+  let localRequestedState: TerrainState | undefined;
   const lights = new Map<DataTexture, DataTexture>();
   let localTexture: DataTexture | undefined;
   let tileTimer = 0;
@@ -213,7 +219,7 @@ export function createRelief(
   let stageRevision = 0;
   let stageTimer: number | undefined;
   let stageOpened: number | undefined;
-  const stageFields = new Map<GeographyState, DataTexture>();
+  const stageFields = new Map<TerrainState, DataTexture>();
 
   function releaseField(texture: DataTexture) {
     lights.get(texture)?.dispose();
@@ -336,10 +342,6 @@ export function createRelief(
     }
   };
 
-  // These neighbours share their land.
-  const landOf = (state: GeographyState): GeographyState =>
-    state === 'trees' ? 'beleriand' : state === 'renewed' ? 'exile' : state;
-
   let localSceneId: LocalSceneId | undefined;
   let renderedLocal: LocalSceneId | undefined;
   const localScene = new OptionalLocalStage<LocalStage>((state) => {
@@ -390,7 +392,8 @@ export function createRelief(
     const sceneId = localSceneForTransition(event);
     if (sceneId) prepareLocalScene(sceneId);
     else clearLocalScene();
-    const endpoints = new Set([landOf(event.from), landOf(event.to)]);
+    const keys = transitionTerrainKeys(event);
+    const endpoints = new Set([keys.from, keys.to]);
     const cached = Array.from(endpoints).every((state) => fields.has(state));
     if (!cached) warmFlight();
     else {
@@ -445,8 +448,9 @@ export function createRelief(
   }
 
   function openStage(event: WorldTransition, visualTime: number) {
-    const from = stage === event.to ? stageFields.get(landOf(event.from)) : undefined;
-    const to = stage === event.to ? stageFields.get(landOf(event.to)) : undefined;
+    const keys = transitionTerrainKeys(event);
+    const from = stage === event.to ? stageFields.get(keys.from) : undefined;
+    const to = stage === event.to ? stageFields.get(keys.to) : undefined;
     const region = stageRegion(event);
     if (!from || !to || !region) {
       stageOpened = undefined;
@@ -462,11 +466,11 @@ export function createRelief(
   }
 
   function load(
-    state: GeographyState,
+    state: TerrainState,
     priority: Extract<TerrainPriority, 'visible' | 'lookahead'> = 'visible',
   ): Promise<DataTexture> {
     if (disposed) return Promise.reject(new Error('Terrain renderer disposed.'));
-    const key = landOf(state);
+    const key = terrainKey(state);
     touched.set(key, ++serial);
     const cached = fields.get(key);
     if (cached) return Promise.resolve(cached);
@@ -491,8 +495,8 @@ export function createRelief(
 
   /** Called at a chapter boundary when the caller has released its obsolete endpoints.
    * Keep a small recent cache for backtracking without retaining every historic terrain. */
-  function trim(keep: readonly GeographyState[]) {
-    const protectedStates = new Set(keep.map(landOf));
+  function trim(keep: readonly TerrainState[]) {
+    const protectedStates = new Set(keep.map((state) => terrainKey(state)));
     const limit = Math.max(protectedStates.size, compact ? 2 : 3);
     const spare = Array.from(fields.keys())
       .filter((state) => !protectedStates.has(state))
@@ -787,8 +791,8 @@ export function createRelief(
   let previousView: CameraKeyframe | undefined;
   let lastCinematic = false;
   let lastLocal: DataTexture | undefined;
-  let lastState: GeographyState | undefined;
-  function refine(view: CameraKeyframe, height: number, state: GeographyState) {
+  let lastState: TerrainState | undefined;
+  function refine(view: CameraKeyframe, height: number, state: TerrainState) {
     const span = Math.max(view.span, height);
     const resolution = compact ? 896 : 1344;
     // Include offscreen ridges and shores in the distance transform.
@@ -839,6 +843,7 @@ export function createRelief(
     // The local narrative shares its previous/next terrain. Only the six
     // original world chapters have cataclysm shader IDs and global effects.
     const worldEvent = event?.localScene ? undefined : event;
+    const currentTerrain = terrainKey(from, date);
     uniforms.eventId.value = worldEvent ? TRANSITIONS.indexOf(worldEvent) + 1 : 0;
     // Calm archival flights use the resting geographical material, but their moving camera
     // and cloud cuts still need the animation budget. Ordinary map/plan views have zero tilt.
@@ -895,12 +900,12 @@ export function createRelief(
       view !== previousView ||
       cinematic !== lastCinematic ||
       lastLocal !== localTexture ||
-      from !== lastState
+      currentTerrain !== lastState
     ) {
       previousView = view;
       lastCinematic = cinematic;
       lastLocal = localTexture;
-      lastState = from;
+      lastState = currentTerrain;
       clearTimeout(tileTimer);
       uniforms.localBounds.value.set(0, 0, 0, 0);
       uniforms.localMap.value = null;
@@ -913,9 +918,9 @@ export function createRelief(
         if (cinematic) {
           clearLocalRequest();
         } else {
-          if (localRequestedState !== undefined && localRequestedState !== from)
+          if (localRequestedState !== undefined && localRequestedState !== currentTerrain)
             clearLocalRequest();
-          refine(view, height, from);
+          refine(view, height, currentTerrain);
         }
       }
     }

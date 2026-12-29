@@ -272,7 +272,7 @@ export const OUTER_LANDS: Coast[] = [
   },
   {
     id: 'dark-land',
-    exists: early,
+    exists: [{ from: { era: 'YT', year: 1099 }, to: { era: 'SA', year: 3319 } }],
     d:
       'M-624 2216 L-603 2224 -588 2215 -577 2217 -560 2217 -550 2220 -533 2219 -508 2211 ' +
       '-485 2219 -467 2219 -460 2239 -450 2242 -436 2253 -423 2250 -411 2247 -395 2242 ' +
@@ -584,8 +584,24 @@ export const WORLD_LABELS: MapLabel[] = [
     y: 2140,
     kind: 'region',
     // Map V depicts the separate continent only after the Battle of the Powers.
-    // The broad terrain reconstruction remains unchanged; this gates the name alone.
+    // The actual prewar coast uses the joined Ringil reconstruction.
     exists: [{ from: { era: 'YT', year: 1099 }, to: { era: 'SA', year: 3319 } }],
+  },
+  {
+    id: 'southern-lands-prewar',
+    text: 'ПІВДЕННІ ЗЕМЛІ',
+    x: 340,
+    y: 2140,
+    kind: 'region',
+    exists: [{ from: { era: 'YT', year: 1 }, to: { era: 'YT', year: 1098 } }],
+  },
+  {
+    id: 'sea-of-ringil-label',
+    text: NAMES['sea-of-ringil'].uk,
+    x: 1140,
+    y: 1920,
+    kind: 'feature',
+    exists: early,
   },
   {
     id: 'lands-of-sun',
