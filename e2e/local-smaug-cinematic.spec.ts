@@ -67,17 +67,18 @@ function percent(phase: number) {
   return Math.floor(((1300 + 18_000 * phase) / 21_200) * 100);
 }
 
-async function pauseAtBeat(page: Page, minimum: number, maximum: number) {
+async function pauseAtBeat(page: Page, minimum: number, maximum: number, expected: string) {
   // On software WebGL the next frame can arrive before Playwright completes a
   // separate actionability check. Observe phase and click real UI in one RAF.
   await page.waitForFunction(
-    ({ stage, minimum }) => {
+    ({ stage, minimum, expected }) => {
       const dialog = document.querySelector('ac-scene-caption');
       const value = dialog?.querySelector('progress')?.value;
       if (
         document.querySelector('.sheet canvas')?.getAttribute('data-cinematic-stage') !== stage ||
         value === undefined ||
-        value < minimum
+        value < minimum ||
+        dialog?.querySelector('.active-beat')?.textContent?.trim() !== expected
       )
         return false;
       const button = [...dialog!.querySelectorAll('button')].find(
@@ -87,7 +88,7 @@ async function pauseAtBeat(page: Page, minimum: number, maximum: number) {
       button.click();
       return true;
     },
-    { stage: STAGE, minimum },
+    { stage: STAGE, minimum, expected },
     { timeout: 60_000, polling: 'raf' },
   );
   await expect(resume(page)).toBeVisible();
@@ -125,14 +126,41 @@ for (const [device, viewport] of [
       await start(page);
       await prepare(page);
       const frames: Buffer[] = [];
+      const storyCaptions = new Set<string>();
       const evidence = [];
       let submitted = initial.localFrames.length;
       for (const beat of [
-        { name: 'intact', min: 0.19, max: 0.3 },
-        { name: 'burning', min: 0.43, max: 0.56 },
-        { name: 'aftermath', min: 0.68, max: 0.79 },
+        { name: 'intact', min: 0.19, max: 0.292, caption: 'Смоґ наближається' },
+        { name: 'burning', min: 0.43, max: 0.56, caption: 'Місто руйнується у вогні' },
+        { name: 'aftermath', min: 0.68, max: 0.79, caption: 'Палі й руїни старого міста' },
       ]) {
-        const frozen = await pauseAtBeat(page, percent(beat.min), percent(beat.max));
+        const frozen = await pauseAtBeat(page, percent(beat.min), percent(beat.max), beat.caption);
+        const story = scene(page).locator('.active-beat');
+        await expect(story).toBeVisible();
+        await expect(story).toHaveText(beat.caption);
+        const label = (await story.textContent())?.trim() ?? '';
+        expect(label).not.toBe('');
+        const geometry = await story.evaluate((element) => {
+          const label = element.getBoundingClientRect();
+          const controls = element
+            .closest('ac-scene-caption')
+            ?.querySelector('.actions')
+            ?.getBoundingClientRect();
+          return {
+            visible:
+              label.width > 0 &&
+              label.height > 0 &&
+              label.top >= 0 &&
+              label.left >= 0 &&
+              label.right <= innerWidth &&
+              label.bottom <= innerHeight,
+            separated: !!controls && (label.right <= controls.left || label.bottom <= controls.top),
+          };
+        });
+        expect(geometry).toEqual({ visible: true, separated: true });
+        expect(storyCaptions.has(label)).toBe(false);
+        storyCaptions.add(label);
+
         expect((await lazy()).length).toBeGreaterThan(0);
         const current = await audit(page);
         const draws = current.localFrames.slice(submitted);
@@ -153,13 +181,14 @@ for (const [device, viewport] of [
         if (beat.name === 'intact') {
           await page.waitForTimeout(750);
           await expect(progress(page)).toHaveAttribute('value', String(frozen));
+          await expect(story).toHaveText(beat.caption);
           expect(
             (await canvas(page).screenshot({ animations: 'disabled', timeout: 60_000 })).equals(
               picture,
             ),
           ).toBe(true);
         }
-        evidence.push({ beat: beat.name, progress: frozen, draws });
+        evidence.push({ beat: beat.name, caption: label, progress: frozen, draws });
         if (beat.name !== 'aftermath' || device === 'desktop') await resume(page).click();
       }
 
@@ -200,6 +229,7 @@ test('archival reverse and a reduced-motion replay do not load or arm the Smaug 
   await slider.press('ArrowLeft');
   await expect(page).toHaveURL(/t=TA-2941(?:&|$)/);
   await expect(scene(page).getByText('Архівний погляд назад')).toBeVisible({ timeout: 30_000 });
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   await skip(page).click();
   await restore(page, before);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -263,6 +293,7 @@ test('an exact forward timeline crossing falls open when the real lazy Smaug sta
   await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'fallback', {
     timeout: 60_000,
   });
+  await expect(scene(page).locator('.active-beat')).toHaveCount(0);
   await expect
     .poll(async () => Number(await progress(page).getAttribute('value')), {
       timeout: 25_000,

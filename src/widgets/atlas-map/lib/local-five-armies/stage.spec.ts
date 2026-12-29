@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { InstancedMesh, PerspectiveCamera, Vector3 } from 'three';
+import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { battleState, GATE, EAST_SPUR, RAVENHILL } from './timing';
-import { battleHeight, riverGap, RIVER_LEVEL, RIVER } from './environment';
+import { battleHeight, riverGap, onBattleRiver, RIVER_LEVEL, RIVER } from './environment';
 import { formationAt, createArmies } from './armies';
 import { createBattleEffects } from './effects';
 import { fiveArmiesShot } from './camera';
@@ -46,6 +46,30 @@ describe('The Battle of Five Armies local reconstruction', () => {
       army.dispose();
       expect(army.root.children).toHaveLength(0);
     }
+  });
+  it('keeps moving rank and standard centres dry and supplies actual articulated leg vertices', () => {
+    const army = createArmies(true, () => 8),
+      m = new Matrix4();
+    const meshes = army.root.children.filter((x): x is InstancedMesh => x instanceof InstancedMesh);
+    // The final aggregate is the shared contact shadow mesh, not a rank.
+    const ranks = meshes.slice(0, -1);
+    const gait = ranks[0].geometry.getAttribute('aGait').array;
+    expect(Array.from(gait).some((v) => v > 0)).toBe(true);
+    expect(Array.from(gait).some((v) => v < 0)).toBe(true);
+    for (const p of RIVER.slice(0, -1)) expect(onBattleRiver(p.x, p.z)).toBe(true);
+    expect(onBattleRiver(800, 800)).toBe(false);
+    for (const phase of [0.19, 0.28, 0.4, 0.52, 0.63, 0.7, 0.76]) {
+      army.update(phase, phase * 26);
+      let wet = 0;
+      for (const rank of ranks)
+        if (rank.visible)
+          for (let i = 0; i < rank.count; i++) {
+            rank.getMatrixAt(i, m);
+            if (onBattleRiver(m.elements[12], m.elements[14])) wet++;
+          }
+      expect(wet).toBe(0);
+    }
+    army.dispose();
   });
   it('keeps late Eagles and bear separate and the barricade geometry dynamic', () => {
     const fx = createBattleEffects(true, () => 8),

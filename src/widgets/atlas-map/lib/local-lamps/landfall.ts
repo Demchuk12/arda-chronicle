@@ -53,7 +53,7 @@ export function lampFaultContacts(site: LampSite, count: number): FaultContact[]
     let nx: number,
       nz = 1;
     if (branch === 0) {
-      dz = 0.24 * dx + 32 * Math.sin(dx / 110);
+      dz = 0.24 * dx + 32 * Math.sin(dx / 110) + 13 * Math.sin(dx / 27 + 0.7 * Math.sin(dx / 14));
       nx = -0.24;
     } else if (branch === 1) {
       dz = u;
@@ -97,9 +97,9 @@ export function lampFaultContacts(site: LampSite, count: number): FaultContact[]
       endX,
       endZ,
       birth,
-      lift: mix(3, 38, random(id, 27) ** 1.7),
+      lift: mix(4, 65, random(id, 27) ** 1.8),
       flight: mix(0.014, 0.032, random(id, 33)) * (site === 0 ? 1 : 1.24),
-      size: mix(1.1, 15, seed ** 2.7),
+      size: mix(1.1, 22, seed ** 3.1),
       seed,
     });
   }

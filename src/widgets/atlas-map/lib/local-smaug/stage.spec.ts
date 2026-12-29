@@ -5,6 +5,8 @@ import { smaugShot } from './camera';
 import { breathAt, createSmaugDragon, dragonPosition } from './dragon';
 import { disasterState, FIRE_SITES, ignitionAt, LAKE_IMPACT } from './timing';
 import { createSmaugTown, townPlan } from './town';
+import { lakeSurfaceGeometry } from './surface';
+import { shoreline, terrainHeight } from './environment';
 
 describe('Smaug and old Lake-town cinematic', () => {
   it('reveals a pre-cut bridge, staggered fires, lake impact and cooling aftermath', () => {
@@ -27,6 +29,35 @@ describe('Smaug and old Lake-town cinematic', () => {
       expect(p.decks.some((t) => t.x <= -218 && Math.abs(t.z + 2) < 4)).toBe(true);
       expect(p.homes.filter((h) => h.hall)).toHaveLength(1);
     }
+  });
+
+  it('samples the impact wake densely without spending the compact budget on distant water', () => {
+    for (const compact of [false, true]) {
+      const surface = lakeSurfaceGeometry(compact),
+        position = surface.getAttribute('position');
+      let nearby = 0;
+      for (let i = 0; i < position.count; i++) {
+        if (
+          Math.abs(position.getX(i) - LAKE_IMPACT[0]) < 24 &&
+          Math.abs(position.getZ(i) - LAKE_IMPACT[1]) < 24
+        )
+          nearby++;
+      }
+      expect(nearby).toBeGreaterThan(10);
+      expect(surface.index!.count / 3).toBeLessThan(compact ? 30000 : 60000);
+      expect(position.count).toBeGreaterThan(6000);
+      surface.dispose();
+    }
+  });
+
+  it('puts the western bridge landing on land while preserving the open bay and rocky cape', () => {
+    expect(terrainHeight(-282, -2)).toBeGreaterThan(0);
+    expect(terrainHeight(-150, -2)).toBeLessThan(0);
+    expect(terrainHeight(0, 0)).toBeLessThan(0);
+    expect(shoreline(-166)).toBeGreaterThan(shoreline(70) + 15);
+    expect(
+      townPlan(true).decks.some((t) => t.x - t.w / 2 <= shoreline(-2) && Math.abs(t.z + 2) < 4),
+    ).toBe(true);
   });
 
   it('uses actual moving timber geometry and restores bit-identical pose on reverse scrub', () => {

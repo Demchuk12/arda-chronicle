@@ -22,7 +22,7 @@ describe('rendered journey continuity', () => {
   let captions: (SceneCaption | null)[];
   let journey: Journey;
   let prepared: WorldTransition[];
-  let paintedBeat: 'geography' | undefined;
+  let paintedBeat: 'geography' | 'local' | undefined;
   const view: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
   const visible = new Set<string>();
 
@@ -238,6 +238,29 @@ describe('rendered journey continuity', () => {
     frame(16);
     expect(prepared).toHaveLength(1);
     expect(painted()[4]).toBeUndefined();
+  });
+
+  it('only labels a local story when the renderer genuinely reveals that beat, including pause and fallback', async () => {
+    journey.show({ era: 'TA', year: 2942 }, { era: 'TA', year: 2941 }, visible, () => visible);
+    await flush();
+    frame(16);
+    for (let i = 0; i < 100 && painted()[3] < 0.32; i++) frame(120);
+    expect(painted()[3]).toBeGreaterThanOrEqual(0.32);
+    // A missing/rejected stage must not imply that its hidden local view is on screen.
+    expect(captions.at(-1)?.storyBeat).toBeUndefined();
+    paintedBeat = 'local';
+    frame(1);
+    expect(captions.at(-1)?.storyBeat).toBe('Займаються дерев’яні квартали');
+    journey.togglePlayback();
+    expect(captions.at(-1)?.paused).toBe(true);
+    expect(captions.at(-1)?.storyBeat).toBe('Займаються дерев’яні квартали');
+    journey.togglePlayback();
+    paintedBeat = undefined;
+    frame(1);
+    expect(captions.at(-1)?.storyBeat).toBeUndefined();
+    journey.skip();
+    await flush();
+    expect(captions.at(-1)).toBeNull();
   });
 
   it('labels only a genuinely revealed panoramic draw and keeps it during pause', async () => {

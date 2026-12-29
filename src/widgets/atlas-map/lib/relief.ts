@@ -871,7 +871,8 @@ export function createRelief(
         chapterScene.asset.veil(renderer, Math.max(veil, chapterScene.veil), time);
         canvas.dataset['cinematicStage'] = sceneId;
         renderedLocal = sceneId;
-        return;
+        // Only a genuinely revealed stage can drive the local story caption.
+        return Math.max(veil, chapterScene.veil) < 0.15 ? ('local' as const) : undefined;
       } catch {
         // The global atlas already has both endpoint fields. A failed optional
         // shader or draw must not strand the historical journey.

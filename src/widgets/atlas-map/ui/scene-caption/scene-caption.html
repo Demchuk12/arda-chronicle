@@ -1,8 +1,10 @@
 <div class="scene" [class.loading]="scene().loading">
   <div class="caption" role="status">
     <div class="eyebrow">
-      <span>{{
-        scene().reverse ? 'Архівний погляд назад' : (scene().geography ?? 'Історична реконструкція')
+      <span [class.active-beat]="!!scene().storyBeat">{{
+        scene().reverse
+          ? 'Архівний погляд назад'
+          : (scene().geography ?? scene().storyBeat ?? 'Історична реконструкція')
       }}</span>
       <span>{{ scene().chapter }} / {{ scene().chapters }}</span>
     </div>

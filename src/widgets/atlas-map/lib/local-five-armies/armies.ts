@@ -1,9 +1,9 @@
 import {
-  BoxGeometry,
-  CylinderGeometry,
   OctahedronGeometry,
   DynamicDrawUsage,
   DoubleSide,
+  PlaneGeometry,
+  ShaderMaterial,
   BufferGeometry,
   Float32BufferAttribute,
   Color,
@@ -14,7 +14,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ease, mix, random, GATE, TAU } from './timing';
-import { riverGap } from './environment';
+import { onBattleRiver } from './environment';
 
 type Kind = 'elf' | 'man' | 'dwarf' | 'goblin' | 'wolf';
 type Key = readonly [number, number, number, number]; // phase, x, z, heading
@@ -218,73 +218,233 @@ function paint(g: BufferGeometry, color: number) {
   g.setAttribute('color', new Float32BufferAttribute(v, 3));
   return g;
 }
-/** Original silhouettes: symbolic representative ranks, not exact canonical counts or scale. */
+/** A tiny hewn tapered volume rather than a Lego box. */
+function tapered(
+  sides: number,
+  lowX: number,
+  lowZ: number,
+  topX: number,
+  topZ: number,
+  height: number,
+) {
+  const p: number[] = [],
+    ix: number[] = [];
+  for (const [y, rx, rz] of [
+    [0, lowX, lowZ],
+    [height, topX, topZ],
+  ])
+    for (let i = 0; i < sides; i++) {
+      const a = ((i + 0.5) * TAU) / sides;
+      p.push(rx * Math.cos(a), y, rz * Math.sin(a));
+    }
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides;
+    ix.push(i, j + sides, j, i, i + sides, j + sides);
+  }
+  for (let i = 1; i < sides - 1; i++) {
+    ix.push(0, i, i + 1, sides, sides + i + 1, sides + i);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(p, 3));
+  g.setIndex(ix);
+  const flat = g.toNonIndexed();
+  g.dispose();
+  flat.computeVertexNormals();
+  return flat;
+}
+function shield(width: number, height: number, depth: number) {
+  const g = new BufferGeometry(),
+    p: number[] = [],
+    ix: number[] = [];
+  const outline = [
+    [-width * 0.5, height * 0.45],
+    [width * 0.5, height * 0.45],
+    [width * 0.46, -height * 0.15],
+    [0, -height * 0.55],
+    [-width * 0.46, -height * 0.15],
+  ];
+  for (const z of [0, depth]) for (const [x, y] of outline) p.push(x, y, z);
+  for (let i = 1; i < 4; i++) ix.push(0, i + 1, i, 5, 5 + i, 6 + i);
+  for (let i = 0; i < 5; i++) {
+    const j = (i + 1) % 5;
+    ix.push(i, j, 5 + j, i, 5 + j, 5 + i);
+  }
+  g.setAttribute('position', new Float32BufferAttribute(p, 3));
+  g.setIndex(ix);
+  const flat = g.toNonIndexed();
+  g.dispose();
+  flat.computeVertexNormals();
+  return flat;
+}
+const PALETTE = {
+  elf: { cloth: 0x819367, leather: 0x554b39, steel: 0x909b96, skin: 0xb49f82, shield: 0x536845 },
+  man: { cloth: 0x8196ad, leather: 0x514639, steel: 0x91999f, skin: 0xb29d87, shield: 0x5b7087 },
+  dwarf: { cloth: 0x988461, leather: 0x604d37, steel: 0xb8b7af, skin: 0xaa937a, shield: 0xab8f60 },
+  goblin: { cloth: 0x5e5548, leather: 0x403a30, steel: 0x66635d, skin: 0x827e69, shield: 0x5e5142 },
+} as const;
+/** Original representative silhouettes with cloth, alloy, hide and skin
+ * differentiated by surface; no assertion of exact scale or equipment. */
 function unit(kind: Kind, compact: boolean) {
-  const dwarf = kind === 'dwarf',
-    goblin = kind === 'goblin',
-    wolf = kind === 'wolf';
   const parts: BufferGeometry[] = [];
-  function bit(g: BufferGeometry, color: number, x: number, y: number, z: number) {
+  function bit(
+    g: BufferGeometry,
+    color: number,
+    x: number,
+    y: number,
+    z: number,
+    leg = 0,
+    top = 1,
+  ) {
     const v = g.index ? g.toNonIndexed() : g;
     if (v !== g) g.dispose();
-    parts.push(paint(v.translate(x, y, z), color));
+    v.translate(x, y, z);
+    v.deleteAttribute('uv');
+    paint(v, color);
+    const pos = v.getAttribute('position'),
+      gait = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++)
+      gait[i] = leg * Math.max(0, Math.min(1, (top - pos.getY(i)) / Math.max(0.01, top)));
+    v.setAttribute('aGait', new Float32BufferAttribute(gait, 1));
+    parts.push(v);
   }
-  if (wolf) {
-    bit(new BoxGeometry(0.68, 0.58, 1.54), 0xb9b0a1, 0, 0.84, 0);
-    bit(new OctahedronGeometry(0.4).scale(0.8, 0.9, 1.35), 0xd7c8b3, 0, 1.03, 0.93);
-    for (const x of [-0.22, 0.22])
-      for (const z of [-0.51, 0.53]) bit(new BoxGeometry(0.15, 0.75, 0.17), 0xb5ad9d, x, 0.37, z);
-    if (!compact) bit(new BoxGeometry(0.18, 0.18, 0.78).rotateX(0.36), 0xb9b0a1, 0, 0.94, -1.02);
+  if (kind === 'wolf') {
+    // An angular canine body, long muzzle, ears and opposite strides,
+    // instead of the earlier near-camera rectangular silhouette.
+    bit(tapered(5, 0.38, 0.36, 0.29, 0.33, 1.42).rotateX(Math.PI / 2), 0x776e60, 0, 0.82, -0.73);
+    bit(new OctahedronGeometry(0.4).scale(0.83, 0.85, 1.51), 0x928572, 0, 1.05, 0.86);
+    for (const side of [-1, 1]) {
+      bit(
+        tapered(3, 0.06, 0.065, 0.12, 0.1, 0.25).rotateZ(side * 0.13),
+        0x6a6054,
+        side * 0.16,
+        1.19,
+        0.74,
+      );
+      for (const z of [-0.49, 0.52])
+        bit(
+          tapered(3, 0.105, 0.115, 0.13, 0.11, 0.74),
+          0x655d51,
+          side * 0.23,
+          0,
+          z,
+          side * Math.sign(z),
+          0.74,
+        );
+    }
+    bit(
+      tapered(3, 0.035, 0.035, 0.12, 0.12, 0.73).rotateX(-Math.PI * 0.35),
+      0x6a6054,
+      0,
+      0.95,
+      -1.15,
+    );
   } else {
-    const height = dwarf ? 1.49 : goblin ? 1.73 : 1.95,
-      body = dwarf ? 0.72 : 0.55,
-      legs = height * 0.42;
-    // Compact ranks retain a torso, helmet and separated leg silhouette but
-    // omit tiny geometry that cannot contribute a pixel at the larger scale.
-    if (compact) {
-      bit(new BoxGeometry(body * 0.7, legs, 0.27), 0x918a7d, 0, legs * 0.5, 0);
-      bit(new BoxGeometry(body, height * 0.45, 0.43), 0xf3ebdd, 0, legs + height * 0.18, 0);
-      bit(new OctahedronGeometry(height * 0.15), 0xd4d0c5, 0, height * 0.86, 0);
+    const dwarf = kind === 'dwarf',
+      goblin = kind === 'goblin',
+      height = dwarf ? 1.49 : goblin ? 1.73 : 1.95,
+      body = dwarf ? 0.68 : 0.52,
+      legs = height * 0.42,
+      p = PALETTE[kind];
+    for (const side of [-1, 1])
       bit(
-        new BoxGeometry(body * 0.76, height * 0.27, 0.08),
-        0xb9b5a5,
-        -body * 0.36,
-        height * 0.56,
-        0.22,
+        tapered(3, body * 0.2, 0.135, body * 0.24, 0.18, legs),
+        p.leather,
+        side * body * 0.26,
+        0,
+        0,
+        side,
+        legs,
       );
-    } else {
+    bit(
+      tapered(4, body * 0.47, 0.22, body * 0.7, 0.26, height * 0.41).rotateY(Math.PI * 0.25),
+      p.cloth,
+      0,
+      legs * 0.92,
+      0,
+    );
+    // The compact head is sculpted by two simple, readable materials; the
+    // desktop adds a distinct helmet rim and arm silhouettes.
+    bit(
+      new OctahedronGeometry(height * 0.143).scale(0.83, 0.82, 0.87),
+      p.skin,
+      0,
+      height * 0.855,
+      0.025,
+    );
+    if (!goblin || !compact)
+      bit(
+        tapered(3, height * 0.13, height * 0.125, height * 0.025, height * 0.025, height * 0.11),
+        p.steel,
+        0,
+        height * 0.86,
+        0.02,
+      );
+    const shieldG = compact
+      ? tapered(3, 0.19, 0.025, 0.23, 0.04, height * 0.29).rotateZ(-0.1)
+      : shield(0.43, height * 0.34, 0.09);
+    bit(shieldG, p.shield, -body * 0.56, height * 0.5, 0.22);
+    if (!compact) {
       for (const side of [-1, 1])
-        bit(new BoxGeometry(body * 0.36, legs, 0.32), 0x938c80, side * body * 0.25, legs * 0.5, 0);
+        bit(
+          tapered(4, 0.096, 0.09, 0.12, 0.13, height * 0.3).rotateZ(side * 0.2),
+          p.cloth,
+          side * body * 0.57,
+          height * 0.41,
+          0,
+        );
+      // Offset darker cloak/coat panel and a lighter shoulder trim.
       bit(
-        new CylinderGeometry(body * 0.52, body * 0.66, height * 0.4, 4),
-        0xf3ebdd,
+        tapered(4, body * 0.5, 0.11, body * 0.43, 0.13, height * 0.32).rotateY(Math.PI * 0.25),
+        p.leather,
         0,
-        legs + height * 0.18,
-        0,
+        height * 0.44,
+        -0.19,
       );
-      bit(new OctahedronGeometry(height * 0.14), 0xd4d0c5, 0, height * 0.89, 0);
-      const shield = dwarf
-        ? new CylinderGeometry(0.34, 0.34, 0.08, 5).rotateX(Math.PI / 2)
-        : new BoxGeometry(0.31, height * 0.36, 0.09);
-      bit(shield, 0xc8c1ae, -body * 0.5, height * 0.56, 0.19);
-      bit(
-        new BoxGeometry(0.065, height * 0.83, 0.065).rotateZ(-0.12),
-        0xbfb6a3,
-        body * 0.52,
-        height * 0.63,
-        0.08,
-      );
+      bit(tapered(4, 0.09, 0.08, 0.12, 0.09, height * 0.13), p.steel, 0, height * 0.78, 0);
     }
   }
   const g = mergeGeometries(parts)!;
   parts.forEach((v) => v.dispose());
   return g;
 }
+const bankOffsets = [
+  [16, 0],
+  [-16, 0],
+  [0, 16],
+  [0, -16],
+  [23, 0],
+  [-23, 0],
+  [0, 23],
+  [0, -23],
+  [20, 20],
+  [-20, 20],
+  [20, -20],
+  [-20, -20],
+] as const;
+
 export function createArmies(compact: boolean, h: (x: number, z: number) => number) {
   const root = new Group();
   root.name = 'Moving representative army ranks and flanking silhouettes';
   const geometries = new Map<Kind, BufferGeometry>(),
     material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.91 });
+  const gaitClock = { value: 0 },
+    gaitStrength = { value: 1 };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms['gaitClock'] = gaitClock;
+    shader.uniforms['gaitStrength'] = gaitStrength;
+    shader.vertexShader =
+      'attribute float aGait; uniform float gaitClock,gaitStrength;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      float seed=instanceMatrix[3].x*.123 + instanceMatrix[3].z*.086;
+      float stride=sin(gaitClock*7.1+seed)*aGait*gaitStrength;
+      transformed.z+=stride*.28;
+      transformed.y+=max(0.,stride)*.13;`,
+    );
+  };
+  material.customProgramCacheKey = () => 'five-armies-articulated-ranks-v2';
+
   const o = new Object3D(),
     rng = random(7822);
   const flagGeometry = new BufferGeometry();
@@ -324,7 +484,7 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
       lean: rng() * 0.25 - 0.125,
     }));
     for (let j = 0; j < count; j++)
-      mesh.setColorAt(j, new Color(f.color).multiplyScalar(0.89 + rng() * 0.4));
+      mesh.setColorAt(j, new Color(0xffffff).multiplyScalar(0.76 + rng() * 0.31));
     root.add(mesh);
     const flags = new InstancedMesh(
       flagGeometry,
@@ -337,7 +497,41 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
     root.add(flags);
     return { mesh, points, i, f, flags };
   });
+  const shadowG = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
+    shadowM = new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 u;void main(){float d=length((u-.5)*2.);gl_FragColor=vec4(.08,.075,.066,.34*(1.-smoothstep(.13,1.,d)));}`,
+    });
+  const shadows = new InstancedMesh(
+    shadowG,
+    shadowM,
+    formations.reduce((n, f) => n + f.mesh.count, 0),
+  );
+  shadows.frustumCulled = false;
+  root.add(shadows);
+  const so = new Object3D();
+  let dryX = 0,
+    dryZ = 0;
+  function keepDry(x: number, z: number) {
+    dryX = x;
+    dryZ = z;
+    if (!onBattleRiver(x, z) && h(x, z) > -0.7) return;
+    for (const [dx, dz] of bankOffsets) {
+      const u = x + dx,
+        v = z + dz;
+      if (!onBattleRiver(u, v) && h(u, v) > -0.7) {
+        dryX = u;
+        dryZ = v;
+        return;
+      }
+    }
+  }
   function update(phase: number, time: number) {
+    gaitClock.value = time;
+    gaitStrength.value = 0.65 + 0.35 * (1 - ease(0.73, 0.79, phase));
+    let shadowIndex = 0;
     for (const { mesh, points, i, f, flags } of formations) {
       mesh.visible = phase >= (f.delay ?? 0);
       flags.visible = mesh.visible;
@@ -353,19 +547,9 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
           z = cz - p.x * a + p.z * b + Math.cos(p.step + time * 1.7) * drift;
         // If a representative rank intersects the river channel, stand on the
         // closest bank, rather than marching on the water surface.
-        if (h(x, z) < -1.1) {
-          const candidates = [
-            [x + 18, z],
-            [x - 18, z],
-            [x, z + 18],
-            [x, z - 18],
-          ];
-          const dry = candidates.find(([u, v]) => h(u, v) > -0.5 && riverGap(u, v) > 10);
-          if (dry) {
-            x = dry[0];
-            z = dry[1];
-          }
-        }
+        keepDry(x, z);
+        x = dryX;
+        z = dryZ;
         const walk = Math.sin(time * (f.kind === 'wolf' ? 11 : 7.5) + p.step),
           scale = p.size * (i === 8 ? 1.24 : 1);
         o.position.set(x, Math.max(-0.6, h(x, z)) + 0.1 + Math.abs(walk) * 0.11, z);
@@ -377,13 +561,24 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
         o.scale.setScalar(scale);
         o.updateMatrix();
         mesh.setMatrixAt(j, o.matrix);
+        // Cheap, soft contact shadow on the exact terrain surface. The
+        // aggregate uses one draw and avoids per-rank shadow-map passes.
+        const sy = h(x, z);
+        if (sy > -0.7) {
+          so.position.set(x + 0.3, sy + 0.06, z + 0.12);
+          so.rotation.y = angle;
+          so.scale.set(scale * 0.38, 1, scale * (f.kind === 'wolf' ? 0.82 : 0.54));
+          so.updateMatrix();
+          shadows.setMatrixAt(shadowIndex++, so.matrix);
+        }
       }
       mesh.instanceMatrix.needsUpdate = true;
       for (let k = 0; k < flags.count; k++) {
         const offset = (k - Math.floor(flags.count / 2)) * Math.min(16, f.width * 0.2),
           x = cx + offset * b,
           z = cz - offset * a;
-        o.position.set(x, h(x, z), z);
+        keepDry(x, z);
+        o.position.set(dryX, h(dryX, dryZ), dryZ);
         o.scale.setScalar(i === 8 ? 0.86 : 1);
         o.rotation.set(0.04 * Math.sin(time * 4 + k), angle + Math.sin(time * 2 + k) * 0.17, 0);
         o.updateMatrix();
@@ -391,6 +586,8 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
       }
       flags.instanceMatrix.needsUpdate = true;
     }
+    shadows.count = shadowIndex;
+    shadows.instanceMatrix.needsUpdate = true;
   }
   update(0.19, 0);
   return {
@@ -401,6 +598,8 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
       material.dispose();
       flagGeometry.dispose();
       flagMat.dispose();
+      shadowG.dispose();
+      shadowM.dispose();
       root.clear();
     },
   };

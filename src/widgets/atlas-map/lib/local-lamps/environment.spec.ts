@@ -53,6 +53,20 @@ describe('two local Spring of Arda lamp landscapes', () => {
       expect(lampSiteHeightAt(site, x, z, 0.76)).toBeCloseTo(lampSiteAftermathHeight(site, x, z));
     }
   });
+  it('deforms a deep regional scar, not merely a painted surface mark', () => {
+    for (const site of [0, 1] as const) {
+      const sign = site === 0 ? 1 : -1;
+      const damage = (x: number, z: number) =>
+        lampSiteAftermathHeight(site, x * sign, z) - lampSiteHeight(site, x * sign, z);
+      expect(damage(492, 9 * sign)).toBeLessThan(-80);
+      const sampled = [];
+      for (let x = 150; x < 1050; x += 75)
+        for (let z = -700; z <= 700; z += 100) sampled.push(damage(x, z));
+      expect(Math.min(...sampled)).toBeLessThan(-110);
+      expect(Math.max(...sampled)).toBeGreaterThan(10);
+      expect(sampled.filter((v) => v < -25).length).toBeGreaterThan(25);
+    }
+  });
   it('moves the ground shockfront hundreds of units outward without carrying it to the other site', () => {
     expect(lampShockRadius(0, 0.4)).toBe(0);
     expect(lampShockRadius(0, 0.425)).toBeGreaterThan(600);

@@ -10,6 +10,7 @@ import { ERAS, formatShort, type ArdaDate } from '@shared/lib';
 import { ease } from './atmosphere';
 import { blend, flight } from './flight';
 import { GEOGRAPHY_CAPTIONS, geographyFlight } from './geography-act';
+import { localStoryCaption } from './local-story-caption';
 import {
   AmbientClock,
   archivePhase,
@@ -32,6 +33,7 @@ export interface SceneCaption {
   reverse: boolean;
   archiveBefore: boolean;
   geography?: string;
+  storyBeat?: string;
   loading: boolean;
   paused: boolean;
 }
@@ -324,6 +326,7 @@ export class Journey {
         let lastPercent = -1;
         let lastArchiveBefore = false;
         let lastGeography: string | undefined;
+        let lastStoryBeat: string | undefined;
         this.draw = guarded(() => {
           if (!current() || !this.playing || !this.clock) return;
           // The terminal picture must remain presented until the next frame, including
@@ -358,6 +361,7 @@ export class Journey {
           this.current = view;
           const veil = Math.max(enterVeil, exitVeil, archive?.veil ?? 0);
           let geographyCaption: string | undefined;
+          let storyBeat: string | undefined;
           if (archive) {
             const geography = archive.before ? event.from : event.to;
             const field = archive.before ? from : to;
@@ -386,6 +390,7 @@ export class Journey {
               veil,
             );
             if (beat === 'geography') geographyCaption = GEOGRAPHY_CAPTIONS[event.to];
+            if (beat === 'local') storyBeat = localStoryCaption(event, phase);
           }
           this.ready(true);
           terminalPainted = elapsed === timing.total;
@@ -398,16 +403,19 @@ export class Journey {
           if (
             percent !== lastPercent ||
             archiveBefore !== lastArchiveBefore ||
-            geographyCaption !== lastGeography
+            geographyCaption !== lastGeography ||
+            storyBeat !== lastStoryBeat
           ) {
             lastPercent = percent;
             lastArchiveBefore = archiveBefore;
             lastGeography = geographyCaption;
+            lastStoryBeat = storyBeat;
             this.emitCaption({
               ...caption,
               progress: percent,
               archiveBefore,
               geography: geographyCaption,
+              storyBeat,
               loading: false,
               paused: this.manualPause,
             });

@@ -163,7 +163,7 @@ export function createLampsMonuments(compact: boolean, height: SiteHeight) {
     world.position.x = SITE_X[site];
     root.add(world);
     const stone = new MeshStandardMaterial({
-      color: cold ? 0x91a1ac : 0xb09b72,
+      color: cold ? 0xb0bfca : 0xc1ab83,
       roughness: 0.88,
       metalness: 0.03,
       vertexColors: true,
@@ -181,7 +181,7 @@ export function createLampsMonuments(compact: boolean, height: SiteHeight) {
     const luminous = new MeshStandardMaterial({
       color: light,
       emissive: light,
-      emissiveIntensity: 3.7,
+      emissiveIntensity: 5.2,
       roughness: 0.34,
     });
     materials.push(stone, detailing, dark, luminous);
@@ -200,6 +200,16 @@ export function createLampsMonuments(compact: boolean, height: SiteHeight) {
       stone,
     );
     const plinthDetail: BufferGeometry[] = [];
+    // Buttressed basal courses connect the huge plinth to the valley bedrock.
+    // Remaining ruins keep their mass rather than dissolving with the shaft.
+    add(
+      foundation,
+      stoneSurface(
+        merge([cylinder(67, 77, 5.5, 1.5, sides), cylinder(56, 66, 6, 7.2, sides)]),
+        false,
+      ),
+      stone,
+    );
     const paving: BufferGeometry[] = [];
     // Radial piers, dressed rings and shadow joints break up the immense plinth.
     for (let i = 0; i < 16; i++) {
@@ -210,6 +220,12 @@ export function createLampsMonuments(compact: boolean, height: SiteHeight) {
         Math.sin(a) * 44,
       );
       plinthDetail.push(pillar);
+      paving.push(
+        new CylinderGeometry(8.5, 12.8, 19, 4)
+          .rotateY(Math.PI / 4)
+          .translate(67, 7, 0)
+          .rotateY(a),
+      );
       paving.push(
         cylinder(8, 11, 3.4, 9, cold ? 4 : 8).translate(Math.cos(a) * 58, 0, Math.sin(a) * 58),
       );
@@ -321,7 +337,7 @@ export function createLampsMonuments(compact: boolean, height: SiteHeight) {
           section.position.copy(pose.sections[i].position);
           section.rotation.z = pose.sections[i].angle;
         });
-        luminous.emissiveIntensity = pose.glow * (3.65 + 0.08 * Math.sin(time * 1.8));
+        luminous.emissiveIntensity = pose.glow * (5.2 + 0.12 * Math.sin(time * 1.8));
         luminous.color
           .set(site === 0 ? 0x9ee9ff : 0xffc45e)
           .multiplyScalar(0.17 + 0.83 * pose.glow);

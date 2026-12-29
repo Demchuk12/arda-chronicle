@@ -12,6 +12,7 @@ import {
   Group,
   InstancedMesh,
   MeshBasicMaterial,
+  Matrix4,
   MeshStandardMaterial,
   Object3D,
   Shape,
@@ -184,6 +185,9 @@ export function townPlan(compact: boolean) {
     for (const z of [-5.7, 1.7])
       piles.push({ ...piece(x, z, 0.5, 1.25, 8.5, 1.25, 0, 0x72533b), ignition: 0.42 });
   }
+  decks.push({ ...piece(-270, -2, DECK - 0.63, 25, 0.62, 9, 0, brown), ignition: 0.49 });
+  for (const z of [-5.7, 1.7])
+    piles.push({ ...piece(-260, z, 0.5, 1.2, 8.0, 1.2, 0, 0x72533b), ignition: 0.49 });
   for (let x = -217; x <= -173; x += 7) piles.push(piece(x, -2, -1.5, 1, 3.5, 1, 0, char));
   return {
     decks,
@@ -241,10 +245,10 @@ export function createSmaugTown(compact: boolean) {
     pixels = new Uint8Array(128 * 128 * 4);
   for (let y = 0; y < 128; y++)
     for (let x = 0; x < 128; x++) {
-      const plank = y % 16,
+      const plank = y % 8,
         grain = Math.sin(y * 1.4 + Math.sin(x * 0.14) * 2.2) + 0.55 * Math.sin(y * 3.1 + x * 0.08);
       const tone = Math.round(
-        222 + 11 * grain + 10 * rng() - (plank === 0 ? 47 : plank === 1 ? 26 : 0),
+        215 + 10 * grain + 15 * rng() - (plank === 0 ? 47 : plank === 1 ? 26 : 0),
       );
       pixels.set([tone, tone, tone, 255], (y * 128 + x) * 4);
     }
@@ -254,7 +258,37 @@ export function createSmaugTown(compact: boolean) {
   tex.minFilter = LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
-  const material = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, map: tex });
+  const material = new MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.88,
+    map: tex,
+    bumpMap: tex,
+    bumpScale: 0.1,
+  });
+  const shinglePixels = new Uint8Array(256 * 256 * 4);
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      const row = Math.floor(y / 9),
+        joint = (x + (row % 2) * 9) % 18,
+        edge = (y % 9 === 0 ? 43 : y % 9 === 1 ? 21 : 0) + (joint === 0 ? 23 : 0),
+        patch = Math.sin((Math.floor((x + (row % 2) * 9) / 18) + row * 19) * 31.7) * 16;
+      const value = Math.round(219 - edge + patch + rng() * 18);
+      shinglePixels.set([value, value, value, 255], (y * 256 + x) * 4);
+    }
+  const shingleTex = new DataTexture(shinglePixels, 256, 256, RGBAFormat);
+  shingleTex.wrapS = shingleTex.wrapT = RepeatWrapping;
+  shingleTex.magFilter = LinearFilter;
+  shingleTex.minFilter = LinearMipmapLinearFilter;
+  shingleTex.generateMipmaps = true;
+  shingleTex.needsUpdate = true;
+  const roofMat = new MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.81,
+    map: shingleTex,
+    bumpMap: shingleTex,
+    bumpScale: 0.17,
+  });
+
   const windows = new MeshBasicMaterial({ color: 0xffffff });
   const mesh = (
     g: BoxGeometry | CylinderGeometry | ExtrudeGeometry | ConeGeometry,
@@ -269,13 +303,39 @@ export function createSmaugTown(compact: boolean) {
   const deck = mesh(box, plan.decks.length),
     pile = mesh(pole, plan.piles.length),
     walls = mesh(box, plan.homes.length),
-    roofs = mesh(roof, plan.homes.length),
+    roofs = mesh(roof, plan.homes.length, roofMat),
     caps = mesh(chimney, plan.homes.length),
     debris = mesh(box, plan.fragments.length);
   const lamps = new InstancedMesh(lantern, windows, plan.homes.length * 3);
   lamps.frustumCulled = false;
   root.add(lamps);
-  const parts = [deck, pile, walls, roofs, caps, debris, lamps];
+  const trim = mesh(box, plan.homes.length * 7),
+    braces = mesh(box, Math.ceil(plan.decks.length / 2)),
+    shards = mesh(box, plan.homes.length);
+  const local = new Object3D(),
+    parent = new Matrix4(),
+    product = new Matrix4();
+  const beamTint = new Color(0x69503a),
+    doorTint = new Color(0x5b422c);
+  const detail = (
+    idx: number,
+    x: number,
+    y: number,
+    z: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    tint: Color,
+    burn: number,
+  ) => {
+    local.position.set(x, y, z);
+    local.rotation.set(0, 0, 0);
+    local.scale.set(sx, sy, sz);
+    local.updateMatrix();
+    trim.setMatrixAt(idx, product.multiplyMatrices(parent, local.matrix));
+    trim.setColorAt(idx, color.copy(tint).lerp(char, burn));
+  };
+  const parts = [deck, pile, walls, roofs, caps, debris, lamps, trim, braces, shards];
   const lit = new Color(0xffc27d),
     dim = new Color(0x5b3a26);
   function update(phase: number, time: number) {
@@ -300,6 +360,26 @@ export function createSmaugTown(compact: boolean) {
         i,
         color.copy(s.tint).lerp(char, ease(s.ignition + 0.015, s.ignition + 0.12, phase)),
       );
+      if (i % 2 === 0) {
+        place(
+          braces,
+          i / 2,
+          o,
+          s.x,
+          1.6 - fall * 2.8,
+          s.z,
+          0.37,
+          0.46,
+          Math.min(s.w, s.d) * 0.82,
+          s.angle + 0.67,
+          0.36 + turn * 0.7,
+          turn,
+        );
+        braces.setColorAt(
+          i / 2,
+          color.copy(beamTint).lerp(char, ease(s.ignition, s.ignition + 0.13, phase)),
+        );
+      }
     }
     for (const [i, s] of plan.piles.entries()) {
       const fall = ease(s.ignition + 0.09, s.ignition + 0.25, phase),
@@ -348,6 +428,37 @@ export function createSmaugTown(compact: boolean) {
         turn * 0.35,
       );
       walls.setColorAt(i, color.copy(h.tint).lerp(char, ease(h.ignition, h.ignition + 0.1, phase)));
+      parent.copy(o.matrix);
+      const burn = ease(h.ignition, h.ignition + 0.11, phase);
+      // Corner posts, two horizontal sill beams and an inset human-scale door.
+      // They inherit the entire collapsing wall pose rather than floating in place.
+      detail(i * 7, -0.49, 0, 0.49, 0.055, 1.04, 0.065, beamTint, burn);
+      detail(i * 7 + 1, 0.49, 0, 0.49, 0.055, 1.04, 0.065, beamTint, burn);
+      detail(i * 7 + 2, -0.49, 0, -0.49, 0.055, 1.04, 0.065, beamTint, burn);
+      detail(i * 7 + 3, 0.49, 0, -0.49, 0.055, 1.04, 0.065, beamTint, burn);
+      detail(i * 7 + 4, 0, -0.43, 0.51, 1.02, 0.064, 0.04, beamTint, burn);
+      detail(i * 7 + 5, 0, 0.42, 0.51, 1.04, 0.054, 0.04, beamTint, burn);
+      detail(i * 7 + 6, 0.12, -0.29, 0.522, 0.13, 0.41, 0.045, doorTint, burn);
+      // A heavy rafter breaks free during roof failure, arcs then floats or sinks.
+      const lift = 4 * fall * (1 - fall),
+        visible = ease(0.05, 0.29, fall),
+        heading = i * 1.23;
+      place(
+        shards,
+        i,
+        o,
+        h.x + Math.sin(heading) * fall * 6,
+        Math.max(0.18, h.y + h.h / 2 + h.roofHeight * 0.3 - (h.y + h.h / 2) * fall + lift),
+        h.z + Math.cos(heading) * fall * 7,
+        0.42 * visible,
+        0.39 * visible,
+        h.d * 0.58 * visible,
+        h.angle + fall * 1.8,
+        turn * 1.15,
+        fall * 0.58,
+      );
+      shards.setColorAt(i, color.copy(beamTint).lerp(char, burn));
+
       place(
         roofs,
         i,
@@ -447,6 +558,8 @@ export function createSmaugTown(compact: boolean) {
       chimney.dispose();
       material.dispose();
       tex.dispose();
+      shingleTex.dispose();
+      roofMat.dispose();
       windows.dispose();
       root.clear();
     },

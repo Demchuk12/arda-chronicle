@@ -102,15 +102,23 @@ export function lampSiteHeight(site: LampSite, x: number, z: number): number {
     // Far north: irregular dark mountains, nearer rocky moraine-like ridges.
     const ridgeZ = -1080 + 137 * Math.sin(x / 410) + 63 * Math.sin(x / 167);
     const mountains =
-      418 * Math.exp(-(((z - ridgeZ) / 315) ** 2)) * (0.36 + 0.64 * fractal(x / 154, z / 172));
+      555 * Math.exp(-(((z - ridgeZ) / 315) ** 2)) * (0.26 + 0.74 * fractal(x / 201, z / 172));
     const spurs =
       145 * ellipse(x, z, -795, -580, 390, 105, -0.63) +
       118 * ellipse(x, z, 807, -750, 400, 128, 0.58);
     const foothill =
-      49 * ellipse(x, z, -600, -225, 320, 122, -0.67) +
-      48 * ellipse(x, z, 700, -300, 330, 143, 0.4);
+      72 * ellipse(x, z, -600, -225, 320, 122, -0.67) +
+      64 * ellipse(x, z, 700, -300, 330, 143, 0.4);
+    // Nested gullies and weathered ribs break the distant ridge into
+    // individual faces instead of a smooth repetitive height-field wall.
+    const erosion =
+      (Math.abs(fractal(x / 76 + 14, z / 180) - 0.49) * 2 - 0.29) * 0.29 +
+      (fractal(x / 28, z / 67 + 7) - 0.5) * 0.12;
     land +=
-      mountains + spurs + foothill + (mountains + spurs) * 0.26 * (fractal(x / 43, z / 43) - 0.5);
+      mountains +
+      spurs +
+      foothill +
+      (mountains + spurs) * (erosion + 0.22 * (fractal(x / 43, z / 43) - 0.5));
   } else {
     // The warmer spring-land is broader and rounded rather than a copy of the north.
     const hills =
@@ -120,11 +128,19 @@ export function lampSiteHeight(site: LampSite, x: number, z: number): number {
       37 * ellipse(x, z, 515, 650, 390, 245, 0.7) +
       52 * ellipse(x, z, -1110, 250, 440, 174, -0.4);
     const ridge =
-      172 *
+      270 *
       Math.exp(-(((z + 1475 + 110 * Math.sin(x / 420)) / 340) ** 2)) *
       (0.45 + 0.58 * fractal(x / 235, z / 230));
     land += hills + ridge + (hills + ridge) * 0.19 * (fractal(x / 61, z / 61) - 0.5);
   }
+  const foundationShoulders =
+    (site === 0 ? 44 : 31) *
+    (ellipse(x, z, -126 * direction(site), -84, 210, 96, -0.62) +
+      0.8 * ellipse(x, z, -105 * direction(site), 115, 188, 72, 0.58)) *
+    (0.7 + 0.62 * fractal(x / 51, z / 47));
+  // Two low, irregular shoulders grow from the valley rather than a floating
+  // circular platform. Their approach to the masonry is cut by the shelf.
+  land += foundationShoulders;
   const pond = pondRadius(site, x, z);
   const p = PONDS[site];
   land = lerp(land, p.y - 8.5 + 2.2 * fractal(x / 44, z / 44), 1 - smooth(0.65, 1.16, pond));
@@ -153,7 +169,8 @@ function ruptureHeight(site: LampSite, x: number, z: number) {
   const dx = x * direction(site) - 492;
   const localZ = z - 9 * direction(site);
   const mask = ruptureMask(site, x, z);
-  const main = 1 - smooth(13, 84, Math.abs(localZ - 0.24 * dx - 32 * Math.sin(dx / 110)));
+  const jag = 13 * Math.sin(dx / 27 + 0.7 * Math.sin(dx / 14));
+  const main = 1 - smooth(10, 76, Math.abs(localZ - 0.24 * dx - 32 * Math.sin(dx / 110) - jag));
   const north = 1 - smooth(11, 62, Math.abs(dx + 0.43 * localZ + 46 * Math.sin(localZ / 94)));
   const fork = 1 - smooth(8, 43, Math.abs(localZ + 0.65 * dx + 58 * Math.sin(dx / 131 + 1)));
   // Large tilted slabs and valleys make the distant land silhouette change.
@@ -161,7 +178,11 @@ function ruptureHeight(site: LampSite, x: number, z: number) {
   const basin = Math.exp(-((dx / 370) ** 2 + (localZ / 410) ** 2));
   const uplift =
     smooth(50, 260, -localZ - 0.3 * dx) * (1 - smooth(410, 990, Math.hypot(dx, localZ)));
-  return mask * (-38 * main - 51 * north - 25 * fork - 49 * downthrow - 35 * basin + 48 * uplift);
+  const apron = 1 - smooth(16, 118, Math.abs(localZ - 0.51 * dx - 282 - 43 * Math.sin(dx / 146)));
+  return (
+    mask *
+    (-22 * apron - 62 * main - 79 * north - 38 * fork - 72 * downthrow - 53 * basin + 75 * uplift)
+  );
 }
 
 /** Several hundred local units of ground are swept in a few seconds.
@@ -314,7 +335,7 @@ function terrainGeometry(site: LampSite, compact: boolean) {
         wood = groveDensity(site, x, z) * (1 - fallClearance(site, x, z));
       c.copy(grass)
         .lerp(moss, 0.16 + 0.62 * variation)
-        .lerp(woods, 0.72 * wood);
+        .lerp(woods, 0.86 * wood);
       r.copy(slate).lerp(rock, 0.2 + 0.8 * fractal(x / 39, z / 43 + site));
       c.lerp(r, clamp(smooth(0.22, 0.97, slope) * 0.8 + smooth(65, 240, y) * 0.23));
       c.lerp(shore, (1 - smooth(0.82, 1.18, pondRadius(site, x, z))) * 0.55);
@@ -403,7 +424,8 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         float bedding=sin(lampsSurface.y*.27+drift.z*9.+lampsSurface.x*.009+lampsSurface.z*.012);
         float scree=smoothstep(.37,.68,stone*.60+fine*.25+field*.15);
         float grassTone=(.72+.53*moss)*(.61+.77*broad)*(.86+.28*fine);
-        float rockTone=(.63+.82*stone)*(.84+.31*field+.06*bedding);
+        float rockTone=(.45+1.02*stone)*(.78+.44*field+.08*bedding);
+        rockTone*=.84+.31*smoothstep(.34,.69,detailField);
         diffuseColor.rgb*=mix(grassTone,rockTone,side);
         float macroPatch=texture2D(lampsDetail,lampsPoint.xz/385.+drift.xz*.45).b;
         float dryGrass=smoothstep(.33,.66,macroPatch*.76+field*.24)*(1.-side);
@@ -418,26 +440,28 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         float distanceToImpact=length(vec2(dx/1050.,localZ/1240.));
         float pedestal=smoothstep(98.,180.,length(lampsPoint.xz));
         float injured=(1.-smoothstep(.12,1.08,distanceToImpact+(detailField-.5)*.10))*pedestal*lampsDamage;
-        float crack1=1.-smoothstep(13.,84.,abs(localZ-.24*dx-32.*sin(dx/110.)));
+        float jag=13.*sin(dx/27.+.7*sin(dx/14.));
+        float crack1=1.-smoothstep(10.,76.,abs(localZ-.24*dx-32.*sin(dx/110.)-jag));
         float crack2=1.-smoothstep(11.,62.,abs(dx+.43*localZ+46.*sin(localZ/94.)));
         float crack3=1.-smoothstep(8.,43.,abs(localZ+.65*dx+58.*sin(dx/131.+1.)));
-        float crack=max(crack1,max(crack2,crack3));
+        float apron=1.-smoothstep(16.,118.,abs(localZ-.51*dx-282.-43.*sin(dx/146.)));
+        float crack=max(apron*.56,max(crack1,max(crack2,crack3)));
         float darkFissure=crack*injured;
         vec3 ash=vec3(.092,.082,.068)*(.65+.75*stone);
         vec3 exposedStone=vec3(.19,.155,.115)*(.78+.39*field+.21*stone);
         // Flat land is scorched, but the exposed fracture lips and fresh
         // sidewalls retain mineral color. Avoid an unreadable solid black hole.
         float freshWall=injured*side*smoothstep(.17,.72,crack);
-        diffuseColor.rgb=mix(diffuseColor.rgb,ash,injured*.59);
+        diffuseColor.rgb=mix(diffuseColor.rgb,ash,injured*.68);
         diffuseColor.rgb=mix(diffuseColor.rgb,exposedStone,freshWall*.63);
         float fissureFloor=darkFissure*(1.-side*.72);
-        diffuseColor.rgb*=1.-fissureFloor*.55;
+        diffuseColor.rgb*=1.-fissureFloor*.71;
         // Dust squeezed out of the ground along uneven, propagating compression fronts.
         // No holographic or emissive circles: the moving front is a mottled band of debris.
         float frontDistance=abs(radial-lampsShockRadius+(broad-.5)*125.);
         float gate=smoothstep(15.,120.,lampsShockRadius)*(1.-smoothstep(1350.,1800.,lampsShockRadius));
         float front=(1.-smoothstep(18.,145.,frontDistance))*gate*pedestal;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.17)*(.66+.65*stone),front*.64);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.17)*(.66+.65*stone),front*.8);
       `,
       )
       .replace(
@@ -457,7 +481,7 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
       `,
       );
   };
-  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v4';
+  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v6';
   return {
     mat,
     update(progress: number, phase: number) {
@@ -622,7 +646,7 @@ function vegetation(site: LampSite, compact: boolean) {
       ) / 6;
     if (slope > 0.48) continue;
     const isFern = hash(i, 21) < (site === 0 ? 0.39 : 0.65);
-    add(isFern ? 1 : 0, x, z, site === 0 ? 13 + 18 * hash(i, 31) : 18 + 26 * hash(i, 31), i);
+    add(isFern ? 1 : 0, x, z, site === 0 ? 9 + 14 * hash(i, 31) : 12 + 19 * hash(i, 31), i);
   }
   for (let i = 0; i < lowAmount * 5 && byType[2].length < lowAmount; i++) {
     const a = hash(i, 71) * TAU,

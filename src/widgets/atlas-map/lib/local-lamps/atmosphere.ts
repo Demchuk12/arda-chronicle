@@ -155,11 +155,11 @@ void main(){
   vec2 curl=texture2D(noiseMap,p*.14+vec2(seed,.31)).rg-.45;
   float billow=texture2D(noiseMap,p*.27+curl*.31+vec2(seed*.69,seed)).r;
   float threads=texture2D(noiseMap,p*vec2(.61,.85)+curl*.15+vec2(.69,seed*.43)).g;
-  float edge=1.-smoothstep(.22,1.,length(p+curl*.39));
-  float folds=smoothstep(.26,.70,billow*.77+threads*.23);
+  float edge=1.-smoothstep(.3,1.,length(p+curl*.63));
+  float folds=smoothstep(.19,.73,billow*.72+threads*.28);
   float alpha=shade.a*edge*(.19+.81*folds);
   if(alpha<.004)discard;
-  vec3 color=shade.rgb*(.72+.28*folds+.12*smoothstep(-.5,.8,p.y));
+  vec3 color=shade.rgb*(.49+.54*folds+.21*smoothstep(-.5,.8,p.y));
   float fog=1.-exp(-fogDensity*fogDensity*fogDepth*fogDepth);
   gl_FragColor=vec4(mix(color,horizon,fog),alpha*(1.-fog*.43));
   #include <colorspace_fragment>
@@ -318,11 +318,11 @@ export function createLampsAtmosphere(
   });
 
   const haloCount = compact ? 8 : 13;
-  const spillCount = compact ? 8 : 13;
-  const dustCount = compact ? 17 : 29;
-  const faultCount = compact ? 12 : 20;
+  const spillCount = compact ? 8 : 15;
+  const dustCount = compact ? 17 : 37;
+  const faultCount = compact ? 9 : 20;
   const faultContacts = ([0, 1] as const).map((site) => lampFaultContacts(site, faultCount));
-  const smokeCount = compact ? 11 : 18;
+  const smokeCount = compact ? 11 : 22;
   const wisps = makeWisps(haloCount + spillCount + dustCount + smokeCount, 1099);
   const sorted = [...wisps];
   const plane = new PlaneGeometry(1, 1);
@@ -361,11 +361,11 @@ export function createLampsAtmosphere(
   particles.renderOrder = 3;
   particles.frustumCulled = false;
   root.add(particles);
-  const coldDust = new Color(0x91a1a7);
-  const warmDust = new Color(0xa49280);
+  const coldDust = new Color(0x8b8990);
+  const warmDust = new Color(0x9b7963);
   const coldSmoke = new Color(0x333f4c);
   const warmSmoke = new Color(0x49403c);
-  const paleAsh = new Color(0x878884);
+  const paleAsh = new Color(0x9d9284);
 
   const sparks = makeWisps(compact ? 12 : 22, 2281);
   const sparkGeometry = new BufferGeometry();
@@ -428,11 +428,12 @@ export function createLampsAtmosphere(
 
     vessel.position.copy(pose.core);
     vessel.color.copy(hue);
-    vessel.intensity = (cold ? 950 : 880) * glow * (0.97 + 0.03 * Math.sin(time * 1.2));
+    vessel.intensity = (cold ? 1440 : 1310) * glow * (0.97 + 0.03 * Math.sin(time * 1.2));
     spilled.position.copy(strike);
     spilled.position.y += 32;
     spilled.color.copy(hue);
-    spilled.intensity = 770 * spill * (0.94 + 0.06 * Math.sin(time * 3.1));
+    const flash = swell(impact - 0.003, impact + 0.003, impact + 0.008, impact + 0.024, phase);
+    spilled.intensity = (1250 * spill + 950 * flash) * (0.94 + 0.06 * Math.sin(time * 3.1));
     bounce.color.copy(cold ? northBounce : southBounce).lerp(darkBounce, darkness);
     bounce.groundColor.copy(openGround).lerp(darkGround, darkness);
     bounce.intensity = mix(0.94, 0.78, darkness);
@@ -448,26 +449,26 @@ export function createLampsAtmosphere(
         // Small irregular pockets of luminous air close to the moving
         // vessel. No artificial huge light disk follows the head.
         const angle = p.angle + 0.1 * Math.sin(time * 0.54 + p.seed * TAU);
-        const radius = mix(23, 89, p.seed);
+        const radius = mix(13, 84, p.seed);
         p.x = pose.core.x + Math.cos(angle) * radius;
         p.y = pose.core.y + Math.sin(angle) * radius * 0.6 + 12 * Math.sin(time * 0.67 + p.angle);
         p.z = pose.core.z + Math.sin(angle + 0.8) * radius * 0.6;
-        p.size = mix(52, 139, p.speed);
+        p.size = mix(75, 175, p.speed);
         p.aspect = mix(0.61, 1.02, p.shift);
-        p.alpha =
-          glow * mix(0.057, 0.145, p.seed) * (0.82 + 0.18 * Math.sin(time * 0.62 + p.angle));
+        p.alpha = glow * mix(0.1, 0.24, p.seed) * (0.82 + 0.18 * Math.sin(time * 0.62 + p.angle));
         p.spin = (p.speed - 0.5) * 0.48;
         p.tint.copy(hue);
       } else if (i < haloCount + spillCount) {
-        const age = clamp((phase - impact + 0.004) / mix(0.079, 0.12, p.speed));
-        p.alpha = spill * swell(0, 0.12, 0.48, 1, age) * mix(0.12, 0.27, p.seed);
+        const age = clamp((phase - impact + 0.007) / mix(0.079, 0.12, p.speed));
+        p.alpha = spill * swell(0, 0.09, 0.54, 1, age) * mix(0.28, 0.52, p.seed);
         if (p.alpha <= 0.004) continue;
-        const spread = mix(9, 141, ease(0, 1, age));
+        const spread = mix(12, 245, ease(0, 1, age));
         p.x = strike.x + Math.cos(p.angle) * spread + direction * 45 * age;
         p.z = strike.z + Math.sin(p.angle) * spread * 0.69;
-        p.y = height(site, p.x - origin, p.z) + 3 + 15 * Math.sin(age * Math.PI);
-        p.size = mix(40, 109, age);
-        p.aspect = mix(0.33, 0.59, p.shift);
+        const rush = Math.sqrt(age) * (1 - age);
+        p.y = height(site, p.x - origin, p.z) + 12 + (235 + 225 * p.speed) * rush;
+        p.size = mix(142, 350, Math.sqrt(age));
+        p.aspect = mix(0.5, 0.83, p.shift);
         p.spin = direction * (p.shift - 0.5) * 0.61;
         p.tint.copy(hue);
       } else if (i < haloCount + spillCount + dustCount) {
@@ -479,17 +480,17 @@ export function createLampsAtmosphere(
           // the freshly deformed surface instead of appearing in midair.
           const age = (phase - contact.birth) / mix(0.05, 0.09, p.speed);
           const pulse = swell(0, 0.1, 0.55, 1, age);
-          p.alpha = dustPower * pulse * mix(0.44, 0.72, p.seed);
+          p.alpha = dustPower * pulse * mix(0.55, 0.86, p.seed);
           if (p.alpha <= 0.004) continue;
           const travel = ease(0, 0.7, age);
           const drift = ease(0.37, 1, age);
           p.x = origin + mix(contact.x, contact.endX, travel) + direction * drift * 40;
           p.z = mix(contact.z, contact.endZ, travel) + drift * 35;
-          p.size = mix(82, 245, age) * mix(0.85, 1.22, p.seed);
-          p.aspect = mix(0.28, 0.48, p.shift);
+          p.size = mix(118, 350, age) * mix(0.85, 1.22, p.seed);
+          p.aspect = mix(0.36, 0.66, p.shift);
           // Embed the bottom of each soft billow in the surface. The
           // advancing edge is low, while the wake rises as turbulence.
-          p.y = height(site, p.x - origin, p.z) + p.size * p.aspect * 0.18 + 14 * drift;
+          p.y = height(site, p.x - origin, p.z) + p.size * p.aspect * 0.18 + 47 * drift;
           p.spin = (p.shift - 0.5) * 0.45;
           p.tint
             .copy(groundColor)
@@ -502,15 +503,15 @@ export function createLampsAtmosphere(
           const birth = impact + mix(-0.004, 0.013, p.shift);
           const age = clamp((phase - birth) / mix(0.074, 0.12, p.speed));
           const pulse = swell(0, 0.15, 0.51, 1, age) * +(phase >= birth);
-          p.alpha = dustPower * pulse * mix(0.32, 0.52, p.seed);
+          p.alpha = dustPower * pulse * mix(0.48, 0.78, p.seed);
           if (p.alpha <= 0.004) continue;
           const travel = ease(0, 1, age);
           const radial =
             lampShockRadius(site, phase) * mix(0.65, 0.94, p.shift) + mix(20, 80, travel);
           p.x = strike.x + Math.cos(p.angle) * radial;
           p.z = strike.z + Math.sin(p.angle) * radial * 0.86;
-          p.size = mix(128, 300, age) * mix(0.82, 1.2, p.seed);
-          p.aspect = mix(0.27, 0.45, p.speed);
+          p.size = mix(230, 460, age) * mix(0.82, 1.2, p.seed);
+          p.aspect = mix(0.4, 0.72, p.speed);
           p.y = height(site, p.x - origin, p.z) + p.size * p.aspect * (0.16 + age * 0.2);
           p.spin = (p.speed - 0.5) * 0.37;
           p.tint
@@ -521,19 +522,26 @@ export function createLampsAtmosphere(
       } else {
         // Residual smoke rises from the scorched strike site and drifts
         // along the wind. It is not a volcanic plume or upright blast.
-        const birth = impact + mix(0.012, 0.062, p.shift);
+        const birth = impact + mix(0.0, 0.018, p.shift ** 2);
         const age = clamp((phase - birth) / mix(0.12, 0.19, p.speed));
-        p.alpha = smoke * swell(0, 0.11, 0.6, 1, age) * +(phase >= birth) * mix(0.18, 0.32, p.seed);
+        p.alpha =
+          Math.max(smoke, dustPower * 0.82) *
+          swell(0, 0.07, 0.69, 1, age) *
+          +(phase >= birth) *
+          mix(0.43, 0.72, p.seed);
         if (p.alpha <= 0.004) continue;
-        const rise = ease(0, 1, age);
-        const spread = mix(35, 360, rise);
+        const rise = Math.min(1, Math.sqrt(age) * 1.37);
+        const spread = mix(36, 450, rise);
         p.x = strike.x + direction * 198 * rise + Math.cos(p.angle) * spread;
         p.z = strike.z + 145 * rise + Math.sin(p.angle) * spread * 0.6;
-        p.y = height(site, p.x - origin, p.z) + 13 + mix(35, 240, rise) * mix(0.76, 1.1, p.seed);
-        p.size = mix(98, 370, age) * mix(0.78, 1.14, p.seed);
-        p.aspect = mix(0.78, 1.05, p.shift);
+        p.y = height(site, p.x - origin, p.z) + 13 + mix(82, 450, rise) * mix(0.76, 1.1, p.seed);
+        p.size = mix(160, 460, rise) * mix(0.78, 1.14, p.seed);
+        p.aspect = mix(0.74, 1.24, p.shift);
         p.spin = (p.speed - 0.5) * 0.64 + rise * 0.22 * direction;
-        p.tint.copy(smokeColor).lerp(paleAsh, age * 0.35);
+        p.tint
+          .copy(smokeColor)
+          .lerp(groundColor, 0.42)
+          .lerp(hue, spill * (1 - rise) * 0.32);
       }
     }
     const distance = (p: Wisp) => (p.x - eye.x) ** 2 + (p.y - eye.y) ** 2 + (p.z - eye.z) ** 2;

@@ -12,7 +12,17 @@ import {
   Vector3,
 } from 'three';
 import { breathAt, breathTarget, dragonMouth } from './dragon';
-import { disasterState, ease, FIRE_SITES, LAKE_IMPACT, random, TAU } from './timing';
+import {
+  disasterState,
+  ease,
+  fireAt,
+  roofFall,
+  FIRE_SITES,
+  LAKE_IMPACT,
+  random,
+  TAU,
+} from './timing';
+import { townPlan } from './town';
 
 const vertex = `
 attribute vec4 centerSize;
@@ -41,17 +51,27 @@ void main(){
  float n=noise(uv*3.5+vec2(t*18.,clock*.57))+noise(uv*7.2-vec2(t*8.,clock*.4))*.37;
  float r=length(uv);
  vec3 color;
- if(kind<.5){
-   float mask=(1.-smoothstep(.12,.96,r+.27*(n-.64)));
-   alpha*=mask*mask;
-   color=mix(vec3(.94,.052,.006),vec3(1.0,.49,.055),clamp(mask*.65+n*.15,0.,1.));
-   color=mix(color,vec3(1.,.88,.41),pow(mask,5.)*.83);
-   alpha*=.90;
+ if(kind<.5||kind>3.5){
+   // Eroded, curling tongues rather than round pale sprites. The hot core
+   // is small; orange/red outer flames remain visible under multiple layers.
+   vec2 p=uv;
+   p.x+=.18*sin(p.y*3.7+t*8.+clock*2.)*(.45+.55*p.y*p.y);
+   p.x*=mix(.85,1.7,smoothstep(-.15,.98,p.y));
+   float shape=length(vec2(p.x,p.y*.91+.055));
+   float turbulent=noise(p*vec2(5.,3.8)+vec2(t*7.,-clock*2.6));
+   float mask=1.-smoothstep(.12,.99,shape+.34*(turbulent-.53));
+   float inner=pow(mask,3.6);
+   color=mix(vec3(.66,.022,.0015),vec3(1.,.29,.018),mask*.72+.12*turbulent);
+   color=mix(color,vec3(1.,.75,.23),inner*.86);
+   color=mix(color,vec3(1.,.96,.64),pow(inner,3.)*.55);
+   alpha*=mask*mask*(.72+.28*n);
  }else if(kind<1.5){
-   float mask=(1.-smoothstep(.13,.97,r+.31*(n-.64)));
-   alpha*=mask*mask*.78;
-   color=mix(vec3(.020,.025,.037),vec3(.15,.17,.20),n*.68);
-   color+=vec3(.11,.036,.006)*(1.-t);
+   float billow=noise(uv*vec2(3.2,3.8)+vec2(t*5.,clock*.13));
+   float mask=(1.-smoothstep(.10,.99,r+.42*(billow-.50)+.13*(n-.6)));
+   alpha*=mask*mask*(.62+.38*billow);
+   // Dark, denser smoke core and cool moonlit edges; warm light only at base.
+   color=mix(vec3(.009,.012,.018),vec3(.107,.122,.149),clamp(.82*billow+.32*r,0.,1.));
+   color+=vec3(.086,.026,.004)*(1.-t)*pow(mask,2.);
  }else if(kind<2.5){
    alpha*=1.-smoothstep(.14,.92,r);
    color=mix(vec3(1.,.19,.015),vec3(1.,.87,.34),1.-r);
@@ -128,15 +148,15 @@ const fract = (n: number) => n - Math.floor(n);
 export function createSmaugEffects(compact: boolean) {
   const root = new Group();
   root.name = 'advancing roof fires, smoke plumes, flame breath, sparks and lake impact spray';
-  const per = compact ? 46 : 86,
-    smokePer = compact ? 28 : 47,
+  const per = compact ? 62 : 96,
+    smokePer = compact ? 36 : 62,
     sparkPer = compact ? 24 : 48,
     jetCount = compact ? 85 : 150,
     splashCount = compact ? 92 : 170;
   const fire = particles(per * 7, 0, 12),
     smoke = particles(smokePer * 7, 1, 13),
     embers = particles(sparkPer * 7, 2, 14),
-    jet = particles(jetCount, 0, 15),
+    jet = particles(jetCount, 4, 15),
     spray = particles(splashCount, 3, 16);
   const rng = random(941),
     seeds = Array.from(
@@ -151,6 +171,13 @@ export function createSmaugEffects(compact: boolean) {
   });
   root.add(fire.mesh, smoke.mesh, embers.mesh, jet.mesh, spray.mesh);
   const point = new Vector3();
+  const homes = townPlan(compact).homes;
+  // Match puffs to real house roofs, not to invisible circular emitters in
+  // open water. Same seed and plan as the actual collapsing town.
+  const fireHomes = FIRE_SITES.map(([x, z]) =>
+    homes.filter((h) => Math.hypot(h.x - x, h.z - z) < 38),
+  );
+
   function update(phase: number, time: number) {
     const state = disasterState(phase);
     for (const [i, [x, z, start]] of FIRE_SITES.entries()) {
@@ -163,22 +190,26 @@ export function createSmaugEffects(compact: boolean) {
           [a, b, c, d, e, f] = seeds[j],
           t = fract(time * 0.36 + a + i * 0.11),
           angle = b * TAU;
-        const radius = 6 + 24 * Math.sqrt(c),
-          px = x + Math.cos(angle) * radius,
-          pz = z + Math.sin(angle) * radius;
+        const house = fireHomes[i][k % Math.max(1, fireHomes[i].length)];
+        const radius = house ? 1.0 + house.w * 0.28 * Math.sqrt(c) : 3 + 10 * Math.sqrt(c);
+        const px = (house?.x ?? x) + Math.cos(angle) * radius,
+          pz = (house?.z ?? z) + Math.sin(angle) * radius;
+        const localHeat = house ? fireAt(phase, house.ignition) : heat;
+        const fall = house ? roofFall(phase, house.ignition, house.delay) : 0;
+        const base = house ? 3.3 + (house.h + house.roofHeight * 0.65) * (1 - fall) : 4;
         const life = Math.sin(Math.PI * t),
-          height = 3 + 17 * t + 8 * heat * t * t;
-        const alpha = heat * life * (0.67 + 0.32 * d) * before;
+          height = 1.8 + 14 * t + 8 * localHeat * t * t;
+        const alpha = Math.max(localHeat, heat * 0.31) * life * (0.67 + 0.32 * d) * before;
         fire.set(
           j,
-          px + Math.sin(e * 7 + time) * t * 2,
-          4 + height,
-          pz + t * 2,
-          6.8 + 7.1 * e + t * 5,
+          px + Math.sin(e * 7 + time) * t * 2.8,
+          base + height,
+          pz + t * 2.2,
+          4.8 + 5.8 * e + t * 5.5,
           alpha,
           t,
-          (f - 0.5) * 0.55,
-          1.6 + t * 1.1,
+          (f - 0.5) * 0.53,
+          1.7 + t * 1.45,
         );
       }
       for (let k = 0; k < smokePer; k++) {
@@ -189,13 +220,13 @@ export function createSmaugEffects(compact: boolean) {
           ease(start + 0.012, start + 0.1, phase) *
           aftermath *
           Math.sin(Math.PI * t) *
-          (0.23 + 0.48 * heat);
+          (0.31 + 0.56 * heat);
         smoke.set(
           j,
-          x + (b - 0.5) * 19 + t * 32,
+          x + (b - 0.5) * 26 + t * (34 + 12 * c) + Math.sin(t * 8 + i) * 7,
           17 + t * (68 + 41 * c),
-          z + (d - 0.5) * 18 - t * 16,
-          20 + 47 * t + 15 * e,
+          z + (d - 0.5) * 26 - t * (18 + 8 * e),
+          19 + 53 * t + 19 * e,
           density,
           t,
           f * TAU,
@@ -230,17 +261,20 @@ export function createSmaugEffects(compact: boolean) {
       const [a, b, c, d, e, f] = seeds[i],
         t = fract(time * 0.86 + a);
       point.copy(mouth).lerp(aim, t);
-      const width = 0.6 + 7 * t;
+      const width = 0.65 + 10.3 * t * t + 3.4 * Math.sin(t * Math.PI);
       point.x += Math.cos(b * TAU) * c * width;
       point.z += Math.sin(b * TAU) * c * width;
-      point.y += Math.sin(d * TAU) * c * width * 0.6 + 3 * t * t;
+      point.y +=
+        Math.sin(d * TAU) * c * width * 0.73 +
+        5 * Math.sin(t * Math.PI) +
+        1.3 * Math.sin(time * 7 + t * 16) * t;
       const opacity = breath * (0.69 + 0.31 * e) * ease(0, 0.07, t) * (1 - ease(0.82, 1, t));
       jet.set(
         i,
         point.x,
         point.y,
         point.z,
-        2.5 + 8.5 * t + f * 2,
+        2.1 + 10.5 * t + f * 3,
         opacity,
         t,
         (b - 0.5) * 1.1,

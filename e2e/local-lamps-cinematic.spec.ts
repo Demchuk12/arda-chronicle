@@ -153,17 +153,20 @@ async function prepareLocalPicture(page: Page) {
   }
 }
 
-async function pauseAtBeat(page: Page, minimum: number) {
+async function pauseAtBeat(page: Page, expectedCaptions: readonly string[]) {
   // One browser-frame observation is important on software GPUs: an independent
   // Playwright actionability wait can run after the entire visible local window.
   // This clicks the genuine pause control, without changing the application clock.
   await page.waitForFunction(
-    ({ stage, minimum }) => {
+    ({ stage, expectedCaptions }) => {
       const canvas = document.querySelector('.sheet canvas');
       const dialog = document.querySelector('ac-scene-caption');
       const progress = dialog?.querySelector('progress');
       if (!progress) return false;
-      if (canvas?.getAttribute('data-cinematic-stage') !== stage || progress.value < minimum)
+      if (
+        canvas?.getAttribute('data-cinematic-stage') !== stage ||
+        !expectedCaptions.includes(dialog?.querySelector('.active-beat')?.textContent?.trim() ?? '')
+      )
         return false;
       const button = [...dialog!.querySelectorAll('button')].find(
         (candidate) => candidate.textContent?.trim() === 'Призупинити',
@@ -172,7 +175,7 @@ async function pauseAtBeat(page: Page, minimum: number) {
       button.click();
       return true;
     },
-    { stage: STAGE, minimum },
+    { stage: STAGE, expectedCaptions },
     { timeout: 60_000, polling: 'raf' },
   );
 }
@@ -207,7 +210,9 @@ for (const [device, viewport] of [
 
       await forward(page);
       await prepareLocalPicture(page);
-      await pauseAtBeat(page, device === 'desktop' ? 28 : 30);
+      const north = ['Іллуїн · північний Світильник', 'Падіння Іллуїна'] as const;
+      await pauseAtBeat(page, north);
+      const story = scene(page).locator('.active-beat');
       expect((await lazy()).length).toBeGreaterThan(0);
       expect(await mordor()).toEqual([]);
       expect(await numenor()).toEqual([]);
@@ -220,16 +225,35 @@ for (const [device, viewport] of [
       await twoPaints(page);
       await expect(canvas(page)).toHaveAttribute('data-cinematic-stage', STAGE);
       const frozenProgress = await progress(page).getAttribute('value');
-      const frozen = await canvas(page).screenshot({ animations: 'disabled' });
+      const frozenCaption = (await story.textContent())?.trim() ?? '';
+      expect(north).toContain(frozenCaption);
+      const frozen = await canvas(page).screenshot({ animations: 'disabled', timeout: 60_000 });
       await page.waitForTimeout(750);
       await expect(progress(page)).toHaveAttribute('value', frozenProgress!);
-      expect((await canvas(page).screenshot({ animations: 'disabled' })).equals(frozen)).toBe(true);
+      await expect(story).toHaveText(frozenCaption);
+      expect(
+        (await canvas(page).screenshot({ animations: 'disabled', timeout: 60_000 })).equals(frozen),
+      ).toBe(true);
       await test
         .info()
         .attach('paused-lamps-' + device, { body: frozen, contentType: 'image/png' });
 
       const beforeRestore = await audit(page);
       await resume(page).click();
+      if (device === 'desktop') {
+        // The new story label must belong to the actual southern shot after
+        // its opaque edit, not merely name Ormal during the inter-site cut.
+        const south = ['Ормал · південний Світильник', 'Падіння Ормала'] as const;
+        await pauseAtBeat(page, south);
+        await expect(resume(page)).toBeVisible();
+        await twoPaints(page);
+        expect(south).toContain((await story.textContent())?.trim() ?? '');
+        await test.info().attach('paused-lamps-south-desktop', {
+          body: await canvas(page).screenshot({ animations: 'disabled', timeout: 60_000 }),
+          contentType: 'image/png',
+        });
+        await resume(page).click();
+      }
       if (device === 'mobile') {
         await expect
           .poll(async () => Number(await progress(page).getAttribute('value')), { timeout: 25_000 })
@@ -293,6 +317,7 @@ test('a late Fall of the Lamps scene import cannot replace the already-latched f
     await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'fallback', {
       timeout: 60_000,
     });
+    await expect(scene(page).locator('.active-beat')).toHaveCount(0);
     // Held lazy import misses the approach deadline. Even a successful late
     // response cannot cut from the map into an already-running chapter.
     gate.release();

@@ -37,7 +37,7 @@ import {
 } from './timing';
 
 export const BATTLE_FOG = 0x9da2a3;
-export const BATTLE_DENSITY = 0.00034;
+export const BATTLE_DENSITY = 0.00029;
 export const RIVER_LEVEL = -2;
 const stream = [
   [96, 1010],
@@ -82,6 +82,44 @@ export function riverGap(x: number, z: number) {
   }
   return Math.sqrt(min);
 }
+/** The narrow moving-rank bank check uses a small spatial bin of river
+ * segments rather than allocating/searching the entire polyline each frame. */
+const RIVER_CELL = 48,
+  riverBins = new Map<number, number[]>();
+const binKey = (x: number, z: number) => x * 100000 + z;
+for (let i = 0; i < RIVER.length - 1; i++) {
+  const a = RIVER[i],
+    b = RIVER[i + 1];
+  for (
+    let x = Math.floor((Math.min(a.x, b.x) - 17) / RIVER_CELL);
+    x <= Math.floor((Math.max(a.x, b.x) + 17) / RIVER_CELL);
+    x++
+  )
+    for (
+      let z = Math.floor((Math.min(a.z, b.z) - 17) / RIVER_CELL);
+      z <= Math.floor((Math.max(a.z, b.z) + 17) / RIVER_CELL);
+      z++
+    ) {
+      const key = binKey(x, z),
+        entries = riverBins.get(key);
+      if (entries) entries.push(i);
+      else riverBins.set(key, [i]);
+    }
+}
+export function onBattleRiver(x: number, z: number) {
+  const entries = riverBins.get(binKey(Math.floor(x / RIVER_CELL), Math.floor(z / RIVER_CELL)));
+  if (!entries) return false;
+  const width = channelWidth(z) + 2.6;
+  for (const i of entries) {
+    const a = RIVER[i],
+      b = RIVER[i + 1],
+      dx = b.x - a.x,
+      dz = b.z - a.z;
+    const u = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz));
+    if ((x - a.x - u * dx) ** 2 + (z - a.z - u * dz) ** 2 < width * width) return true;
+  }
+  return false;
+}
 function hash(x: number, y: number) {
   let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
   n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -107,7 +145,9 @@ export function battleHeight(x: number, z: number) {
     dz = z - sz;
   const a = Math.atan2(dz, dx);
   const r = Math.hypot(dx / 1.16, dz) / (1 + 0.08 * Math.cos(3 * a) + 0.06 * Math.sin(5 * a + 1));
-  const cut = clamp(1 - r / 845);
+  const warp =
+    0.13 * Math.sin(a * 3 + 0.55 * Math.sin(r / 170)) + 0.055 * Math.cos(a * 9 + r / 180);
+  const cut = clamp(1 - r / (845 * (1 + warp)));
   const ribs =
     0.77 + 0.2 * Math.cos(a * 6 + 0.22 * Math.sin(r / 72)) + 0.15 * fractal(x / 70, z / 79);
   const ridgeMask = ease(10, 85, r) * (1 - ease(650, 830, r));
@@ -117,13 +157,25 @@ export function battleHeight(x: number, z: number) {
     0.14 * Math.sin(a * 19 + r / 80);
   const shoulder =
     83 * bell(x, z, sx - 215, sz + 155, 170, 215) + 108 * bell(x, z, sx + 165, sz + 98, 145, 176);
-  const crags = 56 * ridgeMask * fractured + 20 * (fractal(x / 19, z / 21) - 0.5) * ridgeMask;
-  const mountain = Math.max(0, 690 * Math.pow(cut, 1.21) * ribs + shoulder + crags);
+  // Six unequal main ribs with branching erosion and an asymmetric summit
+  // ridge. Horizontal/slanted strata break up the previous smooth conical flanks.
+  const strata = Math.sin((dx * 0.71 + dz * 0.52) / 24 + 3.2 * noise(x / 81, z / 86));
+  const fine = 2 * fractal(x / 34, z / 43) - 1;
+  const crags = ridgeMask * (76 * fractured + 31 * fine + 16 * strata);
+  const spine =
+    91 * bell(x, z, sx - 47, sz + 20, 66, 138) + 48 * bell(x, z, sx + 84, sz - 29, 82, 110);
+  const mountain = Math.max(0, 655 * Math.pow(cut, 1.28) * ribs + shoulder + crags + spine);
   const west = 125 * bell(x, z, -368, -330, 150, 370) * (0.66 + 0.56 * fractal(x / 100, z / 106));
   const east = 100 * bell(x, z, 405, -375, 184, 410) * (0.68 + 0.44 * fractal(x / 94, z / 100));
   const raven = 39 * bell(x, z, RAVENHILL[0], RAVENHILL[1], 60, 85);
   const eastShoulder = 26 * bell(x, z, EAST_SPUR[0], EAST_SPUR[1], 85, 110);
-  const plain = 3 + 9 * (fractal(x / 160, z / 142) - 0.44) + 2.9 * (noise(x / 30, z / 31) - 0.5);
+  // Gullied talus fans and alluvial floor vary continuously: not a flat
+  // tabletop, but still gentle enough for the source-backed troop paths.
+  const fans =
+    14 * bell(x, z, -244, -209, 168, 211) * fractal(x / 53, z / 55) +
+    13 * bell(x, z, 269, -245, 215, 155) * fractal(x / 61, z / 49);
+  const plain =
+    3 + 7 * (fractal(x / 125, z / 142) - 0.44) + 2.7 * (noise(x / 24, z / 31) - 0.5) + fans;
   // Low saddle near the southern portal; the river emerges from the mountain.
   const portal = bell(x, z, GATE[0], GATE[1], 45, 45);
   let h = plain + mountain + west + east + raven + eastShoulder;
@@ -136,8 +188,21 @@ export function battleHeight(x: number, z: number) {
   h = mix(h, 8 + Math.max(0, -z - 160) * 0.025, apron * 0.96);
   h += 9 * bell(x, z, -15, -18, 125, 125);
   const river = riverGap(x, z);
-  if (z >= GATE[1] - 8) h = mix(-7, h, ease(8, 28, river));
+  if (z >= GATE[1] - 8) {
+    // A rough gravel shelf follows the meanders. Keep the channel wet,
+    // and taper the slope outside the near gate so banks are not cliff walls.
+    const outsideGate = ease(GATE[1] + 18, GATE[1] + 105, z);
+    const floodplain = 1.8 + 1.4 * fractal(x / 44, z / 42);
+    const bank = outsideGate * (1 - ease(17, 47, river)) * 0.54;
+    h = mix(h, floodplain, bank);
+    const half = channelWidth(z);
+    h = mix(-7, h, ease(half - 3, half + 17, river));
+  }
   return h;
+}
+
+function channelWidth(z: number) {
+  return 10.4 + 1.8 * (noise(z / 150, 6) - 0.42) + 0.7 * Math.sin(z * 0.025);
 }
 
 function axis(min: number, max: number, coreMin: number, coreMax: number, compact: boolean) {
@@ -157,31 +222,64 @@ function landscape(compact: boolean) {
     c: number[] = [],
     uv: number[] = [],
     ix: number[] = [];
-  const soil = new Color(0x817a68),
-    rock = new Color(0x84817c),
-    snow = new Color(0xd5d9dd);
+  const earth = new Color(0x817865),
+    dryTurf = new Color(0x77775c),
+    gravel = new Color(0x8b8477),
+    rock = new Color(0x777c7b),
+    darkRock = new Color(0x555d5f),
+    snow = new Color(0xd6dee3);
   const n = xs.length,
-    heights = new Float32Array(n * zs.length);
-  for (let j = 0; j < zs.length; j++)
+    m = zs.length,
+    heights = new Float32Array(n * m);
+  for (let j = 0; j < m; j++)
     for (let i = 0; i < n; i++) {
       const x = xs[i],
         z = zs[j],
         y = battleHeight(x, z);
       heights[j * n + i] = y;
       p.push(x, y, z);
-      uv.push(x * 0.013, z * 0.013);
-      const high = ease(45, 180, y),
-        shade = fractal(x / 24, z / 24);
-      const tone = soil
-        .clone()
-        .lerp(rock, high)
-        .lerp(snow, ease(365, 520, y) * (0.67 + 0.33 * shade))
-        .multiplyScalar(0.72 + 0.35 * shade);
-      c.push(tone.r, tone.g, tone.b);
-      if (i < n - 1 && j < zs.length - 1) {
+      uv.push(x * 0.028, z * 0.028);
+      if (i < n - 1 && j < m - 1) {
         const k = j * n + i;
         ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1);
       }
+    }
+  // Slope-aware ground cover and actual stratum color at world scale.
+  // Snow stays broken on steep rock; only sparse dry vegetation survives
+  // around the late desolation. Gravel follows the river channel, not a painted ribbon.
+  for (let j = 0; j < m; j++)
+    for (let i = 0; i < n; i++) {
+      const x = xs[i],
+        z = zs[j],
+        y = heights[j * n + i];
+      const il = Math.max(0, i - 1),
+        ir = Math.min(n - 1, i + 1),
+        jt = Math.max(0, j - 1),
+        jb = Math.min(m - 1, j + 1);
+      const sx = (heights[j * n + ir] - heights[j * n + il]) / (xs[ir] - xs[il]),
+        sz = (heights[jb * n + i] - heights[jt * n + i]) / (zs[jb] - zs[jt]);
+      const slope = Math.hypot(sx, sz),
+        heightMask = ease(37, 220, y),
+        fine = fractal(x / 18, z / 21),
+        patch = fractal(x / 58, z / 62);
+      const stratum =
+        0.5 + 0.5 * Math.sin((x * 0.75 + z * 0.49 + y * 0.34) / 22 + 2.8 * noise(x / 78, z / 85));
+      const rocky = Math.max(ease(0.26, 0.67, slope), heightMask * 0.72);
+      const shore = z > GATE[1] && Math.abs(x) < 690 ? 1 - ease(12, 43, riverGap(x, z)) : 0;
+      const turf =
+        ease(0.33, 0.7, patch) *
+        (1 - ease(0.15, 0.42, slope)) *
+        (1 - ease(55, 130, y)) *
+        (1 - shore);
+      const tone = earth
+        .clone()
+        .lerp(dryTurf, turf * 0.82)
+        .lerp(gravel, shore * 0.95)
+        .lerp(rock, rocky)
+        .lerp(darkRock, rocky * ease(0.36, 0.78, stratum) * 0.43)
+        .lerp(snow, ease(335, 515, y) * (1 - ease(0.72, 1.25, slope)) * (0.65 + 0.35 * fine))
+        .multiplyScalar(0.82 + 0.38 * fine);
+      c.push(tone.r, tone.g, tone.b);
     }
   const g = new BufferGeometry();
   g.setIndex(ix);
@@ -224,7 +322,8 @@ function water() {
       b = RIVER[Math.min(RIVER.length - 1, i + 1)],
       d = new Vector3().subVectors(b, a).normalize();
     for (const k of [-1, 1]) {
-      p.push(q.x + d.z * k * 11, RIVER_LEVEL, q.z - d.x * k * 11);
+      const width = channelWidth(q.z) + 1.1;
+      p.push(q.x + d.z * k * width, RIVER_LEVEL, q.z - d.x * k * width);
       uv.push((k + 1) / 2, i / 22);
     }
     if (i < RIVER.length - 1) {
@@ -257,18 +356,36 @@ gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`;
 const waterVertex = `varying vec2 uvw; void main(){uvw=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const waterFragment = `varying vec2 uvw;uniform float time,dusk;void main(){float ripple=sin(uvw.y*75.-time*2.+sin(uvw.x*18.))*sin(uvw.x*11.+uvw.y*30.+time);
-vec3 c=mix(vec3(.036,.070,.080),vec3(.105,.077,.058),dusk)+ripple*.008;
-gl_FragColor=vec4(c,1.);
-#include <colorspace_fragment>
+const waterFragment = `varying vec2 uvw;uniform float time,dusk;
+void main(){
+ float run=uvw.y*47.-time*1.9;
+ float swell=sin(run+sin(uvw.x*16.+uvw.y*5.));
+ float crossWave=sin(uvw.x*18.+uvw.y*37.+time*.9);
+ float texture=sin(uvw.x*49.+uvw.y*151.-time*3.)*sin(uvw.y*87.-time*2.4);
+ float ripple=.012*swell*crossWave+.005*texture;
+ vec3 c=mix(vec3(.027,.060,.073),vec3(.075,.066,.063),dusk)+ripple;
+ float edge=smoothstep(.32,.49,abs(uvw.x-.5));
+ float foam=edge*max(0.,swell*.7+texture*.4-.15)*.23;
+ c=mix(c,mix(vec3(.32,.39,.38),vec3(.45,.36,.27),dusk),foam);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
 }`;
 function groundTexture() {
-  const size = 128,
+  const size = 256,
     rgba = new Uint8Array(size * size * 4),
     rng = random(531);
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const v = Math.round(185 + 36 * (fractal(x / 11, y / 12) - 0.35) + 27 * (rng() - 0.5));
+      const grain = fractal(x / 4.3, y / 4.7),
+        patch = fractal(x / 22, y / 23);
+      const v = Math.max(
+        88,
+        Math.min(
+          255,
+          Math.round(194 + 57 * (patch - 0.48) + 49 * (grain - 0.45) + 37 * (rng() - 0.5)),
+        ),
+      );
+
       const i = (y * size + x) * 4;
       rgba[i] = v;
       rgba[i + 1] = v;
@@ -317,25 +434,92 @@ export function createBattleEnvironment(compact: boolean) {
   sky.frustumCulled = false;
   root.add(sky);
   const rg = new DodecahedronGeometry(1, 0),
-    rm = new MeshStandardMaterial({ color: 0x858077, roughness: 1 }),
-    rocks = new InstancedMesh(rg, rm, compact ? 180 : 380),
+    rm = new MeshStandardMaterial({ color: 0xffffff, roughness: 1 }),
+    rocks = new InstancedMesh(rg, rm, compact ? 318 : 760),
     o = new Object3D(),
     rng = random(405);
-  for (let i = 0; i < rocks.count; i++) {
-    const x = (rng() - 0.5) * 1370,
-      z = -950 + rng() * 1600,
-      r = 0.6 + rng() ** 3 * 6;
-    o.position.set(x, heightAt(x, z) + r * 0.24, z);
-    o.scale.set(r, r * 0.52, r * 0.8);
-    o.rotation.set(rng(), rng() * TAU, rng() * 0.7);
+  // Clusters of angular stones gather on the mountain fans and near wet
+  // gravel, instead of an evenly sprinkled landscape. All rest on the same mesh.
+  const sites = [
+    [-290, -218, 78, 145],
+    [295, -218, 93, 104],
+    [-386, -560, 71, 130],
+    [429, -449, 100, 149],
+    [-125, 243, 85, 140],
+    [250, 280, 94, 95],
+    [248, 330, 66, 80],
+    [-209, 182, 76, 116],
+  ];
+  let placed = 0;
+  for (let attempt = 0; attempt < rocks.count * 5 && placed < rocks.count; attempt++) {
+    const [cx, cz, rx, rz] = sites[attempt % sites.length],
+      a = rng() * TAU,
+      r = Math.sqrt(rng());
+    const x = cx + Math.cos(a) * rx * r,
+      z = cz + Math.sin(a) * rz * r;
+    if (riverGap(x, z) < 13 || Math.hypot(x - 20, z) < 145) continue;
+    const radius = 0.45 + rng() ** 2.4 * 4.8,
+      y = heightAt(x, z);
+    const slope = Math.hypot(heightAt(x + 2, z) - y, heightAt(x, z + 2) - y) / 2;
+    o.position.set(x, y - radius * (0.12 + Math.min(0.32, slope * 0.25)), z);
+    o.scale.set(
+      radius * (0.85 + rng() * 0.5),
+      radius * (0.42 + rng() * 0.38),
+      radius * (0.64 + rng() * 0.65),
+    );
+    o.rotation.set((rng() - 0.5) * 0.6, rng() * TAU, (rng() - 0.5) * 0.6);
     o.updateMatrix();
-    rocks.setMatrixAt(i, o.matrix);
-    rocks.setColorAt(i, new Color(0xffffff).multiplyScalar(0.69 + rng() * 0.3));
+    rocks.setMatrixAt(placed, o.matrix);
+    rocks.setColorAt(
+      placed,
+      new Color(slope > 0.35 ? 0x777b7d : 0x8c8376).multiplyScalar(0.65 + rng() * 0.45),
+    );
+    placed++;
   }
+  rocks.count = placed;
   root.add(rocks);
+  // The late desolation was barren. Limit vegetation to sparse low, dried
+  // tufts in protected hollows beyond the ruins, never new crops or trees.
+  const scrubG = new BufferGeometry();
+  scrubG.setAttribute(
+    'position',
+    new Float32BufferAttribute(
+      [
+        -0.3, 0, 0, 0.15, 0, 0.04, -0.17, 0.77, 0.01, 0.04, 0, -0.26, 0.05, 0, 0.23, 0.08, 0.6,
+        -0.17, -0.18, 0, -0.08, 0.23, 0, 0.13, 0.29, 0.52, 0.16,
+      ],
+      3,
+    ),
+  );
+  scrubG.computeVertexNormals();
+  const scrubM = new MeshStandardMaterial({ color: 0xffffff, side: DoubleSide, roughness: 0.99 });
+  const scrub = new InstancedMesh(scrubG, scrubM, compact ? 700 : 1450);
+  let sc = 0;
+  for (let attempt = 0; attempt < scrub.count * 7 && sc < scrub.count; attempt++) {
+    const x = (rng() - 0.5) * 1040,
+      z = -330 + rng() * 965,
+      y = heightAt(x, z),
+      shore = riverGap(x, z);
+    if (Math.hypot(x - 18, z) < 188 || y > 70 || shore < 15 || fractal(x / 49, z / 62) < 0.54)
+      continue;
+    if (Math.hypot(heightAt(x + 2, z) - y, heightAt(x, z + 2) - y) > 0.65) continue;
+    const r = 0.68 + rng() * 1.28;
+    o.position.set(x, y - 0.04, z);
+    o.rotation.set(0, rng() * TAU, 0);
+    o.scale.set(r, r * (0.65 + rng() * 0.45), r);
+    o.updateMatrix();
+    scrub.setMatrixAt(sc, o.matrix);
+    scrub.setColorAt(
+      sc,
+      new Color(rng() > 0.6 ? 0x8c8355 : 0x777556).multiplyScalar(0.65 + rng() * 0.35),
+    );
+    sc++;
+  }
+  scrub.count = sc;
+  root.add(scrub);
   const hemi = new HemisphereLight(0xe5ebfa, 0x544433, 1.15),
     sun = new DirectionalLight(0xffe1ad, 2.8),
-    rim = new DirectionalLight(0xabb9d9, 0.55);
+    rim = new DirectionalLight(0xb0c1e4, 0.7);
   sun.position.set(-760, 420, 390);
   rim.position.set(780, 240, -470);
   root.add(hemi, sun, rim);
@@ -349,8 +533,9 @@ export function createBattleEnvironment(compact: boolean) {
       wm.uniforms['time'].value = time;
       wm.uniforms['dusk'].value = state.sunset;
       sun.color.set(0xffe0af).lerp(new Color(0xff9b4e), state.sunset);
-      sun.intensity = mix(2.8, 2.0, state.sunset);
-      hemi.intensity = mix(1.15, 1.08, state.sunset);
+      sun.intensity = mix(2.65, 2.15, state.sunset);
+      hemi.intensity = mix(1.12, 1.15, state.sunset);
+      rim.intensity = mix(0.75, 1.02, state.sunset);
       sun.position.y = mix(420, 95, state.sunset);
     },
     dispose() {
@@ -363,6 +548,8 @@ export function createBattleEnvironment(compact: boolean) {
       sm.dispose();
       rg.dispose();
       rm.dispose();
+      scrubG.dispose();
+      scrubM.dispose();
       root.clear();
     },
   };

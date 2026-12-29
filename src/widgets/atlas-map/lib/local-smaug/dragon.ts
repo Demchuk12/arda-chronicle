@@ -3,6 +3,11 @@ import {
   CatmullRomCurve3,
   ConeGeometry,
   DoubleSide,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
+  RGBAFormat,
   Float32BufferAttribute,
   Group,
   Mesh,
@@ -12,7 +17,7 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clamp, ease, FIRE_SITES, LAKE_IMPACT, mix } from './timing';
+import { clamp, ease, FIRE_SITES, LAKE_IMPACT, mix, random } from './timing';
 
 type Point = readonly [number, number, number];
 const ROUTE: readonly [number, Point][] = [
@@ -147,7 +152,7 @@ function merge(parts: BufferGeometry[]) {
 }
 
 function body(compact: boolean) {
-  const sides = compact ? 8 : 12,
+  const sides = compact ? 11 : 18,
     parts = [
       orb([0, 0.4, -2], [3.8, 3.8, 8.4], sides),
       tube(
@@ -163,18 +168,6 @@ function body(compact: boolean) {
       ),
       orb([0.5, 1.1, 15.2], [1.8, 1.5, 2.7], sides),
       orb([0.5, 0.55, 17.3], [1.45, 0.75, 1.7], sides),
-      tube(
-        [
-          [0, -0.2, -7],
-          [0, -1.2, -14],
-          [-1.7, -2, -22],
-          [-3.8, 0.4, -30],
-          [-6.5, 1.8, -34],
-        ],
-        [2.6, 1.8, 1.15, 0.6, 0.13],
-        compact ? 20 : 30,
-        sides,
-      ),
     ];
   for (const side of [-1, 1]) {
     parts.push(
@@ -207,7 +200,7 @@ function body(compact: boolean) {
       );
     }
   }
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 6; i++) {
     const z = 8 - i * 2.6,
       y = z > -9 ? 4 : z > -19 ? 2.1 : 0.3;
     parts.push(thorn([0, y, z], [0.1, y + 1.5 * (1 - i * 0.045), z - 1.3], 0.58 * (1 - i * 0.04)));
@@ -215,12 +208,72 @@ function body(compact: boolean) {
   return merge(parts);
 }
 
+function tail(compact: boolean) {
+  const sides = compact ? 9 : 13;
+  const parts = [
+    tube(
+      [
+        [0, 0, 0],
+        [0, -1, -7],
+        [-1.7, -1.8, -15],
+        [-3.8, 0.6, -23],
+        [-6.5, 2, -27],
+      ],
+      [2.6, 1.8, 1.15, 0.6, 0.13],
+      compact ? 25 : 40,
+      sides,
+    ),
+  ];
+  for (let i = 1; i <= 7; i++) {
+    const z = -i * 3.35,
+      x = -0.0065 * z * z;
+    parts.push(thorn([x, 1.8 - i * 0.19, z], [x - 0.15, 3 - i * 0.27, z - 1.5], 0.39 - i * 0.035));
+  }
+  return merge(parts);
+}
+function reptileTexture(membrane: boolean) {
+  const size = 256,
+    pixels = new Uint8Array(size * size * 4),
+    rng = random(membrane ? 911 : 714);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const u = x / size,
+        v = y / size;
+      let value: number;
+      if (membrane) {
+        // Long radial folds between the finger bones, very fine leather grain.
+        const veins =
+          Math.abs(Math.sin((u * 6.2 + 0.5 * v) * Math.PI)) * Math.abs(Math.sin(v * Math.PI));
+        const striae = 0.5 + 0.5 * Math.sin((u * 49 + v * 18 + 0.38 * Math.sin(v * 13)) * Math.PI);
+        value = 154 + veins * 52 + striae * 14 + rng() * 19;
+      } else {
+        // Staggered overlapping scales, irregular raised centres and dark seams.
+        const row = Math.floor(v * 21),
+          cx = ((u * 27 + (row % 2) * 0.5) % 1) - 0.5,
+          cy = ((v * 21) % 1) - 0.4;
+        const dist = Math.sqrt(cx * cx * 3.6 + cy * cy * 2.05);
+        value =
+          115 + 95 * (1 - ease(0.47, 0.89, dist)) + 8 * Math.sin(row * 5.1 + x * 0.12) + rng() * 22;
+      }
+      pixels.set(
+        [Math.round(value), Math.round(value), Math.round(value), 255],
+        (y * size + x) * 4,
+      );
+    }
+  const tex = new DataTexture(pixels, size, size, RGBAFormat);
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
 function wingPoint(t: number, u: number, side: number): Point {
-  const span = 31 * t,
+  const span = 33.5 * t,
     arch = Math.sin(Math.PI * t);
-  const lead = 9 * arch - 4.8 * t ** 2;
-  const scallop = 0.86 + 0.14 * Math.cos(t * 5 * Math.PI);
-  const chord = 18 * Math.pow(Math.max(0, arch), 0.65) * scallop;
+  const lead = 11.7 * arch - 6.5 * t ** 2;
+  const scallop = 0.79 + 0.21 * Math.cos(t * 7 * Math.PI);
+  const chord = 20.5 * Math.pow(Math.max(0, arch), 0.58) * scallop;
   return [
     side * span,
     3.3 * arch - 2.8 * t + Math.sin(u * Math.PI) * 1.9 * arch - u * arch * 1.6,
@@ -236,8 +289,8 @@ function wing(
 ) {
   const group = new Group();
   group.position.set(side * 2.6, 1.9, 2.5);
-  const n = compact ? 14 : 23,
-    m = compact ? 5 : 9,
+  const n = compact ? 22 : 34,
+    m = compact ? 7 : 12,
     points: number[] = [],
     uv: number[] = [],
     index: number[] = [];
@@ -266,7 +319,7 @@ function wing(
       5,
     ),
   ];
-  for (const t of [0.25, 0.46, 0.66, 0.84])
+  for (const t of [0.24, 0.44, 0.62, 0.81, 0.94])
     spars.push(
       tube(
         [wingPoint(t * 0.5, 0, side), wingPoint(t - 0.09, 0.52, side), wingPoint(t, 1, side)],
@@ -283,19 +336,58 @@ function wing(
 export function createSmaugDragon(compact: boolean) {
   const root = new Group();
   root.name = 'original Smaug silhouette: articulated leathern wings, long tail and horns';
-  const material = new MeshStandardMaterial({ color: 0x683629, roughness: 0.86, metalness: 0.05 });
-  const membrane = new MeshStandardMaterial({ color: 0x482921, roughness: 0.87, side: DoubleSide });
+  const bodyTex = reptileTexture(false),
+    wingTex = reptileTexture(true);
+  const material = new MeshStandardMaterial({
+    color: 0x9b5034,
+    roughness: 0.69,
+    metalness: 0.12,
+    map: bodyTex,
+    bumpMap: bodyTex,
+    bumpScale: 0.14,
+  });
+  const membrane = new MeshStandardMaterial({
+    color: 0x805043,
+    roughness: 0.78,
+    side: DoubleSide,
+    map: wingTex,
+    bumpMap: wingTex,
+    bumpScale: 0.11,
+  });
+  const jawMat = new MeshStandardMaterial({ color: 0x8f6446, roughness: 0.83, map: bodyTex });
+  const eyeMat = new MeshStandardMaterial({
+    color: 0xffc779,
+    roughness: 0.55,
+    emissive: 0xd35510,
+    emissiveIntensity: 0.65,
+  });
   const core = body(compact),
+    tailG = tail(compact),
     left = wing(compact, -1, material, membrane),
     right = wing(compact, 1, material, membrane);
-  root.add(new Mesh(core, material), left.group, right.group);
+  const tailMesh = new Mesh(tailG, material);
+  tailMesh.position.set(0, -0.2, -7);
+  const jawG = orb([0, -0.25, 2.2], [1.31, 0.4, 2.0], compact ? 9 : 14),
+    jaw = new Mesh(jawG, jawMat);
+  jaw.position.set(0.5, -0.18, 14.45);
+  const eyeG = merge(
+    [-1, 1].map((side) => orb([0.5 + side * 1.44, 1.72, 16.46], [0.22, 0.28, 0.34], 10)),
+  );
+  root.add(
+    new Mesh(core, material),
+    tailMesh,
+    jaw,
+    new Mesh(eyeG, eyeMat),
+    left.group,
+    right.group,
+  );
   function update(phase: number, time: number) {
     const p = dragonPosition(phase),
       d = dragonDirection(phase);
     root.position.copy(p);
     root.lookAt(p.clone().add(d));
     const fold = ease(0.585, 0.627, phase);
-    const flap = Math.sin(phase * 112) * 0.39 + 0.055 * Math.sin(time * 0.9);
+    const flap = Math.sin(phase * 112) * 0.43 + 0.09 * Math.sin(time * 0.9);
     const drive = (1 - fold) * flap;
     left.group.rotation.z = drive + 0.36 * fold;
     right.group.rotation.z = -drive - 0.81 * fold;
@@ -304,7 +396,12 @@ export function createSmaugDragon(compact: boolean) {
     root.rotateZ(Math.sin(phase * 22) * 0.14 * (1 - fold) - 0.46 * fold);
     root.visible = phase < 0.654;
     const fire = breathAt(phase);
-    material.emissive.setRGB(0.1 * fire, 0.028 * fire, 0.005 * fire);
+    jaw.rotation.x = 0.32 * fire + 0.08 * fold;
+    tailMesh.rotation.y =
+      0.23 * Math.sin(phase * 39 - 1.2) + 0.28 * ease(0.55, 0.59, phase) - 0.29 * fold;
+    tailMesh.rotation.x = 0.12 * Math.sin(phase * 42 - 0.8) + 0.29 * fold;
+    material.emissive.setRGB(0.076 * fire, 0.017 * fire, 0.003 * fire);
+    membrane.emissive.setRGB(0.027 * fire, 0.007 * fire, 0.002 * fire);
   }
   update(0.19, 0);
   return {
@@ -312,12 +409,19 @@ export function createSmaugDragon(compact: boolean) {
     update,
     dispose() {
       core.dispose();
+      tailG.dispose();
+      jawG.dispose();
+      eyeG.dispose();
       left.membrane.dispose();
       left.ribs.dispose();
       right.membrane.dispose();
       right.ribs.dispose();
       material.dispose();
       membrane.dispose();
+      jawMat.dispose();
+      eyeMat.dispose();
+      bodyTex.dispose();
+      wingTex.dispose();
       root.clear();
     },
   };

@@ -57,6 +57,31 @@ describe('Local Fall of the Lamps atmosphere', () => {
     expect(atmosphere.root.children).toHaveLength(0);
   });
 
+  it('raises a towering debris cloud while the dust front reaches across each valley', () => {
+    const atmosphere = createLampsAtmosphere(true, flat);
+    const mesh = atmosphere.root.getObjectByName(
+      'Vessel glow, spilled light, impact dust and settling smoke',
+    ) as Mesh<InstancedBufferGeometry>;
+    const body = mesh.geometry.getAttribute('body');
+    const camera = new PerspectiveCamera();
+    for (const [phase, origin, direction] of [
+      [0.435, -3500, 1],
+      [0.725, 3500, -1],
+    ]) {
+      camera.position.set(origin, 350, 1100);
+      atmosphere.update(phase, 5, camera);
+      const center = origin + 492 * direction;
+      const centers = Array.from({ length: mesh.geometry.instanceCount }, (_, i) => ({
+        height: body.getY(i),
+        radius: Math.hypot(body.getX(i) - center, body.getZ(i)),
+      }));
+      expect(Math.max(...centers.map(({ height }) => height))).toBeGreaterThan(135);
+      expect(Math.max(...centers.map(({ radius }) => radius))).toBeGreaterThan(500);
+      expect(centers.some(({ height, radius }) => height < 110 && radius > 350)).toBe(true);
+    }
+    atmosphere.dispose();
+  });
+
   it('keeps compact effects bounded and deterministic, without carrying old-site wisps into the new site', () => {
     const atmosphere = createLampsAtmosphere(true, flat);
     const mesh = atmosphere.root.getObjectByName(
