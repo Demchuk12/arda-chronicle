@@ -7,7 +7,10 @@ Square of the Palace in the middle, the Road of Arches to the Place of the Well 
 the Alley of Roses in the north, the Road of Pomps south to Gar Ainion, the Way of Running Waters,
 the Great Market in the east and fountains of twenty-seven fathoms. All distances and shapes are
 ours. The districts, field paths, roof palette and eroded mountain profiles are reconstructions,
-not a claim that the texts give a measured street plan.
+not a claim that the texts give a measured street plan. Tumladen is the drained bed of an
+ancient lake (Quenta ch. 15), with open turf, scattered smooth boulders and separate rocky
+pools in the early tale. No continuous moat is described. The spring courses, pool outlines
+and graded road across the valley are our reconstruction, not surveyed waterworks.
 """
 
 import math
@@ -57,16 +60,79 @@ POMPS = np.array([(50.0, -72.0), (49.0, -110.0), (48.0, -150.0), (48.0, -180.0)]
 SHELF = spline([(*NORTH_GATE, LOW), (-272, 410, 80), (-350, 440, 62), (-462, 404, 42), (-585, 340, 20), (-690, 300, 2), (-800, 330, 0.6)], 9)
 MAIN = (AVENUE, ARCHES, NORTH, WATERS, EAST, ROSES)
 
-# The road from the last gate, a causeway over the water, and stairs that wind up to the western gate.
+# The road from the last gate rises on the ground to the stairs at the western gate.
 LANDINGS = [(-706.0, -176.0, 25.0), (-706.0, 34.0, 46.0), (-672.0, 34.0, 46.0), (-672.0, -176.0, 66.0), (-640.0, -176.0, 66.0), (-640.0, -60.0, LOW)]
 # The western causeway meets the raised grass bank at its first landing.
 CAUSEWAY = [(-1085, -585, 3.0), (-985, -470, 4.0), (-880, -335, 11.0), (-790, -235, 19.0), (-712, -178, 25.0)]
+APPROACH = spline(CAUSEWAY, 10)
 LAST_GATE = (-1392.0, -1172.0, 14.0)
 RAVINE = np.array([(-1120.0, -930.0), (-1260.0, -1062.0), (-1392.0, -1172.0), (-1530.0, -1290.0), (-1720.0, -1390.0), (-1930.0, -1610.0), (-2300.0, -1780.0), (-2700.0, -2100.0)])
 FLOOR = (0.0, 5.0, 14.0, 26.0, 44.0, 70.0, 120.0, 170.0)
 MERE = (330.0, -900.0)
 LEAT = spline([(196, -560), (230, -660), (300, -760), (322, -850)], 8)
 POOLS = [(-900, -60, 26), (-1010, -210, 17), (-860, 180, 21), (-700, -560, 24), (-560, -760, 18), (-1080, 60, 15), (-420, 720, 24), (120, 800, 20), (820, 520, 22), (980, -160, 27)]
+
+# Springs issue from the hill but drain to separate low pockets. Their number, courses
+# and reconstructed dimensions are artistic estimates. A few sinks are broad rock pools;
+# other trickles end in shallow, wet grass rather than a symmetric moat.
+# (angle, width, reach beyond brow, lateral bend, pool radius x/y)
+SPRING_LAYOUT = (
+    (3.52, 5.2, 219, 45, 27, 23),
+    (3.86, 7.2, 228, 16, 47, 30),
+    (4.32, 4.6, 190, -18, 23, 24),
+    (4.78, 6.7, 233, 26, 43, 32),
+    (5.36, 4.3, 200, -14, 22, 26),
+    (5.86, 6.2, 227, 19, 52, 37),
+    (0.42, 5.8, 221, -16, 41, 32),
+)
+POOL_LEVEL = -0.8
+
+
+def spring_line(angle, reach, bend):
+    r = np.arange(80, 800, 4.0)
+    origin = np.asarray(CRAG)
+    forward = np.array([math.cos(angle), math.sin(angle)])
+    side = np.array([-forward[1], forward[0]])
+    points = origin + r[:, None] * forward
+    start = r[np.flatnonzero(inside(*points.T, BROW))[-1]]
+    # Irregular courses widen and turn where they leave the steep rock.
+    controls = [(13, 0), (42, 0.13), (82, 0.43), (124, 0.8),
+                (reach * 0.82, 0.55), (reach, 1)]
+    return spline([origin + (start + u) * forward + v * bend * side
+                   for u, v in controls], 4)
+
+
+SPRING_LINES = tuple(spring_line(a, reach, bend)
+                     for a, _, reach, bend, _, _ in SPRING_LAYOUT)
+SPRING_POOLS = tuple((*line[-1], rx, ry)
+                    for line, (_, _, _, _, rx, ry) in zip(SPRING_LINES, SPRING_LAYOUT))
+
+
+def basin_water(x, y, noise):
+    """Depress discrete pools and the short lower part of their feeding rills.
+
+    Nothing depends on distance from the whole wall or forms a circular channel.
+    Every wet patch is under the existing water plane of the meshed valley.
+    """
+    water = smooth(1.12, 0.76, np.hypot((x - MERE[0]) / 150, (y - MERE[1]) / 84)
+                   + 0.12 * noise(x, y, 90))
+    water = np.maximum(water, smooth(15, 8, gap(x, y, LEAT)[0]))
+    for i, (u, v, rx, ry) in enumerate(SPRING_POOLS):
+        # Elliptical, uneven banks are wide enough to survive the terrain grid.
+        angle = i * 1.71
+        dx, dy = x - u, y - v
+        a = dx * math.cos(angle) + dy * math.sin(angle)
+        b = -dx * math.sin(angle) + dy * math.cos(angle)
+        r = np.hypot(a / rx, b / ry) + 0.15 * noise(x + i * 32, y, 48)
+        water = np.maximum(water, smooth(1.14, 0.65, r))
+        d, t = gap(x, y, SPRING_LINES[i][::3])
+        # A short seep connects spring to basin, not a stream around the whole hill.
+        water = np.maximum(water, 0.68 * smooth(24, 7, d) * smooth(0.64, 0.94, t))
+    for u, v, m in POOLS:
+        water = np.maximum(water, smooth(1.2, 0.8, np.hypot(x - u, (y - v) * 1.3) / m
+                                        + 0.2 * noise(x, y, 26)))
+    return water
+
 
 WHITE_ = (0.755, 0.72, 0.65)
 MARBLE = (0.80, 0.785, 0.74)
@@ -135,7 +201,8 @@ def lanes():
 STREETS = lanes()
 
 
-def build():
+def build(terrain_only=False):
+    """Build the city; terrain_only exercises the exact final bed and water for tests."""
     c = City(510)
     # The wide valley leaves coarser steps between points, so openings stand further out.
     c.proud = 0.24
@@ -180,17 +247,13 @@ def build():
         apron = 8 * smooth(foot + 55, foot - 25, out) * smooth(4, 48, out) * (1 - 0.85 * north)
         hill += apron * (0.45 + 0.55 * noise.broken(x, y, 96, 3))
         plain = 1.3 * noise.soft(x, y, 290) + 2.5 * smooth(880, 1240, r) * (0.65 + 0.35 * noise(x, y, 360))
-        # Water collects in the old low ground, varying in width and distance from the foot.
-        # Broader pools gather in the low reaches and narrow channels cross the high banks.
+        # The old lake has drained: separate pools occupy the low ground, with dry
+        # turf between them. No artificial ring of water follows the brow.
         a = np.arctan2(y, x)
-        bank = foot + 42 + 19 * np.sin(3 * a + 0.6) + 17 * noise(x, y, 185)
-        width = 21 + 11 * (0.5 + 0.5 * noise(x, y, 160)) + 6 * np.sin(2 * a + 1.1)
-        ditch = smooth(width + 10, width * 0.50, np.abs(out - bank))
-        mere = smooth(1.12, 0.92, np.hypot((x - MERE[0]) / 150, (y - MERE[1]) / 84) + 0.12 * noise(x, y, 90))
-        leat = smooth(15, 8, gap(x, y, LEAT)[0])
-        water = np.maximum(np.maximum(ditch, mere), leat)
-        for u, v, m in POOLS:
-            water = np.maximum(water, smooth(1.2, 0.8, np.hypot(x - u, (y - v) * 1.3) / m + 0.2 * noise(x, y, 26)))
+        road_gap, _ = gap(x, y, APPROACH[:, :2])
+        water = basin_water(x, y, noise) * (~within) * smooth(foot + 10, foot + 48, out)
+        # The road's graded bank stays dry even where a spring passes nearby.
+        water *= smooth(16, 48, road_gap)
         # Two scales of relief: overlapping foothill spurs and the distant high, enclosing ridge.
         # Vary the mountain foot/crest independently, so different slopes do not read as
         # segments of a uniform circular cliff. The lawn itself remains wide and level.
@@ -209,7 +272,11 @@ def build():
         ribs = 52 * (noise.broken(x - 310, y + 110, 165, 4) - 0.38) * ridge
         ring = open_ * np.maximum(shoulder + summits + ribs, 0)
         talus = 15 * smooth(1270, 1770, foot_d) * (0.65 + 0.35 * noise(x, y, 250))
-        z = (np.maximum(plain, 0) + np.maximum(hill, 0)) * (1 - water) - 3.4 * water + ring + talus
+        z = (np.maximum(plain, 0) + np.maximum(hill, 0)) * (1 - water) - 2.8 * water + ring + talus
+        # A low, continuous graded road carries the approach to the first stair
+        # landing, blending into the plain instead of standing on an aqueduct.
+        d, high = on(APPROACH, x, y)
+        z = np.where(within, z, z + (high - z) * smooth(76, 18, d))
         # A road leaves the northern gate along the slope.
         d, high = on(SHELF, x, y)
         z = np.where(within, z, z + (high - z) * smooth(20, 9, d))
@@ -232,7 +299,8 @@ def build():
         lawn = smooth(-260, -120, x + 0.35 * y + 90 * noise(x, y, 300))
         # Cultivation is in discrete blocks separated by grazing ground, not one grid on the plain.
         breaks = smooth(-0.27, 0.12, noise(x, y, 160) + 0.32 * noise(x, y, 315))
-        return ~inside(x, y, BROW) * smooth(205, 240, out) * smooth(1210, 1070, r) * lawn * breaks * (np.hypot((x - MERE[0]) / 220, (y - MERE[1]) / 155) > 1)
+        dry = 1 - smooth(0.03, 0.36, basin_water(x, y, noise))
+        return ~inside(x, y, BROW) * smooth(205, 240, out) * smooth(1210, 1070, r) * lawn * breaks * dry * (np.hypot((x - MERE[0]) / 220, (y - MERE[1]) / 155) > 1)
 
     def extra(x, y, z, slope):
         tilled = soil(x, y)
@@ -241,7 +309,8 @@ def build():
         out = gap(x, y, BROW)[0]
         # Wet grass near springs, richer pasture on the plain, ochre fields and grey talus.
         above = z / WIDE
-        wet = (~within) * smooth(8, 0.4, above) * smooth(0, 2.4, above) * smooth(0.16, 0.03, slope)
+        moist = smooth(0.09, 0.48, basin_water(x, y, noise))
+        wet = (~within) * smooth(9, 0.3, above) * smooth(-0.5, 2.2, above) * smooth(0.18, 0.035, slope) * (0.28 + 0.72 * moist)
         yield 0.68 * wet, (0.055, 0.123, 0.041), GRASS
         meadow = (~within) * smooth(1500, 1030, np.hypot(x, y)) * smooth(0.3, 0.1, slope) * smooth(-0.34, 0.36, noise(x, y, 270))
         yield 0.50 * meadow, (0.19, 0.22, 0.079), GRASS
@@ -263,9 +332,10 @@ def build():
     # Everything stands on the ground as it is meshed.
     c.height = lambda x, y: -c.sounding(np.asarray(x, float), np.asarray(y, float), 0.0)
     span = np.arange(-1140, 1141, 76.0)
-    c.sea(span * WIDE, span * WIDE, -0.8 * WIDE, (0.045, 0.10, 0.115), step=12)
-    with c.grown(0, 0, 0, WIDE):
-        city(c)
+    c.sea(span * WIDE, span * WIDE, POOL_LEVEL * WIDE, (0.047, 0.105, 0.108), step=12)
+    if not terrain_only:
+        with c.grown(0, 0, 0, WIDE):
+            city(c)
     c.reach = 20
     return c
 
@@ -394,6 +464,16 @@ def city(c):
                 c.boulder(x, y, rng.uniform(1.4, 4.2), color=(0.42, 0.42, 0.40))
         for k in range(2):
             c.tree(*polar(m * 1.9, rng.uniform(0, TAU), u, v), rng.uniform(4.5, 7), detail=0)
+    # Individual spring pools have small, irregular rocky margins. Use a
+    # separate seed so adding valley detail does not alter the city's layout.
+    rng2 = own_numbers(-770, -315)
+    for i, (u, v, rx, ry) in enumerate(SPRING_POOLS):
+        for k in range(9):
+            a = rng2.uniform(0, TAU)
+            x = u + rx * rng2.uniform(0.8, 1.45) * math.cos(a)
+            y = v + ry * rng2.uniform(0.8, 1.45) * math.sin(a)
+            if c.at(x, y) > POOL_LEVEL + 0.1 and access(x, y) > 20:
+                c.boulder(x, y, rng2.uniform(1.8, 4.2), color=(0.40, 0.42, 0.39))
     life(c)
 
 
@@ -678,22 +758,17 @@ def portal(c, x, y, a, z, h, heights, r):
 
 
 def approach(c):
-    """A causeway over the plain and the water, then stairs that wind up the hill to the gate."""
+    """A graded road across the lawn, then stairs that wind up the hill to the gate."""
     white = (0.70, 0.685, 0.64)
     way = spline([RAVINE[2], RAVINE[1], RAVINE[0], (-1110, -800), (-1130, -690), CAUSEWAY[0][:2]], 12)
     c.road(way, 15, MARBLE, PLASTER, lift=0.4)
     c.road(way, 13, white, lift=0.65)
     c.road(SHELF[:, :2], 9, white, lift=0.5)
-    path = spline(CAUSEWAY, 34)
-    for k, (a, b) in enumerate(zip(path, path[1:])):
-        run = math.hypot(*(b - a)[:2])
-        c.bridge(tuple(a), tuple(b), 15, 2.6, WHITE_, 1, 0, 1.4, foot=-5, pier=6.5)
-        d = (b - a)[:2] / run
-        for side in (-1, 1):
-            x, y = a[:2] + np.array([-d[1], d[0]]) * side * 8.6
-            c.box(x, y, math.atan2(d[1], d[0]), 3.8, 3.8, -5, a[2] + 3.2, WHITE_, ASHLAR)
-            if k % 2 == 0:
-                c.lathe(x, y, [(1.2, a[2] + 3.2), (0.8, a[2] + 9.5), (1.3, a[2] + 10), (0, a[2] + 14.5)], MARBLE, PLASTER, 6)
+    # A firm, pale roadway sits directly on the graded terrain. The climb
+    # is continuous to the winding stair; there is no unnecessary bridge.
+    path = APPROACH[:, :2]
+    c.road(path, 15.5, MARBLE, PLASTER, lift=0.45)
+    c.road(path, 12.8, white, lift=0.66)
     # Flights of stairs between landings, each on arches of its own.
     for (x0, y0, z0), (x1, y1, z1) in zip(LANDINGS, LANDINGS[1:]):
         if z0 == z1:
@@ -717,7 +792,7 @@ def approach(c):
         fountain(c, x - 4, y + end * 6, z + 0.2, 4.2, 8)
     portal(c, *GATE, WEST, LOW, 34, (92, 112), 12.5)
     portal(c, *NORTH_GATE, math.atan2(28, -14), LOW, 24, (66, 58), 8.5)
-    # The guard-house at the end of the causeway.
+    # The guard-house at the beginning of the raised approach.
     x, y, _ = CAUSEWAY[0]
     for side in (-1, 1):
         turret(c, x + side * 14, y - side * 12, c.at(x + side * 14, y - side * 12), 4.6, 34, levels=2, foot=7)
@@ -757,28 +832,76 @@ def last_gate(c):
             c.window(*put(side * (62 + k * 8), 2.5), z + 14, a, 2.6, 9, pointed=True)
 
 
+def spring_surface(c, i):
+    """The narrow, irregular spring bed follows the actual meshed surface.
+
+    End at the first visible part of a pool, or its wet margin. Use a
+    descending envelope for the water so terrain cannot make it flow uphill.
+    """
+    line = SPRING_LINES[i]
+    width = SPRING_LAYOUT[i][1]
+    centre = c.height(*line.T)
+    touches = np.flatnonzero(centre <= POOL_LEVEL + 0.15)
+    end = int(touches[0]) if len(touches) else int(np.argmin(centre))
+    end = max(2, end)
+    line = line[:end + 1]
+    d = np.gradient(line, axis=0)
+    run = np.linalg.norm(d, axis=1)
+    side = np.column_stack([-d[:, 1], d[:, 0]]) / np.maximum(run[:, None], 1e-9)
+    z = np.max([c.height(*(line + q * side * width * 0.23).T) for q in (-1, 0, 1)], axis=0)
+    z[-1] = max(centre[end], POOL_LEVEL - 0.05)
+    z = np.maximum.accumulate(z[::-1])[::-1]
+    grade = -np.gradient(z) / np.maximum(run, 1e-3)
+    # Modest, staggered spread at the steep lips; thinner clear water on turf.
+    rhythm = 0.88 + 0.12 * np.sin(np.linspace(0, 6 * math.pi, len(z)) + i * 1.3)
+    widths = width * (0.52 + 0.48 * smooth(0, 0.7, grade)) * rhythm
+    return np.column_stack([line, z]), widths
+
+
 def springs(c):
-    """Springs break from the rock under the wall and fall into the water below."""
-    for a, width in ((3.52, 9), (3.86, 7), (4.32, 10), (4.78, 8), (5.36, 11), (5.86, 8), (0.42, 9)):
-        r = np.arange(80, 800, 4.0)
-        x, y = CRAG[0] + r * math.cos(a), CRAG[1] + r * math.sin(a)
-        start = r[np.flatnonzero(inside(x, y, BROW))[-1]]
-        r = start + np.linspace(12, 247, 60)
-        line = np.column_stack([CRAG[0] + r * math.cos(a), CRAG[1] + r * math.sin(a)])
-        side = np.array([-math.sin(a), math.cos(a)]) * width * 0.4
-        # Stop at the first contact with the channel (or at its lowest bank). The bank on
-        # the far side must not pull the falling stream up and across the river.
-        centre = c.height(*line.T)
-        touches = np.flatnonzero(centre <= -0.75)
-        end = int(touches[0]) if len(touches) else int(np.argmin(centre))
-        end = max(2, end)
-        line, r = line[: end + 1], r[: end + 1]
-        z = np.max([c.height(*(line + side * q).T) for q in (-1, 0, 1)], axis=0)
-        z[-1] = min(z[-1], max(centre[end], -1.4))
-        z = np.maximum(np.maximum.accumulate(z[::-1])[::-1], -1.4)
-        # Water spreads at the steep lip then narrows over the grassy apron.
-        width_ = width * (0.62 + 0.38 * smooth(0, 0.55, -np.gradient(z) / np.maximum(np.gradient(r), 1e-3)))
-        c.fall(np.column_stack([line, z]), width_, color=(0.39, 0.49, 0.51), lift=0.65)
+    """Dark wet rock, narrow clear rills and short cascades, not long foam cords."""
+    for i in range(len(SPRING_LINES)):
+        line, widths = spring_surface(c, i)
+        xy, z = line[:, :2], line[:, 2]
+        d = np.gradient(xy, axis=0)
+        run = np.maximum(np.linalg.norm(d, axis=1), 1e-3)
+        side = np.column_stack([-d[:, 1], d[:, 0]]) / run[:, None]
+        grade = -np.gradient(z) / run
+        # Darken a modest patch of stone along the banks. Each row follows the
+        # actual terrain, including the grass at the foot of the hill.
+        variation = 0.86 + 0.14 * np.sin(np.linspace(0, 3.7 * math.pi, len(xy)) + i)
+        margin = widths * 1.75 * variation
+        rows, tones = [], []
+        rock = smooth(0.22, 0.7, grade)
+        for u in (-0.6, -0.28, 0.0, 0.28, 0.6):
+            q = xy + side * margin[:, None] * u
+            h = c.height(*q.T)
+            rows.append(np.column_stack([q, h + 0.24]))
+            # Wet moss on flatter reaches, shaded rock on the cliff.
+            edge = smooth(0.05, 0.6, abs(u))
+            grass = np.array((0.067, 0.102, 0.047)) * (0.86 + 0.19 * edge)
+            stone = np.array((0.16, 0.165, 0.155)) * (0.82 + 0.22 * edge)
+            tones.append(grass + rock[:, None] * (stone - grass))
+        g = np.stack(rows)
+        c.surface(g, np.stack(tones), ROCK, uv=g[..., :2])
+
+        # The current is a continuous shallow water surface. The ordinary
+        # white-water material punches foam threads through a sheet; used on
+        # the full length it reads as a dotted bright cord at overview scale.
+        # Keep this narrow rill much subtler, and foam only at the steepest lip.
+        rows, depths = [], []
+        for u, deep in ((-0.5, 0.03), (-0.22, 0.19), (0.0, 0.31), (0.22, 0.19), (0.5, 0.03)):
+            q = xy + side * widths[:, None] * 0.64 * u
+            rows.append(np.column_stack([q, z + 0.42 + 0.10 * (1 - abs(2 * u))]))
+            depths.append(np.full(len(xy), deep))
+        g = np.stack(rows)
+        c.surface(g, (0.044, 0.103, 0.108), WATER, uv=g[..., :2], mark=depth_mark(np.stack(depths)))
+        peak = int(np.argmax(grade))
+        if grade[peak] > 0.85:
+            # Brief broken foam at the real drop, never on the level grass.
+            start, end = max(0, peak - 2), min(len(line), peak + 4)
+            c.fall(line[start:end], widths[start:end] * 0.58,
+                   color=(0.23, 0.34, 0.35), lift=0.65, spray=False)
 
 
 def disc(c, x, y, r, z, sides=36):
