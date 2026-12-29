@@ -196,9 +196,10 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'erebor-road',
       exists: [{ from: { era: 'TA', year: 1999 } }],
-      // The ancient approach follows the eastern bank and branches across
-      // the Running River to Dale, then toward the lake on the west bank.
-      d: 'M1544.1 145.6 Q1556 149 1559 159 Q1557 166 1555 172 Q1549 172 1540 176 M1540 176 Q1535 198 1538 212 T1542.2 224.2',
+      // The ancient approach follows the eastern bank and branches
+      // to Dale. The lakeside route is a schematic trade approach, not a
+      // surveyed road.
+      d: 'M1544.1 145.6 Q1556 149 1559 159 Q1557 166 1555 172 Q1549 172 1540 176 M1540 176 Q1555 185 1539 191 Q1533 198 1536.5 215 L1540 216',
     },
     {
       id: 'ravenhill-road',
@@ -474,8 +475,23 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     SILVERLODE,
     {
       id: 'running-river',
-      d: 'M1544.1 145.6 Q1556 156 1549 166 Q1543 176 1548 187 Q1555 204 1548 224 Q1541 246 1567 265 T1582 311 Q1591 353 1631 369 T1677 423',
+      // The upper river leaves the Front Gate, descends and bends past
+      // Dale and Ravenhill before entering the northern end of Long Lake.
+      d: 'M1544.1 145.6 Q1551 152 1548 157 Q1545 161 1538 168 Q1529 175 1534 179 Q1540 184 1545 187 Q1551 193 1550 199',
+      width: 2.2,
+    },
+    {
+      id: 'celduin-outflow',
+      // Long Lake is a basin, not an overpainted river channel; begin the
+      // lower reach inside the narrow south tip and retain the old road bridge.
+      d: 'M1549 253 Q1552 259 1567 265 T1582 311 Q1591 353 1631 369 T1677 423',
       width: 2.6,
+    },
+    {
+      id: 'celduin-mirkwood-tributary',
+      // Unnamed river on Tolkien's map; no invented canonical name.
+      d: 'M1434 346 Q1460 337 1487 344 T1540 341 Q1575 342 1598.25 346.5',
+      width: 1.5,
     },
     {
       id: 'early-mouths',
@@ -854,20 +870,17 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       x: 1528,
       y: 176,
       kind: 'local',
-      exists: [
-        { from: { era: 'TA', year: 2590 }, to: { era: 'TA', year: 2770 } },
-        { from: { era: 'TA', year: 2941 } },
-      ],
+      exists: span(at('TA', 2590)),
     },
     {
       id: 'esgaroth-label',
       text: NAMES.esgaroth.uk,
-      x: 1564,
-      y: 221,
+      x: 1518,
+      y: 205,
       kind: 'local',
       exists: [{ from: { era: 'TA', year: 2590 } }],
     },
-    { id: 'long-lake', text: 'Довге озеро', x: 1568, y: 241, kind: 'local' },
+    { id: 'long-lake-label', text: 'Довге озеро', x: 1568, y: 241, kind: 'local' },
     { id: 'iron-hills-label', text: NAMES['iron-hills'].uk, x: 1720, y: 132, kind: 'detail' },
     { id: 'celduin-label', text: 'Келдуїн', x: 1621, y: 356, kind: 'local' },
     { id: 'carnen-label', text: 'Карнен', x: 1732, y: 288, kind: 'local' },

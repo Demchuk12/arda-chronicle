@@ -452,6 +452,16 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'lotr-appendices', section: 'Додатки А і Б (ТЕ 2759)' }],
   },
   {
+    slug: 'event-smaug-dale',
+    name: NAMES['event-smaug-dale'],
+    date: at('TA', 2770),
+    placeSlug: 'dale',
+    summary:
+      'Смоґ захопив [[erebor|Еребор]] і знищив [[dale|Дол]]. Ґноми та люди залишили спустошену долину, а Смоґ заволодів скарбами Підгірного королівства.',
+    figures: [],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2770)' }],
+  },
+  {
     slug: 'event-gandalf-dol-guldur',
     name: NAMES['event-gandalf-dol-guldur'],
     date: at('TA', 2850),
@@ -474,6 +484,16 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'hobbit', section: 'Розд. 1–18' }],
   },
   {
+    slug: 'event-smaug-esgaroth',
+    name: NAMES['event-smaug-esgaroth'],
+    date: at('TA', 2941),
+    placeSlug: 'esgaroth',
+    summary:
+      'Смоґ спалив дерев’яне місто [[esgaroth|Есґарот]]. [[bard|Бард]] убив дракона, чиє тіло впало у воду; вцілілі мешканці зібралися на березі. Нове місто згодом постало далі на північ.',
+    figures: ['bard'],
+    sources: [{ book: 'hobbit', section: 'Розд. 14 «Fire and Water»' }],
+  },
+  {
     slug: 'event-white-council-dol-guldur',
     name: NAMES['event-white-council-dol-guldur'],
     date: at('TA', 2941),
@@ -482,6 +502,19 @@ export const EVENTS: readonly ChronicleEvent[] = [
       'Біла Рада напала на Дол Ґулдур, але Саурон, завчасно підготувавшись, залишив твердиню й згодом повернувся до Мордору.',
     figures: ['gandalf', 'saruman', 'sauron'],
     sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2941)' }],
+  },
+  {
+    slug: 'event-dale-rebuilt',
+    name: NAMES['event-dale-rebuilt'],
+    date: at('TA', 2944),
+    placeSlug: 'dale',
+    summary:
+      '[[bard|Бард]] відбудував [[dale|Дол]] і став його королем. Відродження землеробства, ремесел і торгівлі з [[erebor|Еребором]] поклало край тривалому спустошенню долини.',
+    figures: ['bard'],
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2944)' },
+      { book: 'hobbit', section: 'Розд. 19 «The Last Stage»' },
+    ],
   },
   {
     slug: 'event-nazgul-dol-guldur',

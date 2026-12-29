@@ -329,6 +329,29 @@ export const NAMES = {
     aliases: [{ uk: 'Потаємний вхід', original: 'Secret Door' }],
   },
   'long-lake': { uk: 'Довге озеро', original: 'Long Lake' },
+  'running-river': {
+    uk: 'Бистра річка',
+    original: 'River Running',
+    aliases: [{ uk: 'Келдуїн', original: 'Celduin' }],
+  },
+  'dale-valley': { uk: 'Долина Долу', original: 'Valley of Dale' },
+  'erebor-falls': { uk: 'Водоспад Еребору', original: 'Falls below the Front Gate' },
+  'lake-town-bay': { uk: 'Затока Озерного міста', original: 'Lake-town bay' },
+  'long-lake-falls': { uk: 'Водоспад Довгого озера', original: 'Falls of Long Lake' },
+  carnen: {
+    uk: 'Карнен',
+    original: 'Carnen',
+    aliases: [{ uk: 'Червоновода', original: 'Redwater' }],
+  },
+  'celduin-carnen-confluence': {
+    uk: 'Злиття Карнену й Келдуїну',
+    original: 'Carnen–Celduin confluence',
+  },
+  'celduin-mirkwood-tributary': {
+    uk: 'Безіменна притока Келдуїну',
+    original: 'Unnamed tributary of Celduin',
+  },
+
   'desolation-of-smaug': { uk: 'Пустка Смоґа', original: 'Desolation of Smaug' },
   westfold: { uk: 'Вестфолд', original: 'Westfold' },
   eastfold: { uk: 'Істфолд', original: 'Eastfold' },
@@ -845,6 +868,12 @@ export const NAMES = {
     uk: 'Ерін-Ласґален: очищення й поділ лісу',
     original: 'Eryn Lasgalen: cleansing and division',
   },
+  'event-smaug-dale': { uk: 'Смоґ руйнує Дол', original: 'Destruction of Dale' },
+  'event-smaug-esgaroth': {
+    uk: 'Загибель Смоґа й Озерного міста',
+    original: 'Fall of Smaug and Lake-town',
+  },
+  'event-dale-rebuilt': { uk: 'Відбудова Долу', original: 'Dale rebuilt' },
   'event-quest-of-erebor': { uk: 'Похід до Еребору', original: 'Quest of Erebor' },
   'event-council-of-elrond': { uk: 'Рада в Елронда', original: 'Council of Elrond' },
   'event-breaking-fellowship': { uk: 'Розпад Братства', original: 'Breaking of the Fellowship' },

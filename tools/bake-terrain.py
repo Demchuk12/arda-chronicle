@@ -37,7 +37,7 @@ REGIONS = [
     ("gondor", "TA-3019", 672, 808, 608, 544, 2, [(80, "white"), (26, "belfalas-hills"), (18, "pinnath-gelin"), (14, "ciril-source")]),
     ("mordor", "TA-3019", 1280, 608, 688, 672, 2, [(72, "ash shadow"), (56, "orodruin")]),
     ("north", "TA-3019", 1024, -96, 896, 416, 2, [
-        (68, "grey"), (84, "erebor"), (40, "iron-hills"), (25, "emyn-duir")]),
+        (68, "grey"), (84, "erebor"), (34, "erebor-west-arm erebor-east-arm"), (40, "iron-hills"), (25, "emyn-duir")]),
     ("lindon", "TA-3019", 288, 128, 384, 688, 2, [(62, "blue blue-south"), (28, "emyn-uial")]),
     ("harad", "TA-3019", 1376, 1280, 544, 864, 1, [(66, "harad"), (46, "near-harad")]),
     ("east", "TA-3019", 1968, -96, 528, 1248, 1, [
@@ -52,7 +52,7 @@ VALES = {
                   (307, 301, 22), (310, 320, 19), (203, 678, 9)],
     "numenor": [(-474, 782, 8)],
     "gondor": [(970, 889, 21), (877, 893, 9)],
-    "north": [(1528, 176, 12)],
+    "north": [(1542, 165, 6), (1540, 176, 9)],
 }
 
 

@@ -4,6 +4,9 @@ import type { PlaceEntry } from '../model/place.types';
 const kingdom = [{ from: { era: 'TA' as const, year: 1999 } }];
 const doorstep = { book: 'hobbit', section: 'Розд. 11 «On the Doorstep»' } as const;
 const inside = { book: 'hobbit', section: 'Розд. 12 «Inside Information»' } as const;
+const welcome = { book: 'hobbit', section: 'Розд. 10 «A Warm Welcome»' } as const;
+const mapWilderland = { book: 'hobbit', section: 'Мапа Дикокраю (Wilderland)' } as const;
+const lastStage = { book: 'hobbit', section: 'Розд. 19 «The Last Stage»' } as const;
 const thror = { book: 'hobbit', section: 'Мапа Трора' } as const;
 const note =
   'Взаємне положення відповідає опису й мапі Трора; точні координати, відстані та розміри на атласі реконструйовано.';
@@ -71,11 +74,115 @@ export const EREBOR_HIGHLAND_PLACES: readonly PlaceEntry[] = [
     showOnMap: 'local',
     summary: 'Довге озеро на Бистрій річці, біля якого лежить Озерне місто.',
     retelling:
-      'Бистра річка з [[erebor|Еребору]] впадає у Довге озеро, куди з іншого боку приходить Лісова річка. На озері стоїть [[esgaroth|Есґарот]], торговий зв’язок між людьми, ельфами й ґномами. Після 2941 року нове поселення збудували на озері в іншому місці.',
+      'Ця видовжена водойма лежить між скелястими берегами. [[running-river|Бистра річка]] впадає з півночі, а [[forest-river|Лісова річка]] — із заходу. Далі Бистра витікає через [[long-lake-falls|великий водоспад]] на південному кінці. [[esgaroth|Есґарот]] був сполучною ланкою між людьми, ельфами й ґномами; після загибелі старого міста у 2941 році його відбудували далі на північ.',
     note,
+    sources: [welcome, { book: 'hobbit', section: 'Розд. 14 «Fire and Water»' }, mapWilderland],
+  },
+  {
+    slug: 'running-river',
+    name: NAMES['running-river'],
+    kind: 'region',
+    coords: [1582, 311],
+    labelSide: 'start',
+    showOnMap: false,
+    summary: 'Велика річка Рованіону від Самотньої гори до моря Рун.',
+    retelling:
+      'Витік з-під [[erebor|Еребору]] через [[erebor-front-gate|Головну браму]] спадає до [[dale-valley|долини Долу]]. Річка огинає долину, тече до [[long-lake|Довгого озера]], виходить з нього на південь і приймає [[celduin-mirkwood-tributary|безіменну лісову притоку]] й [[carnen|Карнен]], перш ніж дістатися моря Рун.',
+    note: 'Лінії річки та її приток підпорядковано взаємному розташуванню на мапі; меандри та ширина художньо реконструйовані.',
+    sources: [welcome, doorstep, mapWilderland],
+  },
+  {
+    slug: 'dale-valley',
+    name: NAMES['dale-valley'],
+    kind: 'region',
+    coords: [1542, 166],
+    labelSide: 'start',
+    showOnMap: false,
+    summary: 'Долина між південними відрогами Самотньої гори.',
+    retelling:
+      'Вода з головного входу [[erebor|Еребору]] спадає до долини, біля південного краю якої лежить [[dale|Дол]]. Старий шлях ішов східним берегом [[running-river|Бистрої річки]], а інші підходи вели до [[ravenhill|Воронячого пагорба]] й Залізних пагорбів. Після руйнування Долу землі спорожніли, а після відбудови знову обробляли поля й розводили сади.',
+    note,
+    sources: [doorstep, lastStage, thror],
+  },
+  {
+    slug: 'erebor-falls',
+    name: NAMES['erebor-falls'],
+    kind: 'region',
+    coords: [1548, 154],
+    labelSide: 'start',
+    showOnMap: false,
+    summary: 'Водоспад потоку, що виходить з Головної брами Еребору.',
+    retelling:
+      'Потік падає зі скель під [[erebor-front-gate|Головною брамою]] в [[dale-valley|долину Долу]], утворюючи витік [[running-river|Бистрої річки]]. Це інша місцевість, ніж великий водоспад на півдні [[long-lake|Довгого озера]].',
+    note,
+    sources: [doorstep, thror],
+  },
+  {
+    slug: 'lake-town-bay',
+    name: NAMES['lake-town-bay'],
+    kind: 'region',
+    coords: [1540, 216],
+    labelSide: 'end',
+    showOnMap: false,
+    summary: 'Захищена західна затока Довгого озера, де стояв довоєнний Есґарот.',
+    retelling:
+      'Затоку північніше гирла [[forest-river|Лісової річки]] захищав скельний виступ. Над водою стояло дерев’яне [[esgaroth|Озерне місто]] з мостом до суходолу. Після загибелі міста у 2941 році рештки паль і кістки Смоґа залишилися під водою; нове поселення збудували далі на північ.',
+    note: 'Описовий заголовок, не окремий власний топонім Толкіна. Місце старої затоки приблизне; точне місце нового міста невідоме. Окремого маркера поселення тут немає.',
+    sources: [welcome, { book: 'hobbit', section: 'Розд. 14 «Fire and Water»' }],
+  },
+  {
+    slug: 'long-lake-falls',
+    name: NAMES['long-lake-falls'],
+    kind: 'region',
+    coords: [1553, 261],
+    labelSide: 'start',
+    showOnMap: 'local',
+    summary: 'Високий водоспад на південному витоку Довгого озера.',
+    retelling:
+      'З південного краю [[long-lake|Довгого озера]] вода падає великим водоспадом. Нижче знову тече [[running-river|Келдуїн]], прямує на південний схід і зрештою приймає Карнен. Водоспад відокремлює озерний басейн від нижньої течії.',
+    note: 'Описова назва; висота, контури урвища та відстань від озера умовні.',
+    sources: [welcome, mapWilderland],
+  },
+  {
+    slug: 'celduin-mirkwood-tributary',
+    name: NAMES['celduin-mirkwood-tributary'],
+    kind: 'region',
+    coords: [1525, 344],
+    labelSide: 'start',
+    showOnMap: false,
+    summary: 'Безіменна притока з гір Лихолісся на північ від Старої лісової дороги.',
+    retelling:
+      'На мапі Дикокраю річка спускається зі східних схилів [[mirkwood-mountains|гір Лихолісся]] до [[running-river|Келдуїну]] трохи північніше перетину старої дороги та річки. Вона не тотожна Лісовій або Зачарованій річці, які належать до північного басейну.',
+    note: 'Власної назви в джерелі немає. Точний хід русла реконструйовано.',
+    sources: [mapWilderland],
+  },
+  {
+    slug: 'carnen',
+    name: NAMES.carnen,
+    kind: 'region',
+    coords: [1710, 278],
+    labelSide: 'start',
+    showOnMap: false,
+    summary: 'Червона річка, яка тече від Залізних пагорбів до Келдуїну.',
+    retelling:
+      'Карнен витікає з [[iron-hills|Залізних пагорбів]] і з північного сходу вливається у [[running-river|Келдуїн]]. Під час війни 3019 року східняни перетнули її й відтіснили короля Бранда до [[dale|Долу]].',
+    note: 'Річковий хід і місце переправи на атласі не є точним відтворенням.',
+    sources: [mapWilderland, { book: 'lotr-appendices', section: 'Додаток А, III (ТЕ 3019)' }],
+  },
+  {
+    slug: 'celduin-carnen-confluence',
+    name: NAMES['celduin-carnen-confluence'],
+    kind: 'region',
+    coords: [1677, 423],
+    labelSide: 'end',
+    showOnMap: 'local',
+    summary: 'Місце, де Карнен вливається в Бистру річку.',
+    retelling:
+      'Річки [[carnen|Карнен]] і [[running-river|Келдуїн]] з’єднуються на південний схід від Лихолісся; нижче спільне русло тече до великого моря Рун.',
+    note: 'Описовий заголовок, точні координати умовні.',
     sources: [
-      { book: 'hobbit', section: 'Розд. 10 «A Warm Welcome», розд. 14 «Fire and Water»' },
-      thror,
+      mapWilderland,
+      { book: 'unfinished-tales', section: 'Покажчик назв (Carnen, Celduin)' },
     ],
   },
   {

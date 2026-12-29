@@ -22,7 +22,9 @@ export function hasHistoricalViews(slug: string): boolean {
     slug === 'dol-guldur' ||
     slug === 'woodland-realm' ||
     slug === 'lorien' ||
-    slug === 'fangorn'
+    slug === 'fangorn' ||
+    slug === 'dale' ||
+    slug === 'esgaroth'
   );
 }
 
@@ -60,6 +62,53 @@ export function historicalModelState(
     };
   }
   if (!date || !hasHistoricalViews(slug)) return;
+  if (slug === 'dale') {
+    const prosperous = { viewId: 'whole', label: 'Відбудований Дол за Барда та його нащадків' };
+    const ruins = { viewId: 'ruins', label: 'Руїни Долу після нападу Смоґа' };
+    if (date.era === 'FO') return { ...prosperous, representative: true };
+    if (date.era !== 'TA' || date.year < 2590) return;
+    if (date.year < 2770) {
+      return {
+        ...prosperous,
+        label:
+          'Давній Дол до Смоґа: показано пізнішу реконструкцію відбудованого міста; точного первісного плану немає',
+        representative: true,
+      };
+    }
+    if (date.year === 2770) {
+      return {
+        ...prosperous,
+        label: 'Рік нападу Смоґа: порівняйте умовний вигляд міста й руїни після руйнування',
+      };
+    }
+    if (date.year < 2944) return ruins;
+    if (date.year === 2944) {
+      return {
+        ...prosperous,
+        label: 'Рік відбудови Долу за Барда: умовний вигляд нового міста',
+        representative: true,
+      };
+    }
+    return { ...prosperous, representative: true };
+  }
+  if (slug === 'esgaroth') {
+    const oldTown = { viewId: 'old-lake', label: 'Старе Озерне місто до нападу Смоґа' };
+    const rebuilt = {
+      viewId: 'rebuilt',
+      label: 'Новий Есґарот вище по озеру; точний рік завершення відбудови невідомий',
+      representative: true as const,
+    };
+    if (date.era === 'FO') return rebuilt;
+    if (date.era !== 'TA' || date.year < 2590) return;
+    if (date.year < 2941) return { ...oldTown, representative: true };
+    if (date.year === 2941) {
+      return {
+        ...oldTown,
+        label: 'Рік нападу Смоґа: порівняйте старе місто, спалені палі та відбудований Есґарот',
+      };
+    }
+    return rebuilt;
+  }
   if (slug === 'dol-guldur') {
     const hill = {
       viewId: 'amon-lanc',
@@ -237,6 +286,29 @@ export function historicalComparisons(slug: string): readonly HistoricalComparis
           views: ['whole', 'bridge', 'tower', 'gate', 'flowers', 'crossroads', 'cirith-ungol'],
         },
       ];
+    case 'dale':
+      return [
+        {
+          label: 'Дол · відбудоване місто',
+          viewId: 'whole',
+          views: ['whole', 'quay', 'square', 'toys', 'bridge', 'king', 'valley'],
+        },
+        {
+          label: 'Дол · руїни після Смоґа',
+          viewId: 'ruins',
+          views: ['ruins', 'ruins-valley', 'ruins-square', 'ruins-bridge'],
+        },
+      ];
+    case 'esgaroth':
+      return [
+        {
+          label: 'Старий Есґарот',
+          viewId: 'old-lake',
+          views: ['old-lake', 'whole', 'bridge', 'pool', 'master', 'river'],
+        },
+        { label: 'Спалене місто', viewId: 'ruins', views: ['ruins', 'ruins-piles'] },
+        { label: 'Новий Есґарот', viewId: 'rebuilt', views: ['rebuilt', 'rebuilt-quays'] },
+      ];
     case 'dol-guldur':
       return [
         {
@@ -286,6 +358,23 @@ export function historicalComparisons(slug: string): readonly HistoricalComparis
 /** Alternate state posters are rendered from their actual camera stop. */
 export function historicalPoster(slug: string, state?: HistoricalModelState): string | undefined {
   const id = state?.viewId;
+  if (
+    slug === 'dale' &&
+    id &&
+    ['valley', 'square', 'bridge', 'ruins-valley', 'ruins-square', 'ruins-bridge'].includes(id)
+  ) {
+    return `models/dale.${id}.webp`;
+  }
+  if (slug === 'dale' || slug === 'esgaroth') {
+    if (
+      slug === 'esgaroth' &&
+      (id === 'old-lake' || id === 'ruins-piles' || id === 'rebuilt-quays')
+    )
+      return `models/esgaroth.${id}.webp`;
+    if (id === 'ruins' || id?.startsWith('ruins-')) return `models/${slug}.ruins.webp`;
+    if (slug === 'esgaroth' && (id === 'rebuilt' || id?.startsWith('rebuilt-')))
+      return 'models/esgaroth.rebuilt.webp';
+  }
   if (slug === 'dol-guldur') {
     if (id === 'amon-lanc' || id?.startsWith('amon-lanc-'))
       return 'models/dol-guldur.amon-lanc.webp';
@@ -310,6 +399,22 @@ export function historicalPoster(slug: string, state?: HistoricalModelState): st
 
 /** Phone compositions are independently rendered where a historical state has a dedicated one. */
 export function historicalPortraitPoster(slug: string, viewId: string): string | undefined {
+  if (slug === 'dale' && (viewId === 'valley' || viewId === 'ruins-valley')) {
+    return `models/dale.${viewId}.portrait.webp`;
+  }
+  if (slug === 'dale' && (viewId === 'ruins-square' || viewId === 'ruins-bridge')) return;
+  if (slug === 'dale' || slug === 'esgaroth') {
+    if (
+      slug === 'esgaroth' &&
+      (viewId === 'old-lake' || viewId === 'ruins-piles' || viewId === 'rebuilt-quays')
+    )
+      return `models/esgaroth.${viewId}.portrait.webp`;
+    if (viewId === 'ruins' || viewId.startsWith('ruins-'))
+      return `models/${slug}.ruins.portrait.webp`;
+    if (slug === 'esgaroth' && (viewId === 'rebuilt' || viewId.startsWith('rebuilt-')))
+      return 'models/esgaroth.rebuilt.portrait.webp';
+    return;
+  }
   if (slug !== 'dol-guldur') return;
   if (viewId === 'amon-lanc' || viewId.startsWith('amon-lanc-')) {
     return 'models/dol-guldur.amon-lanc.portrait.webp';

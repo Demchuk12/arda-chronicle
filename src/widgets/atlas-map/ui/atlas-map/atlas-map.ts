@@ -68,6 +68,7 @@ const RUINS = new Set(['barad-dur', 'black-gate', 'weathertop', 'fornost']);
 const LAKE_RIVERS = new Set([
   'forest-river',
   'running-river',
+  'celduin-outflow',
   'baranduin',
   'narog',
   'nunduin',
@@ -184,6 +185,12 @@ export class AtlasMap {
   protected readonly labels = computed(() =>
     this.atlas().labels.map((l) => ({
       ...l,
+      text:
+        l.id === 'dale-label' &&
+        compareDates(this.date(), { era: 'TA', year: 2771 }) >= 0 &&
+        compareDates(this.date(), { era: 'TA', year: 2944 }) < 0
+          ? 'Руїни Долу'
+          : l.text,
       arc: this.arcs[l.id],
       shown:
         this.layers().labels &&
@@ -221,7 +228,12 @@ export class AtlasMap {
       const afterMirkwood = compareDates(this.date(), { era: 'TA', year: 3020 }) >= 0;
       const guldurRuined = dolGuldur && afterMirkwood;
       const guldurBeforeShadow = dolGuldur && beforeShadow;
+      const daleRuined =
+        p.slug === 'dale' &&
+        compareDates(this.date(), { era: 'TA', year: 2771 }) >= 0 &&
+        compareDates(this.date(), { era: 'TA', year: 2944 }) < 0;
       const remains =
+        daleRuined ||
         guldurRuined ||
         (RUINS.has(p.slug) && !intact && compareDates(this.date(), { era: 'TA', year: 1 }) >= 0);
       const ithil = p.slug === 'minas-morgul' && compareDates(this.date(), ITHIL_TAKEN) < 0;
@@ -253,6 +265,7 @@ export class AtlasMap {
           SETTLEMENTS.has(p.slug) &&
           !guldurBeforeShadow &&
           !guldurRuined &&
+          !daleRuined &&
           (p.slug !== 'lorien' || compareDates(this.date(), GALADHRIM) >= 0),
         size: p.slug === 'osgiliath' || fortress ? 24 : 12,
         labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,

@@ -531,6 +531,23 @@ export const WORLD_RANGES: MountainRange[] = [
     ],
   },
   { id: 'erebor', size: 28, points: [[1544, 140]] },
+  // Thror’s map and The Hobbit describe the two southern arms around Dale.
+  {
+    id: 'erebor-west-arm',
+    size: 8,
+    points: [
+      [1532, 153],
+      [1532, 168],
+    ],
+  },
+  {
+    id: 'erebor-east-arm',
+    size: 8,
+    points: [
+      [1558, 151],
+      [1563, 166],
+    ],
+  },
   { id: 'orodruin', size: 27, points: [[1580, 944]] },
   {
     id: 'iron-hills',

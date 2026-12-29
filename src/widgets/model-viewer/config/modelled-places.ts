@@ -60,7 +60,10 @@ export type ModelAsset =
   | 'isengard-green'
   | 'isengard-flooded'
   | 'dol-guldur-ruins'
-  | 'dol-guldur-amon-lanc';
+  | 'dol-guldur-amon-lanc'
+  | 'dale-ruins'
+  | 'esgaroth-ruins'
+  | 'esgaroth-rebuilt';
 
 export const hasModel = (slug: string): boolean =>
   (MODELLED_PLACES as readonly string[]).includes(slug);
@@ -75,12 +78,14 @@ const LIGHTENED: ReadonlySet<ModelAsset> = new Set([
   'barad-dur',
   'bree',
   'dale',
+  'dale-ruins',
   'dol-guldur',
   'dol-guldur-ruins',
   'dol-guldur-amon-lanc',
   'edoras',
   'erebor',
   'esgaroth',
+  'esgaroth-rebuilt',
   'fornost',
   'gondolin',
   'grey-havens',

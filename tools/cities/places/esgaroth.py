@@ -1,6 +1,6 @@
 """Esgaroth, the Lake-town: a town of timber on piles in the Long Lake.
 
-The Hobbit, chapters 10 and 14. A great bridge of wood ran out to huge piles made of forest
+The Hobbit, chapters 10, 14 and 19. A great bridge of wood ran out to huge piles made of forest
 trees on which a busy wooden town was built, with many quays and steps and ladders, and in
 the middle a wide circular pool like a market-place, ringed by the greater houses. Stumps of
 an older and greater town show along the shore when the waters are low. The five quarters of
@@ -13,12 +13,16 @@ import math
 
 import numpy as np
 
+from lamps import crowd
+
 from kit import *
 
 DECK = 4.2
 CUTS = [-0.55, -1.75, -2.75, -4.05, -5.2]
 PLANK = (0.25, 0.19, 0.125)
 MASTER = (64, 68)
+NEW_Y = 810
+CHAR = (0.071, 0.061, 0.052)
 FOREST = spline([(-1300, 640), (-900, 560), (-640, 590), (-430, 520), (-300, 500), (-190, 520)], 10)
 CAPE = [(-330, 350), (-230, 334), (-130, 340), (-40, 318)]
 ROOFS = ((0.17, 0.115, 0.07), (0.13, 0.10, 0.075), (0.20, 0.13, 0.07), (0.115, 0.105, 0.09), (0.22, 0.165, 0.09))
@@ -37,7 +41,9 @@ def edge(a):
     return out
 
 
-def build():
+def build(state="intact"):
+    if state not in ("intact", "ruins", "rebuilt"):
+        raise ValueError("Unknown Esgaroth state")
     c = City(2941)
     noise, rng = c.noise, c.rng
 
@@ -45,7 +51,7 @@ def build():
         x, y = np.asarray(x, float), np.asarray(y, float)
         shore = -232 + 26 * noise(x, y, 110) + 9 * noise(x, y, 34) - 0.10 * np.abs(y)
         west = np.maximum(0, shore - x)
-        east = np.maximum(0, x - 560 - 60 * noise(x, y, 150))
+        east = np.maximum(0, x - 980 - 60 * noise(x, y, 150))
         cliff = smooth(0, 60, east) * (50 + 30 * noise.broken(x, y, 110)) + 0.30 * east
         land = 3.2 * smooth(0, 16, west) + 0.045 * west + 2.6 * noise.soft(x, y, 90) * smooth(10, 90, west) + 46 * smooth(330, 760, west) * noise.broken(x, y, 200)
         # The Lonely Mountain far beyond the northern end of the lake.
@@ -63,11 +69,11 @@ def build():
     def extra(x, y, z, slope):
         yield smooth(1.6, 0.6, z) * smooth(-3, -0.5, z), (0.30, 0.26, 0.19), GRASS
 
-    xs = np.concatenate([np.arange(-1300, -420, 50), np.arange(-420, -190, 9), np.arange(-180, 460, 70), np.arange(480, 1500, 50)])
-    ys = np.concatenate([np.arange(-1100, -260, 60), np.arange(-260, 261, 14), np.arange(272, 640, 12), np.arange(660, 1200, 60), np.arange(1240, 3500, 90)])
+    xs = np.concatenate([np.arange(-1300, -420, 50), np.arange(-420, -190, 9), np.arange(-180, 460, 50), np.arange(480, 1800, 50)])
+    ys = np.concatenate([np.arange(-1100, -260, 60), np.arange(-260, 261, 14), np.arange(272, 640, 12), np.arange(660, 1200, 28), np.arange(1240, 3500, 90)])
     c.ground(xs, ys, height, c.land((0.13, 0.155, 0.055), snow=560, extra=extra))
     # Open water.
-    wx = np.concatenate([np.arange(-420, 20, 15), np.arange(30, 600, 60), np.arange(620, 1400, 200)])
+    wx = np.concatenate([np.arange(-420, 20, 15), np.arange(30, 600, 60), np.arange(620, 1800, 100)])
     wy = np.concatenate([np.arange(-1100, 250, 100), np.arange(262, 600, 15), np.arange(640, 1500, 100)])
     c.sea(wx, wy, 0.0, (0.028, 0.060, 0.068))
 
@@ -80,25 +86,33 @@ def build():
         c.sward(x, y, reach, count, lambda u, v: (np.abs(deep(u, v)) < 0.9) & (noise(u, v, 26) > -0.12), (0.7, 1.5), (0.15, 0.17, 0.06))
         c.sward(x + 1, y, reach, count // 2, lambda u, v: (deep(u, v) < -1.0) & (deep(u, v) > -14), (0.3, 0.7), (0.13, 0.155, 0.055))
     rafts(c)
-    quarters(c)
-    bridge(c)
-    market(c)
+    if state == "intact":
+        quarters(c)
+        bridge(c)
+        market(c)
 
-    placed = [(*MASTER, 30), (-134, -6, 19)]
-    for q, size in ((50.5, 11), (68, 11.5), (86, 12), (104, 12), (123, 11.5), (142, 12), (160, 11.5), (179, 12), (197, 11.5), (214, 12)):
-        t = 0.0
-        while t < TAU - 0.12:
-            w = size * rng.uniform(0.95, 1.4)
-            t += (w + rng.uniform(0.2, 2.6)) / q
-            x, y = polar(q + rng.uniform(-1.2, 1.2), t - w / 2 / q)
-            if lane(x, y) < 5.5 + w * 0.42 or (abs(y + 6) < 8.5 and x < -44) or q + 8 > edge(t):
-                continue
-            if any(math.hypot(x - u, y - v) < d + w * 0.32 for u, v, d in placed):
-                continue
-            dwelling(c, x, y, t + (math.pi / 2 if rng.random() < 0.74 else 0), w, size * 0.7, 7.4 if q < 60 else rng.uniform(3.6, 6.8))
-    master(c)
-    clutter(c, lane)
+        placed = [(*MASTER, 30), (-134, -6, 19)]
+        for q, size in ((50.5, 11), (68, 11.5), (86, 12), (104, 12), (123, 11.5), (142, 12), (160, 11.5), (179, 12), (197, 11.5), (214, 12)):
+            t = 0.0
+            while t < TAU - 0.12:
+                w = size * rng.uniform(0.95, 1.4)
+                t += (w + rng.uniform(0.2, 2.6)) / q
+                x, y = polar(q + rng.uniform(-1.2, 1.2), t - w / 2 / q)
+                if lane(x, y) < 5.5 + w * 0.42 or (abs(y + 6) < 8.5 and x < -44) or q + 8 > edge(t):
+                    continue
+                if any(math.hypot(x - u, y - v) < d + w * 0.32 for u, v, d in placed):
+                    continue
+                dwelling(c, x, y, t + (math.pi / 2 if rng.random() < 0.74 else 0), w, size * 0.7, 7.4 if q < 60 else rng.uniform(3.6, 6.8))
+        master(c)
+        clutter(c, lane)
+        intact_folk(c)
+    else:
+        wreck(c, state == "ruins")
+        if state == "rebuilt":
+            rebuilt(c)
 
+    # Preserve identical terrain vegetation across the three reconstructions.
+    c.rng = rng = np.random.default_rng(294101)
     # Rotting stumps of the older town.
     for _ in range(170):
         a, d = rng.uniform(2.35, 3.75), rng.uniform(165, 236)
@@ -134,11 +148,18 @@ def quarters(c):
         for s in np.arange(0, length[-1], 3.3):
             x, y = (np.interp(s, length, rimline[:, i]) for i in (0, 1))
             tall = DECK + (1.5 if c.rng.random() < 0.6 else 0.1)
-            c.lathe(x, y, [(0.48, -4), (0.42, tall), (0, tall + 0.15)], np.asarray(OAK) * c.rng.uniform(0.7, 1.4), TIMBER, 6)
+            pile(c, x, y, tall)
+            if s > 3.3 and tall > DECK + 1:
+                # Low handrails enclose the edge without closing boat access.
+                px, py = (np.interp(s - 3.3, length, rimline[:, i]) for i in (0, 1))
+                c.tube([(px, py, DECK + 0.95), (x, y, DECK + 0.95)], 0.105, OAK, TIMBER, 5)
         for q in np.arange(52, 225, 13):
             for a in np.arange(low + 9 / q, high - 9 / q, 13 / q):
-                if q < edge(a) - 4 and c.rng.random() < 0.3:
-                    c.lathe(*polar(q, a), [(0.5, -4), (0.5, DECK - 0.8)], OAK, TIMBER, 5)
+                if q < edge(a) - 4:
+                    x, y = polar(q, a)
+                    pile(c, x, y, DECK - 0.8)
+                    if q + 13 < edge(a) - 4 and c.rng.random() < 0.4:
+                        brace(c, (x, y), polar(q + 13, a), DECK - 0.9)
         # Steps go down to the water, and piers run out for the boats.
         for s in np.linspace(0.16, 0.86, 3):
             a = low + (high - low) * s
@@ -186,6 +207,7 @@ def bridge(c):
     c.house(-134, y, math.pi / 2, 11.4, 5, DECK + 9, 1.2, 3.2, ROOFS[1], np.asarray(OAK) * 1.4, TIMBER, TILES, windows=False, door=False, sunk=0, chimney=0, gable=OAK)
     for side in (-1, 1):
         c.box(-136.4, y + side * 3.4, side * 0.9, 3.8, 0.3, DECK, DECK + 5.4, np.asarray(OAK) * 1.7, TIMBER)
+    landing(c, -251, y, 9.5)
     # Huts of the watch on the shore, and the road north.
     c.house(-262, y + 16, 0.2, 10, 6, c.at(-262, y + 16), 3, 2.8, STRAW, np.asarray(OAK) * 1.5, TIMBER, THATCH, arched=False)
     c.road(spline([(-248, y), (-280, y + 4), (-330, 60), (-352, 190), (-330, 420), (-380, 800)], 9), 5, (0.23, 0.18, 0.11), GRASS, lift=0.3)
@@ -325,3 +347,184 @@ def rafts(c):
             c.tube([(*polar(0.4, a + 1.4, *q), 4.2), (*polar(1.4, a + 1.4, *q), -0.6)], 0.05, OAK, TIMBER, 4)
     for x, y, a in ((-240, 545, 0.8), (-206, 478, 1.7), (-60, 420, 2.4)):
         c.boat(x, y, 0.35, a, 9, (0.42, 0.40, 0.34), prow=0.2)
+
+
+def pile(c, x, y, top, color=OAK, radius=0.48):
+    """Tree trunks reach below the bed rather than hanging in the water."""
+    base = min(-1.0, c.at(x, y) - 0.4)
+    c.lathe(x, y, [(radius, base), (radius * 0.85, top), (0, top + 0.14)],
+            c.tint(color, 0.14), TIMBER, 6)
+
+
+def brace(c, first, second, top):
+    c.tube([(*first, -1.2), (*second, top)], 0.23, OAK, TIMBER, 5)
+
+
+def landing(c, east, y, width):
+    """A sloping, staked timber landing follows the uneven western bank."""
+    west = east
+    while c.at(west, y) < DECK - 0.5 and west > -560:
+        west -= 2
+    end_z = max(DECK - 0.4, c.at(west, y) + 0.1)
+    n = max(1, round((east - west) / 2))
+    for j in range(n):
+        t = (j + 0.5) / n
+        x = west + (east - west) * t
+        z = end_z + (DECK - end_z) * t
+        c.box(x, y, 0, (east - west) / n + 0.1, width, z - 0.4, z, PLANK, TIMBER)
+        for v in (-width / 2 + 0.4, width / 2 - 0.4):
+            if c.at(x, y + v) < z - 0.5:
+                pile(c, x, y + v, z)
+
+
+def intact_folk(c):
+    spots = [(x, -6 + c.rng.uniform(-3.3, 3.3), 0.0, DECK)
+             for x in np.linspace(-218, -146, 22)]
+    # The inner promenade is narrow; keep people on the decking, not in channels.
+    for a in np.linspace(0, TAU, 42, endpoint=False):
+        if min(away(a, q) for q in CUTS) * 46 > 8:
+            x, y = polar(43.0, a)
+            spots.append((x, y, a + math.pi / 2, DECK))
+    crowd(c, c.rng, spots, h=1.82)
+
+
+def wreck(c, survivors):
+    """The old settlement is gone: the old timber footprint survives in the water.
+
+    The cut bridge and submerged remains are attested (Hobbit 14, 19); the
+    pattern of collapsed decks and the encampment are reconstructions.
+    """
+    rng = c.rng
+    for low, high, _ in REACH:
+        for q in np.arange(45, 250, 9):
+            for a in np.arange(low + 6 / q, high - 6 / q, 9 / q):
+                if q >= edge(a) - 3 or min(away(a, k) for k in CUTS) * q < 5:
+                    continue
+                x, y = polar(q + rng.normal(0, 0.7), a)
+                top = rng.uniform(-1.8, 4.0)
+                pile(c, x, y, top, CHAR, rng.uniform(.30, .62))
+                if rng.random() < .19:
+                    b = rng.uniform(0, TAU)
+                    p = polar(rng.uniform(3.4, 8.5), b, x, y)
+                    c.tube([(x,y,top), (*p,rng.uniform(-1.1,1.1))], .22, CHAR, TIMBER, 5)
+                if rng.random() < .12 and top > 0.7:
+                    c.box(x, y, a, rng.uniform(2, 5), rng.uniform(1.5, 4.5),
+                          top-.35, top, c.tint(CHAR, .35), TIMBER)
+    # Rafts of fallen floors and heavy roof beams still cling to the piles,
+    # irregularly scattered rather than a second intact deck.
+    for x, y, angle in ((-106,-35,.4),(-75,-51,1.2),(64,68,.8),
+                         (82,54,-.4),(108,-65,1.1),(-39,91,1.7),
+                         (-111,104,-.2),(33,-148,.7),(136,34,.1)):
+        for j in range(6):
+            u,v = polar(rng.uniform(0,10),rng.uniform(0,TAU),x,y)
+            z = rng.uniform(.25,1.6)
+            c.box(u,v,angle+rng.uniform(-.35,.35),rng.uniform(3,10),
+                  rng.uniform(2,5),z-.45,z,c.tint(CHAR,.28),TIMBER)
+            a = angle+rng.uniform(-.6,.6)
+            q = polar(rng.uniform(6,12),a,u,v)
+            c.tube([(u,v,z+1.0),(*q,rng.uniform(.2,3.7))],.35,CHAR,TIMBER,6)
+    # Broken roof frames and cross timbers along what had been the approach.
+    for x in (-147,-138,-124,-112,-98,-85):
+        for y in (-16,9):
+            q = (x+rng.uniform(-5,5),y+rng.uniform(-4,4))
+            pile(c,*q,rng.uniform(3.2,5.1),CHAR,.68)
+            c.tube([(*q,3.0),(x+rng.uniform(4,11),y+rng.uniform(3,10),.5)],
+                   .42,CHAR,TIMBER,6)
+    # Two bridge remnants, with no way across in the middle.
+    for x in np.arange(-250, -136, 4.8):
+        for v in (-4.8,4.8):
+            pile(c, x, -6+v, rng.uniform(.1, 4.1), CHAR)
+    for x in np.arange(-248, -217, 3.5):
+        c.box(x,-6,0,3.5,9.0,DECK-.6,DECK,CHAR,TIMBER)
+    for x in np.arange(-148, -130, 3.5):
+        if rng.random() < .65:
+            c.box(x,-6,0,3.5,7.0,DECK-.6,DECK,CHAR,TIMBER)
+    landing(c, -250, -6, 8.0)
+    if survivors:
+        # Low temporary canvas shelters near—but not in—the river.
+        people = []
+        for i in range(12):
+            x, y = -335 - i % 4 * 12, -48 - i // 4 * 18
+            z = c.at(x, y) + .2
+            p = [(x-3,y-2,z),(x+3,y-2,z),(x+3,y,z+2.4),(x-3,y,z+2.4)]
+            q = [(x-3,y+2,z),(x+3,y+2,z),(x+3,y,z+2.4),(x-3,y,z+2.4)]
+            for face in (p, q):
+                c.quads(face, (0.38,.35,.28), PLASTER)
+                c.quads(face[::-1], (0.38,.35,.28), PLASTER)
+            people.append((x+4, y, 0, c.at(x+4,y)))
+        crowd(c, rng, people, h=1.82)
+        for x,y,a in ((-238,-24,.3),(-214,-34,.8),(-228,-49,1.3),(-191,-32,-.2)):
+            c.boat(x,y,.35,a,8.5,OAK,prow=.1)
+
+
+def quay(c, x, y, width, length):
+    """Wide working platform, with braced foundations against the lakebed."""
+    c.box(x,y,0,width,length,DECK-.8,DECK,PLANK,TIMBER)
+    rows = np.linspace(y-length/2+1,y+length/2-1,max(2,int(length/8)))
+    cols = np.linspace(x-width/2+1,x+width/2-1,max(2,int(width/8)))
+    for v in rows:
+        for j,u in enumerate(cols):
+            pile(c,u,v,DECK-.8)
+            if j+1 < len(cols) and (v == rows[0] or v == rows[-1]):
+                brace(c,(u,v),(cols[j+1],v),DECK-.9)
+
+
+def rebuilt(c):
+    """A new timber town farther north after Smaug; its plan is not described."""
+    # Four districts, with a wide central harbor and an open eastern approach.
+    rng = c.rng
+    # Distinct, irregularly expanded neighborhoods; lengths reflect needs of
+    # working quays rather than four copies of the same housing block.
+    districts = ((-85.5,NEW_Y-85,113,114), (34,NEW_Y-83,98,96),
+                 (-98,NEW_Y+85,88,120), (32,NEW_Y+90,119,106))
+    for x,y,width,length in districts:
+        quay(c,x,y,width,length)
+        side = 1 if y<NEW_Y else -1
+        # Warehouses along waterfront, homes set back from loading areas.
+        for u in (x-width*.22,x+width*.2):
+            c.house(u,y+side*(length/2-14),0,17,11,DECK,6.0,5.1,
+                    ROOFS[1],np.asarray(OAK)*1.6,TIMBER,TILES,
+                    storeys=2,arched=False)
+        for i,u in enumerate(np.arange(x-width/2+11,x+width/2-8,16.5)):
+            for v in np.arange(y-length/2+12,y+length/2-12,15.5):
+                if side*(v-y)>length/2-29 or rng.random()<.15:
+                    continue
+                dwelling(c,u+rng.uniform(-1.6,1.6),v+rng.uniform(-1.2,1.2),
+                        rng.choice((0,math.pi/2)) + rng.uniform(-.12,.12),
+                        rng.uniform(8.8,12.5),rng.uniform(7.4,9.6),rng.uniform(3.8,7.2))
+        edge_y=y+side*length/2
+        for u in (x-width*.29,x,x+width*.29):
+            c.box(u,edge_y+side*6.5,0,4.0,13,1.6,2.1,PLANK,TIMBER)
+            for v in (edge_y+side*3.,edge_y+side*10.):
+                pile(c,u-1.7,v,2.8)
+                pile(c,u+1.7,v,2.8)
+            c.stairs(u,edge_y,math.pi/2*(-side),3.3,1.0,DECK,3.4,PLANK,6)
+            c.boat(u+5,edge_y+side*9,.35,math.pi/2,10.5,OAK,prow=.09)
+            for v in (edge_y-side*3,edge_y-side*7):
+                c.box(u+3,v,0.2,1.7,1.4,DECK,DECK+rng.uniform(.7,1.5),
+                      np.asarray(OAK)*1.65,TIMBER)
+        # Irregular side jetties and mooring bollards.
+        if x > 0:
+            for v in (y-26,y+29):
+                edge_x=x+width/2
+                c.box(edge_x+10,v,0,20,5.6,DECK-.6,DECK,PLANK,TIMBER)
+                for u in (edge_x+3,edge_x+10,edge_x+18):
+                    for w in (-2.5,2.5):
+                        pile(c,u,v+w,DECK+1.)
+                c.boat(edge_x+10,v+7,.35,0,13.0,OAK,prow=.1)
+    # Continuous west promenade and shore bridge; unequal short links.
+    quay(c,-152,NEW_Y,20,284)
+    quay(c,-211,NEW_Y,104,11)
+    landing(c,-263,NEW_Y,11)
+    quay(c,-22,NEW_Y-85,14,7)
+    quay(c,-40.75,NEW_Y+85,26.5,7)
+    # Great hall with an open forecourt on the western harbor promenade.
+    c.house(-151,NEW_Y+22,math.pi/2,24,12,DECK,9,6.8,ROOFS[0],
+            np.asarray(OAK)*1.7,TIMBER,TILES,storeys=3,arched=False)
+    spots = [(-155,float(y),1.57,DECK) for y in np.arange(NEW_Y-105,NEW_Y+105,6)
+             if abs(y-NEW_Y-22)>15]
+    spots += [(float(x),NEW_Y,0,DECK) for x in np.arange(-261,-151,6)]
+    crowd(c,rng,spots,h=1.82)
+    for x,y,a in ((128,NEW_Y,.3),(155,NEW_Y-57,.8),(194,NEW_Y+39,1.3),
+                  (110,NEW_Y+150,-.2),(140,NEW_Y-140,2.2)):
+        c.boat(x,y,.4,a,rng.uniform(12,18),np.asarray(OAK)*1.5,(.54,.48,.36),.12)

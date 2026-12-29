@@ -181,6 +181,61 @@ describe('historical city opening views', () => {
       ]);
     }
   });
+  it('distinguishes ruined Dale, rebuilt Dale and the ambiguous year of Smaug’s attack', () => {
+    const slug = 'dale';
+    expect(historicalModelState(slug, { era: 'SA', year: 2500 })).toBeUndefined();
+    expect(historicalModelState(slug, { era: 'TA', year: 2769 })?.representative).toBe(true);
+    expect(historicalModelState(slug, { era: 'TA', year: 2770 })?.label).toContain('Рік нападу');
+    expect(historicalModelState(slug, { era: 'TA', year: 2771 })?.viewId).toBe('ruins');
+    expect(historicalModelState(slug, { era: 'TA', year: 2941 })?.viewId).toBe('ruins');
+    expect(historicalModelState(slug, { era: 'TA', year: 2943 })?.viewId).toBe('ruins');
+    expect(historicalModelState(slug, { era: 'TA', year: 2944 })?.viewId).toBe('whole');
+    expect(historicalModelState(slug, { era: 'TA', year: 3019 })?.viewId).toBe('whole');
+    expect(historicalPoster(slug, { viewId: 'ruins', label: '' })).toBe('models/dale.ruins.webp');
+    expect(historicalPortraitPoster(slug, 'ruins')).toBe('models/dale.ruins.portrait.webp');
+    expect(hasModel('dale-ruins')).toBe(false);
+    expect(modelFile('dale-ruins', true)).toBe('models/dale-ruins.phone.glb.gz');
+  });
+  it('uses a cautious annual boundary for old, destroyed and rebuilt Lake-town', () => {
+    const slug = 'esgaroth';
+    expect(historicalModelState(slug, { era: 'TA', year: 2940 })?.viewId).toBe('old-lake');
+    expect(historicalModelState(slug, { era: 'TA', year: 2941 })?.label).toContain('спалені палі');
+    expect(historicalModelState(slug, { era: 'TA', year: 2941 })?.viewId).toBe('old-lake');
+    expect(historicalModelState(slug, { era: 'TA', year: 2942 })?.viewId).toBe('rebuilt');
+    expect(historicalModelState(slug, { era: 'TA', year: 2942 })?.representative).toBe(true);
+    expect(historicalModelState(slug, { era: 'FO', year: 1 })?.viewId).toBe('rebuilt');
+    for (const state of ['ruins', 'rebuilt']) {
+      expect(historicalPoster(slug, { viewId: state, label: '' })).toBe(
+        `models/esgaroth.${state}.webp`,
+      );
+      expect(historicalPortraitPoster(slug, state)).toBe(`models/esgaroth.${state}.portrait.webp`);
+    }
+    expect(hasModel('esgaroth-ruins')).toBe(false);
+    expect(hasModel('esgaroth-rebuilt')).toBe(false);
+    expect(modelFile('esgaroth-ruins', true)).toBe('models/esgaroth-ruins.glb.gz');
+    expect(modelFile('esgaroth-rebuilt', true)).toBe('models/esgaroth-rebuilt.phone.glb.gz');
+  });
+  it('keeps complete historical camera groups and the same overview framing for each lake region', () => {
+    for (const slug of ['dale', 'esgaroth']) {
+      const city = cityBySlug(slug)!;
+      const groups = historicalComparisons(slug);
+      expect(new Set(groups.flatMap((group) => group.views))).toEqual(
+        new Set(city.views.map((v) => v.id)),
+      );
+      const frame = (id: string) => {
+        const v = city.views.find((view) => view.id === id)!;
+        return [v.at, v.from, v.lift, v.distance, v.portraitLift];
+      };
+      for (const group of groups) {
+        expect(frame(group.viewId)).toEqual(frame(groups[0].viewId));
+        const overview = city.views.find((view) => view.id === group.viewId)!;
+        for (const id of group.views) {
+          const view = city.views.find((v) => v.id === id)!;
+          expect(view.asset ?? slug).toBe(overview.asset ?? slug);
+        }
+      }
+    }
+  });
   it('labels the late-age forest reconstructions without treating them as exact time snapshots', () => {
     for (const slug of ['lorien', 'fangorn']) {
       const state = historicalModelState(slug, { era: 'SA', year: 1000 })!;

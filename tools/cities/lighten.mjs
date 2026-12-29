@@ -94,6 +94,7 @@ for (const slug of asked.length ? asked : all) {
     halves.setElement(i, open);
     kinds.setElement(i, [kind[0], half, kind[2], kind[3]]);
   }
+  // Dale's disconnected, roofless masonry shells disappear under Prune. Keep their stonework.
   const parts = { kept: [], open: [], hearts: [], land: [], built: [] };
   for (let i = 0; i < indices.length; i += 3) {
     const corners = [0, 1, 2].map((k) => kinds.getElement(indices[i + k], []));
@@ -102,7 +103,9 @@ for (const slug of asked.length ? asked : all) {
     const part =
       kind !== 10 && corners.every((corner) => corner[3] === LOOSE)
         ? 'open'
-        : KEPT.has(kind) || (kind !== 10 && (mark & WHOLE) > 0)
+        : KEPT.has(kind) ||
+            (slug === 'dale-ruins' && kind === 1) ||
+            (kind !== 10 && (mark & WHOLE) > 0)
           ? 'kept'
           : LAND.has(kind)
             ? kind === LEAVES && corners[0][2] === 1
