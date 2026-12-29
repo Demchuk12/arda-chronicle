@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  afterRenderEffect,
   Component,
   computed,
   ElementRef,
@@ -9,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ArdaIcon } from '@shared/ui';
 import { searchPlaces, type PlaceSearchHit } from '@entities/place';
 import {
   ERAS,
@@ -22,7 +24,7 @@ import {
 
 @Component({
   selector: 'ac-place-search',
-  imports: [RouterLink],
+  imports: [RouterLink, ArdaIcon],
   templateUrl: './place-search.html',
   styleUrl: './place-search.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +32,7 @@ import {
 export class PlaceSearch {
   readonly date = input.required<ArdaDate>();
   readonly placeSelected = output<PlaceSearchHit>();
+  readonly layoutChanged = output<void>();
   readonly dateSelected = output<ArdaDate>();
   protected readonly query = signal('');
   protected readonly expanded = signal(false);
@@ -48,6 +51,17 @@ export class PlaceSearch {
   protected readonly maximumYear = computed(() => eraOf(this.era()).length);
   protected readonly dateError = signal('');
   private readonly searchInput = viewChild.required<ElementRef<HTMLInputElement>>('search');
+
+  constructor() {
+    // Search results and the exact date picker are map overlays. Refresh label
+    // collision bounds after their visible DOM has changed.
+    afterRenderEffect(() => {
+      this.open();
+      this.dateOpen();
+      this.results();
+      this.layoutChanged.emit();
+    });
+  }
 
   protected setQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);

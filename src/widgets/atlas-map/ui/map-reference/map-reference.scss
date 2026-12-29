@@ -1,15 +1,17 @@
 :host {
   position: absolute;
-  inset-inline-end: var(--vd-space-5);
-  inset-block-end: var(--vd-space-5);
+  inset-inline-end: var(--map-ui-gap, 0.75rem);
+  inset-block-end: var(--map-footer-offset, 0.75rem);
   display: grid;
   justify-items: start;
   gap: 0.25rem;
-  padding: 0.4rem 0.65rem;
+  padding: 0.45rem 0.6rem;
   border: 1px solid var(--ac-rule);
-  background: color-mix(in srgb, var(--ac-paper) 97%, transparent);
+  background: var(--ac-paper);
+  border-radius: 3px;
+  font-family: var(--map-ui-font, system-ui, sans-serif);
   color: var(--ac-ink);
-  font-size: var(--vd-text-sm);
+  font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
@@ -28,11 +30,4 @@
   border: solid currentColor;
   border-width: 0 1px 2px;
   box-sizing: border-box;
-}
-
-@media (width < 40rem) {
-  :host {
-    inset-inline-end: 0.5rem;
-    inset-block-end: 0.5rem;
-  }
 }

@@ -1,5 +1,9 @@
 <div class="search-bar">
   <div class="search-wrap" (focusout)="closeSearch($event)">
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m16 16 5 5" />
+    </svg>
     <label for="atlas-place-search" class="vd-visually-hidden">Пошук місця</label>
     <input
       #search
@@ -10,7 +14,7 @@
       [attr.aria-controls]="open() ? 'atlas-place-results' : null"
       [attr.aria-expanded]="open()"
       [attr.aria-activedescendant]="open() && results().length ? 'atlas-result-' + active() : null"
-      placeholder="Пошук місця або іншої назви…"
+      placeholder="Пошук місця…"
       autocomplete="off"
       [value]="query()"
       (input)="setQuery($event)"
@@ -30,6 +34,7 @@
               (pointerdown)="$event.preventDefault()"
               (click)="choose(hit)"
             >
+              <ac-icon [name]="hit.place.kind" />
               <strong>{{ hit.place.name.uk }}</strong>
               <span>{{
                 hit.match === hit.place.name.uk ? hit.place.name.original : hit.match
@@ -47,7 +52,12 @@
       </div>
     }
   </div>
-  <a class="catalog" routerLink="/mistsia" [queryParams]="{ t: formatParam(date()) }">Каталог</a>
+  <a class="catalog" routerLink="/mistsia" [queryParams]="{ t: formatParam(date()) }">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 5h16M4 10h16M4 15h16M4 20h11" />
+    </svg>
+    <span>Каталог</span>
+  </a>
   <button
     type="button"
     class="date-toggle"
@@ -55,6 +65,10 @@
     aria-controls="exact-date"
     (click)="toggleDate()"
   >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4" y="6" width="16" height="15" rx="1" />
+      <path d="M8 3v6M16 3v6M4 11h16" />
+    </svg>
     {{ formatShort(date()) }} · Рік
   </button>
 </div>

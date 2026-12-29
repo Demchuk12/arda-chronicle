@@ -1,21 +1,40 @@
 :host {
-  position: relative;
   display: block;
-  z-index: 4;
   color: var(--ac-ink);
+  font-family: var(--map-ui-font, system-ui, sans-serif);
+  font-size: 0.95rem;
+  pointer-events: none;
 }
 
 .search-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--vd-space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 0.4rem;
 }
 
 .search-wrap {
   position: relative;
-  flex: 1 1 20rem;
-  max-inline-size: 32rem;
   min-inline-size: 0;
+  pointer-events: auto;
+}
+
+.search-icon {
+  position: absolute;
+  inset-inline-start: 0.8rem;
+  inset-block-start: 0.82rem;
+  pointer-events: none;
+}
+
+svg {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 input,
@@ -26,40 +45,67 @@ button,
   font: inherit;
   color: inherit;
   background: var(--ac-paper);
-  border: 1px solid var(--ac-muted);
-  border-radius: 0;
-  padding: var(--vd-space-2) var(--vd-space-3);
+  border: 1px solid var(--ac-rule);
+  border-radius: 3px;
+  padding: 0.55rem 0.75rem;
   min-block-size: 2.75rem;
+  pointer-events: auto;
 }
 
 input[type='search'] {
   inline-size: 100%;
+  padding-inline-start: 2.45rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 13%);
+}
+
+input::placeholder {
+  color: var(--ac-muted);
+}
+
+input:focus-visible,
+button:focus-visible,
+select:focus-visible,
+.catalog:focus-visible {
+  outline: 2px solid var(--ac-cinnabar);
+  outline-offset: 1px;
 }
 
 button,
 .catalog {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   cursor: pointer;
   text-decoration: none;
-}
-
-.date-toggle {
-  margin-inline-start: auto;
+  font-weight: 550;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 13%);
   white-space: nowrap;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--ac-cinnabar);
+    border-color: var(--ac-cinnabar);
+  }
 }
 
 .popover,
 .date-form {
   position: absolute;
   background: var(--ac-paper);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
-  border: 1px solid var(--ac-muted);
-  max-block-size: min(62vh, 30rem);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+  border: 1px solid var(--ac-rule);
+  border-radius: 3px;
+  max-block-size: min(53dvh, 24rem);
   overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  z-index: 1;
 }
 
 .popover {
   inset-inline-start: 0;
-  inset-block-start: 100%;
+  inset-block-start: calc(100% + 0.25rem);
   inline-size: 100%;
   box-sizing: border-box;
 
@@ -71,28 +117,37 @@ button,
 
   li {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0 var(--vd-space-2);
-    padding: var(--vd-space-2) var(--vd-space-3);
+    grid-template-columns: 1.45rem minmax(0, 1fr) auto;
+    gap: 0.1rem 0.5rem;
+    padding: 0.55rem 0.75rem;
     cursor: pointer;
     min-block-size: 2.75rem;
     align-items: center;
+    border-block-end: 1px solid var(--ac-rule);
 
+    ac-icon {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      --ac-icon-size: 1.35rem;
+      color: var(--ac-cinnabar);
+    }
     strong,
     span {
-      grid-column: 1;
+      grid-column: 2;
       overflow-wrap: anywhere;
     }
 
     small {
-      grid-column: 2;
+      grid-column: 3;
       grid-row: 1 / span 2;
       white-space: nowrap;
       color: var(--ac-muted);
+      font-size: 0.76rem;
     }
 
     span {
-      font-size: var(--vd-text-sm);
+      color: var(--ac-muted);
+      font-size: 0.82rem;
     }
 
     &:hover,
@@ -103,31 +158,41 @@ button,
 
   a,
   .empty {
-    display: block;
+    display: flex;
+    min-block-size: 2.75rem;
+    align-items: center;
     margin: 0;
-    padding: var(--vd-space-2) var(--vd-space-3);
+    padding: 0.5rem 0.75rem;
     color: var(--ac-ink);
+    font-weight: 550;
   }
 }
 
 .date-form {
   inset-inline-end: 0;
-  inset-block-start: 100%;
+  inset-block-start: calc(100% + 0.25rem);
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--vd-space-2);
-  padding: var(--vd-space-3);
+  gap: 0.5rem;
+  padding: 0.8rem;
   max-inline-size: 100%;
   box-sizing: border-box;
 
   label {
     display: grid;
-    gap: var(--vd-space-1);
+    gap: 0.3rem;
+    font-size: 0.85rem;
   }
 
   input {
-    inline-size: 7rem;
+    inline-size: 6.5rem;
+  }
+
+  button {
+    background: var(--ac-ink);
+    color: var(--ac-paper);
+    border-color: var(--ac-ink);
   }
 
   p {
@@ -136,23 +201,44 @@ button,
   }
 }
 
-@media (width < 40rem) {
+@media (width < 48rem) {
   .search-bar {
-    flex-wrap: wrap;
-    gap: var(--vd-space-2);
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-
-  .search-wrap {
-    flex-basis: 100%;
-    max-inline-size: none;
+  .catalog {
+    padding-inline: 0.65rem;
   }
-
-  .catalog,
   .date-toggle {
-    min-block-size: 2.5rem;
+    grid-column: 2;
+    justify-self: end;
   }
-
   .date-form {
     inset-inline: 0;
+  }
+  .popover {
+    max-block-size: min(48dvh, 21rem);
+    // Rows may use the full phone width; no clipped alternative name/date.
+    inline-size: min(calc(100vw - 1rem), 32rem);
+  }
+  input[type='search'] {
+    font-size: 1rem;
+  }
+}
+@media (width < 23rem) {
+  .catalog span {
+    // Keep the name available to assistive technology without narrowing input.
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .catalog {
+    min-inline-size: 2.75rem;
+  }
+  .date-toggle {
+    font-size: 0.85rem;
+    padding-inline: 0.6rem;
   }
 }

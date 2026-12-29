@@ -35,10 +35,10 @@
         [attr.aria-pressed]="!gallery()"
         (click)="setMode(false)"
       >
-        Список ({{ matches().length }})
+        <ac-icon name="list" /> Список ({{ matches().length }})
       </button>
       <button type="button" class="ac-chip" [attr.aria-pressed]="gallery()" (click)="setMode(true)">
-        3D-галерея ({{ illustrated().length }})
+        <ac-icon name="gallery" /> 3D-галерея ({{ illustrated().length }})
       </button>
     </div>
   </div>
@@ -71,6 +71,9 @@
               />
               <h2>{{ name.uk }}</h2>
               <span class="ac-orig">{{ name.original }}</span>
+              <span class="kind-label gallery-kind">
+                <ac-icon [name]="hit.place.kind" /> {{ kindLabels[hit.place.kind] }}
+              </span>
               <span class="model-link">Сторінка та 3D →</span>
             </a>
             <p>{{ hit.place.summary }}</p>
@@ -112,7 +115,9 @@
             }
           </div>
           <div class="detail">
-            <strong>{{ kindLabels[hit.place.kind] }}</strong>
+            <strong class="kind-label">
+              <ac-icon [name]="hit.place.kind" /> {{ kindLabels[hit.place.kind] }}
+            </strong>
             <div>{{ placeSpanLabel(hit.place) }}</div>
             <p>{{ hit.place.summary }}</p>
           </div>

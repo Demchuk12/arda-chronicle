@@ -57,6 +57,10 @@ body {
 }
 
 /* The in-app historical scene needs the complete viewport, not the base scrollbar gutter. */
+html:has(ac-atlas-page) {
+  scrollbar-gutter: auto;
+}
+
 html:has(ac-atlas-page.cinematic) {
   scrollbar-gutter: auto;
   overflow: hidden;

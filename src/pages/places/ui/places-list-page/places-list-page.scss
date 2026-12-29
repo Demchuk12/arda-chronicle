@@ -69,7 +69,28 @@
 
   button {
     min-block-size: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.38rem;
   }
+}
+
+.kind-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+
+  ac-icon {
+    --ac-icon-size: 1.15em;
+    color: var(--ac-muted);
+  }
+}
+
+.gallery-kind {
+  color: var(--ac-muted);
+  font-size: var(--vd-text-sm);
+  margin-block-start: var(--vd-space-1);
 }
 
 .gallery {

@@ -1,6 +1,6 @@
 <header class="header">
   <a class="brand small-caps" routerLink="/">Хроніки Арди</a>
-  <nav aria-label="Розділи">
+  <nav class="desktop-nav" aria-label="Розділи">
     <ul class="nav">
       @for (item of nav; track item.link) {
         <li>
@@ -15,6 +15,30 @@
       }
     </ul>
   </nav>
+  <details #menu class="mobile-nav" tabindex="-1" (keydown.escape)="closeMobileMenu(menu, $event)">
+    <summary aria-label="Розділи">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+      Розділи
+    </summary>
+    <nav aria-label="Розділи">
+      <ul class="nav">
+        @for (item of nav; track item.link) {
+          <li>
+            <a
+              [routerLink]="item.link"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: item.exact }"
+              (click)="menu.open = false"
+              >{{ item.label }}</a
+            >
+          </li>
+        }
+      </ul>
+    </nav>
+  </details>
 </header>
 <main class="main">
   <router-outlet />

@@ -16,7 +16,11 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
     ...svg.parentElement!.querySelectorAll(
       '.zoom, .layers-menu[open] .layer-panel, .legend, .map-reference',
     ),
-    ...(svg.closest('.area')?.querySelectorAll('.notice, ac-place-panel .panel') ?? []),
+    ...(svg
+      .closest('.area')
+      ?.querySelectorAll(
+        '.notice, ac-place-panel .panel, ac-place-search .search-wrap, ac-place-search .catalog, ac-place-search .date-toggle, ac-place-search .popover, ac-place-search .date-form',
+      ) ?? []),
   ]
     .map((element) => element.getBoundingClientRect())
     .filter((rect) => rect.width && rect.height);

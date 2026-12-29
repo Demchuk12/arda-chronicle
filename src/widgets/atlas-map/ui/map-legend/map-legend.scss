@@ -1,54 +1,51 @@
 .legend {
   position: absolute;
-  inset-block-end: var(--vd-space-5);
-  inset-inline-start: var(--vd-space-5);
+  z-index: 3;
+  inset-block-end: var(--map-footer-offset, 0.75rem);
+  inset-inline-start: var(--map-ui-gap, 0.75rem);
   margin: 0;
-  padding: var(--vd-space-3) var(--vd-space-4);
-  border: 1px solid var(--ac-ink);
-  background: color-mix(in srgb, var(--ac-paper) 98%, transparent);
-  font-size: var(--vd-text-sm);
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--ac-rule);
+  border-radius: 3px;
+  background: var(--ac-paper);
+  color: var(--ac-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  font: 0.8rem/1.25 var(--map-ui-font, system-ui, sans-serif);
+  max-block-size: min(65dvh, var(--map-menu-height, 20rem));
+  max-inline-size: calc(100vw - 1rem);
+  overflow: auto;
 
   summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 2rem;
     list-style: none;
     cursor: pointer;
-    text-align: center;
+    white-space: nowrap;
+    font-weight: 550;
+    letter-spacing: 0.035em;
+    text-transform: none;
   }
   summary:hover {
-    text-decoration: underline;
+    color: var(--ac-cinnabar);
   }
   &[open] .compass {
     display: none;
   }
-  &:not([open]) {
-    border-color: transparent;
-    background: transparent;
-    padding: 0;
-    color: var(--ac-ink);
-  }
-  &.relief:not([open]) {
-    color: #fff4d9;
-    text-shadow:
-      0 1px 2px #101926,
-      0 0 4px #101926;
-    .compass {
-      filter: drop-shadow(0 1px 1px #101926);
-    }
-  }
   svg.compass {
-    inline-size: 7rem;
-    block-size: 7rem;
-    margin: auto auto 0.4rem;
+    inline-size: 2rem;
+    block-size: 2rem;
     stroke: currentColor;
-    stroke-width: 1;
+    stroke-width: 1.8;
     pointer-events: none;
     text-anchor: middle;
     text {
       fill: currentColor;
-      font-size: 12px;
+      font-size: 13px;
       stroke: none;
     }
   }
-
   dl {
     display: grid;
     grid-template-columns: 1.75rem auto;
@@ -99,30 +96,14 @@
   }
 }
 
-@media (width < 40rem) {
+@media (width < 48rem) {
   .legend {
-    inset-block-end: 0.5rem;
-    inset-inline-start: 0.5rem;
-
-    &:not([open]),
-    &.relief:not([open]) {
-      border-color: var(--ac-rule);
-      background: var(--ac-paper);
-      color: var(--ac-ink);
-      text-shadow: none;
-    }
+    padding-block: 0;
     summary {
-      display: flex;
-      align-items: center;
       min-block-size: 2.75rem;
-      padding-inline: 0.65rem;
-    }
-    svg.compass {
-      display: none;
     }
   }
 }
-
 svg {
   fill: none;
   stroke: var(--ac-ink);

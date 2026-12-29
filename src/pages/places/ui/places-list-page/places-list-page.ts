@@ -9,11 +9,12 @@ import {
   type PlaceSearchHit,
 } from '@entities/place';
 import { DEFAULT_DATE, formatParam, formatShort, parseDate } from '@shared/lib';
+import { ArdaIcon } from '@shared/ui';
 import { hasModel, historicalModelState, historicalPoster } from '@widgets/model-viewer';
 
 @Component({
   selector: 'ac-places-list-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ArdaIcon],
   templateUrl: './places-list-page.html',
   styleUrl: './places-list-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

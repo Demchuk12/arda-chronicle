@@ -365,6 +365,10 @@ export class AtlasMap {
     );
   };
 
+  relayout(): void {
+    this.scheduleLabels();
+  }
+
   constructor() {
     const destroy = inject(DestroyRef);
     afterRenderEffect(() => {
@@ -589,7 +593,11 @@ export class AtlasMap {
         else if (island && aspect < 1.2) focus(-460, 714, Math.max(560, aspect * 700));
         else if (west && aspect < 1) focus(-1040, 700, Math.max(990, aspect * 1800));
         else if (aspect < width / height && !west) focus(1000, 700, height * aspect);
-        else selection.call(zoomer.transform, zoomIdentity);
+        else {
+          // Clamp the fitted wide-screen identity exactly as user panning does,
+          // centering the map rather than leaving an excessive ocean margin.
+          selection.call(zoomer.transform, zoomIdentity).call(zoomer.translateBy, 0, 0);
+        }
         this.overviewScale = zoomTransform(svg).k;
         this.relativeScale.set(1);
       };
@@ -608,11 +616,13 @@ export class AtlasMap {
           fitPlan();
           return;
         }
-        if (
-          initial &&
-          (Math.abs(svg.clientWidth - lastWidth) > 1 || Math.abs(svg.clientHeight - lastHeight) > 1)
-        )
-          fit();
+        // ResizeObserver delivers an initial notification even when the sheet is
+        // already fitted. Re-clamping the identity transform on a wide screen
+        // would otherwise shift the overview between first mount and reset.
+        const changed =
+          Math.abs(svg.clientWidth - lastWidth) > 1 || Math.abs(svg.clientHeight - lastHeight) > 1;
+        if (!changed) return;
+        if (initial) fit();
         else selection.call(zoomer.translateBy, 0, 0);
         lastWidth = svg.clientWidth;
         lastHeight = svg.clientHeight;

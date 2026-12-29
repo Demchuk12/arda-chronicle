@@ -1,7 +1,10 @@
 <aside class="panel" [class.plan]="planOpen()" [attr.aria-label]="displayName().uk">
   <header class="head">
     <div>
-      <div class="kind small-caps">{{ planOpen() ? 'Художня реконструкція' : kindLabel() }}</div>
+      <div class="kind small-caps">
+        <ac-icon [name]="place().kind" />
+        {{ planOpen() ? 'Художня реконструкція' : kindLabel() }}
+      </div>
       <h2 class="name" [title]="displayName().original">{{ displayName().uk }}</h2>
       <div class="original">{{ displayName().original }}</div>
     </div>
@@ -10,34 +13,40 @@
     </button>
   </header>
 
-  @if (modelAvailable() && !planOpen()) {
-    <button class="plan-toggle" type="button" (click)="descend.emit()">Спуститися сюди в 3D</button>
+  @if (!planOpen()) {
+    <p class="summary">{{ place().summary }}</p>
   }
-  @if (storyAvailable() && !planOpen()) {
-    <button class="plan-toggle" type="button" (click)="storyReplay.emit()">
-      {{ storyLabel() }}
-    </button>
-    @if (storyNote()) {
-      <small class="story-note">{{ storyNote() }}</small>
+
+  <div class="actions">
+    @if (modelAvailable() && !planOpen()) {
+      <button class="plan-toggle primary" type="button" (click)="descend.emit()">
+        Спуститися сюди в 3D
+      </button>
     }
-  }
-  @if (planAvailable()) {
-    <button
-      class="plan-toggle"
-      type="button"
-      [attr.aria-pressed]="planOpen()"
-      (click)="planToggle.emit()"
-    >
-      {{ planOpen() ? 'Повернутися до карти' : 'Роздивитися план' }}
-    </button>
-  }
+    @if (planAvailable()) {
+      <button
+        class="plan-toggle secondary"
+        type="button"
+        [attr.aria-pressed]="planOpen()"
+        (click)="planToggle.emit()"
+      >
+        {{ planOpen() ? 'Повернутися до карти' : 'Роздивитися план' }}
+      </button>
+    }
+    @if (storyAvailable() && !planOpen()) {
+      <button class="plan-toggle story" type="button" (click)="storyReplay.emit()">
+        {{ storyLabel() }}
+      </button>
+      @if (storyNote()) {
+        <small class="story-note">{{ storyNote() }}</small>
+      }
+    }
+  </div>
   @if (!planOpen()) {
     <dl class="meta">
       <dt>Існування</dt>
       <dd>{{ spanLabel() }}</dd>
     </dl>
-
-    <p class="summary">{{ place().summary }}</p>
 
     @if (relatedBattles().length) {
       <div class="group">

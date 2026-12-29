@@ -8,6 +8,14 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   templateUrl: './app.html',
 })
 export class App {
+  protected closeMobileMenu(menu: HTMLDetailsElement, event: Event): void {
+    if (menu.open) {
+      event.preventDefault();
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  }
+
   protected readonly nav = [
     { link: '/', label: 'Карта', exact: true },
     { link: '/mistsia', label: 'Місця', exact: false },

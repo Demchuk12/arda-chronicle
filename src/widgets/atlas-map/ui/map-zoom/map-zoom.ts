@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { ArdaIcon, type ArdaIconName } from '@shared/ui';
 
 export type MapStyle = 'relief' | 'engraving';
 export type MapLayer = 'realms' | 'roads' | 'battles' | 'labels';
@@ -10,15 +11,16 @@ export const DEFAULT_LAYERS: Readonly<Record<MapLayer, boolean>> = {
   labels: true,
 };
 
-const LAYER_OPTIONS: readonly { id: MapLayer; label: string }[] = [
-  { id: 'realms', label: 'Кордони держав' },
-  { id: 'roads', label: 'Дороги' },
-  { id: 'battles', label: 'Битви' },
-  { id: 'labels', label: 'Географічні підписи' },
+const LAYER_OPTIONS: readonly { id: MapLayer; label: string; icon: ArdaIconName }[] = [
+  { id: 'realms', label: 'Кордони держав', icon: 'borders' },
+  { id: 'roads', label: 'Дороги', icon: 'roads' },
+  { id: 'battles', label: 'Битви', icon: 'battle' },
+  { id: 'labels', label: 'Географічні підписи', icon: 'labels' },
 ];
 
 @Component({
   selector: 'ac-map-zoom',
+  imports: [ArdaIcon],
   templateUrl: './map-zoom.html',
   styleUrl: './map-zoom.scss',
   host: { role: 'group', 'aria-label': 'Інструменти карти' },

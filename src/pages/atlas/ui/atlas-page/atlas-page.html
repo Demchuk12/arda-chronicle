@@ -1,11 +1,9 @@
-<ac-place-search
-  class="map-search"
-  [date]="date()"
-  [inert]="diving() || !!city() || cinematic()"
-  (placeSelected)="jumpToPlace($event)"
-  (dateSelected)="jumpToDate($event)"
-/>
-<div class="area" [inert]="diving()">
+<div
+  class="area"
+  [class.has-selection]="!cinematic() && !diving() && !city() && !!selectedPlace()"
+  [class.plan-open]="map.planOpen()"
+  [inert]="diving()"
+>
   <ac-atlas-map
     #map
     [atlas]="atlas"
@@ -17,6 +15,14 @@
     (placeSelect)="togglePlace($event)"
     (viewReset)="clearPlace()"
     (cinematicChange)="setCinematic($event)"
+  />
+  <ac-place-search
+    class="map-search"
+    [date]="date()"
+    [inert]="diving() || !!city() || cinematic()"
+    (placeSelected)="jumpToPlace($event)"
+    (dateSelected)="jumpToDate($event)"
+    (layoutChanged)="map.relayout()"
   />
   <div
     [hidden]="map.planOpen() || cinematic()"

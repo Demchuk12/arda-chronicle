@@ -2,6 +2,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   block-size: 100dvh;
+  min-inline-size: 0;
 }
 
 /* A historical passage is an in-app scene; keep the browser's own fullscreen off. */
@@ -18,50 +19,152 @@
 
 .header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--vd-space-2) var(--vd-space-6);
-  padding: var(--vd-space-3) var(--vd-space-6);
+  gap: 1.25rem;
+  padding-inline: 1rem;
+  min-block-size: 3.25rem;
+  border-block-end: 1px solid var(--ac-rule);
+  background: var(--ac-paper);
 }
 
 .brand {
-  font-size: var(--vd-text-xl);
-  letter-spacing: 0.2em;
-  color: var(--vd-color-text);
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  white-space: nowrap;
+  font-size: 1.35rem;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  color: var(--ac-ink);
   text-decoration: none;
+}
+
+.header nav {
+  min-inline-size: 0;
 }
 
 .nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--vd-space-4);
+  align-items: stretch;
+  gap: clamp(0.4rem, 1.5vw, 1.25rem);
   margin: 0;
   padding: 0;
   list-style: none;
-
-  // Wrap navigation naturally on a narrow phone.
-  @media (width < 30rem) {
-    column-gap: var(--vd-space-3);
-    font-size: var(--vd-text-sm);
-  }
+  font:
+    500 0.9rem/1.25 system-ui,
+    sans-serif;
 
   a {
-    color: var(--vd-color-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 3.25rem;
+    padding-inline: 0.2rem;
+    border-block-end: 2px solid transparent;
+    color: var(--ac-ink);
     text-decoration: none;
+    white-space: nowrap;
 
     &:hover,
     &.active {
-      color: var(--vd-color-text-accent);
+      color: var(--ac-cinnabar);
     }
 
     &.active {
-      text-decoration: underline;
-      text-underline-offset: 0.3em;
+      border-block-end-color: var(--ac-cinnabar);
+      font-weight: 650;
+    }
+  }
+}
+
+.mobile-nav {
+  display: none;
+}
+
+@media (width < 48rem) {
+  .header {
+    position: relative;
+    z-index: 8;
+    min-block-size: 3rem;
+    padding-inline: 0.65rem;
+  }
+  .brand {
+    font-size: 1.2rem;
+  }
+  .desktop-nav {
+    display: none;
+  }
+  .mobile-nav {
+    display: block;
+
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-block-size: 2.75rem;
+      padding-inline: 0.45rem;
+      list-style: none;
+      font:
+        550 0.9rem/1 system-ui,
+        sans-serif;
+      color: var(--ac-ink);
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      svg {
+        inline-size: 1.3rem;
+        block-size: 1.3rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+      }
+    }
+
+    &[open] summary {
+      color: var(--ac-cinnabar);
+    }
+
+    nav {
+      position: absolute;
+      inset-inline-end: 0.65rem;
+      inset-block-start: 100%;
+      min-inline-size: 12rem;
+      max-inline-size: calc(100vw - 1.3rem);
+      max-block-size: calc(100dvh - 3.5rem);
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: var(--ac-paper);
+      border: 1px solid var(--ac-rule);
+      border-radius: 3px;
+      box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+    }
+    .nav {
+      display: grid;
+      gap: 0;
+
+      a {
+        justify-content: flex-start;
+        padding: 0.65rem 0.85rem;
+        min-block-size: 2.75rem;
+        border-block-end: 0;
+        border-inline-start: 2px solid transparent;
+
+        &.active {
+          border-inline-start-color: var(--ac-cinnabar);
+          background: color-mix(in srgb, var(--ac-ink) 7%, var(--ac-paper));
+        }
+      }
     }
   }
 }
 
 .main {
+  min-inline-size: 0;
+  min-block-size: 0;
   overflow: auto;
 }

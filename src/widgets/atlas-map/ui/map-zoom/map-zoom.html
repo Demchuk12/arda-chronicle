@@ -1,23 +1,5 @@
 <button
   type="button"
-  class="plus"
-  (click)="changeScale.emit(1.6)"
-  aria-label="Наблизити"
-  title="Наблизити"
->
-  +
-</button>
-<button
-  type="button"
-  class="minus"
-  (click)="changeScale.emit(1 / 1.6)"
-  aria-label="Віддалити"
-  title="Віддалити"
->
-  −
-</button>
-<button
-  type="button"
   class="reset"
   (click)="resetRequested.emit()"
   aria-label="Огляд епохи"
@@ -51,6 +33,7 @@
           [disabled]="!reliefAvailable()"
           (change)="changeStyle.emit('relief')"
         />
+        <ac-icon name="relief" />
         Рельєф
       </label>
       <label>
@@ -60,6 +43,7 @@
           [checked]="styleChoice() === 'engraving'"
           (change)="changeStyle.emit('engraving')"
         />
+        <ac-icon name="map" />
         Гравюра
       </label>
       @if (!reliefAvailable()) {
@@ -75,6 +59,7 @@
             [checked]="layers()[option.id]"
             (change)="changeLayer.emit(option.id)"
           />
+          <ac-icon [name]="option.icon" />
           {{ option.label }}
         </label>
       }
@@ -82,3 +67,21 @@
     <p class="note">Шари не вимикають позначок поселень.</p>
   </div>
 </details>
+<button
+  type="button"
+  class="plus"
+  (click)="changeScale.emit(1.6)"
+  aria-label="Наблизити"
+  title="Наблизити"
+>
+  +
+</button>
+<button
+  type="button"
+  class="minus"
+  (click)="changeScale.emit(1 / 1.6)"
+  aria-label="Віддалити"
+  title="Віддалити"
+>
+  −
+</button>

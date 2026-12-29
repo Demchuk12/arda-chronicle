@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ArdaIcon } from '@shared/ui';
 import { BATTLES } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
 import { placeNameAt, type PlaceEntry, type PlaceKind } from '@entities/place';
@@ -19,7 +20,7 @@ const KIND_LABELS: Readonly<Record<PlaceKind, string>> = {
 /** Side panel (desktop) or bottom sheet (mobile) shown when a place is selected on the atlas. */
 @Component({
   selector: 'ac-place-panel',
-  imports: [RouterLink],
+  imports: [RouterLink, ArdaIcon],
   templateUrl: './place-panel.html',
   styleUrl: './place-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

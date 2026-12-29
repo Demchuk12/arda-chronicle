@@ -3,27 +3,17 @@
   block-size: 100%;
 }
 
-/* Outer rule with graduation ticks, the way an atlas sheet is bounded. */
+/* One uninterrupted cartographic workspace. Controls float over real map content. */
 .frame {
-  --tick: var(--ac-ink) 0 1px, transparent 1px 28px;
-
   position: relative;
   box-sizing: border-box;
   block-size: 100%;
-  padding: 9px;
-  border: 1px solid var(--ac-ink);
-  background:
-    repeating-linear-gradient(90deg, var(--tick)) top / 100% 7px no-repeat,
-    repeating-linear-gradient(90deg, var(--tick)) bottom / 100% 7px no-repeat,
-    repeating-linear-gradient(0deg, var(--tick)) left / 7px 100% no-repeat,
-    repeating-linear-gradient(0deg, var(--tick)) right / 7px 100% no-repeat;
 }
 
 .sheet {
   position: relative;
   block-size: 100%;
   overflow: hidden;
-  border: 1px solid var(--ac-ink);
   background: var(--ac-sea);
 }
 

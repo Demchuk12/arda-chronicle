@@ -1,68 +1,150 @@
 .panel {
   position: absolute;
-  inset-block-start: 6.5rem;
-  inset-inline-end: var(--vd-space-6);
-  inline-size: min(21rem, calc(100% - var(--vd-space-8)));
+  inset-block-start: 4.3rem;
+  inset-inline-end: 4.25rem;
+  inline-size: min(22rem, calc(100% - 5rem));
   max-block-size: calc(100% - 8rem);
   overflow-y: auto;
-  padding: var(--vd-space-4) var(--vd-space-5);
-  border: 1px solid var(--ac-ink);
+  overscroll-behavior: contain;
+  padding: 0.8rem 1rem 1rem;
+  border: 1px solid var(--ac-rule);
+  border-radius: 3px;
   background: var(--ac-paper);
+  color: var(--ac-ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
   z-index: 2;
+  font: 0.95rem/1.45 var(--map-ui-font, system-ui, sans-serif);
 }
 
 .head {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: -0.8rem;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--vd-space-3);
-  padding-block-end: var(--vd-space-3);
+  gap: 0.4rem;
+  padding-block: 0.35rem 0.5rem;
+  margin-block-start: -0.35rem;
   border-block-end: 1px solid var(--ac-rule);
+  background: var(--ac-paper);
 }
 
 .kind {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  --ac-icon-size: 1.05rem;
   color: var(--ac-cinnabar);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 .name {
-  margin: var(--vd-space-1) 0 0;
-  font-size: var(--vd-text-xl);
-  font-weight: 600;
-  line-height: 1.2;
+  margin: 0.05rem 0 0;
+  font:
+    600 1.65rem/1.15 'EB Garamond',
+    Georgia,
+    serif;
 }
 
 .original {
   color: var(--ac-muted);
-  font-style: italic;
-  font-size: var(--vd-text-sm);
+  font:
+    italic 1.02rem/1.25 'EB Garamond',
+    Georgia,
+    serif;
 }
 
 .close {
-  inline-size: 2rem;
-  block-size: 2rem;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
   padding: 0;
-  border: 1px solid var(--ac-rule);
+  border: 1px solid transparent;
+  border-radius: 2px;
   background: transparent;
   color: var(--ac-ink);
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
 
   &:hover {
+    border-color: var(--ac-rule);
+    color: var(--ac-cinnabar);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ac-cinnabar);
+    outline-offset: -2px;
+  }
+}
+
+.summary {
+  margin: 0.65rem 0 0.7rem;
+  line-height: 1.45;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.plan-toggle {
+  min-block-size: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--ac-ink);
+  border-radius: 2px;
+  color: var(--ac-ink);
+  background: transparent;
+  cursor: pointer;
+  font: 550 0.88rem/1.3 var(--map-ui-font, system-ui, sans-serif);
+
+  &:hover {
     border-color: var(--ac-cinnabar);
     color: var(--ac-cinnabar);
   }
+  &:focus-visible {
+    outline: 2px solid var(--ac-cinnabar);
+    outline-offset: 2px;
+  }
+}
+
+.plan-toggle.primary,
+.plan .plan-toggle {
+  background: var(--ac-ink);
+  color: var(--ac-paper);
+
+  &:hover {
+    color: var(--ac-paper);
+    background: var(--ac-cinnabar);
+    border-color: var(--ac-cinnabar);
+  }
+}
+
+.plan-toggle.story {
+  flex-basis: 100%;
+  text-align: start;
+}
+
+.story-note {
+  flex-basis: 100%;
+  display: block;
+  color: var(--ac-muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
 }
 
 .meta {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: var(--vd-space-1) var(--vd-space-3);
-  margin: var(--vd-space-3) 0;
-  padding-block-end: var(--vd-space-3);
-  border-block-end: 1px solid var(--ac-rule);
-  font-size: var(--vd-text-sm);
+  gap: 0.3rem 0.75rem;
+  margin: 0.8rem 0 0.65rem;
+  padding-block: 0.65rem;
+  border-block: 1px solid var(--ac-rule);
+  font-size: 0.84rem;
 
   dt {
     color: var(--ac-muted);
@@ -73,28 +155,25 @@
   }
 }
 
-.summary {
-  margin: 0 0 var(--vd-space-3);
-  line-height: 1.5;
-}
-
 .group {
-  margin-block-end: var(--vd-space-3);
+  margin-block-end: 0.65rem;
 }
 
 .label {
   color: var(--ac-muted);
-  margin-block-end: var(--vd-space-1);
+  margin-block-end: 0.15rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--vd-space-1) var(--vd-space-3);
+  gap: 0.15rem 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--vd-text-sm);
+  font-size: 0.85rem;
 
   a {
     color: var(--ac-ink);
@@ -110,77 +189,73 @@
 }
 
 .foot {
-  padding-block-start: var(--vd-space-3);
+  padding-block-start: 0.6rem;
   border-block-start: 1px solid var(--ac-rule);
 }
 
 .more {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
   color: var(--ac-cinnabar);
   font-weight: 600;
   text-decoration: none;
-
   &:hover {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
 }
 
-@media (width < 48rem) {
-  .panel {
-    inset-block-start: auto;
-    inset-block-end: var(--vd-space-3);
-    inset-inline: var(--vd-space-3);
-    inline-size: auto;
-    max-block-size: 55%;
-    padding: var(--vd-space-3) var(--vd-space-4);
-  }
-}
-
-.plan-toggle {
-  margin-block-start: var(--vd-space-3);
-  margin-inline-end: var(--vd-space-2);
-  padding: 0.5rem 0.85rem;
-  background: var(--ac-ink);
-  color: var(--ac-paper);
-  border: 1px solid var(--ac-ink);
-  cursor: pointer;
-  font: inherit;
-  &:hover {
-    background: var(--ac-cinnabar);
-  }
-}
 .plan .original {
   display: none;
 }
+
+@media (width >= 78rem) {
+  .panel {
+    inset-block-start: var(--map-ui-gap, 0.75rem);
+  }
+}
+
 @media (width < 48rem) {
-  .plan {
-    padding: 0.5rem 0.75rem;
+  .panel {
+    inset-block-start: auto;
+    inset-block-end: var(--map-ui-gap, 0.5rem);
+    inset-inline: var(--map-ui-gap, 0.5rem);
+    inline-size: auto;
+    max-block-size: min(42%, 23rem);
+    padding: 0.55rem 0.75rem 0.7rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ac-muted) var(--ac-paper);
+  }
+
+  .head {
+    inset-block-start: -0.55rem;
+  }
+
+  .name {
+    font-size: 1.45rem;
+  }
+
+  .panel.plan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem;
+    align-items: center;
+
     .head {
+      position: static;
       border: 0;
       padding: 0;
+      margin: 0;
     }
     .kind {
       display: none;
     }
     .name {
-      font-size: 1rem;
-      margin: 0;
+      font-size: 1.1rem;
     }
     .plan-toggle {
-      padding: 0.25rem 0.6rem;
-      margin: 0;
+      padding-inline: 0.55rem;
     }
   }
-}
-
-@media (width >= 48rem) {
-  .panel.plan {
-    inset-block-start: 8rem;
-  }
-}
-
-.story-note {
-  display: block;
-  margin: 0 0 0.75rem;
-  line-height: 1.25;
 }

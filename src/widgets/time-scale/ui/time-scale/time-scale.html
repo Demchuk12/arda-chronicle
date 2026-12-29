@@ -8,11 +8,13 @@
           class="era"
           [style.flex-grow]="era.weight"
           [attr.aria-pressed]="era.id === date().era"
+          [attr.aria-label]="era.label + (era.name.endsWith('епоха') ? ' епоха' : '')"
+          [title]="era.name"
           (click)="pickEra(era)"
         >
-          {{ era.label }}
-          @if (era.name.endsWith('епоха')) {
-            <span class="vd-visually-hidden"> епоха</span>
+          <span class="era-name">{{ era.label }}</span>
+          @if (era.id === 'YL') {
+            <span class="era-short" aria-hidden="true">Світл.</span>
           }
         </button>
       }
