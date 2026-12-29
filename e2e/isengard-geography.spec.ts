@@ -78,7 +78,12 @@ test('the named valley, bridge, Ring and Treegarth respect the chosen year and l
   await expect(page.locator('.ac-note')).toContainText('серпні 3019');
   await page.getByRole('link', { name: 'Ортанк', exact: true }).click();
   await expect(page).toHaveURL(/mistsia\/orthanc/);
-  await page.getByRole('link', { name: 'Ізенґарда', exact: true }).click();
+  // Angular updates the URL before the reused route's content has rendered.
+  // Wait for the actual destination page, not a same-named link in the old one.
+  await expect(page.getByRole('heading', { level: 1, name: 'Ортанк' })).toBeVisible();
+  const modelLink = page.getByRole('link', { name: 'Ізенґарда', exact: true });
+  await expect(modelLink).toHaveAttribute('href', '/mistsia/isengard');
+  await modelLink.click();
   await expect(page).toHaveURL(/mistsia\/isengard/);
   await page.goto('/?t=FO-1&place=orthanc');
   await expect(page.getByRole('complementary', { name: 'Ортанк' })).toBeVisible();

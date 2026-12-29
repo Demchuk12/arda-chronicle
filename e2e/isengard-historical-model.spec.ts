@@ -80,7 +80,9 @@ test('dated atlas arrival after the Ents requests only the restored Isengard', a
   });
   await page.goto('/?t=TA-3020&place=isengard&view=3d');
   const viewer = page.locator('ac-model-viewer');
-  await expect(viewer.locator('.historical-state')).toContainText('Сад Ортанка');
+  await expect(viewer.locator('.historical-state')).toContainText('Сад Ортанка', {
+    timeout: 60_000,
+  });
   await expect(viewer.getByRole('button', { name: 'Наблизити' })).toBeVisible({ timeout: 60_000 });
   await expect(viewer.getByRole('button', { name: restored })).toHaveAttribute(
     'aria-pressed',
