@@ -1,0 +1,105 @@
+<aside class="snapshot-panel" aria-label="Порівняння історичних станів">
+  @if (pair(); as selected) {
+    <header class="head active-head">
+      <button type="button" class="icon-button" aria-label="До списку порівнянь" (click)="back()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+      </button>
+      <div class="title-group">
+        <p class="eyebrow">Порівняння станів</p>
+        <h2 #panelTitle tabindex="-1" class="title">{{ selected.title }}</h2>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Закрити порівняння"
+        (click)="closed.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div class="snapshot-switch" role="group" aria-label="Історичний стан карти">
+      <button
+        type="button"
+        class="snapshot-side"
+        [attr.aria-pressed]="side() === 'before'"
+        (click)="sideSelected.emit('before')"
+      >
+        <span class="side-title">До</span>
+        <span class="side-date">{{ formatDate(selected.from) }}</span>
+      </button>
+      <button
+        type="button"
+        class="snapshot-side"
+        [attr.aria-pressed]="side() === 'after'"
+        (click)="sideSelected.emit('after')"
+      >
+        <span class="side-title">Після</span>
+        <span class="side-date">{{ formatDate(selected.to) }}</span>
+      </button>
+    </div>
+    <div class="action-row">
+      <small class="same-view">Той самий ракурс</small>
+      <button type="button" class="share-button" (click)="shareRequested.emit()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 16V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2" />
+        </svg>
+        Поділитися видом
+      </button>
+    </div>
+    <div class="scroll-area">
+      <article>
+        <p class="event-date">Подія: {{ selected.dateLabel }}</p>
+        <p class="summary">{{ selected.summary }}</p>
+        <div class="uncertainty">
+          <h3>Як читати порівняння</h3>
+          <p>{{ selected.note }}</p>
+        </div>
+        <div class="sources">
+          <h3>Джерела</h3>
+          <ul>
+            @for (source of selected.sources; track source.book + source.section) {
+              <li>{{ bookTitles[source.book] }} · {{ source.section }}</li>
+            }
+          </ul>
+        </div>
+      </article>
+    </div>
+  } @else {
+    <header class="head list-head">
+      <div class="title-group">
+        <p class="eyebrow">Побачити зміни світу</p>
+        <h2 #panelTitle tabindex="-1" class="title">Порівняння історичних станів</h2>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Закрити порівняння"
+        (click)="closed.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div class="scroll-area">
+      <p class="intro">Оберіть подію, щоб зіставити карту до й після змін у тому самому ракурсі.</p>
+      <ul class="snapshot-list">
+        @for (item of pairs; track item.id) {
+          <li>
+            <button type="button" class="snapshot-choice" (click)="selectPair(item.id)">
+              <span class="choice-text">
+                <span class="choice-title">{{ item.title }}</span>
+                <span class="choice-event">{{ item.dateLabel }}</span>
+                <span class="choice-range">
+                  {{ formatDate(item.from) }}
+                  <span aria-hidden="true">→</span>
+                  {{ formatDate(item.to) }}
+                </span>
+              </span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="intro footnote">Дати позначають стани атласу, а не точну мить історичної зміни.</p>
+    </div>
+  }
+</aside>

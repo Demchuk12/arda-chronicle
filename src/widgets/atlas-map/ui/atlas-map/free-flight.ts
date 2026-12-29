@@ -1,4 +1,6 @@
 import type { CameraKeyframe } from '@entities/atlas';
+import type { CameraLink } from '@features/historical-snapshots';
+import { sameCameraPosition } from './map-camera';
 import { clampExplorationView, type ExplorationView } from '../../lib/exploration-lens';
 
 export type FreeFlightAction =
@@ -42,6 +44,17 @@ export function flightKeyAction(key: string): MotionAction | undefined {
 /** Begin at the ordinary map's target, not at an invented landmark or height. */
 export function flightFromMap(view: CameraKeyframe): ExplorationView {
   return clampExplorationView({ ...view, tilt: 0.66, bearing: 0, explore: true });
+}
+
+/** Explicit links carry the internal radians; plan-only links use the
+ * ordinary flight starting orientation rather than interpreting zero as tilt. */
+export function flightFromLink(camera: CameraLink): ExplorationView {
+  return clampExplorationView({
+    ...camera,
+    tilt: camera.tilt ?? 0.66,
+    bearing: camera.bearing ?? 0,
+    explore: true,
+  });
 }
 
 /** Horizontal and vertical movement is measured in the camera's screen plane.
@@ -137,7 +150,7 @@ function browserClock(): FlightClock {
 /** A short, damped interpolation to a user-controlled target. It never runs
  * endlessly at rest, overshoots bounds or advances the historical story clock. */
 export class FreeFlightController {
-  private readonly initial: ExplorationView;
+  private initial: ExplorationView;
   private current: ExplorationView;
   private target: ExplorationView;
   private readonly held = new Set<MotionAction>();
@@ -149,8 +162,9 @@ export class FreeFlightController {
     mapView: CameraKeyframe,
     private readonly changed: (view: ExplorationView) => void,
     private readonly clock: FlightClock = browserClock(),
+    explicit?: CameraLink,
   ) {
-    this.initial = flightFromMap(mapView);
+    this.initial = explicit ? flightFromLink(explicit) : flightFromMap(mapView);
     this.current = this.initial;
     this.target = this.initial;
     this.changed(this.current);
@@ -158,6 +172,23 @@ export class FreeFlightController {
 
   get view(): ExplorationView {
     return this.current;
+  }
+
+  /** Navigation/restoration is exact, not a damped user command. Cancel
+   * earlier held keys and make reset return to the newly requested anchor. */
+  setPose(camera: CameraLink): void {
+    if (this.disposed) return;
+    const next = flightFromLink(camera);
+    if (
+      sameCameraPosition(this.current, next) &&
+      Math.abs(this.current.tilt - next.tilt) <= 0.0001 &&
+      Math.abs(bearingDelta(this.current.bearing, next.bearing)) <= 0.0001
+    )
+      return;
+    this.stopMotion();
+    this.initial = next;
+    this.target = next;
+    this.publish(next);
   }
 
   command(action: FreeFlightAction): void {

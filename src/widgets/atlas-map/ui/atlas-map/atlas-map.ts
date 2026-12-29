@@ -33,6 +33,8 @@ import {
   type AtlasTrip,
 } from '@entities/atlas';
 import { NAMES } from '@shared/config';
+import { encodeCameraLink, type CameraLink } from '@features/historical-snapshots';
+import { mapCameraFromTransform, sameCameraPosition, transformForCamera } from './map-camera';
 import { compareDates, type ArdaDate } from '@shared/lib';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, zoomTransform, type ZoomTransform, type ZoomBehavior } from 'd3-zoom';
@@ -121,6 +123,17 @@ export class AtlasMap {
   private readonly journey = signal<Journey | undefined>(undefined);
   private mapView: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
   private view: CameraKeyframe = this.mapView;
+  readonly cameraRequest = input<CameraLink>();
+  private applyMapCamera?: (camera: CameraLink, force?: boolean) => void;
+  private lastCameraRequest?: string;
+
+  /** Actual map or live flight pose, not the route's original request. */
+  cameraPose(): CameraLink {
+    const flight = this.flight?.view;
+    return flight
+      ? { x: flight.x, y: flight.y, span: flight.span, tilt: flight.tilt, bearing: flight.bearing }
+      : { x: this.mapView.x, y: this.mapView.y, span: this.mapView.span };
+  }
   readonly exploring = input(false);
   readonly exploreRequested = output<void>();
   readonly exploreUnavailable = output<void>();
@@ -604,9 +617,10 @@ export class AtlasMap {
           const [[x, y], [right, bottom]] = visible();
           const transform = event.transform;
           this.mapView = {
-            x: transform.invertX((x + right) / 2),
-            y: transform.invertY((y + bottom) / 2),
-            span: (right - x) / transform.k,
+            ...mapCameraFromTransform(transform, [
+              [x, y],
+              [right, bottom],
+            ]),
             tilt: 0,
           };
           if (!untracked(this.flightRunning)) this.view = this.mapView;
@@ -758,6 +772,17 @@ export class AtlasMap {
         fit();
       };
       this.focusGuided = focusGuided;
+      this.applyMapCamera = (camera, force = false) => {
+        if (!force && sameCameraPosition(this.mapView, camera)) return;
+        initial = false;
+        const extent = visible();
+        const transform = zoomer.constrain()(
+          transformForCamera(camera, extent, zoomer.scaleExtent()),
+          extent,
+          zoomer.translateExtent(),
+        );
+        selection.call(zoomer.transform, transform);
+      };
       const guide = untracked(this.guidedRoute);
       const guideKey = guidedRouteKey(guide, untracked(this.date));
       if (guide && guideKey) {
@@ -799,6 +824,12 @@ export class AtlasMap {
           else selection.call(zoomer.translateBy, 0, 0);
           return;
         }
+        if (untracked(this.cameraRequest)) {
+          // A changed viewport should preserve the *current* world pose, not
+          // the link originally visited before the user panned.
+          this.applyMapCamera?.(this.mapView, true);
+          return;
+        }
         if (initial) fit();
         else selection.call(zoomer.translateBy, 0, 0);
         focusSelected();
@@ -820,6 +851,8 @@ export class AtlasMap {
         this.focusSelected = undefined;
         this.focusGuided = undefined;
         this.restoreMapCamera = undefined;
+        this.applyMapCamera = undefined;
+        this.lastCameraRequest = undefined;
         this.cancelGuidedGlide();
         resize.disconnect();
         selection.on('.zoom', null).on('.fit', null);
@@ -829,7 +862,7 @@ export class AtlasMap {
       const slug = this.selected();
       untracked(() => {
         if (this.planOpen()) this.togglePlan();
-        if (slug && !this.flightRunning()) this.focusSelected?.();
+        if (slug && !this.flightRunning() && !this.cameraRequest()) this.focusSelected?.();
       });
     });
     afterRenderEffect(() => {
@@ -858,6 +891,25 @@ export class AtlasMap {
           .nativeElement.querySelector<SVGElement>(`[data-guided-stop-index="${guide.stopIndex}"]`)
           ?.focus({ preventScroll: true });
       }
+    });
+    afterRenderEffect(() => {
+      const camera = this.cameraRequest();
+      const date = this.date();
+      const west = this.west();
+      const guided = this.guidedActive();
+      if (!camera || guided) {
+        this.lastCameraRequest = undefined;
+        return;
+      }
+      const value = encodeCameraLink(camera);
+      if (!value) return;
+      const key = `${date.era}:${date.year}:${west}:${value}`;
+      if (key === this.lastCameraRequest) return;
+      this.lastCameraRequest = key;
+      untracked(() => {
+        if (this.flight) this.flight.setPose(camera);
+        else this.applyMapCamera?.(camera);
+      });
     });
     let consumed: ReturnType<typeof this.trip>;
     afterRenderEffect(() => {
@@ -946,11 +998,16 @@ export class AtlasMap {
     // pose still belongs to the map and is restored unchanged on return.
     const place = this.places().find((item) => item.slug === this.selected() && item.shown);
     const start = place ? { ...this.mapView, x: place.x, y: place.y } : this.mapView;
-    this.flight = new FreeFlightController(start, (view) => {
-      this.view = view;
-      this.flightView.set(view);
-      this.journey()?.redraw();
-    });
+    this.flight = new FreeFlightController(
+      start,
+      (view) => {
+        this.view = view;
+        this.flightView.set(view);
+        this.journey()?.redraw();
+      },
+      undefined,
+      this.cameraRequest(),
+    );
   }
 
   private leaveFlight(): void {

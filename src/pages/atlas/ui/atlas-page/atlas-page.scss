@@ -82,33 +82,6 @@
   font: 0.72rem/1.2 var(--map-ui-font);
 }
 
-.journey-launch {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-block-size: 2.75rem;
-  margin-block-start: 0.28rem;
-  padding: 0.35rem 0.2rem 0.15rem;
-  border: 0;
-  border-block-start: 1px solid var(--ac-divider);
-  background: transparent;
-  color: var(--ac-ink);
-  text-align: start;
-  font: 600 0.88rem/1.4 var(--map-ui-font);
-  pointer-events: auto;
-  cursor: pointer;
-
-  &:hover,
-  &[aria-expanded='true'] {
-    color: var(--ac-cinnabar);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ac-cinnabar);
-    outline-offset: -2px;
-  }
-}
-
 .guided-panel {
   position: absolute;
   inset-block-start: 4.3rem;

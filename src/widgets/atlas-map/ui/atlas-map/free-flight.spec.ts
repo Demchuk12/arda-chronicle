@@ -4,6 +4,7 @@ import { EXPLORATION_LIMITS, type ExplorationView } from '../../lib/exploration-
 import {
   blendFlight,
   flightFromMap,
+  flightFromLink,
   flightKeyAction,
   FreeFlightController,
   panFlight,
@@ -107,6 +108,37 @@ describe('interactive atlas flight', () => {
     clock.advance(100);
     expect(published).toHaveLength(count);
     expect(clock.pending()).toBe(0);
+  });
+
+  it('restores explicit map or oblique links and cancels stale held motion', () => {
+    const clock = fakeClock();
+    const link = { x: 450, y: 490, span: 720, tilt: 0.7, bearing: -1.2 };
+    const controller = new FreeFlightController(map, () => undefined, clock, link);
+    expect(controller.view).toEqual(flightFromLink(link));
+    controller.press('pan-up');
+    clock.advance(10);
+    expect(clock.pending()).toBe(1);
+    const second = { x: -340, y: 600, span: 500 };
+    controller.setPose(second);
+    expect(controller.view).toEqual(flightFromLink(second));
+    expect(controller.view.tilt).toBe(0.66);
+    expect(clock.pending()).toBe(0);
+    clock.advance(30);
+    expect(controller.view).toEqual(flightFromLink(second));
+    controller.command('zoom-in');
+    clock.advance(100);
+    controller.command('reset');
+    clock.advance(100);
+    expect(controller.view).toEqual(flightFromLink(second));
+  });
+
+  it('does not snap a live camera when its own rounded share URL is published', () => {
+    const clock = fakeClock(true);
+    const link = { x: 450.004, y: 490.001, span: 720.003, tilt: 0.70001, bearing: -1.20002 };
+    const controller = new FreeFlightController(map, () => undefined, clock, link);
+    const actual = controller.view;
+    controller.setPose({ x: 450, y: 490, span: 720, tilt: 0.7, bearing: -1.2 });
+    expect(controller.view).toBe(actual);
   });
 
   it('reduced motion applies keyboard and phone control changes immediately', () => {

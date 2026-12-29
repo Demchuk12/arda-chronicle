@@ -16,6 +16,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
 import { AMAN, journeyChapters, existsAt, type AtlasTrip } from '@entities/atlas';
 import { findGuidedJourney } from '@features/guided-journey';
+import {
+  clampCameraLink,
+  decodeCameraLink,
+  encodeCameraLink,
+  findSnapshotPair,
+  type CameraLink,
+} from '@features/historical-snapshots';
 import { placeBySlug, placeVisibleAt, type PlaceSearchHit } from '@entities/place';
 import {
   DEFAULT_DATE,
@@ -30,6 +37,7 @@ import { ArdaIcon } from '@shared/ui';
 import { AtlasMap } from '@widgets/atlas-map';
 import { FreeFlightControls } from '@widgets/free-flight-controls';
 import { GuidedJourneyPanel } from '@widgets/guided-journey';
+import { HistoricalSnapshotPanel, type SnapshotSide } from '@widgets/historical-snapshot';
 import { hasHistoricalViews, hasModel } from '@widgets/model-viewer';
 import { PlacePanel } from '@widgets/place-panel';
 import { PlaceSearch } from '@widgets/place-search';
@@ -38,6 +46,12 @@ import { CityFlight } from '../city-flight/city-flight';
 import { buildAtlas } from '../../lib/build-atlas';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const CLEAR_SPECIAL = { journey: null, stop: null, snapshot: null, side: null, cam: null };
+
+/** A static comparison uses a flat camera even if an incoming link has orientation. */
+function planCamera(camera: CameraLink): CameraLink {
+  return { x: camera.x, y: camera.y, span: camera.span };
+}
 
 /** The map with the time scale and a separate, URL-addressable guided itinerary. */
 @Component({
@@ -48,12 +62,13 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
     CityFlight,
     FreeFlightControls,
     GuidedJourneyPanel,
+    HistoricalSnapshotPanel,
     PlacePanel,
     PlaceSearch,
     TimeScale,
   ],
   templateUrl: './atlas-page.html',
-  styleUrls: ['./atlas-page.scss', './atlas-flight.scss'],
+  styleUrls: ['./atlas-page.scss', './atlas-flight.scss', './atlas-snapshots.scss'],
   host: {
     '[class.cinematic]': 'cinematic()',
     '[class.exploring]': 'exploring()',
@@ -72,6 +87,9 @@ export class AtlasPage {
   readonly view = input<string>();
   readonly journey = input<string>();
   readonly stop = input<string>();
+  readonly snapshot = input<string>();
+  readonly side = input<string>();
+  readonly cam = input<string>();
 
   protected readonly hasModel = hasModel;
   protected readonly placeVisibleAt = placeVisibleAt;
@@ -85,16 +103,37 @@ export class AtlasPage {
   protected readonly guidedPanelOpen = computed(
     () => this.journey() === 'list' || !!this.activeJourney(),
   );
+  protected readonly activeSnapshot = computed(() =>
+    this.guidedPanelOpen() ? undefined : findSnapshotPair(this.snapshot() ?? ''),
+  );
+  protected readonly snapshotSide = computed<SnapshotSide>(() =>
+    this.side() === 'after' ? 'after' : 'before',
+  );
+  protected readonly snapshotPanelOpen = computed(
+    () => !this.guidedPanelOpen() && (this.snapshot() === 'list' || !!this.activeSnapshot()),
+  );
+  private readonly comparisonDate = computed(() => {
+    const snapshot = this.activeSnapshot();
+    return snapshot ? (this.snapshotSide() === 'before' ? snapshot.from : snapshot.to) : undefined;
+  });
   protected readonly exploring = computed(
-    () => this.view() === 'flight' && !this.guidedPanelOpen(),
+    () => this.view() === 'flight' && !this.guidedPanelOpen() && !this.snapshotPanelOpen(),
   );
   protected readonly flightUnavailable = signal(false);
   protected readonly guidedPlaying = signal(false);
   private readonly committed = computed(
-    () => this.activeStop()?.date ?? parseDate(this.t()) ?? DEFAULT_DATE,
+    () => this.activeStop()?.date ?? this.comparisonDate() ?? parseDate(this.t()) ?? DEFAULT_DATE,
   );
   protected readonly preview = signal<ArdaDate | undefined>(undefined);
   protected readonly date = computed(() => this.preview() ?? this.committed());
+  protected readonly cameraRequest = computed(() => {
+    if (this.guidedPanelOpen() || this.preview() || this.view() === '3d') return undefined;
+    const decoded = decodeCameraLink(this.cam()) ?? this.activeSnapshot()?.focus;
+    if (!decoded) return undefined;
+    return this.exploring() ? decoded : planCamera(decoded);
+  });
+  protected readonly shareLink = signal('');
+  protected readonly shareMessage = signal('');
   protected readonly guidedRoute = computed(() => {
     const journey = this.activeJourney();
     return journey && !this.preview() ? { journey, stopIndex: this.guidedIndex() } : undefined;
@@ -108,11 +147,15 @@ export class AtlasPage {
           .join(' · ')
       : '';
   });
-  protected readonly showWest = computed(
-    () => this.date().era === 'YL' || existsAt(AMAN.exists, this.date()),
-  );
+  protected readonly showWest = computed(() => {
+    const pair = this.activeSnapshot();
+    const western = (date: ArdaDate) => date.era === 'YL' || existsAt(AMAN.exists, date);
+    // The vanished western land must remain inside the same geographic
+    // viewport on both sides; after the event it is rendered as sea.
+    return pair ? western(pair.from) || western(pair.to) : western(this.date());
+  });
   protected readonly selected = computed(() =>
-    this.guidedPanelOpen() ? null : (this.place() ?? null),
+    this.guidedPanelOpen() || this.snapshotPanelOpen() ? null : (this.place() ?? null),
   );
   protected readonly selectedPlace = computed(() => {
     const slug = this.selected();
@@ -140,11 +183,16 @@ export class AtlasPage {
     afterRenderEffect(() => {
       this.guidedPanelOpen();
       this.activeJourney();
+      this.snapshotPanelOpen();
+      this.activeSnapshot();
+      this.shareLink();
       untracked(() => this.map().relayout());
     });
     this.router.events.pipe(takeUntilDestroyed(this.destroy)).subscribe((event) => {
-      if (event instanceof NavigationStart && event.navigationTrigger === 'popstate') {
-        this.pauseGuided();
+      if (event instanceof NavigationStart) {
+        this.shareLink.set('');
+        this.shareMessage.set('');
+        if (event.navigationTrigger === 'popstate') this.pauseGuided();
       }
     });
     const visibilityChanged = () => {
@@ -164,12 +212,57 @@ export class AtlasPage {
         (this.t() !== formatParam(stop.date) ||
           this.stop() !== stop.slug ||
           this.place() ||
-          this.view())
+          this.view() ||
+          this.snapshot() ||
+          this.side() ||
+          this.cam())
       ) {
         untracked(() => {
           this.preview.set(undefined);
           this.trip.set(undefined);
-          this.update({ t: formatParam(stop.date), stop: stop.slug, place: null, view: null });
+          this.update({
+            t: formatParam(stop.date),
+            stop: stop.slug,
+            place: null,
+            view: null,
+            snapshot: null,
+            side: null,
+            cam: null,
+          });
+        });
+      }
+    });
+
+    // A direct comparison link always selects the requested annual endpoint
+    // and its saved flat camera (or the preset's suggested framing).
+    effect(() => {
+      const pair = this.activeSnapshot();
+      const date = this.comparisonDate();
+      const side = this.snapshotSide();
+      if (!pair || !date) return;
+      const requested = decodeCameraLink(this.cam()) ?? pair.focus;
+      const encoded = requested ? (encodeCameraLink(planCamera(requested)) ?? null) : null;
+      if (
+        this.t() !== formatParam(date) ||
+        this.side() !== side ||
+        (this.cam() ?? null) !== encoded ||
+        this.place() ||
+        this.view() ||
+        this.journey() ||
+        this.stop()
+      ) {
+        untracked(() => {
+          this.preview.set(undefined);
+          this.trip.set(undefined);
+          this.update({
+            ...CLEAR_SPECIAL,
+            snapshot: pair.id,
+            side,
+            t: formatParam(date),
+            cam: encoded,
+            place: null,
+            view: null,
+          });
         });
       }
     });
@@ -252,11 +345,10 @@ export class AtlasPage {
     this.trip.set(undefined);
     this.update(
       {
+        ...CLEAR_SPECIAL,
         t: formatParam(this.committed()),
         view: 'flight',
         place: this.selected(),
-        journey: null,
-        stop: null,
       },
       false,
     );
@@ -264,13 +356,15 @@ export class AtlasPage {
 
   protected leaveFlight(): void {
     if (!this.exploring()) return;
-    void this.navigateGuided({ view: null }, true, '.flight-launch');
+    void this.navigateAtlas({ view: null, cam: null }, true, '.flight-launch');
   }
 
   protected onFlightUnavailable(): void {
     if (!this.exploring()) return;
     this.flightUnavailable.set(true);
-    this.update({ view: null });
+    const requested = decodeCameraLink(this.cam());
+    const cam = requested ? (encodeCameraLink(planCamera(requested)) ?? null) : null;
+    this.update({ view: null, cam });
   }
 
   protected canOpenFlightCity(slug: string | undefined): boolean {
@@ -282,7 +376,7 @@ export class AtlasPage {
     if (!this.exploring() || !slug || !this.canOpenFlightCity(slug)) return;
     this.dived = false;
     this.trip.set(undefined);
-    this.update({ view: '3d', place: slug, t: formatParam(this.committed()) }, false);
+    this.update({ view: '3d', place: slug, t: formatParam(this.committed()), cam: null }, false);
   }
 
   protected async descend(slug: string): Promise<void> {
@@ -304,7 +398,7 @@ export class AtlasPage {
     this.pauseGuided();
     this.preview.set(undefined);
     this.trip.set({ from, to: date });
-    this.update({ t: formatParam(date), place: null, view: null, journey: null, stop: null });
+    this.update({ ...CLEAR_SPECIAL, t: formatParam(date), place: null, view: null });
   }
 
   protected previewDate(date: ArdaDate): void {
@@ -318,7 +412,7 @@ export class AtlasPage {
     const date: ArdaDate = { era: 'TA', year: 2942 };
     this.preview.set(undefined);
     this.trip.set({ from: { era: 'TA', year: 2941 }, to: date });
-    this.update({ t: formatParam(date), place: 'esgaroth', view: null }, false);
+    this.update({ ...CLEAR_SPECIAL, t: formatParam(date), place: 'esgaroth', view: null }, false);
   }
 
   protected replayFiveArmies(): void {
@@ -342,11 +436,10 @@ export class AtlasPage {
     this.trip.set(undefined);
     this.update(
       {
+        ...CLEAR_SPECIAL,
         t: formatParam(hit.date),
         place: hit.place.slug,
         view: null,
-        journey: null,
-        stop: null,
       },
       false,
     );
@@ -359,11 +452,10 @@ export class AtlasPage {
     this.trip.set(undefined);
     this.update(
       {
+        ...CLEAR_SPECIAL,
         t: formatParam(date),
         place: place && placeVisibleAt(place, date) ? place.slug : null,
         view: null,
-        journey: null,
-        stop: null,
       },
       false,
     );
@@ -372,16 +464,21 @@ export class AtlasPage {
   protected togglePlace(slug: string): void {
     this.pauseGuided();
     this.update({
+      ...CLEAR_SPECIAL,
       place: slug === this.selected() ? null : slug,
       view: null,
-      journey: null,
-      stop: null,
     });
   }
 
   protected clearPlace(): void {
     this.pauseGuided();
-    this.update({ place: null, view: null });
+    // In a comparison, overview is a genuine manual reframe. Keep the
+    // selected pair and capture the new pose when the other side is opened.
+    this.update(
+      this.snapshotPanelOpen() || this.guidedPanelOpen()
+        ? { place: null, view: null }
+        : { place: null, view: null, cam: null },
+    );
   }
 
   protected toggleJourneys(): void {
@@ -392,8 +489,14 @@ export class AtlasPage {
     this.pauseGuided();
     this.preview.set(undefined);
     this.trip.set(undefined);
-    void this.navigateGuided(
-      { journey: 'list', stop: null, t: formatParam(this.committed()), place: null, view: null },
+    void this.navigateAtlas(
+      {
+        ...CLEAR_SPECIAL,
+        journey: 'list',
+        t: formatParam(this.committed()),
+        place: null,
+        view: null,
+      },
       false,
       '.journey-choice',
     );
@@ -406,8 +509,9 @@ export class AtlasPage {
     this.pauseGuided();
     this.preview.set(undefined);
     this.trip.set(undefined);
-    void this.navigateGuided(
+    void this.navigateAtlas(
       {
+        ...CLEAR_SPECIAL,
         journey: journey.slug,
         stop: stop.slug,
         t: formatParam(stop.date),
@@ -423,8 +527,14 @@ export class AtlasPage {
     this.pauseGuided();
     this.preview.set(undefined);
     this.trip.set(undefined);
-    void this.navigateGuided(
-      { journey: 'list', stop: null, t: formatParam(this.committed()), place: null, view: null },
+    void this.navigateAtlas(
+      {
+        ...CLEAR_SPECIAL,
+        journey: 'list',
+        t: formatParam(this.committed()),
+        place: null,
+        view: null,
+      },
       true,
       '.journey-choice',
     );
@@ -437,8 +547,9 @@ export class AtlasPage {
     if (!automatic) this.pauseGuided();
     this.preview.set(undefined);
     this.trip.set(undefined);
-    return this.navigateGuided(
+    return this.navigateAtlas(
       {
+        ...CLEAR_SPECIAL,
         journey: journey.slug,
         stop: stop.slug,
         t: formatParam(stop.date),
@@ -471,25 +582,171 @@ export class AtlasPage {
     this.pauseGuided();
     this.preview.set(undefined);
     this.trip.set(undefined);
-    void this.navigateGuided(
-      { journey: null, stop: null, t: formatParam(this.committed()), place: null, view: null },
+    void this.navigateAtlas(
+      { ...CLEAR_SPECIAL, t: formatParam(this.committed()), place: null, view: null },
       true,
       '.journey-launch',
     );
   }
 
+  protected toggleSnapshots(): void {
+    if (this.snapshotPanelOpen()) {
+      this.closeSnapshot();
+      return;
+    }
+    this.chooseSnapshotList(false);
+  }
+
+  protected chooseSnapshotList(replace = true): void {
+    this.pauseGuided();
+    this.preview.set(undefined);
+    this.trip.set(undefined);
+    void this.navigateAtlas(
+      {
+        ...CLEAR_SPECIAL,
+        snapshot: 'list',
+        t: formatParam(this.committed()),
+        place: null,
+        view: null,
+      },
+      replace,
+      '.snapshot-choice',
+    );
+  }
+
+  protected chooseSnapshot(id: string): void {
+    const pair = findSnapshotPair(id);
+    if (!pair) return;
+    this.pauseGuided();
+    this.preview.set(undefined);
+    this.trip.set(undefined);
+    const camera = pair.focus ? (encodeCameraLink(planCamera(pair.focus)) ?? null) : null;
+    void this.navigateAtlas(
+      {
+        ...CLEAR_SPECIAL,
+        snapshot: id,
+        side: 'before',
+        t: formatParam(pair.from),
+        cam: camera,
+        place: null,
+        view: null,
+      },
+      true,
+      '#historical-snapshot-panel .title',
+    );
+  }
+
+  protected chooseSnapshotSide(side: SnapshotSide): void {
+    const pair = this.activeSnapshot();
+    if (!pair || side === this.snapshotSide()) return;
+    // Capture the actual current map pose, not the preset. Switching sides
+    // after a manual pan or zoom is therefore still a like-for-like view.
+    const camera = clampCameraLink(planCamera(this.map().cameraPose())) ?? pair.focus;
+    const cam = camera ? (encodeCameraLink(planCamera(camera)) ?? null) : null;
+    this.preview.set(undefined);
+    this.trip.set(undefined);
+    this.update({
+      ...CLEAR_SPECIAL,
+      snapshot: pair.id,
+      side,
+      t: formatParam(side === 'before' ? pair.from : pair.to),
+      cam,
+      place: null,
+      view: null,
+    });
+  }
+
+  protected closeSnapshot(): void {
+    const camera = this.activeSnapshot()
+      ? clampCameraLink(planCamera(this.map().cameraPose()))
+      : undefined;
+    this.preview.set(undefined);
+    this.trip.set(undefined);
+    void this.navigateAtlas(
+      {
+        ...CLEAR_SPECIAL,
+        t: formatParam(this.committed()),
+        cam: camera ? (encodeCameraLink(camera) ?? null) : null,
+        place: null,
+        view: null,
+      },
+      true,
+      '.snapshot-launch',
+    );
+  }
+
+  protected openShare(): void {
+    if (this.cinematic() || this.city() || this.diving() || this.preview()) return;
+    // A guided stop already has a canonical link. Its itinerary, rather
+    // than a freely moved map camera, controls the shared stop framing.
+    const guided = this.guidedPanelOpen();
+    const camera = guided ? undefined : clampCameraLink(this.map().cameraPose());
+    const cam = camera ? encodeCameraLink(camera) : undefined;
+    if (!guided && !cam) {
+      this.shareMessage.set('Не вдалося визначити вид карти.');
+      return;
+    }
+    const url = this.router.createUrlTree([], {
+      queryParams: { t: formatParam(this.committed()), cam: cam ?? null },
+      queryParamsHandling: 'merge',
+    });
+    this.shareMessage.set('');
+    this.shareLink.set(new URL(this.router.serializeUrl(url), window.location.origin).href);
+    requestAnimationFrame(() => {
+      if (this.destroy.destroyed) return;
+      this.host.nativeElement.querySelector<HTMLInputElement>('.share-url')?.focus();
+    });
+  }
+
+  protected async copyShare(): Promise<void> {
+    const link = this.shareLink();
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      if (this.shareLink() === link) this.shareMessage.set('Посилання скопійовано.');
+    } catch {
+      if (this.shareLink() !== link) return;
+      const input = this.host.nativeElement.querySelector<HTMLInputElement>('.share-url');
+      input?.focus();
+      input?.select();
+      this.shareMessage.set('Посилання виділено. Його можна скопіювати вручну.');
+    }
+  }
+
+  protected closeShare(): void {
+    this.shareLink.set('');
+    this.shareMessage.set('');
+    const selector = this.exploring()
+      ? '.flight-share'
+      : this.activeSnapshot()
+        ? '#historical-snapshot-panel .share-button'
+        : '.share-launch';
+    requestAnimationFrame(() => {
+      if (!this.destroy.destroyed)
+        this.host.nativeElement
+          .querySelector<HTMLElement>(selector)
+          ?.focus({ preventScroll: true });
+    });
+  }
+
   protected escapeMode(event: Event): void {
     if (event.defaultPrevented || this.cinematic()) return;
-    if (this.exploring()) {
+    if (this.shareLink()) {
+      event.preventDefault();
+      this.closeShare();
+    } else if (this.exploring()) {
       event.preventDefault();
       this.leaveFlight();
     } else if (this.guidedPanelOpen()) {
       event.preventDefault();
       this.closeGuided();
+    } else if (this.snapshotPanelOpen()) {
+      event.preventDefault();
+      this.closeSnapshot();
     }
   }
 
-  private async navigateGuided(
+  private async navigateAtlas(
     queryParams: Record<string, string | null>,
     replaceUrl: boolean,
     focus?: string,

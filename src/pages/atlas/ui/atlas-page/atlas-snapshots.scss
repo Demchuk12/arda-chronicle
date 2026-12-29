@@ -1,0 +1,154 @@
+// A row of map affordances shares the cartographic cartouche rather than
+// covering more of the geography with independent floating controls.
+.atlas-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.18rem;
+  margin-block-start: 0.25rem;
+  border-block-start: 1px solid var(--ac-divider);
+  pointer-events: auto;
+}
+
+.map-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.32rem;
+  border: 0;
+  background: transparent;
+  color: var(--ac-ink);
+  font: 600 0.84rem/1.25 var(--map-ui-font, system-ui, sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--ac-cinnabar);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ac-cinnabar);
+    outline-offset: -2px;
+  }
+
+  svg {
+    inline-size: 1.18rem;
+    block-size: 1.18rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.flight-share {
+  justify-content: flex-start;
+  border-block-start: 1px solid var(--ac-divider);
+}
+
+.share-sheet {
+  position: absolute;
+  inset-block-start: var(--map-ui-gap);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: min(26rem, calc(100% - 2 * var(--map-ui-gap)));
+  z-index: 8;
+  padding: 0.75rem 0.9rem 0.9rem;
+  box-sizing: border-box;
+  background: var(--ac-raised);
+  color: var(--ac-ink);
+  font: 0.9rem/1.45 var(--map-ui-font, system-ui, sans-serif);
+  border: 1px solid var(--ac-control-rule);
+  border-radius: 3px;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 19%);
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border-block-end: 1px solid var(--ac-divider);
+
+    h2 {
+      margin: 0;
+      font:
+        600 1.35rem/1.15 'EB Garamond',
+        Georgia,
+        serif;
+    }
+
+    button {
+      font-size: 1.3rem;
+      min-inline-size: 2.75rem;
+      padding: 0;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ac-ink);
+    }
+  }
+
+  p {
+    margin: 0.6rem 0;
+    color: var(--ac-muted);
+  }
+
+  label {
+    display: block;
+    margin-block-end: 0.25rem;
+    font-weight: 550;
+  }
+
+  input {
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    box-sizing: border-box;
+    padding: 0.45rem 0.55rem;
+    font: inherit;
+    color: var(--ac-ink);
+    background: var(--ac-surface);
+    border: 1px solid var(--ac-control-rule);
+  }
+
+  button {
+    min-block-size: 2.75rem;
+    font: 600 0.875rem/1.4 var(--map-ui-font, system-ui, sans-serif);
+    cursor: pointer;
+  }
+
+  input:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--ac-cinnabar);
+    outline-offset: 1px;
+  }
+
+  .copy-button {
+    display: block;
+    inline-size: 100%;
+    margin-block-start: 0.6rem;
+    padding-inline: 0.7rem;
+    background: var(--ac-action-bg);
+    color: var(--ac-action-ink);
+    border: 1px solid var(--ac-action-bg);
+
+    &:hover {
+      background: color-mix(in srgb, var(--ac-action-bg) 88%, var(--ac-cinnabar));
+    }
+  }
+}
+
+// Preserve three distinct touch targets even on the narrowest phone while
+// accessible names and tooltips remain available for every action.
+@media (width < 23rem) {
+  .atlas-actions {
+    flex-wrap: nowrap;
+
+    .action-label {
+      display: none;
+    }
+  }
+}

@@ -1,7 +1,11 @@
 <div
   class="area"
   [class.has-selection]="
-    !exploring() && !cinematic() && !diving() && !city() && (!!selectedPlace() || guidedPanelOpen())
+    !exploring() &&
+    !cinematic() &&
+    !diving() &&
+    !city() &&
+    (!!selectedPlace() || guidedPanelOpen() || snapshotPanelOpen())
   "
   [class.guided-open]="guidedPanelOpen()"
   [class.plan-open]="map.planOpen()"
@@ -13,10 +17,11 @@
     [cartouche]="cartouche"
     [west]="showWest() ? -1780 : 0"
     [date]="date()"
-    [trip]="exploring() || preview() ? undefined : trip()"
+    [trip]="exploring() || snapshotPanelOpen() || preview() ? undefined : trip()"
     [selected]="selected()"
     [guidedRoute]="guidedRoute()"
     [exploring]="exploring()"
+    [cameraRequest]="cameraRequest()"
     (placeSelect)="togglePlace($event)"
     (viewReset)="clearPlace()"
     (cinematicChange)="setCinematic($event)"
@@ -53,17 +58,44 @@
         shortWhen()
       }}</span>
     </div>
-    <button
-      type="button"
-      class="journey-launch"
-      [attr.aria-expanded]="guidedPanelOpen()"
-      [attr.aria-controls]="guidedPanelOpen() ? 'guided-journey-panel' : null"
-      aria-label="Історичні подорожі"
-      (click)="toggleJourneys()"
-    >
-      <ac-icon name="compass" />
-      Подорожі
-    </button>
+    <div class="atlas-actions">
+      <button
+        type="button"
+        class="map-action journey-launch"
+        [attr.aria-expanded]="guidedPanelOpen()"
+        [attr.aria-controls]="guidedPanelOpen() ? 'guided-journey-panel' : null"
+        aria-label="Історичні подорожі"
+        title="Історичні подорожі"
+        (click)="toggleJourneys()"
+      >
+        <ac-icon name="compass" />
+        <span class="action-label">Подорожі</span>
+      </button>
+      <button
+        type="button"
+        class="map-action snapshot-launch"
+        [attr.aria-expanded]="snapshotPanelOpen()"
+        [attr.aria-controls]="snapshotPanelOpen() ? 'historical-snapshot-panel' : null"
+        aria-label="Історичні зрізи"
+        title="Історичні зрізи"
+        (click)="toggleSnapshots()"
+      >
+        <ac-icon name="layers" />
+        <span class="action-label">Зрізи</span>
+      </button>
+      <button
+        type="button"
+        class="map-action share-launch"
+        [attr.aria-expanded]="!!shareLink()"
+        aria-label="Поділитися видом карти"
+        title="Поділитися видом карти"
+        (click)="openShare()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 16V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2" />
+        </svg>
+      </button>
+    </div>
   </div>
   @if (!cinematic() && notice()) {
     <div role="status" class="notice">{{ notice() }}</div>
@@ -114,11 +146,38 @@
       (closed)="closeGuided()"
     />
   }
+  @if (!cinematic() && !diving() && !city() && snapshotPanelOpen()) {
+    <ac-historical-snapshot-panel
+      id="historical-snapshot-panel"
+      class="guided-panel snapshot-overlay"
+      [class.route-active]="!!activeSnapshot()"
+      [pair]="activeSnapshot()"
+      [side]="snapshotSide()"
+      (pairSelected)="chooseSnapshot($event)"
+      (sideSelected)="chooseSnapshotSide($event)"
+      (backToList)="chooseSnapshotList()"
+      (closed)="closeSnapshot()"
+      (shareRequested)="openShare()"
+    />
+  }
   @if (exploring()) {
     <div class="flight-context">
       <div class="sheet small-caps">Вільне дослідження</div>
       <h1 class="title small-caps">{{ showWest() ? 'Арда' : "Середзем'я" }}</h1>
       <div class="when">{{ shortWhen() }}</div>
+      @if (map.flightActive()) {
+        <button
+          type="button"
+          class="map-action flight-share"
+          aria-label="Поділитися видом польоту"
+          (click)="openShare()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 16V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2" />
+          </svg>
+          Посилання
+        </button>
+      }
       @if (!map.flightActive()) {
         <p role="status">Підготовка рельєфу…</p>
         <button type="button" class="flight-cancel" (click)="leaveFlight()">
@@ -143,6 +202,29 @@
     <div class="flight-feedback" role="status">
       3D-політ недоступний у цьому браузері. Звичайна карта працює.
     </div>
+  }
+  @if (shareLink() && !cinematic() && !city()) {
+    <aside class="share-sheet" aria-label="Посилання на вид карти">
+      <header>
+        <h2>{{ guidedPanelOpen() ? 'Посилання на подорож' : 'Посилання на вид карти' }}</h2>
+        <button type="button" aria-label="Закрити посилання" (click)="closeShare()">×</button>
+      </header>
+      <p>
+        {{
+          guidedPanelOpen()
+            ? 'Посилання відкриє вибрану зупинку подорожі.'
+            : 'Посилання зберігає рік, режим та положення камери.'
+        }}
+      </p>
+      <label for="atlas-share-url">Посилання</label>
+      <input id="atlas-share-url" class="share-url" type="url" [value]="shareLink()" readonly />
+      <button type="button" class="copy-button" (click)="copyShare()">Копіювати посилання</button>
+      @if (shareMessage()) {
+        <p role="status">{{ shareMessage() }}</p>
+      }
+    </aside>
+  } @else if (shareMessage()) {
+    <div class="flight-feedback" role="status">{{ shareMessage() }}</div>
   }
 </div>
 <ac-time-scale
