@@ -12,6 +12,18 @@ export interface CameraKeyframe {
   bearing?: number;
 }
 
+/** Regional stories are not geographical states. */
+export type LocalHistoricalScene = 'smaug-local' | 'five-armies-local';
+
+/** Additional chapters opened explicitly, never inferred from a timeline jump. */
+export type AtlasReplayId = 'five-armies-local';
+
+export interface AtlasTrip {
+  from: ArdaDate;
+  to: ArdaDate;
+  replay?: AtlasReplayId;
+}
+
 export interface WorldTransition {
   from: GeographyState;
   to: GeographyState;
@@ -20,7 +32,7 @@ export interface WorldTransition {
   date: string;
   seconds: number;
   /** A local historical chapter keeps the same geography on both sides. */
-  localScene?: 'smaug-local';
+  localScene?: LocalHistoricalScene;
 }
 
 export const TRANSITIONS: readonly WorldTransition[] = [
@@ -90,6 +102,25 @@ export const SMAUG_ATTACK: WorldTransition = {
   localScene: 'smaug-local',
 };
 
+/**
+ * The Hobbit, chs. 17–18: the battle follows Smaug's death in the same year.
+ * A separate explicit replay avoids replaying two incomparable events on a
+ * single annual boundary. 2942 is only the first unambiguously later year.
+ */
+export const FIVE_ARMIES_BATTLE: WorldTransition = {
+  from: 'exile',
+  to: 'exile',
+  boundary: { era: 'TA', year: 2942 },
+  title: 'Битва П’яти воїнств',
+  date: 'Еребор · ТЕ 2941',
+  seconds: 20,
+  localScene: 'five-armies-local',
+};
+
+export const REPLAY_CHAPTERS: Readonly<Record<AtlasReplayId, WorldTransition>> = {
+  'five-armies-local': FIVE_ARMIES_BATTLE,
+};
+
 export function geographyAt(date: ArdaDate): GeographyState {
   return TRANSITIONS.find((event) => compareDates(date, event.boundary) < 0)?.from ?? 'renewed';
 }
@@ -112,4 +143,12 @@ export function crossing(from: ArdaDate, to: ArdaDate) {
     events.push(SMAUG_ATTACK);
   }
   return { reverse, events: reverse ? events.reverse() : events };
+}
+
+/** Replay is a deliberate same-date action; ordinary timeline crossings retain their semantics. */
+export function journeyChapters(from: ArdaDate, to: ArdaDate, replay?: AtlasReplayId) {
+  if (replay && compareDates(from, to) === 0) {
+    return { reverse: false, events: [REPLAY_CHAPTERS[replay]] };
+  }
+  return crossing(from, to);
 }

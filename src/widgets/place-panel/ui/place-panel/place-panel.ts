@@ -34,6 +34,8 @@ export class PlacePanel {
   readonly planOpen = input(false);
   readonly modelAvailable = input(false);
   readonly storyAvailable = input(false);
+  readonly storyLabel = input('');
+  readonly storyNote = input('');
   readonly planToggle = output<void>();
   readonly descend = output<void>();
   readonly storyReplay = output<void>();

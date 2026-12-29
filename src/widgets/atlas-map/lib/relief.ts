@@ -135,9 +135,7 @@ const STAGES: Partial<Record<GeographyState, TerrainWindow>> = {
 
 /** Local history has its own detail field, not the similarly dated global Exile chapter. */
 function stageRegion(event: WorldTransition): TerrainWindow | undefined {
-  return event.localScene === 'smaug-local'
-    ? { x: 1390, y: 75, width: 330, height: 330 }
-    : STAGES[event.to];
+  return event.localScene ? { x: 1390, y: 75, width: 330, height: 330 } : STAGES[event.to];
 }
 
 /** These island landmarks stay in the cinematic scene until the flood reaches them. */
@@ -371,7 +369,9 @@ export function createRelief(
                     ? (await import('./local-numenor/stage')).createNumenorStage
                     : id === 'smaug-local'
                       ? (await import('./local-smaug/stage')).createSmaugStage
-                      : (await import('./local-mordor/stage')).createMordorStage;
+                      : id === 'five-armies-local'
+                        ? (await import('./local-five-armies/stage')).createFiveArmiesStage
+                        : (await import('./local-mordor/stage')).createMordorStage;
         // A skip, reverse trip or route replacement can arrive during chunk loading.
         if (!current() || disposed) return;
         return create(compactLocalStage(canvas, !!software));

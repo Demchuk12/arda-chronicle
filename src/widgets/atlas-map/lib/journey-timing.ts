@@ -158,6 +158,10 @@ export function chapterCheckpoints(
           ...(sceneId === 'smaug-local'
             ? [window.reveal, 0.31, 0.43, 0.55, 0.6, 0.64, 0.68, 0.76, window.departure]
             : []),
+          // Distinct valley, gate sortie, Eagles and aftermath beats.
+          ...(sceneId === 'five-armies-local'
+            ? [window.reveal, 0.28, 0.4, 0.52, 0.56, 0.63, 0.7, 0.76, window.departure]
+            : []),
           window.exit,
         ].map((phase) => phaseTime(timing, phase))
       : []),

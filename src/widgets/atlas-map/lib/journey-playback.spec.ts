@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SMAUG_ATTACK, type CameraKeyframe, type WorldTransition } from '@entities/atlas';
+import {
+  FIVE_ARMIES_BATTLE,
+  SMAUG_ATTACK,
+  type CameraKeyframe,
+  type WorldTransition,
+} from '@entities/atlas';
 import { Journey, type SceneCaption } from './journey';
 import type { Relief } from './relief';
 import { MAX_VISUAL_STEP } from './journey-timing';
@@ -170,6 +175,43 @@ describe('rendered journey continuity', () => {
     expect(captions.at(-1)).toBeNull();
     expect(painted()[4]).toBeUndefined();
     expect(painted()[7]).toEqual(next);
+  });
+
+  it('replays Five Armies at the same chosen date and returns to that date without replaying Smaug', async () => {
+    const current = { era: 'TA', year: 3019 } as const;
+    journey.show(current, current, visible, () => visible, 'five-armies-local');
+    await flush();
+    frame(16);
+    expect(prepared).toEqual([FIVE_ARMIES_BATTLE]);
+    expect(painted()[4]).toBe(FIVE_ARMIES_BATTLE);
+    expect(painted()[7]).toEqual({ era: 'TA', year: 2941 });
+    expect(captions.at(-1)?.target).toContain('3019');
+    frame(120);
+    journey.togglePlayback();
+    const frozen = painted();
+    frame(1000);
+    expect(painted()[3]).toBe(frozen[3]);
+    expect(painted()[5]).toBe(frozen[5]);
+    journey.skip();
+    await flush();
+    expect(captions.at(-1)).toBeNull();
+    expect(painted()[7]).toEqual(current);
+
+    // Repeating the explicit request does not require a new date or route.
+    journey.show(current, current, visible, () => visible, 'five-armies-local');
+    await flush();
+    frame(16);
+    expect(prepared).toEqual([FIVE_ARMIES_BATTLE, FIVE_ARMIES_BATTLE]);
+    journey.skip();
+    await flush();
+    expect(painted()[7]).toEqual(current);
+
+    reduced = true;
+    journey.show(current, current, visible, () => visible, 'five-armies-local');
+    await flush();
+    expect(prepared).toHaveLength(2);
+    expect(captions.at(-1)).toBeNull();
+    expect(painted()[7]).toEqual(current);
   });
 
   it.each([

@@ -55,10 +55,20 @@
       [planAvailable]="map.planAvailable()"
       [modelAvailable]="hasModel(p.slug)"
       [planOpen]="map.planOpen()"
-      [storyAvailable]="p.slug === 'esgaroth' && placeVisibleAt(p, date())"
+      [storyAvailable]="(p.slug === 'esgaroth' || p.slug === 'erebor') && placeVisibleAt(p, date())"
+      [storyLabel]="
+        p.slug === 'erebor'
+          ? 'Переглянути Битву П’яти воїнств'
+          : 'Переглянути загибель Озерного міста'
+      "
+      [storyNote]="
+        p.slug === 'erebor'
+          ? 'Реконструкція події ТЕ 2941. Після сцени обраний рік карти не змінюється.'
+          : 'Після сцени — ТЕ 2942. Попередній рік можна повернути кнопкою «Назад».'
+      "
       (planToggle)="map.togglePlan()"
       (descend)="descend(p.slug)"
-      (storyReplay)="replaySmaug()"
+      (storyReplay)="replayStory(p.slug)"
       (closed)="clearPlace()"
     />
   }

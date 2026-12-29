@@ -30,6 +30,7 @@ import {
   battleShownAt,
   existsAt,
   type Atlas,
+  type AtlasTrip,
 } from '@entities/atlas';
 import { NAMES } from '@shared/config';
 import { compareDates, type ArdaDate } from '@shared/lib';
@@ -91,7 +92,7 @@ const TOL_SIRION_FREED: ArdaDate = { era: 'FA', year: 465 };
   styleUrl: './atlas-map.scss',
 })
 export class AtlasMap {
-  readonly trip = input<{ from: ArdaDate; to: ArdaDate }>();
+  readonly trip = input<AtlasTrip>();
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   protected readonly caption = signal<SceneCaption | null>(null);
   private readonly reliefReady = signal(false);
@@ -652,10 +653,15 @@ export class AtlasMap {
         return;
       }
       if (!journey) return;
-      const start =
-        trip && consumed !== trip && !compareDates(date, trip.to) ? trip.from : undefined;
-      if (start) consumed = trip;
-      journey.show(date, start, visible, (historical) => this.scenePlaces(historical));
+      const request = trip && consumed !== trip && !compareDates(date, trip.to) ? trip : undefined;
+      if (request) consumed = trip;
+      journey.show(
+        date,
+        request?.from,
+        visible,
+        (historical) => this.scenePlaces(historical),
+        request?.replay,
+      );
     });
   }
 

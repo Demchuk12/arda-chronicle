@@ -44,6 +44,17 @@ const SMAUG_FLIGHT = [
   point(0.88, 1543, 225, 190, 0.18),
   point(1, 1545, 205, 270, 0.08),
 ];
+// Same mountain-valley geography before and after the battle. The regional
+// stage handles the interpreted armies; no world-state changes are implied.
+const FIVE_ARMIES_FLIGHT = [
+  point(0, 1542, 174, 310, 0.12),
+  point(0.11, 1540, 169, 185, 0.22),
+  point(0.19, 1540, 167, 140, 0.29),
+  point(0.4, 1540, 168, 140, 0.29),
+  point(0.8, 1540, 168, 140, 0.29),
+  point(0.88, 1541, 171, 205, 0.18),
+  point(1, 1544, 177, 310, 0.08),
+];
 const FLIGHTS: Record<string, readonly Waypoint[]> = {
   // Cut from Illuin (above) to Ormal while the second column is already breaking.
   // Hold the strike and debris, then retreat to see the world change.
@@ -162,9 +173,11 @@ export function flight(event: WorldTransition, aspect: number, phase: number): C
   const path =
     event.localScene === 'smaug-local'
       ? SMAUG_FLIGHT
-      : event.to === 'trees' && phase < LAMP_SCENE_CUT
-        ? LAMPS_NORTH
-        : FLIGHTS[event.to];
+      : event.localScene === 'five-armies-local'
+        ? FIVE_ARMIES_FLIGHT
+        : event.to === 'trees' && phase < LAMP_SCENE_CUT
+          ? LAMPS_NORTH
+          : FLIGHTS[event.to];
   const times = path.map((p) => p.at);
   const along = (value: (p: Waypoint) => number) => curve(times, path.map(value), clamp(phase));
   // Waypoint spans reserve a horizontal envelope for phones. On wider screens,

@@ -9,6 +9,13 @@
     </header>
 
     <ac-battle-map [battle]="b" />
+    @if (b.slug === 'five-armies') {
+      <p class="ac-prose">
+        <a class="ac-link" routerLink="/" [queryParams]="{ t: 'TA-2941', place: 'erebor' }"
+          >До Еребору на карті · кінематографічна реконструкція →</a
+        >
+      </p>
+    }
 
     <div class="ac-split">
       <div>

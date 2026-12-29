@@ -7,7 +7,8 @@ export type LocalSceneId =
   | 'numenor-rise-local'
   | 'numenor-local'
   | 'barad-dur-local'
-  | 'smaug-local';
+  | 'smaug-local'
+  | 'five-armies-local';
 export function localSceneFor(state?: GeographyState): LocalSceneId | undefined {
   if (state === 'trees') return 'lamps-local';
   if (state === 'beleriand') return 'two-trees-local';
@@ -53,7 +54,7 @@ export const WRATH_STAGE_WINDOW = {
   clear: 0.68,
 } as const;
 
-/** The lake-town story lingers locally; there is no subsequent continental act. */
+/** Regional stories linger locally; there is no subsequent continental act. */
 export const SMAUG_STAGE_WINDOW = {
   approach: 0.11,
   enter: 0.15,
@@ -66,7 +67,7 @@ export const SMAUG_STAGE_WINDOW = {
 export function localStageWindow(id?: LocalSceneId): LocalStageWindow {
   return id === 'wrath-local'
     ? WRATH_STAGE_WINDOW
-    : id === 'smaug-local'
+    : id === 'smaug-local' || id === 'five-armies-local'
       ? SMAUG_STAGE_WINDOW
       : LOCAL_STAGE_WINDOW;
 }

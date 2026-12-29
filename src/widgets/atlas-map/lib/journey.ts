@@ -1,5 +1,6 @@
 import {
-  crossing,
+  journeyChapters,
+  type AtlasReplayId,
   geographyAt,
   type CameraKeyframe,
   type GeographyState,
@@ -167,12 +168,13 @@ export class Journey {
     origin: ArdaDate | undefined,
     visible: ReadonlySet<string>,
     visibleAt: (date: ArdaDate) => ReadonlySet<string>,
+    replay?: AtlasReplayId,
   ): void {
     const id = ++this.generation;
     this.relief.cancelPreparation?.();
     this.relief.resetFrameCadence?.();
     this.ambient.pause();
-    const { events: crossed, reverse } = crossing(origin ?? date, date);
+    const { events: crossed, reverse } = journeyChapters(origin ?? date, date, replay);
     const events = highlights(crossed);
     const state = geographyAt(date);
     const start = this.current ?? this.view();

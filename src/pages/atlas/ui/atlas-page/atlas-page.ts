@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { AMAN, crossing, existsAt } from '@entities/atlas';
+import { AMAN, journeyChapters, existsAt, type AtlasTrip } from '@entities/atlas';
 import { placeBySlug, placeVisibleAt, type PlaceSearchHit } from '@entities/place';
 import {
   DEFAULT_DATE,
@@ -59,11 +59,11 @@ export class AtlasPage {
   private readonly committed = computed(() => parseDate(this.t()) ?? DEFAULT_DATE);
   protected readonly preview = signal<ArdaDate | undefined>(undefined);
   protected readonly date = computed(() => this.preview() ?? this.committed());
-  protected readonly trip = signal<{ from: ArdaDate; to: ArdaDate } | undefined>(undefined);
+  protected readonly trip = signal<AtlasTrip | undefined>(undefined);
   protected readonly notice = computed(() => {
     const trip = this.trip();
     return trip
-      ? crossing(trip.from, trip.to)
+      ? journeyChapters(trip.from, trip.to, trip.replay)
           .events.map((event) => event.title)
           .join(' · ')
       : '';
@@ -165,6 +165,21 @@ export class AtlasPage {
     this.preview.set(undefined);
     this.trip.set({ from: { era: 'TA', year: 2941 }, to: date });
     this.update({ t: formatParam(date), place: 'esgaroth', view: null }, false);
+  }
+
+  protected replayFiveArmies(): void {
+    const selected = this.selectedPlace();
+    const date = this.committed();
+    if (selected?.slug !== 'erebor' || !placeVisibleAt(selected, date)) return;
+    this.preview.set(undefined);
+    // This story is a visit to 2941, not travel to a different atlas year.
+    // The original date, marker, URL, and browser history stay untouched.
+    this.trip.set({ from: date, to: date, replay: 'five-armies-local' });
+  }
+
+  protected replayStory(slug: string): void {
+    if (slug === 'erebor') this.replayFiveArmies();
+    else if (slug === 'esgaroth') this.replaySmaug();
   }
 
   protected jumpToPlace(hit: PlaceSearchHit): void {

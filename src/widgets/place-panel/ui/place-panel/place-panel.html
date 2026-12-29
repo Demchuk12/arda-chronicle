@@ -15,11 +15,11 @@
   }
   @if (storyAvailable() && !planOpen()) {
     <button class="plan-toggle" type="button" (click)="storyReplay.emit()">
-      Переглянути загибель Озерного міста
+      {{ storyLabel() }}
     </button>
-    <small class="story-note"
-      >Після сцени — ТЕ 2942. Попередній рік можна повернути кнопкою «Назад».</small
-    >
+    @if (storyNote()) {
+      <small class="story-note">{{ storyNote() }}</small>
+    }
   }
   @if (planAvailable()) {
     <button
