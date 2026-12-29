@@ -538,6 +538,7 @@ export function createRelief(
     crownMap: { value: canopyTexture },
     time: { value: 0 },
     phase: { value: 0 },
+    overviewClarity: { value: 0 },
     storm: { value: 0 },
     lamps: { value: 0 },
     shadow: { value: 0 },
@@ -976,6 +977,9 @@ export function createRelief(
     uniforms.ivrinDefiled.value = +(event?.from === 'beleriand' || earlySurface.ivrinDefiled);
     uniforms.time.value = time;
     uniforms.phase.value = phase;
+    // During the overhead geography act light and clouds must reveal the land.
+    // Return to the ordinary grade at the exact end of the terrain transition.
+    uniforms.overviewClarity.value = geographyAct ? Math.min(1, (1 - phase) * 25) : 0;
     uniforms.storm.value = sceneAir.storm;
     uniforms.flash.value = sceneAir.flash;
     uniforms.strike.value.set(...sceneAir.strike);

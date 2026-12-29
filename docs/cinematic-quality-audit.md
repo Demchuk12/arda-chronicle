@@ -31,7 +31,8 @@ act, preserving the authored close-up timings and reserving 6.5 seconds
 The renderer resumes the actual heightfield change at an intermediate
 historically relevant phase and paints multiple intermediate checkpoints.
 The camera holds almost overhead so the moving coastlines can be compared
-directly. The fallback still uses the continuous global transition without
+directly. The panoramic weather grade keeps cloud cover light and the framing
+reserves room for the caption so the changing contours are legible. The fallback still uses the continuous global transition without
 an optional local reconstruction. Reverse and reduced-motion navigation
 retain their existing behavior.
 

@@ -40,10 +40,12 @@ export function geographyFlight(
   const effect = AFTERMATH[event.to];
   const { departure, clear } = localStageWindow(localSceneFor(event.to));
   if (!effect || phase < departure) return original;
+  // Leave room below the land for the fixed caption, including on a portrait phone.
+  const span = Math.max(effect.span, effect.height * aspect) * 1.1;
   const overview = {
     x: effect.x,
-    y: effect.y,
-    span: Math.max(effect.span, effect.height * aspect),
+    y: effect.y + (span / aspect) * 0.08,
+    span,
     tilt: 0.06,
     bearing: 0,
   };

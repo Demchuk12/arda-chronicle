@@ -21,7 +21,7 @@ uniform float phase;
 #endif
 uniform vec2 centre, extent, beacons, strike;
 uniform vec3 globe;
-uniform float flash, veil;
+uniform float flash, veil, overviewClarity;
 uniform float tilt,meres,beleriandScorched,hillOfSlain,ivrinDefiled;
 // Fields around the towns that stand at this date: the Shire, Dale, lower Anduin.
 uniform vec3 tilled;
@@ -935,7 +935,7 @@ void main(){
   vec2 wind=vec2(p.x+.68*p.y,p.y)+n.rg*45.+vec2(time*3.,0.);
   float vapour=texture2D(noiseMap,wind/vec2(980.,260.)).r;
   float wisps=smoothstep(.625,.81,.55*vapour+.28*n.b+.17*grit.g);
-  color=mix(color,vec3(.91,.94,.99),wisps*(1.-fine)*max(north*.88,.42*(1.-smoothstep(-52.,-4.,h))));
+  color=mix(color,vec3(.91,.94,.99),wisps*(1.-fine)*max(north*.88,.42*(1.-smoothstep(-52.,-4.,h)))*mix(1.,.4,overviewClarity));
   // Wind on the ridges lifts a thin veil over nearby valleys.
   float mist=smoothstep(.47,.76,vapour*.46+cloud*.54)
     *smoothstep(3.,15.,h)*(1.-smoothstep(23.,45.,h));
@@ -944,7 +944,7 @@ void main(){
   // Storm light is directional: broken cloud shadows traverse the ground,
   // while diffuse blue-grey (sea) or ash-brown (Mordor) light remains.
   if(eventId!=0){
-    float weather=smoothstep(0.,.84,storm);
+    float weather=smoothstep(0.,.84,storm)*mix(1.,.55,overviewClarity);
     float cloudShade=smoothstep(.43-.10*weather,.73-.12*weather,vapour);
     vec3 overcast=eventId==6?vec3(.84,.73,.66):vec3(.76,.86,.94);
     color*=mix(vec3(1.),overcast,weather*.58);
@@ -954,7 +954,7 @@ void main(){
   float darkGap=smoothstep(.35,.54,phase)*(1.-smoothstep(.72,.98,phase));
   float gloom=eventId==1?mix(.45,.4,smoothstep(.72,1.,phase))+.24*darkGap+.06*storm:
     eventId==2?.4*(1.-smoothstep(.65,1.,phase)):.45*lamps+.4*trees;
-  color*=1.-gloom;
+  color*=1.-gloom*mix(1.,.62,overviewClarity);
   if(eventId==2) color=firstDawn(color,p,n);
   if(lamps+beacons.x+beacons.y>0.){
     // The light goes down with its pillar and flares as the lamp breaks.
@@ -1016,7 +1016,9 @@ void main(){
   // Aircraft-height shots see moving banks and cast shadow, not the entire
   // cloud layer painted on the terrain. Aerial overhead views retain clouds.
   float opacity=eventId==0?(.17+storm*.62):(.13+storm*.42)*(1.-.66*smoothstep(.35,.95,tilt));
-  color=mix(color,vapor,clamp(cover*opacity,0.,1.));
+  // In the geographical panorama, cloud and haze remain atmospheric but
+  // cannot obscure the visibly moving shoreline. Close shots keep the full effect.
+  color=mix(color,vapor,clamp(cover*opacity*mix(1.,.28,overviewClarity),0.,1.));
   // One grade for every age: deep shades lean to blue, lights to warm, greens stay calm.
   float tone=dot(color,vec3(.30,.59,.11));
   color=mix(vec3(tone),color,.93-.10*smoothstep(.02,.16,color.g-max(color.r,color.b)));
