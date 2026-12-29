@@ -2,8 +2,13 @@
 
 The Return of the King, book VI, chapter 9: the gates, the grey firth and the white ship at the
 quay with a high tower's lamp beyond. The books describe almost nothing of the town, so its
-halls, quays and shipyards are a reconstruction in the spirit of Cirdan's shipwrights. The map of the
-book writes Mithlond on both shores of the firth, so two more havens face each other below its head.
+halls, quays and shipyards are a reconstruction in the spirit of Cirdan's shipwrights. The map of
+the book places Mithlond on both shores of the firth near the mouth of the Lhûn.
+The Silmarillion, Of the Rings of Power and the Third Age, places Círdan's
+Havens at the eastern end of the Gulf. The river's tidal reach, exact shoreline,
+landforms, harbor dimensions, engineering, rigging and division into districts
+are interpretations, not measurements or architectural descriptions from Tolkien.
+The figures and white departure ship portray 29 September TA 3021 (Appendix B).
 The Prologue tells of three white towers of immemorial age on the Tower Hills, the tallest furthest away
 and alone on a green mound; "Of the Rings of Power" names it Elostirion, where the Stone of Elendil lay.
 """
@@ -32,6 +37,69 @@ NORTH = (2 * FIRTH[0] - SOUTH[0], -SOUTH[1])
 LANES = [spline(q, 5) for q in ([(-1096, -272), (-900, -274), (-704, -272)], [(-1080, -334), (-1010, -330), (-900, -322), (-790, -332), (-722, -336)], [(-1056, -396), (-960, -392), (-890, -384), (-830, -392), (-750, -398)], [(-900, -274), (-900, -322), (-890, -384), (-870, -470), (-700, -640), (-420, -760)], [(-1010, -330), (-1000, -300), (-1010, -272)], [(-790, -332), (-800, -300), (-790, -272)], [(-1040, -272), (-1050, -330), (-1030, -394)], [(-748, -272), (-744, -332), (-764, -396)])]
 HILLS = (-400.0, 3250.0)
 ROOFS = ((0.12, 0.20, 0.25), (0.17, 0.25, 0.29), (0.10, 0.185, 0.21))
+# A compressed local estuary. River comes from north and bends west into the gulf.
+# Coordinates in metres are a study of plausible relationships, not a map scale.
+LHUN = np.array([(-415, 100), (-350, 220), (-318, 345), (-235, 530),
+                 (-205, 760), (-260, 985), (-180, 1250), (-30, 1590), (90, 1900)])
+LHUN_HALF_WIDTH = np.array([92, 73, 56, 43, 39, 34, 34, 32, 31])
+
+
+def river_bank(x, y):
+    x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
+    centre = np.interp(y, LHUN[:, 1], LHUN[:, 0])
+    width = np.interp(y, LHUN[:, 1], LHUN_HALF_WIDTH)
+    return np.abs(x - centre) - width
+
+
+def shoreline(noise, x, y):
+    # The gulf broadens downstream; asymmetric headlands and pocket beaches
+    # between the stone quays avoid a uniform straight-sided moat.
+    w = 188 + 0.12 * np.maximum(0, -x - 230)
+    w += (29 * np.sin((x + np.where(y > 0, 210, -80)) / 118)
+          + 15 * noise.soft(x, np.where(y > 0, 170, -170), 150))
+    shore = np.abs(y) - w
+    centre = np.where(y < 0, SOUTH[0], NORTH[0])
+    band = smooth(254, 208, np.abs(x - centre))
+    back = np.abs(y) - 250
+    return shore * (1 - band) + (back + 3) * 5 * band, band
+
+
+def terrain_height(noise, x, y):
+    x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
+    d, _ = gap(x, y, QUAY)
+    radius = np.hypot(x, y)
+    land = 7 + 16 * smooth(30, 240, d) + 2 * noise.soft(x, y, 70) * smooth(50, 110, d)
+    shore, band = shoreline(noise, x, y)
+    back = np.abs(y) - 250
+    # Rolling spurs behind the port. Long slopes with multiple crests, lower
+    # coastal terraces, incised river valley; not a uniform steep backdrop.
+    hills = np.zeros_like(radius)
+    for hx, hy, extent_x, extent_y, h in (
+        (560, 620, 610, 330, 152), (760, -760, 650, 430, 175),
+        (-760, 1050, 800, 500, 105), (-1300, -1000, 520, 455, 118),
+        (1150, 1370, 720, 660, 195), (1570, -1320, 640, 490, 205),
+        (1400, 430, 620, 310, 120)):
+        hills += h * np.exp(-((x - hx) / extent_x)**2 - ((y - hy) / extent_y)**2)
+    hills *= smooth(265, 550, radius) * (0.87 + 0.25 * noise.soft(x, y, 215))
+    stepped = 7 + 20 * smooth(38, 190, back) + 2 * noise.soft(x, y, 60) * smooth(60, 110, back)
+    stepped += 0.065 * np.maximum(0, back - 245)
+    z = (land + hills) * (1 - band) + stepped * band
+    # A soft valley envelopes the tidal river. The final channel is continuous
+    # with the shallow gulf. Keep river clear of the northern quay and houses.
+    rb = river_bank(x, y)
+    valley = smooth(230, 35, rb) * smooth(110, 210, y) * (1 - band)
+    z = z * (1 - valley) + (9 + 0.009 * np.maximum(y - 280, 0)) * valley
+    # Restored main cove existing quay line and gulf bed. The inner channel joins
+    # the open gulf without a land sill at their overlap.
+    gulf = (x < -190) & (radius > 205)
+    wet = smooth(15, -28, shore) * gulf
+    bed = -9 - 5 * smooth(-25, -145, shore)
+    z = z * (1 - wet) + bed * wet
+    basin = inside(x, y, BASIN) & (np.abs(y) < 185) & (x > -245)
+    z = np.where(basin, -8, z)
+    channel = smooth(19, -16, rb) * smooth(80, 150, y)
+    z = z * (1 - channel) - (5.5 + 2 * smooth(700, 150, y)) * channel
+    return z
 
 
 def build():
@@ -39,39 +107,28 @@ def build():
     noise, rng = c.noise, c.rng
 
     def height(x, y):
-        x, y = np.asarray(x, float), np.asarray(y, float)
-        d, _ = gap(x, y, QUAY)
-        r = np.hypot(x, y)
-        land = 7 + 16 * smooth(30, 240, d) + 2 * noise.soft(x, y, 70) * smooth(50, 110, d)
-        # Hills close in on both sides of the firth and climb eastward.
-        hills = smooth(-520, 60, x) * np.maximum(0, r - 300 - 50 * noise(x, y, 140)) * (0.10 + 0.34 * noise.broken(x, y, 300, 4))
-        shore = np.minimum(np.abs(y) - 176 + 22 * noise(x, y, 60) - 0.10 * np.maximum(0, -x - 230), 60 + 0 * x)
-        gulf = (x < -120) & (r > 235)
-        # Hewn stone replaces the shore of the southern haven, and terraces rise behind it.
-        band = np.maximum(smooth(236, 208, np.abs(x - SOUTH[0])) * (y < 0), smooth(236, 208, np.abs(x - NORTH[0])) * (y > 0))
-        back = np.abs(y) + SOUTH[1]
-        shore = shore * (1 - band) + (back + 3) * 5 * band
-        wet = np.where(gulf, smooth(12, -10, shore), 0)
-        stepped = 7 + 20 * smooth(38, 190, back) + 2 * noise.soft(x, y, 60) * smooth(60, 110, back) + 0.3 * np.maximum(0, back - 260)
-        land = land * (1 - band) + stepped * band
-        z = land + hills * (1 - band)
-        basin = inside(x, y, BASIN) & (np.abs(y) < 185) & (x > -232)
-        z = np.where(basin, -8, z)
-        return np.where(gulf, z * (1 - wet) - 12 * wet, z)
+        return terrain_height(noise, x, y)
 
     def extra(x, y, z, slope):
-        yield smooth(3, 0.5, z) * smooth(-6, -1, z), (0.38, 0.34, 0.26), GRASS
+        yield smooth(5, 0.7, z) * smooth(-8, -1, z), (0.34, 0.29, 0.22), SOIL
+        # Dark wet sand and gravel at the tide line, green wet meadows upstream.
+        yield smooth(2.5, 0.0, z) * smooth(-4, -0.5, z), (0.23, 0.21, 0.17), SOIL
+        yield 0.65 * smooth(135, 20, river_bank(x, y)) * smooth(2, 7, z) * smooth(220, 390, y), (0.115, 0.185, 0.09), GRASS
         d, _ = gap(x, y, QUAY)
         yield 0.75 * smooth(46, 22, np.abs(y) + SOUTH[1] + 14 * noise(x, y, 30)) * (z > 2) * (np.abs(x - np.where(y < 0, SOUTH[0], NORTH[0])) < 210), (0.42, 0.40, 0.35), PAVING
         yield 0.75 * smooth(60, 24, d + 16 * noise(x, y, 30)) * (z > 2), (0.42, 0.40, 0.35), PAVING
 
-    far = np.arange(-1900, -320, 56)
-    grid = np.concatenate([far, np.arange(-320, 321, 7.5), -far[::-1]])
-    xs = np.concatenate([np.arange(-1900, -1150, 56), np.arange(-1144, -428, 9), np.arange(-420, -330, 20), np.arange(-320, 321, 7.5), -far[::-1]])
-    ys = np.concatenate([np.arange(-1900, -500, 56), np.arange(-496, -322, 9), np.arange(-320, 321, 7.5), np.arange(329, 497, 9), np.arange(520, 1901, 56)])
-    c.ground(xs, ys, height, c.land((0.13, 0.165, 0.065), (0.29, 0.285, 0.27), snow=700, extra=extra))
-    wx, wy = np.arange(-1900, 121, 101), np.arange(-1500, 1501, 100)
-    c.sea(wx, wy, 0.0, (0.045, 0.085, 0.092))
+    xs = np.unique(np.r_[np.arange(-1900, -1150, 56), np.arange(-1144, -428, 9),
+                         np.arange(-425, 321, 7.5), np.arange(330, 1901, 48), 1900])
+    ys = np.unique(np.r_[np.arange(-1900, -500, 56), np.arange(-496, -322, 9),
+                         np.arange(-320, 321, 7.5), np.arange(329, 497, 9),
+                         np.arange(500, 1700, 23), np.arange(1700, 1901, 25), 1900])
+    c.ground(xs, ys, height, c.land((0.095, 0.16, 0.074), (0.25, 0.27, 0.26),
+                                    steep=(0.42, 0.85), extra=extra),
+             loose=lambda x, y: (np.hypot(x, y) > 560) & (river_bank(x, y) > 95)
+             & (np.abs(np.abs(y) - 250) > 150))
+    wx, wy = np.arange(-1900, 301, 100), np.arange(-1500, 1901, 100)
+    c.sea(wx, wy, 0.0, (0.033, 0.085, 0.10))
 
     quay = dense(QUAY, 6)[::-1]
     c.wall(quay, -8, np.full(len(quay), 7.2), 9, GREY_, batter=0.03, merlons=0, course=True)
@@ -96,41 +153,167 @@ def build():
             south(c, turn)
     clear = lambda x, y: c.at(x, y) > 5 and gap(x, y, QUAY)[0] > 26 and min(gap(x, y, s)[0] for s in STREETS) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in c.placed)
     c.spread(300, (-160, 270, -270, 270), clear, (2.6, 4.6), 0.12, color=(0.09, 0.14, 0.05), detail=1)
-    c.spread(1900, (-1300, 1000, -1100, 1100), lambda x, y: math.hypot(x, y) > 270 and c.at(x, y) > 8 and noise(x, y, 120) > -0.1 and not (abs(x - (SOUTH if y < 0 else NORTH)[0]) < 235 and abs(y) < 480) and min(gap(x, y, LANES[3])[0], gap(2 * FIRTH[0] - x, -y, LANES[3])[0]) > 8 and not (x > 280 and gap(x, y, [(287, 92), (420, 150), (700, 120)])[0] < 9), (3.6, 6.4), 0.5)
+    wild = lambda x, y: (math.hypot(x, y) > 280 and c.at(x, y) > 5
+        and (y < 100 or river_bank(x, y) > 14)
+        and not (abs(x - (SOUTH if y < 0 else NORTH)[0]) < 240 and abs(y) < 490)
+        and min(gap(x, y, LANES[3])[0], gap(2 * FIRTH[0] - x, -y, LANES[3])[0]) > 10
+        and not (x > 280 and gap(x, y, [(287, 92), (420, 150), (700, 120), (1300, 200)])[0] < 10))
+    c.spread(2050, (-1500, 1400, -1450, 1450),
+             lambda x, y: wild(x, y) and noise(x, y, 160) > -0.13,
+             (5.2, 10.0), 0.24, color=(0.07, 0.16, 0.055), detail=0)
+    # Groves at the foot of the hills shelter the towns, with clear meadows between.
+    for x, y in ((300, -325), (510, 280), (-120, -395), (-260, 620), (-1050, -560), (-1010, 600)):
+        c.spread(130, (x - 145, x + 145, y - 110, y + 110), wild,
+                 (6, 10.5), 0.13, color=(0.077, 0.17, 0.055), detail=0)
     tower_hills(c)
     c.reach = 15
     return c
 
 
 PIERS = [(-42, 98, -2.87), (-2, 40, -2.92), (-5, -43, -3.3), (-59, -114, -3.42)]
+PIER_LENGTH = (105.0, 66.0, 91.0, 78.0)
+PIER_WIDTH = (8.5, 6.4, 9.6, 7.2)
+ROPE = (0.24, 0.19, 0.13)
+OILED = (0.30, 0.23, 0.15)
+
+
+def bollard(c, x, y, z, slim=False):
+    r = 0.27 if slim else 0.38
+    c.lathe(x, y, [(r * 1.4, z - 0.12), (r, z + 0.20), (r, z + 0.93),
+                   (r * 1.38, z + 1.02), (r * 1.38, z + 1.15)],
+            OILED, TIMBER, 8)
+
+
+def pier(c, x, y, a, reach, width, lamp=True):
+    # Deck overlaps the masonry coping. Cross braced posts run below the
+    # variable seabed; the fenders, cleats and end ladder have plausible scale.
+    c.box(*polar((reach - 2) / 2, a, x, y), a, reach + 2, width,
+          5.7, 6.6, (0.37, 0.30, 0.21), TIMBER)
+    for d in np.arange(6, reach, 9):
+        for side in (-1, 1):
+            u, v = polar(side * (width * 0.5 - 0.32), a + math.pi / 2, *polar(d, a, x, y))
+            c.lathe(u, v, [(0.43, -15), (0.37, 7.3), (0.0, 7.55)], OAK, TIMBER, 7)
+            if int(d) % 18 == 6:
+                q = polar(8, a, u, v)
+                c.tube([(u, v, 1.1), (*q, 5.95)], 0.17, OILED, TIMBER, 5)
+                bollard(c, *polar(-side * 0.7, a + math.pi / 2, u, v), 6.6, True)
+    if lamp:
+        u, v = polar(reach - 3, a, x, y)
+        c.lathe(u, v, [(0.28, 6.6), (0.17, 12.8)], WHITE_, METAL, 7)
+        c.blob(u, v, 13.05, 0.6, (0.7, 0.42, 0.12), GLOW, rough=0, rings=3, sides=6, base=-1)
+    # Ladder down to the water at the end of the landing.
+    u, v = polar(reach + 0.08, a, x, y)
+    for side in (-0.5, 0.5):
+        q = polar(side, a + math.pi / 2, u, v)
+        c.tube([(*q, -0.5), (*q, 7.1)], 0.065, OILED, TIMBER, 5)
+    for h in np.arange(0, 6.8, 0.42):
+        c.tube([(*polar(t, a + math.pi / 2, u, v), h) for t in (-0.56, .56)],
+               0.05, OILED, TIMBER, 5)
+
+
+def sailing_ship(c, x, y, a, length, white=False, furled=False, grand=False, z=0.2):
+    # A hand-built family of single-masted craft. Hulls, masts and human figures
+    # share metres; square rig is interpretation. The white departure ship is
+    # distinguished from working boats; the swan-like head is an artistic motif.
+    l = length
+    paint = (0.78, 0.77, 0.71) if white else (0.42, 0.34, 0.22)
+    sail = (0.82, 0.80, 0.72) if white else (0.64, 0.59, 0.48)
+    c.boat(x, y, z, a, l, paint, prow=0.095 if grand else 0.07)
+    at = lambda u, v=0.0: polar(v, a + math.pi / 2, *polar(u * l, a, x, y))
+    t = np.linspace(-0.89, 0.89, 11)
+    beam = 0.15 * l * np.sqrt(1 - np.abs(t)**2.4)
+    deck_z = z + l * 0.055
+    deck = np.stack([[(*at(u * 0.5, side * w), deck_z) for u, w in zip(t, beam)] for side in (-1, 1)])
+    c.surface(deck, OILED, TIMBER, uv=deck[..., :2])
+    m = (0.185, 0.72) if grand else (0.145, 0.67)
+    mast_xy = at(0.045)
+    mast_h = deck_z + l * m[1]
+    c.lathe(*mast_xy, [(0.011 * l, deck_z - 0.2), (0.005 * l, mast_h)], OAK, TIMBER, 7)
+    yard_h = mast_h - 0.055 * l
+    yard = l * m[0] * 1.45
+    c.tube([(*polar(v, a + math.pi / 2, *mast_xy), yard_h) for v in (-yard, yard)],
+           l * 0.0045, OILED, TIMBER, 6)
+    if furled:
+        c.box(*mast_xy, a + math.pi / 2, yard * 1.95, l * 0.018, yard_h - l * .036, yard_h + l * .012,
+              sail, PLASTER)
+    else:
+        rows = []
+        for h in np.linspace(deck_z + 0.22 * l, yard_h, 7):
+            f = (h - deck_z - 0.22 * l) / max(yard_h - deck_z - 0.22 * l, 0.1)
+            u = np.linspace(-1, 1, 9)
+            width = yard * (1.13 - 0.13 * f)
+            belly = 0.075 * l * np.sin(np.pi * f) * (1 - 0.65 * u**2)
+            rows.append([(*polar(w * width, a + math.pi / 2, *polar(b, a, *mast_xy)),
+                          h - 0.018 * l * w**2 * (1 - f)) for w, b in zip(u, belly)])
+        g = np.asarray(rows)
+        c.surface(g, sail, PLASTER)
+        c.surface(g[:, ::-1] - np.array([math.cos(a), math.sin(a), 0]) * 0.02, sail, PLASTER)
+    with c.spare(not grand):
+        for side in (-1, 1):
+            for u in (-0.24, 0.04, 0.29):
+                c.tube([(*at(u, side * beam[4] * .85), deck_z + 0.35),
+                        (*mast_xy, mast_h - 0.15 * l)], max(.035, l * .0014), ROPE, TIMBER, 5)
+        for u in (-.43, .44):
+            c.tube([(*at(u), deck_z + 0.04 * l), (*mast_xy, mast_h)],
+                   max(.035, l * .0014), ROPE, TIMBER, 5)
+    # Bow and stern rails with crosswise benches/small raised cabin.
+    for u in (-0.29, -0.15, 0.34):
+        c.box(*at(u), a, l * 0.055, l * 0.21, deck_z, deck_z + max(0.35, 0.012 * l),
+              (0.39, 0.30, 0.18), TIMBER)
+    if grand:
+        c.box(*at(-0.29), a, l * .15, l * .15, deck_z, deck_z + 1.7, paint, TIMBER)
+        # A restrained curved ornament at the departure ship's prow.
+        c.tube([(*at(.48), z + .15 * l), (*at(.53), z + .22 * l), (*at(.54), z + .31 * l),
+                (*at(.50), z + .35 * l), (*at(.55), z + .36 * l)],
+               .28, paint, TIMBER, 7, r1=.11)
+    return deck_z
+
+
+def moor(c, x, y, a, u, v, length, width, white=False, grand=False):
+    # u along the landing, v on one side. Vessel never intersects the pier.
+    sx, sy = polar(v * (width / 2 + length * .17 + 2.1), a + math.pi / 2, *polar(u, a, x, y))
+    h = sailing_ship(c, sx, sy, a if v > 0 else a + math.pi, length,
+                     white=white, furled=True, grand=grand)
+    for k in (-1, 1):
+        q = polar(k * .38 * length, a, sx, sy)
+        r = polar(v * (width / 2 - .45), a + math.pi / 2, *polar(u + k * .4 * length, a, x, y))
+        mid = ((q[0] + r[0]) / 2, (q[1] + r[1]) / 2, min(h + 0.6, 6.9) - .32)
+        c.tube([(*q, h + .6), mid, (*r, 6.95)], .075, ROPE, TIMBER, 5)
+    # Angled gangway inclines down towards the boat deck rather than floating.
+    q = polar(v * (width / 2 - .35), a + math.pi / 2, *polar(u - 1.2, a, x, y))
+    r = polar(-v * .11 * length, a + math.pi / 2, *polar(-5.2, a, sx, sy))
+    g = np.asarray([[(*polar(w, a, *q), 6.70), (*polar(w, a, *r), h + .08)]
+                    for w in (-.75, .75)])
+    c.surface(g, (0.36, 0.28, 0.17), TIMBER)
+    c.surface(g[:, ::-1] - np.array([0, 0, .16]), (0.28, .21, .13), TIMBER)
+    for k in (-.75, .75):
+        a1, a2 = polar(k, a, *q), polar(k, a, *r)
+        c.tube([(*a1, 7.4), (*a2, h + .78)], .07, OILED, TIMBER, 5)
 
 
 def piers(c):
-    for x, y, a in PIERS:
-        x, y = x * S, y * S
-        reach = 86 * S
-        c.box(*polar(reach / 2, a, x, y), a, reach, 7.5, 4.8, 6.6, (0.33, 0.26, 0.17), TIMBER)
-        for d in np.arange(6, reach, 9):
-            for side in (-3.6, 3.6):
-                c.lathe(*polar(side, a + math.pi / 2, *polar(d, a, x, y)), [(0.5, -6), (0.42, 8), (0, 8.4)], OAK, TIMBER, 6)
-        c.lathe(*polar(reach - 3, a, x, y), [(0.3, 6.5), (0.18, 13)], WHITE_, METAL, 6)
-        c.blob(*polar(reach - 3, a, x, y), 13.5, 0.7, (0.70, 0.32, 0.08), GLOW, rough=0, rings=3, sides=6, base=-1)
+    for k, (x, y, a) in enumerate(PIERS):
+        pier(c, x * S, y * S, a, PIER_LENGTH[k], PIER_WIDTH[k])
 
 
 def ships(c):
+    # At the principal pier the white ship is moored for the farewell.
+    # Working craft have smaller hulls and muted sails, unlike the sea-going ship.
     for k, (x, y, a) in enumerate(PIERS):
-        side = 1 if y > 80 else -1
-        q = polar(46 * S, a, x * S, y * S)
-        c.ship(*polar(side * 12, a + math.pi / 2, *q), 0.5, a, 40, WHITE_, swan=True, furled=True)
-        if k % 2:
-            c.ship(*polar(-side * 11, a + math.pi / 2, *polar(20, a, *q)), 0.4, a, 30, (0.42, 0.33, 0.21), swan=True, furled=True)
-    c.ship(-168, 60, 0.6, 2.75, 60, WHITE_, swan=True)
-    c.ship(-330, -40, 0.6, 3.0, 54, WHITE_, swan=True)
-    c.ship(-560, 40, 0.6, 3.2, 54, WHITE_, swan=True)
-    for x, y, a, l in ((-470, -70, 3.3, 48), (-760, 40, 3.05, 58), (-1010, -50, 3.2, 52), (-1230, 60, 3.1, 58), (-600, -120, 2.95, 44)):
-        c.ship(x, y, 0.6, a, l, WHITE_, swan=True)
-    for x, y, a in ((-60, 10, 1.0), (-90, -40, 2.0), (-30, -12, 0.2)):
-        c.boat(x, y, 0.4, a, 9, (0.5, 0.46, 0.38), prow=0.2)
+        v = 1 if y > 80 else -1
+        moor(c, x * S, y * S, a, (50, 36, 49, 38)[k], v,
+             (39, 24, 33, 27)[k], PIER_WIDTH[k], white=k == 0 or k == 2, grand=k == 0)
+        if k == 2:
+            moor(c, x * S, y * S, a, 42, -v, 23, PIER_WIDTH[k])
+    # Sparse traffic on the fairway; differentiated length, mast and colour.
+    for x, y, a, length, white in ((-315, -45, 3.05, 40, True), (-585, 48, 3.2, 32, False),
+                                 (-810, -40, 3.08, 47, True), (-1210, 52, 3.1, 35, False),
+                                 (-1040, -100, 2.92, 25, False)):
+        sailing_ship(c, x, y, a, length, white=white)
+    for x, y, a, l in ((-64, 8, 1.0, 8), (-92, -38, 2.0, 11), (-36, -9, .2, 6),
+                       (-385, 175, 2.1, 8), (-388, 258, 1.55, 10)):
+        if c.at(x, y) < -1.2:
+            c.boat(x, y, .16, a, l, (0.43, 0.36, 0.26), prow=.035)
 
 
 def halls(c):
@@ -263,24 +446,44 @@ def south(c, turn):
     c.wall(quay[::-1], -8, np.full(len(quay), 7.2), 7, GREY_, batter=0.03, merlons=0, course=True)
     for p, q in zip(quay[::2], quay[1::2]):
         c.window(*polar(3.5, math.pi / 2, *((p + q) / 2)), 0.6, math.pi / 2, 4.2, 5.4, color=(0.30, 0.31, 0.30), frame=0.17, out=0.42, pointed=True)
-    for s in (-1, 1):
-        # Round bastions with lamps close the quay.
-        x = x0 + s * 210
-        c.lathe(x, y0 - 4, [(15, -9), (14, 7), (13, 7.8), (0, 7.8)], GREY_, ASHLAR, 24)
+    for sign in (-1, 1):
+        # North bank favours a modest headlamp and warehouses; a tall beacon
+        # on one end is enough. Round plinths remain rooted at the quay.
+        x = x0 + sign * 210
+        c.lathe(x, y0 - 4, [(15, -15), (14, 7), (13, 7.8), (0, 7.8)], GREY_, ASHLAR, 24)
         elven.rail(c, [polar(12.4, a, x, y0 - 4) for a in np.linspace(0, TAU, 17)], 7.8, WHITE_)
-        elven.tower(c, x, y0 - 4, 7.8, 5, 38, WHITE_, ROOFS[1], sides=16, lamp=True, levels=3, foot=1)
-        c.stairs(x0 + s * 30, y0 + 9, s * 0.0 + (0 if s > 0 else math.pi), 5, -1.5, 6.8, 17, GREY_, 20)
+        elven.tower(c, x, y0 - 4, 7.8, 4.5 if turn else 5,
+                    (27 if sign < 0 else 33) if turn else (35 if sign < 0 else 39),
+                    WHITE_, ROOFS[1], sides=16, lamp=True, levels=3, foot=1)
+        # Steps run perpendicular to the water, not along the waterfront.
+        c.stairs(x0 + sign * 32, y0 + 14, -math.pi / 2, 5.0, -0.6, 7.2, 17, GREY_, 20)
+        c.box(x0 + sign * 32, y0 - 4, 0, 5.6, 4.5, 5.8, 7.2, GREY_, ASHLAR)
     for k, x in enumerate((x0 - 160, x0 - 88, x0 + 88, x0 + 160)):
-        c.box(x, y0 + 38, 0, 7.5, 78, 4.8, 6.6, (0.33, 0.26, 0.17), TIMBER)
-        for v in np.arange(8, 78, 10):
-            for s in (-3.6, 3.6):
-                c.lathe(x + s, y0 + v, [(0.5, -6), (0.42, 8), (0, 8.4)], OAK, TIMBER, 6)
-        c.lathe(x, y0 + 74, [(0.3, 6.5), (0.18, 13)], WHITE_, METAL, 6)
-        c.blob(x, y0 + 74, 13.5, 0.7, (0.70, 0.32, 0.08), GLOW, rough=0, rings=3, sides=6, base=-1)
-        c.ship(x + 12, y0 + 40, 0.5, math.pi / 2, 40, WHITE_, swan=True, furled=True)
-        if k % 2 != turn:
-            c.ship(x - 11, y0 + 34, 0.4, math.pi / 2, 28, (0.42, 0.33, 0.21), swan=True, furled=True)
-    c.ship(x0 + 60, y0 + 150, 0.6, 2.9, 56, WHITE_, swan=True)
+        if turn and k == 3:
+            # Open landing on this shore, not an exact rotated duplicate.
+            continue
+        length = (58, 72, 51, 80)[k] if turn else (49, 82, 65, 58)[k]
+        width = (6.3, 9.5, 7.0, 7.5)[k]
+        pier(c, x, y0, math.pi / 2, length, width)
+        moor(c, x, y0, math.pi / 2, length * .52, -1, (22, 31, 24, 27)[k],
+             width, white=(k == 1 and not turn))
+        if k == 1:
+            moor(c, x, y0, math.pi / 2, length * .53, 1, 22, width)
+    # Capstans, timber stacks, barrels and bollards give the lower quay purpose.
+    for d in np.arange(-185, 186, 16):
+        bollard(c, x0 + d, y0 - 7, 7.2)
+    for k, (u, v) in enumerate(((-137, -20), (-62, -26), (55, -22), (138, -22))):
+        if turn and k == 1:
+            continue
+        x, y = x0 + u, y0 + v
+        z = c.at(x, y)
+        for a in (-1, 0, 1):
+            c.box(x + a * 1.55, y - 1.4, 0.05, 1.2, 1.05, z, z + .95, OILED, TIMBER)
+            c.lathe(x + a * 1.5, y + 1.4, [(.42, z), (.48, z + .63), (.41, z + 1.1)],
+                    (.31,.22,.12), TIMBER, 9)
+        c.lathe(x, y + 6, [(1.2,z),(.7,z+.22),(.57,z+1.65),(.82,z+1.78)], GREY_, TIMBER, 10)
+        for v in (-1, 1):
+            c.box(x, y + 6, v * math.pi / 2, 3.0, .22, z + 1.25, z + 1.48, OILED, TIMBER)
     for k, line in enumerate(LANES):
         c.road(dense(line, 5), 6, (0.50, 0.485, 0.43), lift=1.3 if k == 3 else 0.3)
     spots = []
@@ -296,7 +499,10 @@ def south(c, turn):
         elven.hall(c, x, y, a, l, w, level(x, y, a, l, w), h, color=WHITE_, tiles=ROOFS[k], rise=h + 3)
         placed.append((x, y, l * 0.62))
     for x, y, r, h in ((x0 - 34, y0 - 114, 4.6, 48), (x0 + 34, y0 - 114, 4, 36), (x0 - 120, y0 - 70, 3.6, 30), (x0 + 124, y0 - 64, 3.6, 32), (x0 - 178, y0 - 104, 4, 44), (x0 + 186, y0 - 108, 4.4, 52), (x0 + (60 if turn else -64), y0 - 168, 5, 58)):
-        elven.tower(c, x, y, level(x, y, 0, 2 * r, 2 * r), r, h, WHITE_, ROOFS[int(h) % 3], levels=3)
+        if turn and h in (30, 44, 52):
+            continue
+        elven.tower(c, x, y, level(x, y, 0, 2 * r, 2 * r), r, h * (0.76 if turn else 0.91),
+                    WHITE_, ROOFS[int(h) % 3], levels=3)
         placed.append((x, y, 11))
 
     def home(x, y, a, l, w):
@@ -307,7 +513,8 @@ def south(c, turn):
             elven.house(c, x, y, a, l, w, z + 0.6, rng.uniform(5.4, 7.6), ROOFS[rng.integers(3)], WHITE_)
 
     ok = lambda x, y, half: abs(x - x0) < 206 - half and y < y0 - 13 - half and y > y0 - 222
-    c.settle(LANES, ok, home, size=(11, 16), aspect=(0.58, 0.72), setback=4, spacing=(1.5, 5), skip=0.07, placed=placed)
+    c.settle(LANES, ok, home, size=(9, 19), aspect=(0.50, 0.76), setback=4.9,
+             spacing=(2.0, 7.2), skip=0.18 if turn else 0.10, placed=placed)
     clear = lambda x, y: abs(x - x0) < 224 and y0 - 230 < y < y0 - 28 and min(gap(x, y, s)[0] for s in LANES) > 6 and all(math.hypot(x - u, y - v) > m + 3 for u, v, m in placed)
     c.spread(170, (x0 - 224, x0 + 224, y0 - 230, y0 - 28), clear, (2.6, 4.6), 0.1, color=(0.09, 0.14, 0.05), detail=0)
 

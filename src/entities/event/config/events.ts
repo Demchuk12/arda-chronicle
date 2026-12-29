@@ -35,6 +35,19 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [secondAgeSource, { book: 'silmarillion', section: 'Акаллабет' }],
   },
   {
+    slug: 'event-numenoreans-mithlond',
+    name: NAMES['event-numenoreans-mithlond'],
+    date: at('SA', 600),
+    placeSlug: 'grey-havens',
+    summary:
+      'Корабель Ентулессе під проводом Веантура прибув до [[grey-havens|Мітлонду]]. Це перше засвідчене плавання нуменорців до Середзем’я, що відновило їхній зв’язок з ельфами.',
+    figures: [],
+    sources: [
+      secondAgeSource,
+      { book: 'unfinished-tales', section: 'Част. II, розд. 1 «Опис острова Нуменор»' },
+    ],
+  },
+  {
     slug: 'event-eregion-founded',
     name: NAMES['event-eregion-founded'],
     date: at('SA', 750),
@@ -110,6 +123,16 @@ export const EVENTS: readonly ChronicleEvent[] = [
     figures: ['sauron', 'witch-king'],
     artifacts: ['nine-rings', 'one-ring'],
     sources: [secondAgeSource, { book: 'silmarillion', section: 'Про Персні Влади і Третю епоху' }],
+  },
+  {
+    slug: 'event-umbar-stronghold',
+    name: NAMES['event-umbar-stronghold'],
+    date: at('SA', 2280),
+    placeSlug: 'umbar',
+    summary:
+      'Нуменорці перетворили [[umbar|Умбар]] на велику морську твердиню в природно захищеній [[bay-of-umbar|затоці]].',
+    figures: [],
+    sources: [secondAgeSource],
   },
   {
     slug: 'event-pelargir-built',
@@ -217,6 +240,22 @@ export const EVENTS: readonly ChronicleEvent[] = [
     ],
   },
   {
+    slug: 'event-umbar-conquest',
+    name: NAMES['event-umbar-conquest'],
+    date: at('TA', 933),
+    placeSlug: 'umbar',
+    summary:
+      'Після відбудови [[pelargir|Пеларґіра]] король-мореплавець Еарніл I заволодів [[umbar|Умбаром]], що став гаванню Ґондору.',
+    figures: [],
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 933)' },
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iv) «Gondor and the Heirs of Anárion»',
+      },
+    ],
+  },
+  {
     slug: 'event-istari-arrival',
     name: NAMES['event-istari-arrival'],
     date: at('TA', 1000),
@@ -263,6 +302,22 @@ export const EVENTS: readonly ChronicleEvent[] = [
     ],
   },
   {
+    slug: 'event-castamir-heirs-umbar',
+    name: NAMES['event-castamir-heirs-umbar'],
+    date: at('TA', 1448),
+    placeSlug: 'umbar',
+    summary:
+      'Після поразки Кастаміра його сини та їхні прихильники залишили [[pelargir|Пеларґір]] і відпливли до [[umbar|Умбару]]. Гавань відійшла від Ґондору й стала осередком його морських супротивників.',
+    figures: [],
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 1448)' },
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iv) «Gondor and the Heirs of Anárion»',
+      },
+    ],
+  },
+  {
     slug: 'event-shire-founding',
     name: NAMES['event-shire-founding'],
     date: at('TA', 1601),
@@ -285,6 +340,21 @@ export const EVENTS: readonly ChronicleEvent[] = [
         section: 'Додаток А, част. I (iii) «Еріадор, Арнор і спадкоємці Ісілдура»',
       },
       { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 1974)' },
+    ],
+  },
+  {
+    slug: 'event-fleet-lindon',
+    name: NAMES['event-fleet-lindon'],
+    date: at('TA', 1975),
+    placeSlug: 'grey-havens',
+    summary:
+      'Флот Ґондору на чолі з [[earnur|Еарнуром]] прийшов до [[gulf-of-lune|затоки Лун]] на допомогу Північному королівству. Кораблі зайняли не тільки [[grey-havens|Мітлонд]], а й [[forlond|Форлонд]] та [[harlond-lindon|Гарлонд]].',
+    figures: ['earnur'],
+    sources: [
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (iv) «Gondor and the Heirs of Anárion»',
+      },
     ],
   },
   {
@@ -402,6 +472,19 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [
       { book: 'lotr-tt', section: 'кн. III, розд. 9–10 «Уламки й рештки», «Голос Сарумана»' },
       { book: 'lotr-appendices', section: 'Додаток Б (2–5 березня ТЕ 3019)' },
+    ],
+  },
+  {
+    slug: 'event-pelargir-fleet',
+    name: NAMES['event-pelargir-fleet'],
+    date: at('TA', 3019),
+    placeSlug: 'pelargir',
+    summary:
+      '13 березня [[aragorn|Араґорн]] захопив кораблі корсарів [[umbar|Умбару]] в [[pelargir|Пеларґірі]] й звільнив Мертвих від присяги. На цих кораблях 15 березня він прибув до [[harlond-gondor|Гарлонду]], на допомогу Ґондору.',
+    figures: ['aragorn', 'legolas', 'gimli'],
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б (13–15 березня ТЕ 3019)' },
+      { book: 'lotr-rotk', section: 'кн. V, розд. 9 «Остання нарада»' },
     ],
   },
   {

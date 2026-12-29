@@ -112,6 +112,17 @@ describe('historical city opening views', () => {
       ]);
     }
   });
+  it('labels a single harbor reconstruction instead of claiming to reproduce the selected year', () => {
+    for (const slug of ['pelargir', 'umbar', 'grey-havens']) {
+      const state = historicalModelState(slug, { era: 'SA', year: 2500 })!;
+      expect(state.representative).toBe(true);
+      expect(state.viewId).toBe('whole');
+      expect(state.label).toContain('Третьої епохи');
+      expect(historicalModelState(slug)).toEqual(state);
+      expect(historicalComparisons(slug)).toEqual([]);
+      expect(cityBySlug(slug)!.views.some((view) => view.id === state.viewId)).toBe(true);
+    }
+  });
   it('references actual camera stops, not invented geometry', () => {
     for (const slug of ['fornost', 'weathertop']) {
       for (const year of [1200, 3019]) {

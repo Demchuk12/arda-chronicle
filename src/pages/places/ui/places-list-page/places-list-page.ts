@@ -35,6 +35,11 @@ export class PlacesListPage {
   protected readonly placeSpanLabel = placeSpanLabel;
   protected readonly placeNameAt = placeNameAt;
 
+  protected representativeFor(hit: PlaceSearchHit) {
+    const state = historicalModelState(hit.place.slug, hit.date);
+    return state?.representative ? state.label : undefined;
+  }
+
   protected posterFor(hit: PlaceSearchHit) {
     const state = historicalModelState(hit.place.slug, hit.date);
     return historicalPoster(hit.place.slug, state) ?? 'models/' + hit.place.slug + '.webp';

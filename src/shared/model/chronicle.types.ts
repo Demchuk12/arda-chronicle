@@ -22,7 +22,9 @@ export type BookId =
   | 'lotr-tt'
   | 'lotr-rotk'
   | 'lotr-appendices'
-  | 'unfinished-tales';
+  | 'unfinished-tales'
+  | 'peoples-of-middle-earth'
+  | 'lotr-reader-companion';
 
 export const BOOK_TITLES: Readonly<Record<BookId, string>> = {
   silmarillion: 'Сильмариліон',
@@ -32,6 +34,8 @@ export const BOOK_TITLES: Readonly<Record<BookId, string>> = {
   'lotr-rotk': 'Повернення короля',
   'lotr-appendices': 'Додатки до «Володаря перснів»',
   'unfinished-tales': 'Незакінчені оповіді',
+  'peoples-of-middle-earth': 'Народи Середзем’я (Історія Середзем’я, XII)',
+  'lotr-reader-companion': 'The Lord of the Rings: A Reader’s Companion',
 };
 
 export interface SourceRef {

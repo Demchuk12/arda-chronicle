@@ -6,6 +6,7 @@ import type { ArdaDate } from '@shared/lib';
 export interface HistoricalModelState {
   viewId: string;
   label: string;
+  representative?: true;
 }
 
 export function hasHistoricalViews(slug: string): boolean {
@@ -14,7 +15,10 @@ export function hasHistoricalViews(slug: string): boolean {
     slug === 'weathertop' ||
     slug === 'utumno' ||
     slug === 'minas-morgul' ||
-    slug === 'isengard'
+    slug === 'isengard' ||
+    slug === 'pelargir' ||
+    slug === 'umbar' ||
+    slug === 'grey-havens'
   );
 }
 
@@ -22,6 +26,17 @@ export function historicalModelState(
   slug: string,
   date?: ArdaDate | null,
 ): HistoricalModelState | undefined {
+  // A single representative reconstruction is not an exact snapshot of every
+  // selectable year. State the illustrated period even on the undated page.
+  if (slug === 'pelargir' || slug === 'umbar' || slug === 'grey-havens') {
+    const label =
+      slug === 'pelargir'
+        ? 'Пеларґір наприкінці Третьої епохи; сцена захоплення флоту — 13 березня 3019 року'
+        : slug === 'umbar'
+          ? 'Умбар корсарів наприкінці Третьої епохи'
+          : 'Мітлонд наприкінці Третьої епохи; прощання біля корабля — 29 вересня 3021 року';
+    return { viewId: 'whole', label, representative: true };
+  }
   if (!date || !hasHistoricalViews(slug)) return;
   if (slug === 'isengard') {
     // The annual atlas cannot distinguish the Ents' March attack from the

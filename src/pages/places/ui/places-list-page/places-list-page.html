@@ -74,6 +74,9 @@
               <span class="model-link">Сторінка та 3D →</span>
             </a>
             <p>{{ hit.place.summary }}</p>
+            @if (representativeFor(hit); as period) {
+              <small class="model-period">Ілюстрація: {{ period }}.</small>
+            }
             @if (hit.match !== name.uk && hit.match !== name.original) {
               <small>Інша назва: {{ hit.match }}</small>
             }

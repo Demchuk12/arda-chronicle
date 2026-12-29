@@ -13,6 +13,7 @@ export const GONDOR_JUNCTIONS = {
   celosSirith: '1180 1045',
   sirithAnduin: '1219 1163',
   eruiAnduin: '1251 1095',
+  porosAnduin: '1200.125 1203.25',
 } as const;
 
 const j = GONDOR_JUNCTIONS;

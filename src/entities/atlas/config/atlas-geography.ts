@@ -22,6 +22,7 @@ import { LAND_LABELS } from './lands';
 import { NORTHERN_LABELS, NORTHERN_REALMS } from './northern-realms';
 import {
   GONDOR_CROSSINGS_ROAD,
+  GONDOR_JUNCTIONS,
   GONDOR_RANGES,
   GONDOR_RIVER_LABELS,
   GONDOR_RIVERS,
@@ -115,12 +116,12 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'Q274 568 267 563 L261 560 Q254 562 245 557 L235 554 Q229 545 223 546 ' +
         'L215 551 Q208 550 202 544 L195 533 207 535 Q213 534 220 529 ' +
         'L228 526 Q233 519 239 521 L249 526 Q258 528 266 523 L275 519 ' +
-        'Q287 514 296 518 L307 518 Q318 513 326 515 L337 521 Q341 528 347 529 ' +
+        'Q287 514 296 518 L307 518 Q311 518 312 522 Q315 529 321 526 Q325 522 326 515 L337 521 Q341 528 347 529 ' +
         'L357 524 Q362 522 369 527 L382 536 Q388 540 391 537 L395 540 403 544 ' +
         'Q401 537 396 532 L397 528 Q402 524 412 521 L425 516 Q431 512 432 507 ' +
         'Q431 502 424 499 L416 500 Q411 505 407 503 L397 501 Q395 495 391 495 ' +
         'L380 499 Q375 504 370 502 L355 498 Q350 495 346 496 ' +
-        'Q325 506 306 497 L294 497 Q290 503 284 501 L276 497 Q268 496 263 483 ' +
+        'Q325 506 306 497 L294 497 Q290 503 285 499 Q283 494 279 488 Q276 487 274 492 Q274 496 269 493 L263 483 ' +
         'L252 484 Q249 489 245 489 L235 484 226 489 213 487 ' +
         'Q220 481 222 475 L229 473 233 467 Q239 464 241 460 L249 454 ' +
         'Q253 459 262 463 L267 452 Q265 445 269 439 L274 436 282 423 ' +
@@ -206,7 +207,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'harad-road',
       exists: [{ from: { era: 'SA', year: 3320 } }],
-      d: 'M1318 1106 Q1358 1188 1386 1274 T1422 1384 Q1444 1446 1422 1498 L1382 1526',
+      d: 'M1318 1106 Q1358 1188 1386 1274 T1422 1384 Q1444 1446 1422 1498 Q1416 1506 1413 1515',
     },
     {
       id: 'east-road',
@@ -311,6 +312,13 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'M1304 215 Q1341 192 1359 211 T1409 208',
     },
     ...GONDOR_RIVERS,
+    // Unnamed Forlindon stream shown on Tolkien’s map at Forlond.
+    {
+      id: 'forlond-stream',
+      width: 1.65,
+      exists: span(at('FA', 588)),
+      d: 'M348 422 Q333 439 316 443 T297 459 Q281 465 285 474 T279 488',
+    },
     {
       id: 'carnen',
       width: 2.3,
@@ -329,7 +337,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'poros',
       width: 2,
-      d: 'M1388 1106 Q1366 1128 1342 1122 T1296 1146 Q1264 1150 1248 1176 T1205 1203',
+      d:
+        'M1388 1106 Q1366 1128 1342 1122 T1296 1146 Q1264 1150 1248 1176 T' +
+        GONDOR_JUNCTIONS.porosAnduin,
     },
     { id: 'harnen', width: 2.8, d: 'M1461 1129 Q1410 1216 1458 1269 T1394 1382' },
     {
@@ -387,7 +397,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         // in its southern outlet; no centreline crosses the island of Tol Brandir.
         'Q1182 760 1190 767 M1187 802 L1187 805 Q1184 818 1210 840 T1230 877 Q1233 900 1261 918 ' +
         'Q1274 926 1288 944 Q1299 957 1288 968 T1280 985 Q1265 1000 1274 1023 T1265 1051 C1250 1062 1268 1070 1257 1078 Q1250 1085 1251 1095 ' +
-        'C1254 1130 1213 1137 1219 1163 S1176 1218 1179 1242 C1181 1259 1194 1257 1187 1272 Q1184 1277 1188 1289',
+        'C1254 1130 1213 1137 1219 1163 C1222 1176 1211.25 1189.75 ' +
+        GONDOR_JUNCTIONS.porosAnduin +
+        ' C1189 1216.75 1177.5 1230 1179 1242 C1181 1259 1194 1257 1187 1272 Q1184 1277 1188 1289',
       width: 4.8,
     },
     {

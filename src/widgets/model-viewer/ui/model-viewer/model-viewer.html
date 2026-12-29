@@ -103,7 +103,12 @@
   <figcaption>
     @if (historical(); as period) {
       <p class="note historical-state">
-        <strong>Початковий ракурс за вибраною датою:</strong> {{ period.label }}.
+        @if (period.representative) {
+          <strong>Ілюстрований період (не точний вигляд на кожну дату):</strong>
+        } @else {
+          <strong>Початковий ракурс за вибраною датою:</strong>
+        }
+        {{ period.label }}.
       </p>
     }
     @if (comparisons().length) {

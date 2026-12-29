@@ -215,11 +215,15 @@ export const FAR_SHORE =
   '1274 1695 1280 1676 1300 1660 1312 1661 1327 1667 1359 1674 1375 1659 1398 1650 ' +
   '1412 1655 1419 1640 1422 1623 1431 1612 1416 1621 1398 1618 1394 1625 1381 1634 ' +
   '1371 1641 1359 1631 1343 1630 1334 1630 1326 1627 1308 1619 Q1340 1611 1348 1579 ' +
-  // Haven of Umbar: sheltered firth behind its western cape and the Harnen mouth.
+  // A westward peninsula turns south, sheltering the natural haven. Its tip
+  // almost meets the opposite coast; the only sea passage remains navigable.
+  // The city is on the easternmost shore, not the southern beach.
   'Q1338 1567 1323 1568 Q1306 1574 1288 1573 Q1278 1575 1271 1575 ' +
   'Q1284 1561 1302 1548 Q1319 1554 1338 1553 Q1358 1545 1378 1534 ' +
-  'Q1398 1524 1404 1512 Q1390 1511 1371 1518 Q1344 1521 1320 1514 ' +
-  'Q1306 1508 1299 1497 Q1308 1485 1334 1484 Q1388 1494 1412 1468 ' +
+  'Q1394 1529 1402 1520 Q1413 1514 1406 1509 Q1394 1501 1380 1510 ' +
+  'Q1365 1518 1347 1518 Q1332 1519 1319 1515 Q1309 1515 1304 1526 ' +
+  'Q1300 1537 1293 1535 Q1287 1531 1291 1519 Q1288 1509 1299 1497 ' +
+  'Q1308 1485 1334 1484 Q1388 1494 1412 1468 ' +
   'Q1426 1448 1421 1425 Q1412 1411 1411 1396 Q1405 1392 1394 1382 ';
 
 const early: Existence = [{ from: { era: 'YT', year: 1 }, to: { era: 'SA', year: 3319 } }];
@@ -454,6 +458,16 @@ export const WORLD_RANGES: MountainRange[] = [
       [2320, 1020],
     ],
   },
+  // The highest hill on the cape overlooking Umbar is attested; height and ridge
+  // profile are interpretive, and no monument geometry is implied by this range.
+  {
+    id: 'umbar-headland',
+    size: 5,
+    points: [
+      [1311, 1500],
+      [1331, 1497],
+    ],
+  },
   {
     id: 'near-harad',
     size: 13,
@@ -590,7 +604,14 @@ export const WORLD_LABELS: MapLabel[] = [
   },
   { id: 'rhun', text: NAMES.rhun.uk.toUpperCase(), x: 1935, y: 441, kind: 'region' },
   { id: 'harad', text: NAMES.harad.uk.toUpperCase(), x: 1610, y: 1448, kind: 'region' },
-  { id: 'umbar-label', text: NAMES.umbar.uk, x: 1373, y: 1558, kind: 'detail' },
+  {
+    id: 'umbar-label',
+    text: NAMES.umbar.uk,
+    x: 1432,
+    y: 1525,
+    kind: 'detail',
+    exists: [{ from: { era: 'SA', year: 2280 } }],
+  },
   { id: 'tolfalas', text: 'Толфалас', x: 1158, y: 1393, kind: 'local', exists: drowned },
   { id: 'gulf-of-lune', text: 'Затока Лун', x: 316, y: 512, kind: 'local', exists: drowned },
   { id: 'forlindon', text: 'Форліндон', x: 321, y: 450, kind: 'local', exists: drowned },
