@@ -51,6 +51,11 @@ function tree(x: number, y: number): string {
   return `M${x} ${y - 12}l-5 10 2 -1 -5 9 8 -2 7 2 -4 -9 2 1Z m0 7 3 8 m-3 1v7`;
 }
 
-export function forestPath({ points }: Forest): string {
-  return points.map(([x, y]) => tree(x, y)).join(' ');
+function mallorn(x: number, y: number): string {
+  return `M${x} ${y - 12}q-7 0 -7 7 0 6 7 7 7 -1 7 -7 0 -7 -7 -7Z M${x} ${y - 1}v11 m0 -6 -4 -4 m4 3 4 -4`;
+}
+
+export function forestPath({ id, points }: Forest): string {
+  const symbol = id.startsWith('lorien-') ? mallorn : tree;
+  return points.map(([x, y]) => symbol(x, y)).join(' ');
 }

@@ -97,7 +97,7 @@ export const FOURTH_AGE_EVENTS: readonly ChronicleEvent[] = [
     date: at(120),
     placeSlug: 'minas-tirith',
     summary:
-      '1 березня король [[aragorn|Елессар]] добровільно пішов із життя, і трон перейшов до його сина Елдаріона. Арвен поїхала до спорожнілого [[lorien|Лотлорієну]] й померла на пагорбі Керін-Амрот.',
+      '1 березня король [[aragorn|Елессар]] добровільно пішов із життя, і трон перейшов до його сина Елдаріона. Арвен поїхала до спорожнілого [[lorien|Лотлорієну]].',
     figures: ['aragorn'],
     sources: [
       later('ЧЕ 120'),
@@ -116,6 +116,21 @@ export const FOURTH_AGE_EVENTS: readonly ChronicleEvent[] = [
       'Після смерті короля [[legolas|Леґолас]] збудував в Ітілієні сірий корабель, спустився Андуїном і відплив за Море. За переказом, із ним був [[gimli|Ґімлі]]. Так у Середзем’ї не лишилося нікого з Братства Персня.',
     figures: ['legolas', 'gimli'],
     sources: [later('ЧЕ 120'), DURIN],
+  },
+  {
+    slug: 'event-arwen-cerin-amroth',
+    name: NAMES['event-arwen-cerin-amroth'],
+    date: at(121),
+    placeSlug: 'cerin-amroth',
+    summary:
+      'Після смерті Араґорна Арвен провела останні місяці у спорожнілому Лотлорієні. Перед весною вона пішла з життя на Керін-Амроті; точний день невідомий.',
+    figures: [],
+    sources: [
+      {
+        book: 'lotr-appendices',
+        section: 'Додаток А, част. I (v) «Уривок з оповіді про Араґорна й Арвен»',
+      },
+    ],
   },
   {
     slug: 'event-red-book-copied',

@@ -12,6 +12,7 @@ import { EREBOR_HIGHLAND_PLACES } from './erebor-highlands';
 import { MORIA_PASSAGE_PLACES } from './moria-passages';
 import { ISENGARD_VALLEY_PLACES } from './isengard-valley';
 import { MIRKWOOD_PLACES } from './mirkwood';
+import { FOREST_VALE_PLACES } from './forest-vales';
 import { HARBOR_PLACES } from './harbors';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
@@ -238,13 +239,14 @@ export const PLACES: readonly PlaceEntry[] = [
     slug: 'lorien',
     name: NAMES.lorien,
     kind: 'forest',
-    coords: [1092, 592],
+    coords: [1156, 598],
     labelSide: 'start',
     showOnMap: true,
     exists: span(at('FA', 1)),
     summary: 'Золотий ліс малорнів за Мглистими горами, володіння Ґаладріель і Келеборна.',
     retelling:
-      'Заселений лісовими ельфами ще за давніх епох, Лотлорієн розквітнув під охороною персня Неньї, який носила [[galadriel]]. У січні–лютому 3019 року тут знайшло перепочинок і дари Братство Персня, а під час Війни Персня ельфи відбили три напади з [[dol-guldur|Дол Ґулдуру]].',
+      'Заселений лісовими ельфами ще за давніх епох, Лотлорієн розквітнув під охороною персня Неньї, який носила [[galadriel]]. У місті [[caras-galadhon|Карас-Ґаладон]], поблизу [[cerin-amroth|Керін-Амрота]], у січні–лютому 3019 року тут знайшло перепочинок і дари Братство Персня, а під час Війни Персня ельфи відбили три напади з [[dol-guldur|Дол Ґулдуру]]. Келеборн згодом приєднав Східний Лорієн. У Четверту епоху західний ліс поступово спорожнів.',
+    note: 'Позначка лісу стоїть на реконструйованому місці столиці, а не в центрі всього краю. Окремі обриси лісу не є точною картою кожної епохи; літописи засвідчують згасання, але не рік вирубування кожної ділянки.',
     sources: [
       { book: 'lotr-fotr', section: 'кн. II, розд. 6–8 «Лотлорієн», «Прощання з Лорієном»' },
       { book: 'unfinished-tales', section: 'Част. II, розд. 4 «Історія Ґаладріель і Келеборна»' },
@@ -309,12 +311,13 @@ export const PLACES: readonly PlaceEntry[] = [
     slug: 'fangorn',
     name: NAMES.fangorn,
     kind: 'forest',
-    coords: [924, 808],
+    coords: [982, 802],
     labelSide: 'start',
-    showOnMap: false,
+    showOnMap: 'near',
     summary: 'Прадавній ліс на південному кінці Мглистих гір, остання домівка ентів.',
     retelling:
-      'Названий за іменем найстаршого з ентів, Фанґорн уберіг дерева й пастирів дерев від прадавніх часів. У березні 3019 року прихід [[merry|Мері]] та [[pippin|Піпіна]] підштовхнув ентів до походу на [[isengard|Ізенґард]].',
+      'Названий за іменем найстаршого з ентів, Фанґорн уберіг дерева й пастирів дерев від прадавніх часів. У березні 3019 року [[merry|Мері]] та [[pippin|Піпін]] зустріли Деревоборода біля східного узлісся й відвідали [[wellinghall|Веллінґголл]]. Рада у [[derndingle|Дерндінґлі]] підштовхнула ентів до походу на [[isengard|Ізенґард]].',
+    note: 'З Фанґорну витікає [[entwash|Ентава]]; точні колишні межі прадавнього лісу невідомі. Маркер дає доступ до реконструкції лісу, а не окремого поселення.',
     sources: [{ book: 'lotr-tt', section: 'кн. III, розд. 4 «Деревобород»' }],
   },
   {
@@ -995,6 +998,7 @@ export const PLACES: readonly PlaceEntry[] = [
   ...ISENGARD_VALLEY_PLACES,
   ...HARBOR_PLACES,
   ...MIRKWOOD_PLACES,
+  ...FOREST_VALE_PLACES,
   ...BELERIAND_PLACES,
   ...FAR_PLACES,
   ...ELDER_AND_LATER_PLACES,

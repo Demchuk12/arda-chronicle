@@ -181,6 +181,19 @@ describe('historical city opening views', () => {
       ]);
     }
   });
+  it('labels the late-age forest reconstructions without treating them as exact time snapshots', () => {
+    for (const slug of ['lorien', 'fangorn']) {
+      const state = historicalModelState(slug, { era: 'SA', year: 1000 })!;
+      expect(state.representative).toBe(true);
+      expect(state.viewId).toBe('whole');
+      expect(state.label).toContain('3019');
+      expect(historicalModelState(slug)).toEqual(state);
+      expect(historicalComparisons(slug)).toEqual([]);
+    }
+    expect(hasModel('fangorn')).toBe(true);
+    expect(modelFile('fangorn', true)).toBe('models/fangorn.phone.glb.gz');
+    expect(modelFile('fangorn', false)).toBe('models/fangorn.glb.gz');
+  });
   it('identifies the illustrated Woodland Realm period rather than an exact historical snapshot', () => {
     for (const date of [undefined, { era: 'SA', year: 2100 }] as const) {
       const state = historicalModelState('woodland-realm', date);

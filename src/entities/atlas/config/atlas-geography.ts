@@ -37,6 +37,16 @@ import {
   MIRKWOOD_LABELS,
   MIRKWOOD_JUNCTIONS,
 } from './mirkwood';
+import {
+  NIMRODEL,
+  SILVERLODE,
+  ENTWASH,
+  ENTWASH_HEADWATERS,
+  FOREST_WITNESS_PATHS,
+  FOREST_VALES,
+  FOREST_VALE_LABELS,
+  ROHAN_WOLD_BOUNDARY,
+} from './forest-vales';
 import { HARROWDALE_ROADS } from './rohan-highlands';
 import { DEEPING_APPROACH, DEEPING_STREAM, DEEPING_LABEL } from './helm-highlands';
 import { DURIN_APPROACH, SIRANNON, SIRANNON_LABEL } from './moria-passages';
@@ -210,6 +220,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     GONDOR_CROSSINGS_ROAD,
     ...HARROWDALE_ROADS,
     ...MIRKWOOD_ROADS,
+    ...FOREST_WITNESS_PATHS,
     DEEPING_APPROACH,
     DURIN_APPROACH,
     ISENGARD_ROAD,
@@ -243,7 +254,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'redhorn-path',
       exists: span(at('YT', 1250)),
-      d: 'M950 530 Q963 528 980 532 Q989 536 995 542 Q1001 548 1003 555 M999 560 Q1001 569 1002 576 Q1004 580 1007 586 Q1017 599 1027 608 T1058 629',
+      d: 'M950 530 Q963 528 980 532 Q989 536 995 542 Q1001 548 1003 555 M999 560 Q1001 569 1002 576 Q1004 580 1007 586 Q1017 599 1027 608',
     },
     {
       id: 'gondor-road',
@@ -259,7 +270,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       d:
         'M750 986 C766 972 778 964 796 960 Q812 955 826 963 L843 949 879 930 912 939 ' +
         'L953 919 1007 925 1043 909 1082 914 1126 898 1164 905 1202 895 ' +
-        'Q1190 874 1175 848 L1162 819 1110 801 Q1074 778 1031 758 L994 751 ' +
+        'Q1190 874 1175 848 ' +
+        ROHAN_WOLD_BOUNDARY +
+        ' ' +
         'Q957 751 931 777 Q919 792 898 808 Q890 823 884 829 ' +
         'Q884 833 881 840 Q879 845 872 852 ' +
         // Follow the shared river reach down to the Adorn confluence; this is
@@ -439,16 +452,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       width: 1.85,
       d: 'M948 707 Q961 713 974 701 T1015 706 Q1028 717 1048 705 T1087 699 Q1103 688 1120 697 T1154 696 Q1165 692 1184 702',
     },
-    {
-      id: 'nimrodel',
-      width: 1.35,
-      d: 'M971 599 Q995 604 1014 613 T1060 625',
-    },
-    {
-      id: 'entwash',
-      d: 'M964 784 C980 776 1002 808 1028 817 S1074 851 1101 838 Q1138 822 1155 841 T1210 840',
-      width: 2.4,
-    },
+    NIMRODEL,
+    ENTWASH,
+    ...ENTWASH_HEADWATERS,
     DEEPING_STREAM,
     SIRANNON,
     {
@@ -465,12 +471,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       width: 1.3,
       d: 'M984 533 Q994 538 998 545 T1007 560',
     },
-    {
-      id: 'celebrant',
-      // Its spring is below Mirrormere; keep a dry interval between lake and river.
-      d: 'M1010 583 Q1010 592 1020 604 Q1037 603 1045 615 T1060 625 Q1072 623 1085 626 T1115 615 Q1139 604 1152 612 T1179 615',
-      width: 2.2,
-    },
+    SILVERLODE,
     {
       id: 'running-river',
       d: 'M1544.1 145.6 Q1556 156 1549 166 Q1543 176 1548 187 Q1555 204 1548 224 Q1541 246 1567 265 T1582 311 Q1591 353 1631 369 T1677 423',
@@ -797,37 +798,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       ],
     },
     ...MIRKWOOD_FORESTS,
-    {
-      // Its eaves stop short of Isengard and the Fords of Isen.
-      id: 'fangorn',
-      reach: 9,
-      points: [
-        [926, 773],
-        [949, 768],
-        [970, 776],
-        [909, 795],
-        [936, 794],
-        [961, 804],
-        [983, 797],
-        [918, 818],
-        [947, 821],
-        [973, 827],
-        [1000, 821],
-      ],
-    },
-    {
-      id: 'lorien',
-      points: [
-        [1045, 566],
-        [1070, 558],
-        [1095, 567],
-        [1033, 589],
-        [1059, 590],
-        [1080, 612],
-        [1104, 615],
-        [1127, 601],
-      ],
-    },
+    ...FOREST_VALES,
     {
       // Between the Brandywine and the Barrow-downs, south of the East Road.
       id: 'old-forest',
@@ -949,6 +920,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       exists: span(at('TA', 3020)),
     },
     ...MIRKWOOD_LABELS,
+    ...FOREST_VALE_LABELS,
     { id: 'anduin', text: 'Андуїн', x: 1217, y: 721, kind: 'detail' },
     { id: 'celebrant', text: 'Келебрант', x: 1106, y: 640, kind: 'local' },
     { id: 'limlight', text: 'Лімлайт', x: 1066, y: 719, kind: 'local' },

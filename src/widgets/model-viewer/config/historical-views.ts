@@ -20,7 +20,9 @@ export function hasHistoricalViews(slug: string): boolean {
     slug === 'umbar' ||
     slug === 'grey-havens' ||
     slug === 'dol-guldur' ||
-    slug === 'woodland-realm'
+    slug === 'woodland-realm' ||
+    slug === 'lorien' ||
+    slug === 'fangorn'
   );
 }
 
@@ -38,6 +40,16 @@ export function historicalModelState(
           ? 'Умбар корсарів наприкінці Третьої епохи'
           : 'Мітлонд наприкінці Третьої епохи; прощання біля корабля — 29 вересня 3021 року';
     return { viewId: 'whole', label, representative: true };
+  }
+  if (slug === 'lorien' || slug === 'fangorn') {
+    return {
+      viewId: 'whole',
+      label:
+        slug === 'lorien'
+          ? 'Лотлорієн наприкінці Третьої епохи; сцени з Братством Персня — січень і лютий 3019 року'
+          : 'Фанґорн наприкінці Третьої епохи; місцини, описані під час подорожі Мері й Піпіна 3019 року',
+      representative: true,
+    };
   }
   if (slug === 'woodland-realm') {
     return {

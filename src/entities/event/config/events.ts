@@ -389,6 +389,19 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'lotr-appendices', section: 'Додаток А, част. I (iv) «Ґондор»' }],
   },
   {
+    slug: 'event-amroth-departs',
+    name: NAMES['event-amroth-departs'],
+    date: at('TA', 1981),
+    placeSlug: 'lorien',
+    summary:
+      'Після пробудження Балроґа та падіння Морії Амрот і Німродель покинули Лорієн. Вони розлучилися на шляху до морського узбережжя, Амрот загинув. Згодом Ґаладріель і Келеборн перебрали опіку над Галадрім.',
+    figures: ['galadriel'],
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б (ТЕ 1981)' },
+      { book: 'unfinished-tales', section: 'Част. II, розд. 4 «Історія Ґаладріель і Келеборна»' },
+    ],
+  },
+  {
     slug: 'event-loss-of-earnur',
     name: NAMES['event-loss-of-earnur'],
     date: at('TA', 2050),
@@ -516,6 +529,19 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'lotr-fotr', section: 'кн. II, розд. 2 «Рада в Елронда»' }],
   },
   {
+    slug: 'event-fellowship-lorien',
+    name: NAMES['event-fellowship-lorien'],
+    date: at('TA', 3019),
+    placeSlug: 'lorien',
+    summary:
+      '15 січня Братство залишило Морію й дісталося Німродель. 17 січня мандрівники побували на Керін-Амроті, а ввечері прийшли до Карас-Ґаладона. 16 лютого вони покинули ліс човнами, маючи підтримку й дари Володарки.',
+    figures: ['frodo', 'sam', 'aragorn', 'galadriel'],
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б (15–17 січня, 16 лютого, ТЕ 3019)' },
+      { book: 'lotr-fotr', section: 'Кн. II, розд. 6–8' },
+    ],
+  },
+  {
     slug: 'event-breaking-fellowship',
     name: NAMES['event-breaking-fellowship'],
     date: at('TA', 3019),
@@ -531,6 +557,19 @@ export const EVENTS: readonly ChronicleEvent[] = [
     ],
   },
   {
+    slug: 'event-entmoot',
+    name: NAMES['event-entmoot'],
+    date: at('TA', 3019),
+    placeSlug: 'derndingle',
+    summary:
+      'Після зустрічі з Деревобородом Мері й Піпін побували на раді ентів у Дерндінґлі. Енти розпочали засідання 30 лютого (за календарем Гобітанії), а 2 березня вирішили йти на Ізенґард.',
+    figures: ['merry', 'pippin'],
+    sources: [
+      { book: 'lotr-appendices', section: 'Додаток Б (29–30 лютого, 2 березня, ТЕ 3019)' },
+      { book: 'lotr-tt', section: 'Кн. III, розд. 4 «Деревобород»' },
+    ],
+  },
+  {
     slug: 'event-ent-march-isengard',
     name: NAMES['event-ent-march-isengard'],
     date: at('TA', 3019),
@@ -542,6 +581,26 @@ export const EVENTS: readonly ChronicleEvent[] = [
       { book: 'lotr-tt', section: 'кн. III, розд. 9–10 «Уламки й рештки», «Голос Сарумана»' },
       { book: 'lotr-appendices', section: 'Додаток Б (2–5 березня ТЕ 3019)' },
     ],
+  },
+  {
+    slug: 'event-entwash-wold',
+    name: NAMES['event-entwash-wold'],
+    date: at('TA', 3019),
+    placeSlug: 'wold',
+    summary:
+      '11 березня орки вторглися до східного Рогану з півночі. 12 березня енти розбили їх у Волді, не даючи пройти до решти Рогану.',
+    figures: [],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (11–12 березня, ТЕ 3019)' }],
+  },
+  {
+    slug: 'event-assaults-lorien',
+    name: NAMES['event-assaults-lorien'],
+    date: at('TA', 3019),
+    placeSlug: 'lorien',
+    summary:
+      '11, 15 та 22 березня сили Дол Ґулдуру тричі нападали на Лорієн. Узлісся зазнали значних пошкоджень, але захист Галадрім і сила Ґаладріель не дали ворогам захопити край.',
+    figures: ['galadriel'],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (11, 15, 22 березня, ТЕ 3019)' }],
   },
   {
     slug: 'event-pelargir-fleet',
