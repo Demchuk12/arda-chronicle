@@ -38,7 +38,7 @@ import { AtlasMap } from '@widgets/atlas-map';
 import { FreeFlightControls } from '@widgets/free-flight-controls';
 import { GuidedJourneyPanel } from '@widgets/guided-journey';
 import { HistoricalSnapshotPanel, type SnapshotSide } from '@widgets/historical-snapshot';
-import { hasHistoricalViews, hasModel } from '@widgets/model-viewer';
+import { hasHistoricalViews, hasModel } from '@entities/model-catalog';
 import { PlacePanel } from '@widgets/place-panel';
 import { PlaceSearch } from '@widgets/place-search';
 import { TimeScale } from '@widgets/time-scale';

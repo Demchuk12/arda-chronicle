@@ -1,7 +1,7 @@
 import type { ModelScale } from './model-scale';
 import type { City, CityView } from '../config/cities';
 import type { Exhibit, ExhibitView } from '../config/exhibits';
-import type { ModelAsset } from '../config/modelled-places';
+import type { ModelAsset } from '@entities/model-catalog';
 
 export type Model = Exhibit | City;
 export type ModelView = ExhibitView | CityView;

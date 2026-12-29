@@ -10,7 +10,7 @@ import {
 } from '@entities/place';
 import { DEFAULT_DATE, formatParam, formatShort, parseDate } from '@shared/lib';
 import { ArdaIcon } from '@shared/ui';
-import { hasModel, historicalModelState, historicalPoster } from '@widgets/model-viewer';
+import { hasModel, historicalModelState, historicalPoster } from '@entities/model-catalog';
 
 @Component({
   selector: 'ac-places-list-page',

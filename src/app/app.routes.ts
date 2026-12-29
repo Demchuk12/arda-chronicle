@@ -46,12 +46,12 @@ export const routes: Routes = [
   {
     path: 'mistsia',
     title: `Місця · ${SITE}`,
-    loadComponent: () => import('@pages/places').then((m) => m.PlacesListPage),
+    loadComponent: () => import('@pages/places/list').then((m) => m.PlacesListPage),
   },
   {
     path: 'mistsia/:slug',
     title: `Місце · ${SITE}`,
-    loadComponent: () => import('@pages/places').then((m) => m.PlaceDetailPage),
+    loadComponent: () => import('@pages/places/detail').then((m) => m.PlaceDetailPage),
   },
   {
     path: 'epokhy/:slug',

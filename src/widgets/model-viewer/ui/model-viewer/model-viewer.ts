@@ -15,13 +15,13 @@ import {
 } from '@angular/core';
 import { openStage, type Model, type ModelView, type Stage } from '../../lib/open-stage';
 import { formatModelScale, type ModelScale } from '../../lib/model-scale';
-import type { ModelAsset } from '../../config/modelled-places';
+import type { ModelAsset } from '@entities/model-catalog';
 import {
   historicalComparisons,
   historicalPoster,
   historicalPortraitPoster,
   type HistoricalModelState,
-} from '../../config/historical-views';
+} from '@entities/model-catalog';
 
 interface Finger {
   x: number;

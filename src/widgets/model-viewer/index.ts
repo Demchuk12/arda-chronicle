@@ -1,9 +1,9 @@
 export { ModelViewer } from './ui/model-viewer/model-viewer';
 export { cityBySlug } from './config/cities';
 export { exhibitBySlug } from './config/exhibits';
-export { hasModel } from './config/modelled-places';
+export { hasModel } from '@entities/model-catalog';
 export {
   hasHistoricalViews,
   historicalModelState,
   historicalPoster,
-} from './config/historical-views';
+} from '@entities/model-catalog';

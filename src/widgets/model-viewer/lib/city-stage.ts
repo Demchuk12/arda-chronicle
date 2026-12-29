@@ -22,7 +22,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { City, CityView, Weather } from '../config/cities';
-import { modelFile, type ModelAsset } from '../config/modelled-places';
+import { modelFile, type ModelAsset } from '@entities/model-catalog';
 import { AIR, STARS, cityMaterial, dropsOf, type Air } from './city-material';
 import { leafShadow, leafSheet } from './foliage';
 import { disposeParsedCityModel, loadCityModel } from './city-model-loader';

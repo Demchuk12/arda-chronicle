@@ -1,8 +1,34 @@
+import {
+  MODELLED_PLACES,
+  hasModel as catalogHasModel,
+  hasHistoricalViews as catalogHasHistoricalViews,
+  historicalModelState as catalogHistoricalState,
+  historicalPoster as catalogPoster,
+  modelFile as catalogModelFile,
+} from '@entities/model-catalog';
 import { placeBySlug } from '@entities/place';
+import {
+  hasModel as viewerHasModel,
+  hasHistoricalViews as viewerHasHistoricalViews,
+  historicalModelState as viewerHistoricalState,
+  historicalPoster as viewerPoster,
+} from '../index';
 import { CITIES } from './cities';
 import { hasModel, modelFile } from './modelled-places';
 
 describe('city models', () => {
+  it('keeps the lightweight registry in exact one-to-one correspondence with full city models', () => {
+    expect(new Set(MODELLED_PLACES).size).toBe(MODELLED_PLACES.length);
+    expect(new Set(CITIES.map(({ slug }) => slug))).toEqual(new Set(MODELLED_PLACES));
+    expect(CITIES.length).toBe(MODELLED_PLACES.length);
+    expect(hasModel).toBe(catalogHasModel);
+    expect(modelFile).toBe(catalogModelFile);
+    expect(viewerHasModel).toBe(catalogHasModel);
+    expect(viewerHasHistoricalViews).toBe(catalogHasHistoricalViews);
+    expect(viewerHistoricalState).toBe(catalogHistoricalState);
+    expect(viewerPoster).toBe(catalogPoster);
+  });
+
   it.each(CITIES.map((city) => [city.slug, city] as const))('%s is complete', (slug, city) => {
     expect(placeBySlug(slug)).toBeDefined();
     expect(hasModel(slug)).toBe(true);

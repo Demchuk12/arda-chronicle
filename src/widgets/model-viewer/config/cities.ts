@@ -1,4 +1,4 @@
-import type { ModelAsset, ModelledPlace } from './modelled-places';
+import type { ModelAsset, ModelledPlace } from '@entities/model-catalog';
 
 export type Weather =
   | 'morning'
