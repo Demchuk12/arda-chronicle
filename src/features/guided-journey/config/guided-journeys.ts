@@ -5,6 +5,7 @@ import type { GuidedJourney, JourneyStop, JourneyWaypoint } from '../model/guide
 
 const ta = (year: number): ArdaDate => ({ era: 'TA', year });
 const yt = (year: number): ArdaDate => ({ era: 'YT', year });
+const fa = (year: number): ArdaDate => ({ era: 'FA', year });
 const source = (book: BookId, section: string): SourceRef => ({ book, section });
 const fotr = (chapter: string) => source('lotr-fotr', chapter);
 const tt = (chapter: string) => source('lotr-tt', chapter);
@@ -13,6 +14,8 @@ const app = (year: number) => source('lotr-appendices', `Додаток Б, ТЕ
 const hobbit = (chapter: number) => source('hobbit', `Розд. ${chapter}`);
 const quenta = (chapter: number) => source('silmarillion', `Квента Сильмариліон, розд. ${chapter}`);
 const annals = (year: number) => source('morgoths-ring', `II «Аннали Аману», РД ${year}`);
+const greyAnnals = (sections: string) =>
+  source('war-of-the-jewels', `I «Сірі аннали», ${sections}`);
 
 type StopInput = Omit<JourneyStop, 'coords'>;
 function stop(input: StopInput): JourneyStop {
@@ -532,7 +535,98 @@ const ELVES: GuidedJourney = {
   ],
 };
 
-export const GUIDED_JOURNEYS: readonly GuidedJourney[] = [FRODO, BILBO, ELVES];
+const BEREN: GuidedJourney = {
+  slug: 'beren-luthien',
+  title: 'Берен і Лутієн: пошуки Сильмарила',
+  subtitle: 'Перша епоха · 460–470',
+  summary:
+    'Від засідки біля озера Аелуїн через Доріат, Нарґотронд і твердиню Саурона до корони Морґота та нового життя на Тол-Ґалені.',
+  note: 'Події викладено за 19-м розділом Квенти Сильмариліон, роки взято з хронології «Сірих анналів». Шкала показує роки Сонця Першої епохи, а не точні дні чи тривалість кожної дороги. Це історія двох героїв, чиї шляхи не завжди збігалися. Лінії між зупинками схематичні; вони не відтворюють політ орлів, невідомі стежки чи шлях душ до Чертогів Мандоса.',
+  stops: [
+    stop({
+      slug: 'beren-aeluin',
+      placeSlug: 'tarn-aeluin',
+      date: fa(460),
+      title: 'Останній із загону Барагіра',
+      summary:
+        'Ґорлім видає прихисток, і Барагір із товаришами гине біля озера. Берен, який тоді був далеко, знаходить загиблих, згодом повертає перстень батька й залишається вигнанцем у Дортоніоні.',
+      sources: [quenta(19), greyAnnals('§168')],
+      note: 'Точні обриси озера, місце табору та маршрут переслідування в тексті не визначено.',
+    }),
+    stop({
+      slug: 'beren-doriath',
+      placeSlug: 'doriath',
+      date: fa(464),
+      title: 'Зустріч у Нелдореті',
+      summary:
+        'Рятуючись від переслідувань, Берен залишає Дортоніон, переходить жахливу долину Нан-Дунґортеб і дістається лісів Доріату. У Нелдореті він бачить Лутієн уперше.',
+      sources: [quenta(19), greyAnnals('§§175–176, 187–188')],
+      via: [bend('Нан-Дунґортеб', [172, 364], [quenta(19)])],
+      note: 'Маркер показує королівство Доріат, а не конкретну галявину в Нелдореті. Шлях долиною засвідчений, однак точна стежка невідома.',
+    }),
+    stop({
+      slug: 'beren-menegroth',
+      placeSlug: 'menegroth',
+      date: fa(465),
+      title: 'Нездійсненна умова Тінґола',
+      summary:
+        'Берен і Лутієн закохуються. У Менеґроті Тінґол ставить Беренові умову: принести один із Сильмарилів із залізної корони Морґота, щоб одружитися з Лутієн.',
+      sources: [quenta(19), greyAnnals('§§178–183, 190–202')],
+    }),
+    stop({
+      slug: 'beren-nargothrond',
+      placeSlug: 'nargothrond',
+      date: fa(465),
+      title: 'Присяга Фінрода',
+      summary:
+        'Фінрод згадує обіцянку Барагірові й вирушає допомогти Беренові з невеликим загоном вірних ельфів. Згодом тут утримують Лутієн, яка шукає Берена; їй допомагає втекти Гуан.',
+      sources: [quenta(19), greyAnnals('§§178–183, 190–202')],
+      note: 'Ця зупинка об’єднує дві засвідчені появи героїв у Нарґотронді, не стверджує, що вони прийшли сюди разом.',
+    }),
+    stop({
+      slug: 'beren-tol-in-gaurhoth',
+      placeSlug: 'tol-sirion',
+      date: fa(465),
+      title: 'Тол-ін-Ґаурхот: острів Перевертнів',
+      summary:
+        'Саурон ув’язнює Берена й Фінрода в колишній твердині Мінас-Тіріт. Фінрод гине, захищаючи Берена. Лутієн і Гуан перемагають Саурона, звільняють полонених, а твердиню руйнують.',
+      sources: [quenta(18), quenta(19), greyAnnals('§§178–183, 190–202')],
+      note: 'Тол-Сіріон — стала географічна назва острова в атласі; за Саурона він мав назву Тол-ін-Ґаурхот. Рік захоплення й визволення подано наближено, без поділу на дні.',
+    }),
+    stop({
+      slug: 'beren-angband',
+      placeSlug: 'angband',
+      date: fa(466),
+      title: 'Сильмарил із корони Морґота',
+      summary:
+        'Берен і Лутієн проникають до Анґбанда. Лутієн присипляє Морґота, Берен відділяє один Сильмарил. На виході Кархарот відкушує руку Берена разом із каменем; героям допомагають орли.',
+      sources: [quenta(19), greyAnnals('§§184–185, 203–207')],
+      note: 'Лінія між островом і Анґбандом умовна: після визволення герої мандрували різними шляхами й знову зустрілися перед останнім етапом пошуків.',
+    }),
+    stop({
+      slug: 'beren-return-menegroth',
+      placeSlug: 'menegroth',
+      date: fa(466),
+      title: 'Повернення та полювання на Кархарота',
+      summary:
+        'Вцілілі повертаються до Доріату. Під час полювання на Кархарота Гуан і Берен зазнають смертельних ран. Сильмарил здобувають, і він дістається Тінґолові. Берен помирає.',
+      sources: [quenta(19), greyAnnals('§§186, 210')],
+      note: 'Менеґрот позначає королівський двір, не місце останнього поєдинку. Політ із Анґбанда та шлях полювання точно не нанесено.',
+    }),
+    stop({
+      slug: 'beren-tol-galen',
+      placeSlug: 'tol-galen',
+      date: fa(470),
+      title: 'Друге життя на Тол-Ґалені',
+      summary:
+        'Після смерті Лутієн у 467 році її пісня зворушує Мандоса. Обоє повертаються до життя смертними й оселяються на зеленому острові Адуранту. 470 року народжується їхній син Діор.',
+      sources: [quenta(19), quenta(20), quenta(22), greyAnnals('§§211, 215')],
+      note: 'Рік зупинки пов’язаний із народженням Діора, а не з невідомим точним днем повернення до життя. Лінія веде до наступної земної оселі, не позначає шлях до Чертогів Мандоса.',
+    }),
+  ],
+};
+
+export const GUIDED_JOURNEYS: readonly GuidedJourney[] = [FRODO, BILBO, ELVES, BEREN];
 
 export function findGuidedJourney(slug: string): GuidedJourney | undefined {
   return GUIDED_JOURNEYS.find((journey) => journey.slug === slug);

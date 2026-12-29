@@ -330,7 +330,12 @@ export const FIRST_AGE_FIGURES: readonly Figure[] = [
       'Книга називає її найвродливішою з усіх дітей Ілуватара. [[beren|Берен]] зустрів Лутієн у лісах [[doriath|Доріату]] й назвав Тінувіель, Соловейком. Батько замкнув її в будиночку на буку Гірілорні, але вона зіткала з власного волосся темний плащ і втекла. Разом із псом Гуаном Лутієн здолала [[sauron|Саурона]] на [[tol-sirion|Тол-Сіріоні]] й зруйнувала його вежу. В [[angband|Анґбанді]] її пісня приспала [[morgoth|Морґота]] і весь його двір. Коли Берен помер, її дух прийшов до Чертогів Мандоса, і спів Лутієн уперше зворушив його до милосердя. Вона дістала вибір і стала смертною, щоб повернутися разом із Береном. Від їхнього сина Діора походять [[elrond|Елронд]], [[elros|Елрос]] і королі людей.',
     timeline: [
       { date: fa(464), text: 'Зустрічає Берена. Рік наближений.', placeSlug: 'doriath' },
-      { date: fa(466), text: 'Перемагає Саурона й визволяє бранців.', placeSlug: 'tol-sirion' },
+      {
+        date: fa(465),
+        text: 'Перемагає Саурона й визволяє бранців. Рік за Сірими анналами.',
+        placeSlug: 'tol-sirion',
+        eventSlug: 'event-tol-sirion-freed',
+      },
       {
         date: fa(466),
         text: 'Приспляє Морґота в його тронній залі.',
@@ -342,7 +347,11 @@ export const FIRST_AGE_FIGURES: readonly Figure[] = [
     artifactSlugs: ['silmarils', 'nauglamir'],
     placeSlugs: ['mandos', 'doriath', 'menegroth', 'tol-sirion', 'angband', 'tol-galen'],
     note: 'За батьком Лутієн із сіндарів, за матір’ю в ній тече кров маяр.',
-    sources: [LEITHIAN, DORIATH],
+    sources: [
+      LEITHIAN,
+      DORIATH,
+      { book: 'war-of-the-jewels', section: 'I «Сірі аннали», §§178–183, 190–202' },
+    ],
   },
   {
     slug: 'hurin',

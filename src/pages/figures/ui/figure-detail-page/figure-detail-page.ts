@@ -28,7 +28,13 @@ export class FigureDetailPage {
   protected readonly guidedJourney = computed(() => {
     const slug = this.slug();
     const journey = findGuidedJourney(
-      slug === 'bilbo' ? 'bilbo' : slug === 'frodo' || slug === 'sam' ? 'frodo-sam' : '',
+      slug === 'bilbo'
+        ? 'bilbo'
+        : slug === 'frodo' || slug === 'sam'
+          ? 'frodo-sam'
+          : slug === 'beren' || slug === 'luthien'
+            ? 'beren-luthien'
+            : '',
     );
     const first = journey?.stops[0];
     return journey && first

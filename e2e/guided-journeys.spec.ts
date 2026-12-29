@@ -175,7 +175,7 @@ test('Frodo route opens from atlas, follows real camera and dated route, and res
   const initialUrl = page.url();
   await launch(page).click();
   await expect(page).toHaveURL(/journey=list/);
-  await expect(panel(page).locator('.journey-choice')).toHaveCount(3);
+  await expect(panel(page).locator('.journey-choice')).toHaveCount(4);
   await panel(page)
     .getByRole('button', { name: /Шлях Фродо і Сема/ })
     .click();
@@ -355,4 +355,56 @@ test('invalid route is ignored, invalid stop canonicalizes, and keyboard escape 
   await contextual.click();
   await selected(page, 'bilbo', 'bilbo-shire', 'TA-2941', 0, 11);
   await expect(play(page)).toBeVisible();
+});
+
+test('Beren and Lúthien follows canonical First Age stops and opens from either figure', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openAtlas(page, 'journey-audit', 'TA-3019&journey=beren-luthien&stop=beren-doriath', {
+    width: 390,
+    height: 844,
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const before = await audit(page),
+    original = await canvas(page).elementHandle();
+  await selected(page, 'beren-luthien', 'beren-doriath', 'FA-464', 1, 8);
+  await expect(panel(page).locator('.date')).toContainText('Доріат');
+  await expect(panel(page).locator('.source-note')).toContainText('не конкретну галявину');
+  await expect(page.locator('.guided-route-line').first()).toHaveAttribute(
+    'd',
+    'M196 309L172 364L134 474',
+  );
+  await visibleMarker(page);
+  await layout(page);
+  await selectItinerary(page, 4);
+  await selected(page, 'beren-luthien', 'beren-tol-in-gaurhoth', 'FA-465', 4, 8);
+  await expect(panel(page).locator('.stop-title')).toContainText('Тол-ін-Ґаурхот');
+  await expect(panel(page).locator('.date')).toContainText('Тол-Сіріон');
+  await expect(panel(page).locator('.sources')).toContainText('Сірі аннали');
+  await visibleMarker(page);
+  await selectItinerary(page, 7);
+  await selected(page, 'beren-luthien', 'beren-tol-galen', 'FA-470', 7, 8);
+  await expect(panel(page).locator('.date')).toContainText('Тол-Ґален');
+  await expect(panel(page).locator('.source-note')).toContainText('народженням Діора');
+  await expect(next(page)).toBeDisabled();
+  await sameRenderer(page, before, original);
+  await visibleMarker(page);
+  await layout(page);
+  await capture(page, 'beren-tol-galen-phone');
+
+  for (const slug of ['luthien', 'beren']) {
+    await page.goto('/postati/' + slug);
+    const link = page.getByRole('link', { name: /Подорож на карті: Берен і Лутієн/ });
+    await expect(link).toBeVisible();
+    const target = new URL((await link.getAttribute('href'))!, page.url());
+    expect(target.searchParams.get('journey')).toBe('beren-luthien');
+    expect(target.searchParams.get('stop')).toBe('beren-aeluin');
+    expect(target.searchParams.get('t')).toBe('FA-460');
+    if (slug === 'beren') await link.click();
+  }
+  await selected(page, 'beren-luthien', 'beren-aeluin', 'FA-460', 0, 8);
+  await expect(prev(page)).toBeDisabled();
+  expect(errors).toEqual([]);
 });

@@ -1,4 +1,6 @@
 import { WORLD } from '@entities/atlas';
+import { eventBySlug } from '@entities/event';
+import { figureBySlug } from '@entities/figure';
 import { placeBySlug, placeVisibleAt } from '@entities/place';
 import { compareDates, formatParam, parseDate } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
@@ -11,6 +13,7 @@ describe('guided journeys', () => {
       'frodo-sam',
       'bilbo',
       'great-journey',
+      'beren-luthien',
     ]);
     const slugs = GUIDED_JOURNEYS.flatMap(({ stops }) => stops.map(({ slug }) => slug));
     expect(new Set(slugs).size).toBe(slugs.length);
@@ -137,5 +140,57 @@ describe('guided journeys', () => {
         ({ note, sources }) => !!note && sources.some(({ book }) => book === 'morgoths-ring'),
       ),
     ).toBe(true);
+  });
+  it('follows the eight sourced First Age stops of Beren and Lúthien without inventing a physical road to Mandos', () => {
+    const route = findGuidedJourney('beren-luthien')!;
+    expect(route.stops.map(({ placeSlug }) => placeSlug)).toEqual([
+      'tarn-aeluin',
+      'doriath',
+      'menegroth',
+      'nargothrond',
+      'tol-sirion',
+      'angband',
+      'menegroth',
+      'tol-galen',
+    ]);
+    expect(route.stops.map(({ date }) => formatParam(date))).toEqual([
+      'FA-460',
+      'FA-464',
+      'FA-465',
+      'FA-465',
+      'FA-465',
+      'FA-466',
+      'FA-466',
+      'FA-470',
+    ]);
+    expect(
+      route.stops.every(
+        ({ sources, dateLabel }) =>
+          !dateLabel &&
+          sources.some(({ book, section }) => book === 'silmarillion' && section.includes('19')) &&
+          sources.some(({ book }) => book === 'war-of-the-jewels'),
+      ),
+    ).toBe(true);
+    const forest = journeyStopBySlug(route, 'beren-doriath')!;
+    expect(forest.note).toContain('не конкретну галявину');
+    expect(forest.via).toHaveLength(1);
+    expect(forest.via?.[0]).toMatchObject({
+      title: 'Нан-Дунґортеб',
+      certainty: 'approximate',
+      coords: [172, 364],
+    });
+    const island = journeyStopBySlug(route, 'beren-tol-in-gaurhoth')!;
+    expect(island.title).toContain('Тол-ін-Ґаурхот');
+    expect(island.note).toContain('стала географічна назва');
+    const liberation = eventBySlug('event-tol-sirion-freed')!;
+    const luthien = figureBySlug('luthien')!;
+    const timeline = luthien.timeline.find(({ eventSlug }) => eventSlug === liberation.slug);
+    expect(timeline?.date).toEqual(island.date);
+    expect(liberation.date).toEqual(island.date);
+    expect(timeline?.placeSlug).toBe(island.placeSlug);
+    expect(luthien.sources.some(({ book }) => book === 'war-of-the-jewels')).toBe(true);
+    const home = route.stops.at(-1)!;
+    expect(home.note).toContain('народженням Діора');
+    expect(home.note).toContain('не позначає шлях до Чертогів Мандоса');
   });
 });
