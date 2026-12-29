@@ -1,0 +1,151 @@
+<aside class="journey-panel" aria-label="Історичні подорожі">
+  @if (journey(); as route) {
+    <header class="head active-head">
+      <button type="button" class="icon-button" aria-label="До списку подорожей" (click)="back()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 6-6 6 6 6" />
+        </svg>
+      </button>
+      <div class="title-group">
+        <h2 #panelTitle tabindex="-1" class="title" data-journey-focus>{{ route.title }}</h2>
+        <p class="counter">Зупинка {{ stopIndex() + 1 }} з {{ route.stops.length }} · схема</p>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Закрити подорожі"
+        (click)="closed.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="playback" aria-label="Керування подорожжю" role="group">
+      <button
+        type="button"
+        class="icon-button nav-button"
+        aria-label="Попередня зупинка"
+        [disabled]="stopIndex() === 0"
+        (click)="selectStop(stopIndex() - 1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 6v12m14-12-10 6 10 6Z" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="play-button"
+        [attr.aria-label]="playLabel()"
+        (click)="playbackToggle.emit()"
+      >
+        @if (playing()) {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>
+          Пауза
+        } @else if (lastStop()) {
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11a8 8 0 1 1 2.3 6M4 6v5h5" />
+          </svg>
+          Спочатку
+        } @else {
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z" /></svg>
+          Відтворити
+        }
+      </button>
+      <button
+        type="button"
+        class="icon-button nav-button"
+        aria-label="Наступна зупинка"
+        [disabled]="lastStop()"
+        (click)="selectStop(stopIndex() + 1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 6v12M5 6l10 6-10 6Z" />
+        </svg>
+      </button>
+    </div>
+
+    <div #scroller class="scroll-area">
+      @if (currentStop(); as stop) {
+        <article class="stop">
+          <div class="stop-heading" aria-live="polite" aria-atomic="true">
+            <p class="date">{{ stopLocation() }} · {{ currentDate() }}</p>
+            <h3 #stopTitle tabindex="-1" class="stop-title">{{ stop.title }}</h3>
+          </div>
+          <p class="stop-summary">{{ stop.summary }}</p>
+          @if (stop.note) {
+            <p class="source-note">{{ stop.note }}</p>
+          }
+          <div class="sources">
+            <h4>Джерела</h4>
+            <ul>
+              @for (source of stop.sources; track source) {
+                <li>{{ bookTitles[source.book] }} · {{ source.section }}</li>
+              }
+            </ul>
+          </div>
+        </article>
+      }
+
+      <details class="itinerary">
+        <summary>
+          <span>Маршрут</span>
+          <span class="itinerary-count">{{ route.stops.length }} зупинок</span>
+        </summary>
+        <ol>
+          @for (item of route.stops; track item.slug; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="itinerary-stop"
+                [attr.aria-current]="i === stopIndex() ? 'step' : null"
+                (click)="selectStop(i, true)"
+              >
+                <span class="number" aria-hidden="true">{{ i + 1 }}</span>
+                {{ item.title }}
+              </button>
+            </li>
+          }
+        </ol>
+      </details>
+      <section class="route-note">
+        <p>{{ route.summary }}</p>
+        <p>Суцільна золота лінія — пройдені етапи, пунктир — майбутні.</p>
+        <p><strong>Схематичний маршрут.</strong> {{ route.note }}</p>
+      </section>
+    </div>
+  } @else {
+    <header class="head list-head">
+      <div class="title-group">
+        <p class="counter">Мандрівки крізь епохи</p>
+        <h2 #panelTitle tabindex="-1" class="title">Історичні подорожі</h2>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        aria-label="Закрити подорожі"
+        (click)="closed.emit()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div #scroller class="scroll-area list-scroll">
+      <p class="list-intro">Історії Середзем'я на мапі: від місця до місця, від події до події.</p>
+      <ul class="journey-list">
+        @for (item of journeys; track item.slug) {
+          <li>
+            <button type="button" class="journey-choice" (click)="selectJourney(item.slug)">
+              <span class="choice-text">
+                <span class="choice-title">{{ item.title }}</span>
+                <span class="choice-subtitle">{{ item.subtitle }}</span>
+                <span class="choice-count">{{ item.stops.length }} зупинок</span>
+              </span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</aside>

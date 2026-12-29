@@ -37,6 +37,13 @@ import { compareDates, type ArdaDate } from '@shared/lib';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, zoomTransform, type ZoomTransform, type ZoomBehavior } from 'd3-zoom';
 import { forestPath, rangePath } from '../../lib/glyphs';
+import {
+  type ActiveGuidedRoute,
+  guidedContextWidth,
+  guidedMarkers,
+  guidedRouteKey,
+  guidedSegments,
+} from './guided-route';
 
 const LABEL_GAP = 16;
 const SETTLEMENTS = new Set([
@@ -89,7 +96,7 @@ const TOL_SIRION_FREED: ArdaDate = { era: 'FA', year: 465 };
   imports: [MapLegend, MapZoom, MapReference, SceneCaptionComponent],
   host: { '(document:keydown.escape)': 'skip()' },
   templateUrl: './atlas-map.html',
-  styleUrl: './atlas-map.scss',
+  styleUrls: ['./atlas-map.scss', './guided-route.scss'],
 })
 export class AtlasMap {
   readonly trip = input<AtlasTrip>();
@@ -117,6 +124,19 @@ export class AtlasMap {
   readonly atlas = input.required<Atlas>();
   readonly date = input.required<ArdaDate>();
   readonly selected = input<string | null>(null);
+  readonly guidedRoute = input<ActiveGuidedRoute>();
+  readonly guidedInteraction = output<void>();
+  readonly guidedStopSelected = output<number>();
+  protected readonly guidedActive = computed(() => !!this.guidedRoute());
+  protected readonly guidedTrail = computed(() => {
+    const route = this.guidedRoute();
+    return route ? guidedSegments(route) : [];
+  });
+  protected readonly guidedPins = computed(() => {
+    const route = this.guidedRoute();
+    return route ? guidedMarkers(route, this.guidedMarkerScale()) : [];
+  });
+  protected readonly guidedMarkerScale = signal(1);
   readonly placeSelect = output<string>();
   readonly viewReset = output<void>();
   readonly cinematicChange = output<boolean>();
@@ -348,13 +368,20 @@ export class AtlasMap {
   protected resetView(): void {
     this.skip();
     if (this.planOpen()) this.togglePlan();
+    const guided = this.noteGuidedInteraction();
     this.fitEra?.();
-    this.viewReset.emit();
+    if (!guided) this.viewReset.emit();
   }
 
   private focusSelected?: () => void;
   private layoutFrame = 0;
   private glideFrame = 0;
+  private guidedFrame = 0;
+  private guidedGeneration = 0;
+  private guidedFocusedKey?: string;
+  private guidedManual = false;
+  private guidedKeyboardFocus?: number;
+  private focusGuided?: (route: ActiveGuidedRoute, immediate?: boolean) => void;
   private above?: ZoomTransform;
   /** The mark of the chosen place would cover its plan during a dive. */
   protected readonly diving = signal(false);
@@ -376,6 +403,7 @@ export class AtlasMap {
       this.selected();
       this.layers();
       this.rendered();
+      this.guidedPins();
       if (!this.caption()) this.scheduleLabels();
     });
     afterNextRender(() => {
@@ -476,6 +504,9 @@ export class AtlasMap {
           [west ? WORLD.x : 0, WORLD.y],
           [WORLD.x + WORLD.width, WORLD.y + WORLD.height],
         ])
+        .on('start.guided', (event) => {
+          if (event.sourceEvent) this.noteGuidedInteraction();
+        })
         .on('zoom', (event) => {
           const [[x, y], [right, bottom]] = visible();
           const transform = event.transform;
@@ -499,6 +530,7 @@ export class AtlasMap {
             Math.max(90, svg.clientHeight - 124) + 'px',
           );
           this.reference.set(mapReference(scale));
+          this.guidedMarkerScale.set(scale);
           this.relativeScale.set(transform.k / this.overviewScale);
           layer.style.setProperty('--label-size', Math.min(42, scale * 16) + 'px');
           layer.style.setProperty('--symbol', String(Math.min(1, scale * 0.85)));
@@ -560,6 +592,31 @@ export class AtlasMap {
           top + (bottom - top) * (narrow ? 0.36 : 0.51),
         ]);
       };
+      const focusGuided = (route: ActiveGuidedRoute, immediate = false) => {
+        const stop = route.journey.stops[route.stopIndex];
+        if (!stop || !guidedRouteKey(route, untracked(this.date))) return;
+        const extent = visible();
+        const [[left, top], [right, bottom]] = extent;
+        const narrow = matchMedia('(width < 48rem)').matches;
+        const [minScale, maxScale] = zoomer.scaleExtent();
+        const k = Math.min(
+          maxScale,
+          Math.max(minScale, (right - left) / guidedContextWidth(route, narrow)),
+        );
+        const [x, y] = stop.coords;
+        const target = zoomer.constrain()(
+          zoomIdentity
+            .translate(
+              left + (right - left) * (narrow ? 0.5 : 0.39),
+              top + (bottom - top) * (narrow ? 0.34 : 0.51),
+            )
+            .scale(k)
+            .translate(-x, -y),
+          extent,
+          zoomer.translateExtent(),
+        );
+        this.glideGuided(svg, zoomer, target, immediate ? 0 : 1020);
+      };
       const fitPlan = () => {
         const place = this.places().find((p) => p.slug === this.selected() && p.shown);
         if (!place) return;
@@ -606,7 +663,14 @@ export class AtlasMap {
         initial = true;
         fit();
       };
-      untracked(focusSelected);
+      this.focusGuided = focusGuided;
+      const guide = untracked(this.guidedRoute);
+      const guideKey = guidedRouteKey(guide, untracked(this.date));
+      if (guide && guideKey) {
+        this.guidedFocusedKey = guideKey;
+        this.guidedManual = false;
+        untracked(() => focusGuided(guide));
+      } else untracked(focusSelected);
       selection.on('wheel.fit pointerdown.fit', () => (initial = false));
       let lastWidth = svg.clientWidth;
       let lastHeight = svg.clientHeight;
@@ -622,10 +686,18 @@ export class AtlasMap {
         const changed =
           Math.abs(svg.clientWidth - lastWidth) > 1 || Math.abs(svg.clientHeight - lastHeight) > 1;
         if (!changed) return;
-        if (initial) fit();
-        else selection.call(zoomer.translateBy, 0, 0);
         lastWidth = svg.clientWidth;
         lastHeight = svg.clientHeight;
+        const guide = untracked(this.guidedRoute);
+        if (guide) {
+          // A responsive layout change should reframe a guided stop, but
+          // never take over a map the user has just panned or zoomed.
+          if (!this.guidedManual) focusGuided(guide, true);
+          else selection.call(zoomer.translateBy, 0, 0);
+          return;
+        }
+        if (initial) fit();
+        else selection.call(zoomer.translateBy, 0, 0);
         focusSelected();
       });
       resize.observe(svg);
@@ -635,6 +707,9 @@ export class AtlasMap {
         this.planOpen.set(false);
         this.fitPlan = undefined;
         this.fitEra = undefined;
+        this.focusSelected = undefined;
+        this.focusGuided = undefined;
+        this.cancelGuidedGlide();
         resize.disconnect();
         selection.on('.zoom', null).on('.fit', null);
       });
@@ -646,11 +721,39 @@ export class AtlasMap {
         if (slug) this.focusSelected?.();
       });
     });
+    afterRenderEffect(() => {
+      const guide = this.guidedRoute();
+      const date = this.date();
+      if (!guide) {
+        this.guidedFocusedKey = undefined;
+        this.guidedManual = false;
+        this.guidedKeyboardFocus = undefined;
+        this.cancelGuidedGlide();
+        return;
+      }
+      const key = guidedRouteKey(guide, date);
+      if (!key) {
+        this.cancelGuidedGlide();
+        return;
+      }
+      if (key !== this.guidedFocusedKey) {
+        this.guidedFocusedKey = key;
+        this.guidedManual = false;
+        untracked(() => this.focusGuided?.(guide));
+      }
+      if (this.guidedKeyboardFocus === guide.stopIndex) {
+        this.guidedKeyboardFocus = undefined;
+        this.svg()
+          .nativeElement.querySelector<SVGElement>(`[data-guided-stop-index="${guide.stopIndex}"]`)
+          ?.focus({ preventScroll: true });
+      }
+    });
     let consumed: ReturnType<typeof this.trip>;
     afterRenderEffect(() => {
       const journey = this.journey();
       const date = this.date();
       const trip = this.trip();
+      const guided = this.guidedActive();
       const engraving = this.engraving();
       const visible = new Set(
         this.places()
@@ -663,8 +766,9 @@ export class AtlasMap {
         return;
       }
       if (!journey) return;
-      const request = trip && consumed !== trip && !compareDates(date, trip.to) ? trip : undefined;
-      if (request) consumed = trip;
+      const request =
+        !guided && trip && consumed !== trip && !compareDates(date, trip.to) ? trip : undefined;
+      if (request || guided) consumed = trip;
       journey.show(
         date,
         request?.from,
@@ -695,6 +799,7 @@ export class AtlasMap {
   async approach(slug: string): Promise<void> {
     const place = this.places().find((p) => p.slug === slug);
     if (!this.zoomer || !place) return;
+    this.cancelGuidedGlide();
     this.skip();
     if (this.planOpen()) this.togglePlan();
     const svg = this.svg().nativeElement;
@@ -758,7 +863,110 @@ export class AtlasMap {
     });
   }
 
+  /** Called only for explicit user map gestures or controls, never for
+   * programmatic D3 transforms during the guided camera glide. */
+  private noteGuidedInteraction(): boolean {
+    if (!untracked(this.guidedRoute)) return false;
+    this.guidedManual = true;
+    this.cancelGuidedGlide();
+    this.guidedInteraction.emit();
+    return true;
+  }
+
+  protected selectGuidedStop(index: number): void {
+    const guide = this.guidedRoute();
+    if (!guide?.journey.stops[index]) return;
+    this.noteGuidedInteraction();
+    this.guidedStopSelected.emit(index);
+  }
+
+  protected guidedKey(event: KeyboardEvent, index: number): void {
+    const guide = this.guidedRoute();
+    if (!guide) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.selectGuidedStop(index);
+      return;
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      const next = index + (event.key === 'ArrowRight' ? 1 : -1);
+      if (!guide.journey.stops[next]) return;
+      this.guidedKeyboardFocus = next;
+      this.selectGuidedStop(next);
+    }
+  }
+
+  protected selectPlace(slug: string): void {
+    const guide = this.guidedRoute();
+    if (!guide) {
+      this.placeSelect.emit(slug);
+      return;
+    }
+    // Contextual map marks remain visible, but only the route's own stop
+    // selection can navigate while the guided player is open.
+    const matching = guide.journey.stops
+      .map((stop, index) => ({ stop, index }))
+      .filter(({ stop }) => stop.placeSlug === slug)
+      .sort((a, b) => Math.abs(a.index - guide.stopIndex) - Math.abs(b.index - guide.stopIndex));
+    if (matching.length) this.selectGuidedStop(matching[0].index);
+    else this.noteGuidedInteraction();
+  }
+
+  private cancelGuidedGlide(): void {
+    this.guidedGeneration++;
+    cancelAnimationFrame(this.guidedFrame);
+    this.guidedFrame = 0;
+  }
+
+  /** Separate from the cinematic / 3D approach glide. Interpolate the map
+   * center in world coordinates and scale logarithmically, constraining
+   * every frame so even a long jump cannot pan past the atlas bounds. */
+  private glideGuided(
+    svg: SVGSVGElement,
+    zoomer: ZoomBehavior<SVGSVGElement, unknown>,
+    to: ZoomTransform,
+    duration: number,
+  ): void {
+    this.cancelGuidedGlide();
+    const generation = this.guidedGeneration;
+    const from = zoomTransform(svg);
+    const selection = select(svg);
+    if (!duration || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      selection.call(zoomer.transform, to);
+      return;
+    }
+    if (from.x === to.x && from.y === to.y && from.k === to.k) return;
+    const extent = zoomer.extent().call(svg, undefined);
+    const [[left, top], [right, bottom]] = extent;
+    const center: [number, number] = [(left + right) / 2, (top + bottom) / 2];
+    const start = from.invert(center);
+    const target = to.invert(center);
+    const began = performance.now();
+    const step = (now: number) => {
+      if (generation !== this.guidedGeneration || !svg.isConnected || this.zoomer !== zoomer)
+        return;
+      const t = Math.max(0, Math.min(1, (now - began) / duration));
+      const e = t * t * (3 - 2 * t);
+      const k = from.k * Math.pow(to.k / from.k, e);
+      const x = start[0] + (target[0] - start[0]) * e;
+      const y = start[1] + (target[1] - start[1]) * e;
+      const frame =
+        t === 1
+          ? to
+          : zoomer.constrain()(
+              zoomIdentity.translate(center[0], center[1]).scale(k).translate(-x, -y),
+              extent,
+              zoomer.translateExtent(),
+            );
+      selection.call(zoomer.transform, frame);
+      this.guidedFrame = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.guidedFrame = requestAnimationFrame(step);
+  }
+
   protected zoomBy(factor: number): void {
+    this.noteGuidedInteraction();
     this.skip();
     if (this.zoomer) select(this.svg().nativeElement).call(this.zoomer.scaleBy, factor);
   }

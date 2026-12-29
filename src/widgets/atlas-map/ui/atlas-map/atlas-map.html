@@ -214,6 +214,20 @@
           opacity=".8"
           clip-path="url(#outside-lakes)"
         />
+        @if (guidedActive()) {
+          <g class="guided-route" aria-hidden="true">
+            @for (segment of guidedTrail(); track segment.index) {
+              <g
+                class="guided-segment"
+                [class.completed]="segment.completed"
+                [attr.data-guided-segment-index]="segment.index"
+              >
+                <path class="guided-route-halo" [attr.d]="segment.path" />
+                <path class="guided-route-line" [attr.d]="segment.path" />
+              </g>
+            }
+          </g>
+        }
         @for (label of labels(); track label.id) {
           @if (label.arc) {
             <defs><path [attr.id]="'arc-' + label.id" [attr.d]="label.arc" /></defs>
@@ -259,12 +273,12 @@
             [class.selected]="place.slug === selected()"
             role="button"
             [attr.aria-label]="place.name + (place.remains ? ' · руїни' : '')"
-            [attr.tabindex]="!hidden().has(place.slug) && !caption() ? 0 : -1"
-            [attr.aria-hidden]="hidden().has(place.slug) || null"
+            [attr.tabindex]="!hidden().has(place.slug) && !caption() && !guidedActive() ? 0 : -1"
+            [attr.aria-hidden]="hidden().has(place.slug) || guidedActive() || null"
             [attr.aria-pressed]="place.slug === selected()"
-            (click)="placeSelect.emit(place.slug)"
-            (keydown.enter)="placeSelect.emit(place.slug)"
-            (keydown.space)="$event.preventDefault(); placeSelect.emit(place.slug)"
+            (click)="selectPlace(place.slug)"
+            (keydown.enter)="selectPlace(place.slug)"
+            (keydown.space)="$event.preventDefault(); selectPlace(place.slug)"
           >
             <circle [attr.cx]="place.x" [attr.cy]="place.y" r="26" class="hit" />
             @if (closeView() && place.illustrated && place.shown) {
@@ -342,6 +356,58 @@
             >
               {{ place.name }}{{ place.remains ? ' · руїни' : '' }}
             </text>
+          </g>
+        }
+        @if (guidedActive()) {
+          <g class="guided-stops" role="group" aria-label="Зупинки подорожі">
+            @for (pin of guidedPins(); track pin.slug) {
+              <g
+                class="guided-stop"
+                [class.current]="pin.current"
+                [class.visited]="pin.visited"
+                [attr.data-guided-stop-index]="pin.index"
+                [attr.data-guided-stop-slug]="pin.slug"
+                [attr.transform]="
+                  'translate(' +
+                  pin.coords[0] +
+                  ' ' +
+                  pin.coords[1] +
+                  ') scale(' +
+                  guidedMarkerScale() +
+                  ')'
+                "
+                role="button"
+                [attr.tabindex]="pin.current && !caption() ? 0 : -1"
+                [attr.aria-current]="pin.current ? 'step' : null"
+                [attr.aria-label]="'Зупинка ' + (pin.index + 1) + ': ' + pin.title"
+                (click)="selectGuidedStop(pin.index)"
+                (keydown)="guidedKey($event, pin.index)"
+              >
+                @if (pin.offset[0] || pin.offset[1]) {
+                  <path
+                    class="guided-leader"
+                    [attr.d]="'M0 0L' + pin.offset[0] + ' ' + pin.offset[1]"
+                  />
+                }
+                <g [attr.transform]="'translate(' + pin.offset[0] + ' ' + pin.offset[1] + ')'">
+                  <circle class="guided-hit" r="22" />
+                  @if (pin.current) {
+                    <circle class="guided-current-ring" r="16.5" />
+                  }
+                  <circle class="dot guided-dot" [attr.r]="pin.current ? 13.5 : 10.5" />
+                  <circle class="guided-focus-ring" r="19" />
+                  <g [attr.transform]="'translate(' + pin.numberX + ' -5)'" aria-hidden="true">
+                    @for (digit of pin.digits; track $index) {
+                      <path
+                        class="guided-digit"
+                        [attr.d]="digit"
+                        [attr.transform]="'translate(' + $index * 8 + ' 0)'"
+                      />
+                    }
+                  </g>
+                </g>
+              </g>
+            }
           </g>
         }
       </g>

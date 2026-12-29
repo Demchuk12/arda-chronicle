@@ -16,6 +16,14 @@
       </p>
     </header>
 
+    @if (guidedJourney(); as guided) {
+      <p class="guided-link">
+        <a class="ac-chip" routerLink="/" [queryParams]="guided.params">
+          Подорож на карті: {{ guided.title }} →
+        </a>
+      </p>
+    }
+
     <div class="ac-split">
       <div>
         <dl class="ac-facts">

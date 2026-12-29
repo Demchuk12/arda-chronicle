@@ -1,6 +1,9 @@
 <div
   class="area"
-  [class.has-selection]="!cinematic() && !diving() && !city() && !!selectedPlace()"
+  [class.has-selection]="
+    !cinematic() && !diving() && !city() && (!!selectedPlace() || guidedPanelOpen())
+  "
+  [class.guided-open]="guidedPanelOpen()"
   [class.plan-open]="map.planOpen()"
   [inert]="diving()"
 >
@@ -12,9 +15,12 @@
     [date]="date()"
     [trip]="preview() ? undefined : trip()"
     [selected]="selected()"
+    [guidedRoute]="guidedRoute()"
     (placeSelect)="togglePlace($event)"
     (viewReset)="clearPlace()"
     (cinematicChange)="setCinematic($event)"
+    (guidedInteraction)="pauseGuided()"
+    (guidedStopSelected)="goToGuidedStop($event)"
   />
   <ac-place-search
     class="map-search"
@@ -43,6 +49,17 @@
         shortWhen()
       }}</span>
     </div>
+    <button
+      type="button"
+      class="journey-launch"
+      [attr.aria-expanded]="guidedPanelOpen()"
+      [attr.aria-controls]="guidedPanelOpen() ? 'guided-journey-panel' : null"
+      aria-label="Історичні подорожі"
+      (click)="toggleJourneys()"
+    >
+      <ac-icon name="compass" />
+      Подорожі
+    </button>
   </div>
   @if (!cinematic() && notice()) {
     <div role="status" class="notice">{{ notice() }}</div>
@@ -78,12 +95,27 @@
       (closed)="clearPlace()"
     />
   }
+  @if (!cinematic() && !diving() && !city() && guidedPanelOpen()) {
+    <ac-guided-journey-panel
+      id="guided-journey-panel"
+      class="guided-panel"
+      [class.route-active]="!!activeJourney()"
+      [journey]="activeJourney()"
+      [stopIndex]="guidedIndex()"
+      [playing]="guidedPlaying()"
+      (journeySelected)="chooseJourney($event)"
+      (stopSelected)="goToGuidedStop($event)"
+      (playbackToggle)="toggleGuidedPlayback()"
+      (backToList)="chooseJourneyList()"
+      (closed)="closeGuided()"
+    />
+  }
 </div>
 <ac-time-scale
   class="scale"
   [inert]="cinematic()"
   [date]="date()"
-  (preview)="preview.set($event)"
+  (preview)="previewDate($event)"
   (dateChange)="setDate($event)"
 />
 @defer (when city()) {

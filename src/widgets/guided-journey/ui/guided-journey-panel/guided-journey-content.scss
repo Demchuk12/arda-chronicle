@@ -1,0 +1,230 @@
+// Story, bibliography and itinerary list within the independent panel shell.
+.stop-heading .date {
+  color: var(--ac-cinnabar);
+  font-size: 0.82rem;
+  font-weight: 650;
+  margin: 0 0 0.25rem;
+}
+
+.stop-title {
+  font-size: 1.55rem;
+  line-height: 1.1;
+}
+
+.stop-summary {
+  margin: 0.5rem 0 0.7rem;
+}
+
+.source-note,
+.route-note {
+  color: var(--ac-muted);
+  font-size: 0.83rem;
+  line-height: 1.42;
+}
+
+.source-note {
+  margin: 0.5rem 0;
+  padding-inline-start: 0.65rem;
+  border-inline-start: 2px solid var(--ac-cinnabar);
+}
+
+.sources {
+  border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
+  padding-block-start: 0.5rem;
+  margin-block-start: 0.7rem;
+  color: var(--ac-muted);
+  font-size: 0.82rem;
+
+  h4 {
+    margin: 0;
+    color: var(--ac-ink);
+    font: 650 0.8rem/1.4 var(--map-ui-font, system-ui, sans-serif);
+  }
+
+  ul {
+    margin: 0.2rem 0 0;
+    padding-inline-start: 1.2rem;
+  }
+}
+
+.itinerary {
+  margin-block-start: 0.8rem;
+  border-block: 1px solid var(--ac-divider, var(--ac-rule));
+
+  summary {
+    min-block-size: 2.75rem;
+    padding: 0.6rem 0;
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--ac-ink);
+    line-height: 1.6;
+
+    &:focus-visible {
+      outline: 2px solid var(--ac-cinnabar);
+      outline-offset: -2px;
+    }
+  }
+
+  ol {
+    margin: 0 0 0.4rem;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.itinerary-count {
+  float: inline-end;
+  font-size: 0.79rem;
+  font-weight: 500;
+  color: var(--ac-muted);
+}
+
+.itinerary-stop {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  inline-size: 100%;
+  padding: 0.3rem 0.4rem;
+  text-align: start;
+  line-height: 1.3;
+
+  &[aria-current='step'] {
+    border-color: var(--ac-cinnabar);
+    color: var(--ac-cinnabar);
+    font-weight: 650;
+  }
+
+  &:hover {
+    background: var(--ac-raised);
+  }
+}
+
+.itinerary li + li {
+  margin-block-start: 1px;
+}
+
+.number {
+  flex: 0 0 1.6rem;
+  display: grid;
+  place-items: center;
+  block-size: 1.6rem;
+  color: var(--ac-muted);
+  border: 1px solid var(--ac-control-rule, var(--ac-rule));
+  border-radius: 50%;
+  font-size: 0.77rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-note p {
+  margin: 0.65rem 0 0;
+}
+
+.list-intro {
+  margin: 0.15rem 0 0.75rem;
+  color: var(--ac-muted);
+}
+
+.journey-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
+
+  li {
+    border-block-end: 1px solid var(--ac-divider, var(--ac-rule));
+  }
+}
+
+.journey-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  inline-size: 100%;
+  padding: 0.65rem 0.3rem;
+  text-align: start;
+
+  &:hover {
+    background: var(--ac-raised);
+
+    .choice-title {
+      color: var(--ac-cinnabar);
+    }
+  }
+
+  svg {
+    color: var(--ac-muted);
+  }
+}
+
+.choice-text {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.choice-title {
+  font:
+    600 1.35rem/1.05 'EB Garamond',
+    Georgia,
+    serif;
+}
+
+.choice-subtitle {
+  font-size: 0.86rem;
+  color: var(--ac-muted);
+}
+
+.choice-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ac-cinnabar);
+}
+
+@media (width < 48rem) {
+  .head {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .list-head {
+    padding-inline-start: 0.7rem;
+  }
+
+  .title {
+    font-size: 1.26rem;
+  }
+
+  .counter {
+    font-size: 0.72rem;
+  }
+
+  .playback {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .scroll-area {
+    padding: 0.45rem 0.7rem 0.7rem;
+  }
+
+  .stop-title {
+    font-size: 1.4rem;
+  }
+
+  .list-intro {
+    margin-block-end: 0.35rem;
+  }
+
+  .journey-choice {
+    padding: 0.45rem 0.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background-color 130ms ease,
+      color 130ms ease,
+      border-color 130ms ease;
+  }
+}

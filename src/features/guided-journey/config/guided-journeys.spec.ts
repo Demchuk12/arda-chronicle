@@ -1,0 +1,76 @@
+import { WORLD } from '@entities/atlas';
+import { placeBySlug, placeVisibleAt } from '@entities/place';
+import { compareDates, formatParam, parseDate } from '@shared/lib';
+import { BOOK_TITLES } from '@shared/model';
+import { describe, expect, it } from 'vitest';
+import { findGuidedJourney, GUIDED_JOURNEYS, journeyStopBySlug } from '../index';
+
+describe('guided journeys', () => {
+  it('has stable unique journey IDs and globally unique stop IDs', () => {
+    expect(GUIDED_JOURNEYS.map(({ slug }) => slug)).toEqual([
+      'frodo-sam',
+      'bilbo',
+      'great-journey',
+    ]);
+    const slugs = GUIDED_JOURNEYS.flatMap(({ stops }) => stops.map(({ slug }) => slug));
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const journey of GUIDED_JOURNEYS) {
+      expect(findGuidedJourney(journey.slug)).toBe(journey);
+      expect(journey.stops.length).toBeGreaterThanOrEqual(5);
+      expect(journey.note).toBeTruthy();
+      for (const stop of journey.stops) expect(journeyStopBySlug(journey, stop.slug)).toBe(stop);
+      expect(journeyStopBySlug(journey, 'not-a-stop')).toBeUndefined();
+    }
+    expect(findGuidedJourney('not-a-journey')).toBeUndefined();
+  });
+
+  it('uses canonical map points and atlas-visible dates in chronological order', () => {
+    for (const journey of GUIDED_JOURNEYS) {
+      for (const [index, stop] of journey.stops.entries()) {
+        const place = placeBySlug(stop.placeSlug);
+        expect(place, stop.slug).toBeDefined();
+        expect(stop.coords, stop.slug).toBe(place!.coords);
+        expect(placeVisibleAt(place!, stop.date), stop.slug).toBe(true);
+        expect(parseDate(formatParam(stop.date)), stop.slug).toEqual(stop.date);
+        const [x, y] = stop.coords;
+        expect(Number.isFinite(x) && Number.isFinite(y), stop.slug).toBe(true);
+        expect(x).toBeGreaterThanOrEqual(WORLD.x);
+        expect(x).toBeLessThanOrEqual(WORLD.x + WORLD.width);
+        expect(y).toBeGreaterThanOrEqual(WORLD.y);
+        expect(y).toBeLessThanOrEqual(WORLD.y + WORLD.height);
+        if (index)
+          expect(compareDates(journey.stops[index - 1].date, stop.date)).toBeLessThanOrEqual(0);
+        expect(stop.title && stop.summary, stop.slug).toBeTruthy();
+        expect(stop.sources.length, stop.slug).toBeGreaterThan(0);
+        for (const { book, section } of stop.sources) {
+          expect(BOOK_TITLES[book], stop.slug).toBeTruthy();
+          expect(section, stop.slug).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it('records pivotal events in source chronology without inventing exact routes', () => {
+    const frodo = findGuidedJourney('frodo-sam')!;
+    expect(frodo.stops[0].placeSlug).toBe('shire');
+    expect(journeyStopBySlug(frodo, 'frodo-orodruin')?.dateLabel).toBe('25 березня 3019');
+    expect(journeyStopBySlug(frodo, 'frodo-black-gate')?.note).toContain('не проходять');
+    expect(journeyStopBySlug(frodo, 'frodo-morgul')?.note).toContain('не входять');
+    expect(frodo.stops.at(-1)?.placeSlug).toBe('bywater');
+
+    const bilbo = findGuidedJourney('bilbo')!;
+    expect(bilbo.stops[0].placeSlug).toBe(bilbo.stops.at(-1)?.placeSlug);
+    expect(bilbo.stops.at(-1)?.date).toEqual({ era: 'TA', year: 2942 });
+    expect(bilbo.stops.filter(({ placeSlug }) => placeSlug === 'rivendell')).toHaveLength(2);
+    expect(journeyStopBySlug(bilbo, 'bilbo-forest-gate')?.note).toContain('не біля');
+
+    const elves = findGuidedJourney('great-journey')!;
+    expect(elves.stops.map(({ date }) => date.year)).toEqual([1105, 1115, 1125, 1132, 1140]);
+    expect(elves.note).toContain('не єдину дорогу всіх ельфів');
+    expect(
+      elves.stops.every(
+        ({ note, sources }) => !!note && sources.some(({ book }) => book === 'morgoths-ring'),
+      ),
+    ).toBe(true);
+  });
+});

@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { artifactBySlug } from '@entities/artifact';
 import { battleBySlug } from '@entities/battle';
 import { familyTreesFor, figureBySlug, RACE_LABELS } from '@entities/figure';
-import { formatShort, nameTab } from '@shared/lib';
+import { findGuidedJourney } from '@features/guided-journey';
+import { formatParam, formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
 import { chronicleMapTarget, RouteMap } from '@widgets/route-map';
@@ -23,6 +24,20 @@ export class FigureDetailPage {
   protected readonly formatShort = formatShort;
 
   protected readonly figure = computed(() => figureBySlug(this.slug()));
+
+  protected readonly guidedJourney = computed(() => {
+    const slug = this.slug();
+    const journey = findGuidedJourney(
+      slug === 'bilbo' ? 'bilbo' : slug === 'frodo' || slug === 'sam' ? 'frodo-sam' : '',
+    );
+    const first = journey?.stops[0];
+    return journey && first
+      ? {
+          title: journey.title,
+          params: { journey: journey.slug, stop: first.slug, t: formatParam(first.date) },
+        }
+      : undefined;
+  });
 
   protected readonly familyTrees = computed(() => familyTreesFor(this.slug()));
 

@@ -19,7 +19,7 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
     ...(svg
       .closest('.area')
       ?.querySelectorAll(
-        '.notice, ac-place-panel .panel, ac-place-search .search-wrap, ac-place-search .catalog, ac-place-search .date-toggle, ac-place-search .popover, ac-place-search .date-form',
+        '.notice, .guided-panel, ac-place-panel .panel, ac-place-search .search-wrap, ac-place-search .catalog, ac-place-search .date-toggle, ac-place-search .popover, ac-place-search .date-form',
       ) ?? []),
   ]
     .map((element) => element.getBoundingClientRect())

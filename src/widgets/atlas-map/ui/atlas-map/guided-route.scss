@@ -1,0 +1,97 @@
+/* The itinerary is intentionally an annotated diagram, not a surveyed road.
+   A dark hairline halo maintains contrast on both engraved paper and relief. */
+.guided-route,
+.guided-leader {
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guided-route-halo,
+.guided-route-line,
+.guided-leader {
+  vector-effect: non-scaling-stroke;
+}
+
+.guided-route-halo {
+  stroke: #26322d;
+  stroke-width: 5px;
+  opacity: 0.8;
+}
+
+.guided-route-line {
+  stroke: #d8dfcf;
+  stroke-width: 2.2px;
+  stroke-dasharray: 5 5;
+}
+
+.guided-segment.completed .guided-route-line {
+  stroke: #e8bf77;
+  stroke-width: 2.8px;
+  stroke-dasharray: none;
+}
+
+.guided-leader {
+  stroke: #e3daca;
+  stroke-width: 1.5px;
+  paint-order: stroke;
+}
+
+.guided-stop {
+  cursor: pointer;
+  outline: none;
+  pointer-events: bounding-box;
+}
+
+.guided-hit {
+  fill: transparent;
+}
+
+.map .guided-stop .guided-dot {
+  fill: #25332d;
+  stroke: #f0e6cb;
+  stroke-width: 1.7;
+}
+
+.map .guided-stop.visited .guided-dot {
+  fill: #51432d;
+  stroke: #e6be78;
+}
+
+.map .guided-stop.current .guided-dot {
+  fill: #e9c183;
+  stroke: #293027;
+  stroke-width: 2;
+}
+
+.guided-digit {
+  fill: none;
+  stroke: #fff0d4;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.guided-stop.current .guided-digit {
+  stroke: #251e17;
+}
+
+.guided-current-ring,
+.guided-focus-ring {
+  fill: none;
+  stroke: #fff0ca;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.guided-focus-ring {
+  opacity: 0;
+  stroke-dasharray: 3 3;
+}
+
+.guided-stop:hover .guided-focus-ring,
+.guided-stop:focus-visible .guided-focus-ring {
+  opacity: 1;
+}
