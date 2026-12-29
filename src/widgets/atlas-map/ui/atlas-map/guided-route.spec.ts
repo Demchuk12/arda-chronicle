@@ -39,6 +39,22 @@ describe('guided map diagram', () => {
     }
   });
 
+  it('draws ordered intermediate geography without adding numbered map markers', () => {
+    for (const journey of GUIDED_JOURNEYS) {
+      const segment = guidedSegments({ journey, stopIndex: journey.stops.length - 1 });
+      for (const [i, stop] of journey.stops.entries()) {
+        if (!stop.via?.length) continue;
+        const leg = segment.find(({ index }) => index === i - 1)!;
+        const previous = journey.stops[i - 1];
+        const points = [previous.coords, ...stop.via.map(({ coords }) => coords), stop.coords];
+        const expected = points.map(([x, y], index) => `${index ? 'L' : 'M'}${x} ${y}`).join('');
+        expect(leg.path).toBe(expected);
+        expect(leg.completed).toBe(true);
+      }
+      expect(guidedMarkers({ journey, stopIndex: 0 })).toHaveLength(journey.stops.length);
+    }
+  });
+
   it('refuses to focus a stop against a mismatching historical date', () => {
     const journey = findGuidedJourney('great-journey')!;
     expect(guidedRouteKey({ journey, stopIndex: 0 }, journey.stops[0].date)).toContain(

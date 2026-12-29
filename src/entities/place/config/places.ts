@@ -16,6 +16,7 @@ import { FOREST_VALE_PLACES } from './forest-vales';
 import { HARBOR_PLACES } from './harbors';
 import { OUTER_WORLD_PLACES } from './outer-world';
 import { DISTANT_RANGES } from './distant-ranges';
+import { SHIRE_EAST_PLACES } from './shire-east';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): readonly Interval[] => [{ from, to }];
@@ -998,6 +999,7 @@ export const PLACES: readonly PlaceEntry[] = [
       { book: 'lotr-appendices', section: 'Додаток Б «Події пізніших років»' },
     ],
   },
+  ...SHIRE_EAST_PLACES,
   ...NORTHERN_REALM_PLACES,
   ...SOUTHERN_GONDOR_PLACES,
   ...ROHAN_HIGHLAND_PLACES,

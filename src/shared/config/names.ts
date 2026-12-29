@@ -279,7 +279,42 @@ export const NAMES = {
   dunland: { uk: 'Дунланд', original: 'Dunland' },
   eregion: { uk: 'Ереґіон', original: 'Eregion' },
   'old-forest': { uk: 'Старий Ліс', original: 'Old Forest' },
-  'barrow-downs': { uk: 'Могильники', original: 'Barrow-downs' },
+  'barrow-downs': {
+    uk: 'Могильники',
+    original: 'Barrow-downs',
+    aliases: [{ uk: 'Тирн-Ґортад', original: 'Tyrn Gorthad' }],
+  },
+  buckland: {
+    uk: 'Цапокрай',
+    original: 'Buckland',
+    aliases: [{ uk: 'Бакленд', original: 'Buckland' }],
+  },
+  'brandywine-bridge': {
+    uk: 'Брендівінський міст',
+    original: 'Brandywine Bridge',
+    aliases: [
+      { uk: 'Міст Барандуїну', original: 'Bridge of Baranduin' },
+      { uk: 'Міст Кам’яних Арк', original: 'Bridge of Stonebows' },
+    ],
+  },
+  'bucklebury-ferry': {
+    uk: 'Цапоградська переправа',
+    original: 'Bucklebury Ferry',
+    aliases: [{ uk: 'Баклберійський пором', original: 'Bucklebury Ferry' }],
+  },
+  crickhollow: { uk: 'Крикголлоу', original: 'Crickhollow' },
+  'brandy-hall': { uk: 'Бренді-Голл', original: 'Brandy Hall' },
+  withywindle: {
+    uk: 'Вітивіндл',
+    original: 'Withywindle',
+    aliases: [{ uk: 'Верболозка', original: 'Withywindle' }],
+  },
+  'bombadil-house': {
+    uk: 'Оселя Тома Бомбадила',
+    original: 'House of Tom Bombadil',
+    aliases: [{ uk: 'Підгір’я', original: 'Underhill' }],
+  },
+  'old-man-willow': { uk: 'Старий Вербодід', original: 'Old Man Willow' },
   'north-downs': { uk: 'Північні Пагорби', original: 'North Downs' },
   'south-downs': { uk: 'Південні Пагорби', original: 'South Downs' },
   'white-downs': { uk: 'Білі Пагорби', original: 'White Downs' },

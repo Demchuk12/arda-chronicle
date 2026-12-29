@@ -50,9 +50,74 @@ describe('guided journeys', () => {
     }
   });
 
+  it('keeps intermediate geography sourced, finite and separate from numbered stops', () => {
+    for (const journey of GUIDED_JOURNEYS) {
+      for (const [index, stop] of journey.stops.entries()) {
+        for (const waypoint of stop.via ?? []) {
+          expect(index).toBeGreaterThan(0);
+          expect(waypoint.title).toBeTruthy();
+          expect(waypoint.sources.length).toBeGreaterThan(0);
+          const [x, y] = waypoint.coords;
+          expect(Number.isFinite(x) && Number.isFinite(y), waypoint.title).toBe(true);
+          expect(x).toBeGreaterThanOrEqual(WORLD.x);
+          expect(x).toBeLessThanOrEqual(WORLD.x + WORLD.width);
+          expect(y).toBeGreaterThanOrEqual(WORLD.y);
+          expect(y).toBeLessThanOrEqual(WORLD.y + WORLD.height);
+          if (waypoint.certainty === 'attested') {
+            const place = placeBySlug(waypoint.placeSlug!);
+            expect(place).toBeDefined();
+            expect(waypoint.coords).toBe(place!.coords);
+            expect(placeVisibleAt(place!, stop.date)).toBe(true);
+          } else expect(waypoint.placeSlug).toBeUndefined();
+          for (const { book, section } of waypoint.sources) {
+            expect(BOOK_TITLES[book]).toBeTruthy();
+            expect(section).toBeTruthy();
+          }
+        }
+      }
+    }
+  });
+
+  it('preserves the original itinerary URLs and adds the documented return corridors', () => {
+    const frodo = findGuidedJourney('frodo-sam')!;
+    const returning = journeyStopBySlug(frodo, 'frodo-bywater')!;
+    expect(frodo.stops).toHaveLength(22);
+    expect(
+      returning.via
+        ?.filter(({ certainty }) => certainty === 'attested')
+        .map(({ placeSlug }) => placeSlug),
+    ).toEqual([
+      'edoras',
+      'helms-deep',
+      'isengard',
+      'rivendell',
+      'ford-of-bruinen',
+      'bree',
+      'brandywine-bridge',
+    ]);
+    expect(returning.via?.some(({ certainty }) => certainty === 'approximate')).toBe(true);
+    const bilbo = findGuidedJourney('bilbo')!;
+    expect(bilbo.stops).toHaveLength(11);
+    const forestGate = journeyStopBySlug(bilbo, 'bilbo-forest-gate')!;
+    const back = journeyStopBySlug(bilbo, 'bilbo-return-rivendell')!;
+    expect(Math.min(...back.via!.map(({ coords }) => coords[1]))).toBeLessThan(
+      forestGate.coords[1] - 100,
+    );
+    expect(back.via?.every(({ certainty }) => certainty === 'approximate')).toBe(true);
+  });
+
   it('records pivotal events in source chronology without inventing exact routes', () => {
     const frodo = findGuidedJourney('frodo-sam')!;
     expect(frodo.stops[0].placeSlug).toBe('shire');
+    expect(frodo.stops.slice(1, 6).map(({ slug }) => slug)).toEqual([
+      'frodo-bucklebury-ferry',
+      'frodo-crickhollow',
+      'frodo-old-man-willow',
+      'frodo-bombadil',
+      'frodo-barrow-downs',
+    ]);
+    expect(journeyStopBySlug(frodo, 'frodo-bucklebury-ferry')?.dateLabel).toBe('25 вересня 3018');
+    expect(journeyStopBySlug(frodo, 'frodo-barrow-downs')?.dateLabel).toBe('28 вересня 3018');
     expect(journeyStopBySlug(frodo, 'frodo-orodruin')?.dateLabel).toBe('25 березня 3019');
     expect(journeyStopBySlug(frodo, 'frodo-black-gate')?.note).toContain('не проходять');
     expect(journeyStopBySlug(frodo, 'frodo-morgul')?.note).toContain('не входять');

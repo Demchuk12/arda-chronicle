@@ -7,17 +7,24 @@ export interface ActiveGuidedRoute {
   stopIndex: number;
 }
 
-/** Consecutive visit points form a diagram, never a reconstruction of a literal road. */
+/** Consecutive visits and sourced intermediate geographic bends form a diagram. */
 export function guidedSegments(route: ActiveGuidedRoute) {
   const points = route.journey.stops;
   return points.slice(1).flatMap((stop, index) => {
     const previous = points[index];
-    if (stop.coords[0] === previous.coords[0] && stop.coords[1] === previous.coords[1]) return [];
+    const leg = [
+      previous.coords,
+      ...(stop.via ?? []).map(({ coords }) => coords),
+      stop.coords,
+    ].filter(
+      (point, i, all) => i === 0 || point[0] !== all[i - 1][0] || point[1] !== all[i - 1][1],
+    );
+    if (leg.length < 2) return [];
     return [
       {
         index,
         completed: index < route.stopIndex,
-        path: `M${previous.coords[0]} ${previous.coords[1]}L${stop.coords[0]} ${stop.coords[1]}`,
+        path: leg.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(''),
       },
     ];
   });

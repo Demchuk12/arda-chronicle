@@ -1,6 +1,18 @@
 import type { ArdaDate } from '@shared/lib';
 import type { Point, SourceRef } from '@shared/model';
 
+/** Intermediate map geometry; no extra numbered itinerary stop or URL.
+ * "attested" means the named visit is in the source, not that its coordinates
+ * are surveyed; "approximate" means a geographic bend interpreted from it. */
+export interface JourneyWaypoint {
+  readonly title: string;
+  readonly coords: Point;
+  readonly certainty: 'attested' | 'approximate';
+  readonly sources: readonly SourceRef[];
+  readonly placeSlug?: string;
+  readonly dateLabel?: string;
+}
+
 /** One attested episode or explicitly marked representative geographic anchor. */
 export interface JourneyStop {
   readonly slug: string;
@@ -15,6 +27,8 @@ export interface JourneyStop {
   readonly note?: string;
   /** Copied at lookup from the canonical place registry, never a second coordinate dataset. */
   readonly coords: Point;
+  /** Incoming leg, in narrative order; omitted where there are no safe anchors. */
+  readonly via?: readonly JourneyWaypoint[];
 }
 
 export interface GuidedJourney {

@@ -20,6 +20,7 @@ import {
   BELERIAND_SHORE,
 } from './beleriand';
 import { LAND_LABELS } from './lands';
+import { BARANDUIN, WITHYWINDLE, OLD_FOREST, SHIRE_EAST_LABELS } from './shire-east';
 import { NORTHERN_LABELS, NORTHERN_REALMS } from './northern-realms';
 import {
   GONDOR_CROSSINGS_ROAD,
@@ -444,13 +445,8 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       d: 'M1150 1260 C1159 1255 1156 1268 1161 1270 Q1166 1276 1161 1281 M1187 1272 C1197 1263 1200 1287 1210 1291 M1207 1262 C1206 1279 1216 1270 1220 1287',
       width: 1.15,
     },
-    {
-      id: 'baranduin',
-      d:
-        'M600 328 C625 376 600 413 626 459 Q649 493 609 533 ' +
-        'C589 553 613 592 603 625 S570 676 555 703 Q543 736 493 743 T416 794',
-      width: 3.6,
-    },
+    BARANDUIN,
+    WITHYWINDLE,
     {
       id: 'the-water',
       width: 1.4,
@@ -826,24 +822,13 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     ...MIRKWOOD_FORESTS,
     ...FOREST_VALES,
-    {
-      // Between the Brandywine and the Barrow-downs, south of the East Road.
-      id: 'old-forest',
-      reach: 6,
-      points: [
-        [619, 546],
-        [630, 551],
-        [617, 559],
-        [629, 565],
-        [620, 573],
-        [628, 581],
-      ],
-    },
+    OLD_FOREST,
   ],
   labels: [
     ...WORLD_LABELS,
     ...BELERIAND_LABELS,
     ...LAND_LABELS,
+    ...SHIRE_EAST_LABELS,
     ...NORTHERN_LABELS,
     ...GONDOR_RIVER_LABELS,
     DEEPING_LABEL,

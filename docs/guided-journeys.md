@@ -4,7 +4,7 @@ The atlas has an optional guided itinerary alongside its ordinary map and indepe
 
 ## Included itineraries
 
-- **Frodo and Sam** (Third Age 3018–3019): 17 stops from the Shire to Mordor and back. The day-level labels follow _The Lord of the Rings_, Appendix B, where attested; map state is yearly. Chapters are recorded per episode.
+- **Frodo and Sam** (Third Age 3018–3019): 22 stops from the Shire through Buckland, the Old Forest and Barrow-downs to Mordor and back. The day-level labels follow _The Lord of the Rings_, Appendix B, where attested; map state is yearly. Chapters are recorded per episode, including the five stops of 25–28 September 3018.
 - **Bilbo** (Third Age 2941–2942): 11 stops on the Quest of Erebor and return. _The Hobbit_, relevant chapters and Appendix B. Dates such as Durin's Day are deliberately not converted to invented modern calendar days.
 - **The Great Journey** (Years of the Trees 1105–1140): five representative anchors for the first arrival of the Vanyar and Noldor. _The Silmarillion_, Quenta chapters 3–5 and _Morgoth's Ring_, “Annals of Aman”. Tolkien's chronology evolved; this is a selected earlier account, not the later _March of the Quendi_ chronology or a single route for all Elves. The Teleri's distinct migration and the Avari's remaining in the east are noted.
 
