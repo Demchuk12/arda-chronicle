@@ -13,7 +13,7 @@ import { VdSlider } from '@vadem/ui/slider';
 
 const STEPS = 20000;
 
-/** The "Лік років" bar: era cells like a map's scale bar, with a range input over it. */
+/** The "Лік років" bar: weighted era marks like an atlas ruler, with a range input over it. */
 @Component({
   selector: 'ac-time-scale',
   imports: [VdSlider],

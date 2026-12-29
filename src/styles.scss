@@ -28,10 +28,12 @@
   --ac-surface: light-dark(#f7f0e3, #222526);
   --ac-raised: light-dark(#fff8ec, #2b2e2f);
   --ac-stone-texture: none;
-  --ac-stone-editorial-texture: none;
   --ac-ink: light-dark(#2b2118, #f1e4cc);
   --ac-muted: light-dark(#5e5040, #c2b69f);
   --ac-rule: light-dark(#cdbd9c, #a08f77);
+  // Keep interactive boundaries legible; reserve quieter rules for decorative separation.
+  --ac-control-rule: light-dark(#80756a, #92918d);
+  --ac-divider: light-dark(#c6bdaf, #555856);
   --ac-cinnabar: light-dark(#a3301d, #e8b67e);
   --ac-water: light-dark(#56697a, #9cb5bf);
   --ac-sea: light-dark(#dde0d7, #14181d);
@@ -47,6 +49,7 @@
   --vd-color-text-muted: var(--ac-muted);
   --vd-color-text-accent: var(--ac-cinnabar);
   --vd-color-border: var(--ac-rule);
+  --vd-color-border-control: var(--ac-control-rule);
 }
 
 :root[data-ac-theme='parchment'] {
@@ -58,8 +61,6 @@
 // not a terrain texture, and does not alter authored geography/lighting.
 @mixin orthanc-material {
   --ac-stone-texture: url('/textures/orthanc-stone.webp');
-  --ac-stone-editorial-texture:
-    linear-gradient(rgb(25 27 28 / 58%), rgb(25 27 28 / 58%)), var(--ac-stone-texture);
 }
 
 :root[data-ac-theme='night'] {
@@ -107,6 +108,8 @@ html:has(ac-atlas-page.cinematic) {
 
 /* Shared editorial layout primitives for the Gondor scribes' archive pages (direction В). */
 .ac-page {
+  --ac-editorial-ui-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
   max-inline-size: 72rem;
   margin-inline: auto;
   padding: var(--vd-space-4) var(--vd-space-6) var(--vd-space-12);
@@ -170,7 +173,7 @@ html:has(ac-atlas-page.cinematic) {
   h2 {
     margin: 0 0 var(--vd-space-3);
     padding-block-end: var(--vd-space-1);
-    border-block-end: 1px solid var(--ac-rule);
+    border-block-end: 1px solid var(--ac-divider, var(--ac-rule));
     color: var(--ac-cinnabar);
     font-weight: 600;
   }
@@ -186,21 +189,21 @@ html:has(ac-atlas-page.cinematic) {
   padding: var(--vd-space-3) var(--vd-space-4);
   border-inline-start: 2px solid var(--ac-ochre);
   color: var(--ac-muted);
-  font-size: var(--vd-text-sm);
-  line-height: 1.5;
+  font: 0.875rem/1.55 var(--ac-editorial-ui-font, system-ui, sans-serif);
 }
 
 .ac-facts {
   display: grid;
   grid-template-columns: minmax(8rem, auto) 1fr;
   margin: 0 0 var(--vd-space-6);
-  border-block-start: 1px solid var(--ac-rule);
+  border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
+  font: 0.95rem/1.5 var(--ac-editorial-ui-font, system-ui, sans-serif);
 
   dt,
   dd {
     margin: 0;
     padding-block: var(--vd-space-2);
-    border-block-end: 1px solid var(--ac-rule);
+    border-block-end: 1px solid var(--ac-divider, var(--ac-rule));
   }
 
   dt {
@@ -221,7 +224,7 @@ html:has(ac-atlas-page.cinematic) {
   th,
   td {
     padding: var(--vd-space-2) var(--vd-space-3);
-    border-block-end: 1px solid var(--ac-rule);
+    border-block-end: 1px solid var(--ac-divider, var(--ac-rule));
     text-align: start;
     vertical-align: top;
   }
@@ -276,15 +279,23 @@ html:has(ac-atlas-page.cinematic) {
   align-items: center;
   gap: var(--vd-space-2) var(--vd-space-3);
   margin-block-end: var(--vd-space-5);
+  font: 0.9rem/1.4 var(--ac-editorial-ui-font, system-ui, sans-serif);
 }
 
 .ac-search {
-  padding: var(--vd-space-1) var(--vd-space-3);
-  border: 1px solid var(--ac-rule);
-  background: transparent;
+  padding: var(--vd-space-2) var(--vd-space-3);
+  border: 1px solid var(--ac-control-rule, var(--ac-rule));
+  background: var(--ac-surface);
   color: var(--ac-ink);
-  font: inherit;
-  min-inline-size: 14rem;
+  font: 0.95rem/1.4 var(--ac-editorial-ui-font, system-ui, sans-serif);
+  box-sizing: border-box;
+  min-inline-size: min(14rem, 100%);
+  min-block-size: 2.75rem;
+
+  &::placeholder {
+    color: var(--ac-muted);
+    opacity: 1;
+  }
 
   &:focus {
     outline: 2px solid var(--ac-cinnabar);
@@ -300,11 +311,10 @@ html:has(ac-atlas-page.cinematic) {
 
 .ac-chip {
   padding: var(--vd-space-1) var(--vd-space-3);
-  border: 1px solid var(--ac-rule);
-  background: transparent;
+  border: 1px solid var(--ac-control-rule, var(--ac-rule));
+  background: var(--ac-surface);
   color: var(--ac-ink);
-  font: inherit;
-  font-size: var(--vd-text-sm);
+  font: 0.875rem/1.35 var(--ac-editorial-ui-font, system-ui, sans-serif);
   text-decoration: none;
   cursor: pointer;
 
@@ -312,12 +322,26 @@ html:has(ac-atlas-page.cinematic) {
     border-color: var(--ac-ink);
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--ac-cinnabar);
+    outline-offset: 2px;
+  }
+
   &[aria-pressed='true'],
   &[aria-current='page'] {
     border-color: var(--ac-cinnabar);
     color: var(--ac-cinnabar);
     font-weight: 600;
+    background: color-mix(in srgb, var(--ac-cinnabar) 7%, var(--ac-surface));
   }
+}
+
+.ac-page .ac-chip {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-block: var(--vd-space-2);
+  box-sizing: border-box;
 }
 
 .ac-inline-list {
@@ -338,19 +362,23 @@ html:has(ac-atlas-page.cinematic) {
   margin: 0;
   padding-inline-start: var(--vd-space-5);
   color: var(--ac-muted);
-  font-size: var(--vd-text-sm);
-  line-height: 1.6;
+  font: 0.875rem/1.6 var(--ac-editorial-ui-font, system-ui, sans-serif);
 }
 
 .ac-back {
   display: inline-block;
   margin-block-end: var(--vd-space-3);
   color: var(--ac-muted);
-  font-size: var(--vd-text-sm);
+  font: 0.875rem/1.45 var(--ac-editorial-ui-font, system-ui, sans-serif);
   text-decoration: none;
+
+  & + & {
+    margin-inline-start: 1rem;
+  }
 
   &:hover {
     color: var(--ac-cinnabar);
+    text-decoration: underline;
   }
 }
 

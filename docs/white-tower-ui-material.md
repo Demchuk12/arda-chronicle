@@ -13,7 +13,8 @@ historic building treatment. No film or game reference image has been used.
 
 The original 512×512 transparent periodic texture is baked by
 `tools/bake-white-tower-texture.py`. Its varying alpha keeps controls' different
-background colors, text contrast and boundaries readable. Editorial surfaces use
-an additional light wash; the map, plans, historical cinematics and 3D assets do
-not receive the texture. The persisted theme ID `parchment` is retained for
+background colors, text contrast and boundaries readable. The header, map
+cartouche and selected-place pane use veined stone; small controls, catalog
+rows and reading surfaces stay calm and matte. The map, plans, historical
+cinematics and 3D assets do not receive the texture. The persisted theme ID `parchment` is retained for
 compatibility.

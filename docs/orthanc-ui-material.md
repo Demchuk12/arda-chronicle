@@ -14,9 +14,10 @@ as a texture source.
 
 The original periodic 512×512 transparent texture is reproducible with
 `tools/textures/orthanc_stone.py`. Its limited luminance variation keeps text
-and control boundaries legible. The texture is applied only to interface
-surfaces; the atlas geography, drawn labels, 3D assets and historical
-cinematics retain their own materials and rendering.
+and control boundaries legible. The texture is reserved for the header, map cartouche and place pane; compact
+controls, catalog rows and reading surfaces use plain honed graphite. The atlas
+geography, drawn labels, 3D assets and historical cinematics retain their own
+materials and rendering.
 
 See [White Tower material](white-tower-ui-material.md) for the complementary
 light interface.

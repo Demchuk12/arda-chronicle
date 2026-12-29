@@ -129,6 +129,19 @@ figcaption {
   font-size: var(--vd-text-sm);
 }
 
+// Editorial labels and reconstruction notes share the atlas' readable UI
+// sans; the authored 3D stage and its lighting are not affected.
+.viewer:not(.arrival) {
+  .open,
+  .note {
+    font: 0.875rem/1.5 var(--ac-editorial-ui-font, system-ui, sans-serif);
+  }
+
+  .open {
+    font-weight: 550;
+  }
+}
+
 .wide {
   display: flex;
   flex-direction: column;
@@ -210,7 +223,7 @@ figcaption {
 }
 
 .reconstruction {
-  border-block-start: 1px solid var(--ac-rule);
+  border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
   padding-block-start: var(--vd-space-2);
 }
 

@@ -2,8 +2,8 @@
   display: block;
   border-block-start: 1px solid var(--ac-rule);
   background: var(--ac-surface);
-  background-image: var(--ac-stone-texture, none);
-  background-size: 512px 512px;
+  // Keep controls and indicator contrast independent of the stone texture.
+  background-image: none;
   color: var(--ac-ink);
   font-family: var(--map-ui-font, system-ui, sans-serif);
 }
@@ -70,29 +70,50 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-block-size: 1.55rem;
+  --ruler-thumb-size: 1.25rem;
+  min-block-size: 1.75rem;
 }
 
 .cells {
   display: flex;
-  inline-size: 100%;
-  block-size: 8px;
-  border: 1px solid var(--ac-ink);
+  // The visible length is the native thumb's travel, not the input's outer
+  // width. Its weighted epoch ticks therefore match the historical mapping.
+  margin-inline: calc(var(--ruler-thumb-size) / 2);
+  inline-size: auto;
+  flex: 1 1 auto;
+  block-size: 2px;
+  background: color-mix(in srgb, var(--ac-muted) 78%, var(--ac-paper));
+  color: var(--ac-muted);
 }
 
 .cell {
+  position: relative;
   flex: 1 1 0;
 
-  & + & {
-    border-inline-start: 1px solid var(--ac-ink);
+  // A major notch at each era boundary.
+  &::before,
+  &:last-child::after {
+    position: absolute;
+    inset-block-start: 50%;
+    inline-size: 2px;
+    block-size: 11px;
+    background: currentColor;
+    transform: translate(-50%, -50%);
+    content: '';
   }
 
-  &.filled {
-    background: var(--ac-ink);
+  &::before {
+    inset-inline-start: 0;
+  }
+
+  &:last-child::after {
+    inset-inline-start: 100%;
   }
 }
 
 .vd-slider {
+  --vd-slider-thumb-size: var(--ruler-thumb-size);
+  --vd-slider-track-size: 2px;
   --vd-slider-track: transparent;
   --vd-slider-range: transparent;
   --vd-slider-thumb-bg: var(--ac-cinnabar);
@@ -133,10 +154,18 @@
     grid-area: 2 / 1 / 3 / 3;
   }
 
+  // Equal button widths maintain distinct, readable hit targets; the ruler
+  // below still uses the true weighted chronology for the native range.
+  .eras {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(2.75rem, 1fr));
+  }
+
   .era {
     min-block-size: 2.75rem;
-    font-size: clamp(11px, 3vw, 13px);
-    padding-inline: 0.2rem;
+    min-inline-size: 2.75rem;
+    font-size: clamp(13px, 3.7vw, 15px);
+    padding-inline: 1px;
   }
 
   .track {
@@ -144,12 +173,33 @@
   }
 }
 
-@media (width < 22rem) {
-  .era:has(.era-short) .era-name {
+@media (width < 32rem) {
+  .era:has(.era-short:not(.era-short-narrow)) .era-name {
     display: none;
   }
 
-  .era-short {
+  .era-short:not(.era-short-narrow) {
     display: inline;
+  }
+}
+
+@media (width < 22.5rem) {
+  .era:has(.era-short-narrow) .era-name {
+    display: none;
+  }
+
+  .era-short-narrow {
+    display: inline;
+  }
+}
+
+@media (forced-colors: active) {
+  .cells {
+    background: CanvasText;
+    color: CanvasText;
+  }
+
+  .era[aria-pressed='true'] {
+    border-block-end-color: Highlight;
   }
 }

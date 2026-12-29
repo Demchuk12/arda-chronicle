@@ -48,7 +48,7 @@
   display: grid;
   gap: 0.12rem;
   padding: 0.45rem 0.7rem;
-  border: 1px solid var(--ac-rule);
+  border: 1px solid var(--ac-divider);
   background: var(--ac-surface);
   background-image: var(--ac-stone-texture, none);
   background-size: 512px 512px;
@@ -100,8 +100,6 @@
     inset-block-end: calc(var(--map-footer-offset) + 3.5rem);
     max-inline-size: min(75%, 24rem);
     background: var(--ac-surface);
-    background-image: var(--ac-stone-texture, none);
-    background-size: 512px 512px;
     padding: 0.5rem 0.7rem;
     font: 0.82rem/1.35 var(--map-ui-font);
     pointer-events: none;

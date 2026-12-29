@@ -9,12 +9,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--vd-space-2);
+  color: var(--ac-muted);
 
   select {
     font: inherit;
     color: var(--ac-ink);
-    background: var(--ac-paper);
-    border: 1px solid var(--ac-muted);
+    background: var(--ac-surface);
+    border: 1px solid var(--ac-control-rule, var(--ac-rule));
     padding: var(--vd-space-2);
     min-block-size: 2.75rem;
   }
@@ -32,7 +33,7 @@
     grid-template-columns: minmax(9rem, 0.8fr) minmax(15rem, 1.8fr) auto;
     align-items: start;
     gap: var(--vd-space-3);
-    border-block-start: 1px solid var(--ac-muted);
+    border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
     padding-block: var(--vd-space-3);
   }
 
@@ -44,10 +45,25 @@
     font-size: var(--vd-text-lg);
   }
 
+  .detail > div {
+    margin-block-start: 0.2rem;
+    color: var(--ac-muted);
+    font: 0.875rem/1.45 var(--ac-editorial-ui-font, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+  }
+
   .show-map {
     display: block;
     padding: var(--vd-space-2);
     white-space: nowrap;
+    font: 550 0.875rem/1.45 var(--ac-editorial-ui-font, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    color: var(--ac-muted);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--ac-cinnabar);
+    }
   }
 }
 
@@ -80,6 +96,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.38rem;
+  font: 550 0.875rem/1.45 var(--ac-editorial-ui-font, system-ui, sans-serif);
 
   ac-icon {
     --ac-icon-size: 1.15em;
@@ -89,7 +106,7 @@
 
 .gallery-kind {
   color: var(--ac-muted);
-  font-size: var(--vd-text-sm);
+  font-size: 0.875rem;
   margin-block-start: var(--vd-space-1);
 }
 
@@ -103,7 +120,7 @@
 
   li {
     min-inline-size: 0;
-    border-block-start: 1px solid var(--ac-rule);
+    border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
     padding-block: var(--vd-space-2);
     display: flex;
     flex-direction: column;
@@ -157,6 +174,13 @@
   .show-map {
     margin-block-start: auto;
     padding-block: var(--vd-space-2);
+    font: 550 0.875rem/1.45 var(--ac-editorial-ui-font, system-ui, sans-serif);
+    color: var(--ac-muted);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--ac-cinnabar);
+    }
   }
 }
 

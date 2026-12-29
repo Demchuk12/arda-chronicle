@@ -26,10 +26,12 @@
   gap: clamp(0.35rem, 1vw, 0.9rem);
   padding-inline: 1rem;
   min-block-size: 3.25rem;
-  border-block-end: 1px solid var(--ac-rule);
+  border-block-end: 1px solid var(--ac-divider);
   background: var(--ac-surface);
   background-image: var(--ac-stone-texture, none);
-  background-size: 512px 512px;
+  background-size: max(100%, 512px) auto;
+  background-position: center 27%;
+  background-repeat: no-repeat;
 }
 
 .brand {
@@ -149,9 +151,7 @@
       overflow: auto;
       overscroll-behavior: contain;
       background: var(--ac-surface);
-      background-image: var(--ac-stone-texture, none);
-      background-size: 512px 512px;
-      border: 1px solid var(--ac-rule);
+      border: 1px solid var(--ac-control-rule);
       border-radius: 3px;
       box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
     }
@@ -193,9 +193,8 @@
   overflow: auto;
 }
 
-/* Attenuated material behind reading surfaces only. The atlas canvas, relief
-   and cinematic cut remain completely outside the textured editorial surface. */
+/* Reading pages use a quiet matte stone ground. Keep the material signature
+   in the header rather than repeating veins behind long text or catalog rows. */
 :host:not(:has(ac-atlas-page)) .main {
-  background-image: var(--ac-stone-editorial-texture, none);
-  background-size: 512px 512px;
+  background: var(--ac-paper);
 }

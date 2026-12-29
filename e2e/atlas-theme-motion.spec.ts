@@ -59,25 +59,29 @@ async function palette(page: Page) {
 // Read the actual computed image on each painted chrome surface, never
 // infer texture from a theme token alone.  Decode the CSS-requested asset and
 // inspect browser resource timing to ensure the production file really loads.
-const stoneSurfaces = [
-  '.header',
+const stoneSurfaces = ['.header', '.cartouche', 'ac-place-panel .panel', 'ac-place-panel .head'];
+
+const quietSurfaces = [
   '#atlas-place-search',
-  '.cartouche',
+  'ac-place-search .catalog',
+  'ac-place-search .date-toggle',
   'ac-map-zoom',
+  'ac-map-legend .legend',
+  'ac-map-reference',
   'ac-time-scale',
-  'ac-place-panel .panel',
-  'ac-place-panel .head',
 ];
 
-async function material(page: Page, theme: Theme, extra: string[] = []) {
+async function material(page: Page, theme: Theme, extraQuiet: string[] = []) {
   const result = await page.evaluate(
-    async (selectors) => {
-      const surfaces = selectors.map((selector) => {
+    async ({ featured, quietSelectors }) => {
+      const read = (selector: string) => {
         const element = document.querySelector(selector)!;
         const style = getComputedStyle(element);
         return { selector, image: style.backgroundImage, repeat: style.backgroundRepeat };
-      });
-      const terrain = ['.sheet', '.sheet canvas', 'svg.map'].map((selector) => ({
+      };
+      const surfaces = featured.map(read);
+      const quiet = quietSelectors.map(read);
+      const terrain = ['.frame', '.sheet', '.sheet canvas', 'svg.map'].map((selector) => ({
         selector,
         image: getComputedStyle(document.querySelector(selector)!).backgroundImage,
       }));
@@ -112,6 +116,8 @@ async function material(page: Page, theme: Theme, extra: string[] = []) {
         ['#atlas-place-search', '#atlas-place-search'],
         ['.cartouche', '.cartouche .when'],
         ['ac-time-scale', 'ac-time-scale .caption'],
+        ['ac-time-scale', 'ac-time-scale .value'],
+        ['ac-time-scale', 'ac-time-scale .era[aria-pressed="true"]'],
         ['ac-place-panel .panel', 'ac-place-panel .summary'],
         ['ac-place-panel .head', 'ac-place-panel .original'],
       ];
@@ -127,20 +133,29 @@ async function material(page: Page, theme: Theme, extra: string[] = []) {
         const bg = getComputedStyle(document.querySelector(surface)!);
         const fg = getComputedStyle(document.querySelector(text)!);
         const match = /^url\(["']?(.*?)["']?\)$/.exec(bg.backgroundImage);
-        if (!match || bg.backgroundBlendMode !== 'normal') continue;
-        const tile = new Image();
-        tile.src = match[1];
-        await tile.decode();
-        surfaceCanvas.width = tile.naturalWidth;
-        surfaceCanvas.height = tile.naturalHeight;
+        if (bg.backgroundBlendMode !== 'normal' || (!match && bg.backgroundImage !== 'none'))
+          continue;
+        let tile: HTMLImageElement | undefined;
+        if (match) {
+          tile = new Image();
+          tile.src = match[1];
+          await tile.decode();
+        }
+        surfaceCanvas.width = tile?.naturalWidth ?? 1;
+        surfaceCanvas.height = tile?.naturalHeight ?? 1;
         context.fillStyle = fg.color;
         context.fillRect(0, 0, 1, 1);
         const foreground = context.getImageData(0, 0, 1, 1).data;
         context.clearRect(0, 0, surfaceCanvas.width, surfaceCanvas.height);
         context.fillStyle = bg.backgroundColor;
         context.fillRect(0, 0, surfaceCanvas.width, surfaceCanvas.height);
-        context.drawImage(tile, 0, 0);
+        if (tile) context.drawImage(tile, 0, 0);
         const pixels = context.getImageData(0, 0, surfaceCanvas.width, surfaceCanvas.height).data;
+        if (
+          foreground[3] !== 255 ||
+          pixels.some((channel, index) => index % 4 === 3 && channel !== 255)
+        )
+          continue;
         const fontLuminance = luminance(foreground[0], foreground[1], foreground[2]);
         let minimum = Infinity;
         for (let i = 0; i < pixels.length; i += 4) {
@@ -153,23 +168,26 @@ async function material(page: Page, theme: Theme, extra: string[] = []) {
         }
         contrastSamples.push({ surface, text, minimum });
       }
-      return { surfaces, terrain, resources, contrastSamples };
+      return { surfaces, quiet, terrain, resources, contrastSamples };
     },
-    [...stoneSurfaces, ...extra],
+    { featured: stoneSurfaces, quietSelectors: [...quietSurfaces, ...extraQuiet] },
   );
   const expected =
     theme === 'night' ? '/textures/orthanc-stone.webp' : '/textures/white-tower.webp';
   for (const surface of result.surfaces) {
     expect(surface.image, surface.selector).toContain(expected);
-    expect(surface.repeat, surface.selector).toContain('repeat');
+    if (surface.selector !== '.cartouche') {
+      expect(surface.repeat, surface.selector).toBe('no-repeat');
+    }
   }
+  for (const surface of result.quiet) expect(surface.image, surface.selector).toBe('none');
   for (const surface of result.terrain)
     expect(surface.image, surface.selector).not.toContain('/textures/');
   expect(result.resources).toHaveLength(1);
   expect(result.resources[0]).toMatchObject({ url: expected, loaded: true });
   expect(result.resources[0].width).toBeGreaterThan(0);
   expect(result.resources[0].height).toBeGreaterThan(0);
-  expect(result.contrastSamples).toHaveLength(6);
+  expect(result.contrastSamples).toHaveLength(8);
   for (const sample of result.contrastSamples)
     expect(sample.minimum, sample.text).toBeGreaterThanOrEqual(4.5);
   return result;
@@ -187,6 +205,47 @@ async function contrast(page: Page) {
     .withRules(['color-contrast'])
     .analyze();
   expect(report.violations).toEqual([]);
+}
+
+async function timeline(page: Page) {
+  const metrics = await page.locator('ac-time-scale').evaluate((element) => {
+    const bounds = (node: Element) => {
+      const rect = node.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, width: rect.width, height: rect.height };
+    };
+    const track = element.querySelector('input[type=range]')!;
+    const buttons = Array.from(element.querySelectorAll('.era')).map((node) => ({
+      ...bounds(node),
+      name: node.getAttribute('aria-label'),
+      text: (node as HTMLElement).innerText,
+    }));
+    return {
+      viewport: document.documentElement.clientWidth,
+      timeline: bounds(element),
+      track: bounds(track),
+      buttons,
+      overflow: element.scrollWidth - element.clientWidth,
+      checker: element.querySelectorAll('.cells .filled').length,
+    };
+  });
+  expect(metrics.overflow).toBeLessThanOrEqual(1);
+  expect(metrics.timeline.left).toBeGreaterThanOrEqual(0);
+  expect(metrics.timeline.right).toBeLessThanOrEqual(metrics.viewport + 1);
+  expect(metrics.checker).toBe(0);
+  expect(metrics.buttons).toHaveLength(6);
+  for (const button of metrics.buttons) {
+    expect(button.left).toBeGreaterThanOrEqual(0);
+    expect(button.right).toBeLessThanOrEqual(metrics.viewport + 1);
+    expect(button.name).toBeTruthy();
+    expect(button.text.trim()).not.toBe('');
+    if (metrics.viewport < 768) {
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.width).toBeGreaterThanOrEqual(44);
+    }
+  }
+  expect(metrics.track.width).toBeGreaterThan(0);
+  if (metrics.viewport < 768) expect(metrics.track.height).toBeGreaterThanOrEqual(44);
+  return metrics;
 }
 
 for (const [device, viewport, system, initialTheme, chosenTheme] of [
@@ -219,6 +278,7 @@ for (const [device, viewport, system, initialTheme, chosenTheme] of [
 
       const initialPalette = await palette(page);
       const initialMaterial = await material(page, initialTheme);
+      const initialTimeline = await timeline(page);
       await screenshot(page, device + '-' + initialTheme);
       await themeControl(page).focus();
       await themeControl(page).press('Enter');
@@ -237,9 +297,14 @@ for (const [device, viewport, system, initialTheme, chosenTheme] of [
       await expect(scene(page)).toHaveCount(0);
       const explicitPalette = await palette(page);
       const explicitMaterial = await material(page, chosenTheme);
+      const explicitTimeline = await timeline(page);
       await writeFile(
         test.info().outputPath('chrome-texture-samples.json'),
-        JSON.stringify({ initialMaterial, explicitMaterial }, null, 2),
+        JSON.stringify(
+          { initialMaterial, explicitMaterial, initialTimeline, explicitTimeline },
+          null,
+          2,
+        ),
       );
       expect(explicitPalette.scheme).not.toBe(initialPalette.scheme);
       expect(explicitPalette.header).not.toBe(initialPalette.header);
@@ -273,6 +338,28 @@ for (const [device, viewport, system, initialTheme, chosenTheme] of [
       await expect(option(page, initialTheme)).toHaveAttribute('aria-pressed', 'false');
       await page.keyboard.press('Escape');
       await expect(themeControl(page)).toBeFocused();
+      if (device === 'phone') {
+        const compact = [];
+        for (const width of [360, 320]) {
+          await page.setViewportSize({ width, height: 700 });
+          await twoPaints(page);
+          compact.push({ theme: chosenTheme, ...(await timeline(page)) });
+          await choose(page, initialTheme);
+          compact.push({ theme: initialTheme, ...(await timeline(page)) });
+          await choose(page, chosenTheme);
+        }
+        await writeFile(
+          test.info().outputPath('compact-timeline.json'),
+          JSON.stringify(compact, null, 2),
+        );
+        const slider = page.getByRole('slider', { name: 'Лік років' });
+        await slider.focus();
+        await expect(slider).toBeFocused();
+        const before = await slider.getAttribute('aria-valuetext');
+        await slider.press('ArrowLeft');
+        await expect(slider).not.toHaveAttribute('aria-valuetext', before!);
+        await expect(page).not.toHaveURL(stableUrl);
+      }
       expect(errors).toEqual([]);
     },
   );
@@ -393,6 +480,11 @@ test('real search, date, layers and place-sheet entry motion runs in both styles
       await action();
       await expect(page.locator(selector)).toBeVisible();
       const samples = await finishEntry(page, reduced);
+      if (element !== 'place')
+        expect(
+          await page.locator(selector).evaluate((node) => getComputedStyle(node).backgroundImage),
+          element,
+        ).toBe('none');
       evidence.push({ theme, reduced, element, samples });
     };
 
@@ -477,5 +569,102 @@ test('explicit night atlas style survives a real local cinematic and restores th
   ).toBe(true);
   expect((await audit(page)).contexts).toBe(initial.contexts);
   expect((await audit(page)).lost).toBe(initial.lost);
+  expect(errors).toEqual([]);
+});
+
+test('catalog editorial surfaces stay quiet, responsive and readable in both themes', async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/mistsia?t=TA-3019');
+  await expect(page.getByRole('heading', { name: 'Місця Арди' })).toBeVisible();
+  const input = page.getByRole('searchbox', { name: 'Пошук місця в каталозі' });
+  await expect(input).toBeVisible();
+  await expect(input).toHaveValue('');
+  const samples = [];
+  for (const theme of ['parchment', 'night'] as const) {
+    if ((await root(page).getAttribute('data-ac-theme')) !== theme) await choose(page, theme);
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+      { width: 320, height: 700 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await twoPaints(page);
+      const metrics = await page.evaluate(() => {
+        const main = document.querySelector('.main')!;
+        const article = document.querySelector('article.ac-page')!;
+        const search = document.querySelector<HTMLInputElement>('#places-search')!;
+        const heading = document.querySelector('.ac-page-head h1')!;
+        const filters = Array.from(
+          document.querySelectorAll('.ac-filters input, .ac-filters select, .ac-filters button'),
+        );
+        const styles = getComputedStyle(search);
+        const placeholder = getComputedStyle(search, '::placeholder');
+        const c = document.createElement('canvas');
+        c.width = c.height = 1;
+        const ctx = c.getContext('2d', { willReadFrequently: true })!;
+        ctx.fillStyle = styles.backgroundColor;
+        ctx.fillRect(0, 0, 1, 1);
+        const bg = ctx.getImageData(0, 0, 1, 1).data;
+        ctx.globalAlpha = Number(placeholder.opacity);
+        ctx.fillStyle = placeholder.color;
+        ctx.fillRect(0, 0, 1, 1);
+        const fg = ctx.getImageData(0, 0, 1, 1).data;
+        const linear = (v: number) =>
+          v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4;
+        const lum = (a: Uint8ClampedArray) =>
+          0.2126 * linear(a[0]) + 0.7152 * linear(a[1]) + 0.0722 * linear(a[2]);
+        const l = lum(bg),
+          r = lum(fg);
+        const rect = (element: Element) => {
+          const b = element.getBoundingClientRect();
+          return { left: b.left, right: b.right, width: b.width, height: b.height };
+        };
+        return {
+          viewport: document.documentElement.clientWidth,
+          articleImage: getComputedStyle(article).backgroundImage,
+          mainImage: getComputedStyle(main).backgroundImage,
+          mainOverflow: main.scrollWidth - main.clientWidth,
+          articleOverflow: article.scrollWidth - article.clientWidth,
+          searchImage: styles.backgroundImage,
+          searchOpaque: bg[3] === 255,
+          placeholderContrast: (Math.max(l, r) + 0.05) / (Math.min(l, r) + 0.05),
+          placeholderColor: placeholder.color,
+          headingFont: getComputedStyle(heading).fontFamily,
+          filters: filters.map((element) => ({
+            ...rect(element),
+            font: getComputedStyle(element).fontFamily,
+          })),
+        };
+      });
+      expect(metrics.mainImage).toBe('none');
+      expect(metrics.articleImage).toBe('none');
+      expect(metrics.searchImage).toBe('none');
+      expect(metrics.searchOpaque).toBe(true);
+      expect(metrics.placeholderContrast).toBeGreaterThanOrEqual(4.5);
+      expect(metrics.headingFont).toMatch(/EB Garamond/i);
+      expect(metrics.mainOverflow).toBeLessThanOrEqual(1);
+      expect(metrics.articleOverflow).toBeLessThanOrEqual(1);
+      for (const filter of metrics.filters) {
+        expect(filter.font).toMatch(/system-ui|Segoe UI|BlinkMacSystemFont/i);
+        expect(filter.left).toBeGreaterThanOrEqual(0);
+        expect(filter.right).toBeLessThanOrEqual(metrics.viewport + 1);
+      }
+      samples.push({ theme, viewport, ...metrics });
+      if (viewport.width === 390) await screenshot(page, 'catalog-' + theme + '-phone');
+    }
+    await input.fill('Minas Tirith');
+    await expect(page.getByRole('link', { name: /Мінас-Тіріт/ }).first()).toBeVisible();
+    await input.fill('');
+    await expect(input).toHaveValue('');
+  }
+  await writeFile(
+    info.outputPath('catalog-material-metrics.json'),
+    JSON.stringify(samples, null, 2),
+  );
   expect(errors).toEqual([]);
 });

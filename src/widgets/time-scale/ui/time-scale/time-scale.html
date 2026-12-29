@@ -15,14 +15,18 @@
           <span class="era-name">{{ era.label }}</span>
           @if (era.id === 'YL') {
             <span class="era-short" aria-hidden="true">Світл.</span>
+          } @else if (era.id === 'YT') {
+            <span class="era-short era-short-narrow" aria-hidden="true">Дер.</span>
+          } @else if (era.id === 'FO') {
+            <span class="era-short" aria-hidden="true">Четв.</span>
           }
         </button>
       }
     </div>
     <div class="track">
       <div class="cells" aria-hidden="true">
-        @for (era of eras; track era.id; let even = $even) {
-          <span class="cell" [class.filled]="even" [style.flex-grow]="era.weight"></span>
+        @for (era of eras; track era.id) {
+          <span class="cell" [style.flex-grow]="era.weight"></span>
         }
       </div>
       <input

@@ -1,8 +1,6 @@
 .panel,
 .head {
-  background: var(--ac-surface);
-  background-image: var(--ac-stone-texture, none);
-  background-size: 512px 512px;
+  background: var(--ac-surface) var(--ac-stone-texture, none) center / cover no-repeat;
 }
 
 .panel {
@@ -14,7 +12,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.8rem 1rem 1rem;
-  border: 1px solid var(--ac-rule);
+  border: 1px solid var(--ac-divider);
   border-radius: 3px;
   color: var(--ac-ink);
   box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
@@ -32,7 +30,7 @@
   gap: 0.4rem;
   padding-block: 0.35rem 0.5rem;
   margin-block-start: -0.35rem;
-  border-block-end: 1px solid var(--ac-rule);
+  border-block-end: 1px solid var(--ac-divider);
 }
 
 .kind {
@@ -40,7 +38,7 @@
   align-items: center;
   gap: 0.35rem;
   --ac-icon-size: 1.05rem;
-  color: var(--ac-cinnabar);
+  color: var(--ac-muted);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -69,14 +67,14 @@
   border: 1px solid transparent;
   border-radius: 2px;
   background: transparent;
-  color: var(--ac-ink);
+  color: inherit;
   font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
 
   &:hover {
-    border-color: var(--ac-rule);
+    border-color: var(--ac-control-rule);
     color: var(--ac-cinnabar);
   }
   &:focus-visible {
@@ -87,7 +85,6 @@
 
 .summary {
   margin: 0.65rem 0 0.7rem;
-  line-height: 1.45;
 }
 
 .actions {
@@ -100,7 +97,7 @@
 .plan-toggle {
   min-block-size: 2.75rem;
   padding: 0.55rem 0.75rem;
-  border: 1px solid var(--ac-ink);
+  border: 1px solid var(--ac-control-rule);
   border-radius: 2px;
   color: var(--ac-ink);
   background: transparent;
@@ -148,7 +145,7 @@
   gap: 0.3rem 0.75rem;
   margin: 0.8rem 0 0.65rem;
   padding-block: 0.65rem;
-  border-block: 1px solid var(--ac-rule);
+  border-block: 1px solid var(--ac-divider);
   font-size: 0.84rem;
 
   dt {
@@ -182,8 +179,7 @@
 
   a {
     color: var(--ac-ink);
-    text-decoration: underline;
-    text-decoration-color: var(--ac-rule);
+    text-decoration: underline var(--ac-control-rule);
     text-underline-offset: 0.2em;
 
     &:hover {
@@ -195,19 +191,19 @@
 
 .foot {
   padding-block-start: 0.6rem;
-  border-block-start: 1px solid var(--ac-rule);
+  border-block-start: 1px solid var(--ac-divider);
 }
 
 .more {
   display: flex;
   align-items: center;
   min-block-size: 2.75rem;
-  color: var(--ac-cinnabar);
+  color: var(--ac-ink);
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   &:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+    color: var(--ac-cinnabar);
   }
 }
 
