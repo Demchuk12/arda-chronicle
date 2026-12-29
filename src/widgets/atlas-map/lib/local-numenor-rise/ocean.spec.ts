@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh, ShaderMaterial } from 'three';
-import { createRiseOcean, riseWaterHeight } from './ocean';
+import { islandRiseOffset } from './island';
+import { createRiseOcean, riseWaterHeight, emergencePush, emergenceSpeed } from './ocean';
 
 describe('Emergence ocean', () => {
   it('spreads bounded disturbance outward and settles rather than attacking the land', () => {
@@ -17,6 +18,32 @@ describe('Emergence ocean', () => {
       for (let x = -1000; x < 1000; x += 100)
         expect(Math.abs(riseWaterHeight(x, 70, phase, 3))).toBeLessThan(17);
   });
+  it('pushes water off the emerging rock according to the rate of uplift, then settles', () => {
+    expect(emergenceSpeed(0.2, islandRiseOffset)).toBe(0);
+    expect(emergenceSpeed(0.43, islandRiseOffset)).toBeGreaterThan(0.4);
+    expect(emergenceSpeed(0.75, islandRiseOffset)).toBe(0);
+    expect(emergencePush(-90, 1)).toBe(0);
+    expect(emergencePush(-10, 1)).toBe(8);
+    expect(emergencePush(30, 1)).toBe(0);
+    expect(emergencePush(-10, 0)).toBe(0);
+    const p = 0.43;
+    // A shelf crossing the active shoreline raises the actual surface; the
+    // same formation in deep ocean has only the travelling disturbance.
+    const shallow = createRiseOcean(true, () => -10 - islandRiseOffset(p), islandRiseOffset);
+    const deep = createRiseOcean(true, () => -80, islandRiseOffset);
+    const water = shallow.surfaceHeight(100, 20, p, 5);
+    expect(water - deep.surfaceHeight(100, 20, p, 5)).toBeGreaterThan(3);
+    shallow.update(p, 5);
+    const material = (shallow.root.children[0] as Mesh).material as ShaderMaterial;
+    expect(material.uniforms['uplift'].value).toBeCloseTo(emergenceSpeed(p, islandRiseOffset), 8);
+    shallow.update(0.75, 8);
+    expect(material.uniforms['uplift'].value).toBe(0);
+    shallow.update(p, 5);
+    expect(shallow.surfaceHeight(100, 20, p, 5)).toBe(water);
+    shallow.dispose();
+    deep.dispose();
+  });
+
   it('uses submerged terrain and disposes the single bounded water mesh', () => {
     const ocean = createRiseOcean(
       true,

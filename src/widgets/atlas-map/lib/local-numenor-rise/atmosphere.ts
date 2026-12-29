@@ -248,6 +248,7 @@ export function createRiseAtmosphere(
   compact: boolean,
   height: Height,
   offset: Offset,
+  waterHeight: (x: number, z: number, phase: number, time: number) => number = () => 0,
 ): {
   root: Group;
   update(phase: number, time: number, camera?: PerspectiveCamera): void;
@@ -415,7 +416,7 @@ export function createRiseAtmosphere(
         const radius = shore + mix(2, 26, age);
         p.x = Math.cos(p.angle) * radius + 7 * age;
         p.z = Math.sin(p.angle) * radius + 4 * age;
-        p.y = 5 + 12 * Math.sin(age * Math.PI) + 7 * p.speed;
+        p.y = waterHeight(p.x, p.z, phase, time) + 5 + 12 * Math.sin(age * Math.PI) + 7 * p.speed;
         p.size = Math.min(mix(58, 162, age), 46 + shore * 0.66);
         p.aspect = mix(0.39, 0.71, p.speed);
         p.alpha = emergence * feather * mix(0.1, 0.25, p.seed) * (1 - 0.6 * clear);

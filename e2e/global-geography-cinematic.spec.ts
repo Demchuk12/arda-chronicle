@@ -4,10 +4,38 @@ import { canvas, openAtlas, scene } from './support/local-stage';
 test.describe.configure({ timeout: 180_000 });
 
 const cases = [
-  { stage: 'lamps-local', date: 'YL-900', button: 'Дерева', event: 1, start: 0.35 },
-  { stage: 'wrath-local', date: 'FA-587', boundary: 7584, event: 3, start: 0.2 },
-  { stage: 'numenor-rise-local', date: 'FA-590', boundary: 7600, event: 4, start: 0.2 },
-  { stage: 'numenor-local', date: 'SA-3300', button: 'Третя епоха', event: 5, start: 0.3 },
+  {
+    stage: 'lamps-local',
+    date: 'YL-900',
+    button: 'Дерева',
+    event: 1,
+    start: 0.35,
+    caption: 'Нові обриси материків',
+  },
+  {
+    stage: 'wrath-local',
+    date: 'FA-587',
+    boundary: 7584,
+    event: 3,
+    start: 0.2,
+    caption: 'Море поглинає Белеріанд',
+  },
+  {
+    stage: 'numenor-rise-local',
+    date: 'FA-590',
+    boundary: 7600,
+    event: 4,
+    start: 0.2,
+    caption: 'Острів здіймається з моря',
+  },
+  {
+    stage: 'numenor-local',
+    date: 'SA-3300',
+    button: 'Третя епоха',
+    event: 5,
+    start: 0.3,
+    caption: 'Зникнення острова · новий світ',
+  },
 ] as const;
 
 async function installGeographyAudit(page: Page, start: number, event: number) {
@@ -162,6 +190,9 @@ for (const item of cases) {
       }
       await expect(canvas(page)).toHaveAttribute('data-cinematic-stage', item.stage, {
         timeout: 45_000,
+      });
+      await expect(scene(page).getByText(item.caption, { exact: true })).toBeVisible({
+        timeout: 90_000,
       });
       await expect(scene(page)).toBeHidden({ timeout: 90_000 });
       const frames = await page.evaluate(

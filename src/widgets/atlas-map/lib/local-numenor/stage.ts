@@ -2,7 +2,7 @@ import { Color } from 'three';
 import { createLocalCinematicStage } from '../local-cinematic-stage';
 import { createNumenorIsland, numenorHeight, numenorSubsidence } from './island';
 import { createNumenorSettlement } from './settlement';
-import { createNumenorOcean, numenorWaterHeight } from './ocean';
+import { createNumenorOcean } from './ocean';
 import {
   createNumenorAtmosphere,
   NUMENOR_FOG_COLOR,
@@ -34,9 +34,11 @@ export function createNumenorStage(compact: boolean) {
       const island = own(createNumenorIsland(compact));
       const ocean = own(createNumenorOcean(compact, numenorHeight, numenorSubsidence));
       const settlement = own(
-        createNumenorSettlement(compact, numenorHeight, numenorSubsidence, numenorWaterHeight),
+        createNumenorSettlement(compact, numenorHeight, numenorSubsidence, ocean.surfaceHeight),
       );
-      const atmosphere = own(createNumenorAtmosphere(compact, numenorWaterHeight));
+      const atmosphere = own(
+        createNumenorAtmosphere(compact, ocean.surfaceHeight, ocean.crestShift),
+      );
       return (phase, time, camera) => {
         island.update(phase, time);
         ocean.update(phase, time);

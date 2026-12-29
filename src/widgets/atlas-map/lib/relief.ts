@@ -863,6 +863,7 @@ export function createRelief(
         localScene.abandon();
       }
     }
+    const geographyVisible = phase >= cutWindow.clear;
     const geographyAct =
       !!event && renderedLocal === sceneId && !!sceneId && phase >= cutWindow.exit;
     if (event && geographyAct) {
@@ -1030,6 +1031,9 @@ export function createRelief(
         localScene.abandon();
       }
     }
+    // Return the beat actually painted, not an inferred journey time. The
+    // caption changes only after the optical exit has revealed the map.
+    return geographyAct && geographyVisible ? ('geography' as const) : undefined;
   }
   return {
     ambientMotion: !software,

@@ -16,6 +16,17 @@ const AFTERMATH: Partial<
   renewed: { start: 0.5, x: 1470, y: 850, span: 1650, height: 1150 },
 };
 
+/** The panoramic act names the actual visual consequence, without implying
+ * that every historical catastrophe redraws continental borders. */
+export const GEOGRAPHY_CAPTIONS: Readonly<Partial<Record<GeographyState, string>>> = {
+  trees: 'Нові обриси материків',
+  beleriand: 'Світ після згасання Дерев',
+  remnants: 'Море поглинає Белеріанд',
+  numenor: 'Острів здіймається з моря',
+  exile: 'Зникнення острова · новий світ',
+  renewed: 'Мордор після падіння Вежі',
+};
+
 /** Remap only when the local chapter successfully rendered. With no local
  * scene, the normal global terrain has already been visible continuously. */
 export function geographyPhase(event: WorldTransition, story: number): number {

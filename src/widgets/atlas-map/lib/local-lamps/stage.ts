@@ -14,6 +14,7 @@ import {
 } from './atmosphere';
 import { lampsShot } from './camera';
 import { lampsInternalVeil } from './timing';
+import { createLampsLandfall } from './landfall';
 
 export function createLampsStage(compact: boolean) {
   const darkAir = [
@@ -45,11 +46,13 @@ export function createLampsStage(compact: boolean) {
       const height = (site: LampSite, x: number, z: number) =>
         lampSiteHeightAt(site, x, z, terrainPhase);
       const monuments = own(createLampsMonuments(compact, height));
+      const landfall = own(createLampsLandfall(compact));
       const atmosphere = own(createLampsAtmosphere(compact, height));
       return (phase, time, camera) => {
         terrainPhase = phase;
         environment.update(phase, time);
         monuments.update(phase, time);
+        landfall.update(phase);
         atmosphere.update(phase, time, camera);
       };
     },

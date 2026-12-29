@@ -17,6 +17,7 @@ describe('rendered journey continuity', () => {
   let captions: (SceneCaption | null)[];
   let journey: Journey;
   let prepared: WorldTransition[];
+  let paintedBeat: 'geography' | undefined;
   const view: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
   const visible = new Set<string>();
 
@@ -39,6 +40,7 @@ describe('rendered journey continuity', () => {
     draws = [];
     captions = [];
     prepared = [];
+    paintedBeat = undefined;
     frames = new Map();
     motions = new Set();
     vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -63,7 +65,10 @@ describe('rendered journey continuity', () => {
       load: vi.fn(async () => ({})),
       prepare: vi.fn((event: WorldTransition) => prepared.push(event)),
       use: vi.fn(),
-      draw: vi.fn((...args: Draw) => draws.push(args)),
+      draw: vi.fn((...args: Draw) => {
+        draws.push(args);
+        return paintedBeat;
+      }),
       dispose: vi.fn(),
       cancelPreparation: vi.fn(),
       resetFrameCadence: vi.fn(),
@@ -150,6 +155,26 @@ describe('rendered journey continuity', () => {
     frame(16);
     expect(prepared).toHaveLength(1);
     expect(painted()[4]).toBeUndefined();
+  });
+
+  it('labels only a genuinely revealed panoramic draw and keeps it during pause', async () => {
+    journey.show({ era: 'YT', year: 1 }, { era: 'YL', year: 900 }, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(captions.at(-1)?.geography).toBeUndefined();
+    // The shared renderer, not the progress counter, reports a painted wide view.
+    paintedBeat = 'geography';
+    frame(1);
+    expect(captions.at(-1)?.geography).toBe('Нові обриси материків');
+    journey.togglePlayback();
+    expect(captions.at(-1)?.geography).toBe('Нові обриси материків');
+    expect(captions.at(-1)?.paused).toBe(true);
+    paintedBeat = undefined;
+    journey.show({ era: 'YL', year: 900 }, { era: 'YT', year: 1 }, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(captions.at(-1)?.reverse).toBe(true);
+    expect(captions.at(-1)?.geography).toBeUndefined();
   });
 
   it('samples the fully covered reverse cut and paints a terminal pose, even with sparse frames', async () => {

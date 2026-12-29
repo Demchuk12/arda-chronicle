@@ -32,6 +32,24 @@ describe('drainage from Númenor as it rises', () => {
     expect(runoffActivity(0.75)).toBe(0);
   });
 
+  it('anchors spray outlets to a raised moving water surface rather than fixed sea level', () => {
+    const phase = 0.56,
+      time = 8.1,
+      sea = 7;
+    const runoff = createRiseRunoff(true, numenorHeight, offset, () => sea);
+    runoff.update(phase, time);
+    const spray = runoff.root.children[1] as InstancedMesh;
+    const matrix = spray.instanceMatrix.array;
+    const activeY: number[] = [];
+    for (let i = 0; i < spray.count; i++) {
+      const y = matrix[i * 16 + 13] + offset(phase);
+      if (y > -900) activeY.push(y);
+    }
+    expect(activeY.length).toBeGreaterThan(0);
+    expect(Math.min(...activeY)).toBeGreaterThanOrEqual(sea + 0.19);
+    runoff.dispose();
+  });
+
   for (const compact of [true, false]) {
     it(`renders bounded ${compact ? 'compact' : 'desktop'} ribbons and spray synchronized to terrain`, () => {
       const runoff = createRiseRunoff(compact, numenorHeight, offset);

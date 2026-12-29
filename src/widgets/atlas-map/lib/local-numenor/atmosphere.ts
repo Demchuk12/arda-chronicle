@@ -217,6 +217,7 @@ function makeWisps(count: number, seed: number) {
 export function createNumenorAtmosphere(
   compact: boolean,
   waterHeight: (x: number, z: number, phase: number, time: number) => number = () => 0,
+  crestShift: (x: number, z: number, phase: number) => number = () => 0,
 ): {
   root: Group;
   update(phase: number, time: number, camera?: PerspectiveCamera): void;
@@ -385,7 +386,7 @@ export function createNumenorAtmosphere(
           18 * Math.sin(p.z * 0.018 - train.bend);
         // The light mist blows ahead of the crest, with the tallest part of
         // each wisp still near the actual sloping water surface.
-        p.x = front + mix(-34, 25, p.offset) + 52 * age;
+        p.x = front - crestShift(front, p.z, phase) + mix(-34, 25, p.offset) + 52 * age;
         p.y =
           waterHeight(p.x, p.z, phase, time) + 7 + (10 + 23 * p.speed) * Math.sin(age * Math.PI);
         p.size = mix(85, 188, age) * mix(0.74, 1.12, p.speed);

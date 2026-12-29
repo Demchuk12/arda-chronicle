@@ -14,6 +14,7 @@ import {
 import { chance } from '@shared/lib';
 
 type Height = (x: number, z: number) => number;
+type WaterHeight = (x: number, z: number, phase: number, time: number) => number;
 type Point = readonly [number, number, number]; // x, height above original sea, z
 export interface RunoffRoute {
   sector: number;
@@ -192,7 +193,7 @@ function makeRibbons(routes: RunoffRoute[], height: Height, compact: boolean): R
       // lip. Uneven widths reflect rills which converge, then part over rock.
       const width =
         widthFactor *
-        (0.9 + 3.1 * progress + 1.15 * smooth(0.23, 0.9, steep)) *
+        (1.35 + 4.8 * progress + 2.25 * smooth(0.23, 0.9, steep)) *
         (0.87 + 0.13 * Math.sin(seed + progress * 12.0));
       for (let j = 0; j <= across; j++) {
         const edge = (2 * j) / across - 1;
@@ -248,7 +249,8 @@ void main(){
   // height: no ribbon hangs below the sea or persists after it has drained.
   float exposed=smoothstep(.15,1.15,vAbove);
   if(exposed<.006 || activity<.004)discard;
-  float edge=1.-smoothstep(.53,1.,abs(vFlow.y));
+  float edgeNoise=.06*sin(vFlow.x*.24+sceneClock*2.8+vPattern);
+  float edge=1.-smoothstep(.42,1.,abs(vFlow.y)+edgeNoise);
   float drift=vFlow.x*.20-sceneClock*(2.6+vFlow.z*1.4);
   float fine=sin(drift*2.8+vFlow.y*21.+vPattern)*.54
       +sin(drift*5.6-vFlow.y*36.+vPattern*.8)*.26;
@@ -257,10 +259,10 @@ void main(){
   float froth=(streams*.55+threads*.25)*(.36+.64*vFlow.z);
   float toe=(1.-smoothstep(1.5,5.6,vAbove))*edge;
   float white=clamp(froth+toe*.72,0.,1.);
-  vec3 wet=vec3(.10,.30,.34);
+  vec3 wet=vec3(.125,.26,.29);
   vec3 foam=vec3(.70,.83,.85);
   vec3 tone=mix(wet,foam,white);
-  float alpha=activity*exposed*edge*(.38+.49*white);
+  float alpha=activity*exposed*edge*(.30+.58*white);
   gl_FragColor=vec4(tone,alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -276,6 +278,7 @@ export function createRiseRunoff(
   compact: boolean,
   height: Height,
   offset: (phase: number) => number,
+  waterHeight: WaterHeight = () => 0,
 ): { root: Group; update(phase: number, time: number): void; dispose(): void } {
   const root = new Group();
   root.name = 'Water draining from the emerging island';
@@ -325,24 +328,31 @@ export function createRiseRunoff(
     root.visible = activity > 0.003;
     uniforms.activity.value = activity;
     uniforms.sceneClock.value = time;
+    if (!root.visible) return;
     for (const [r, route] of routes.entries()) {
       let outlet: Point | undefined;
       let directionX = 0;
       let directionZ = 1;
-      // Find the actual intersection with sea level as the island rises.
-      // A steep stream ends at the moving coast, well before its full route
-      // emerges, and the last few drops spread into the neighboring water.
+      // Find the active intersection with the displaced, moving ocean.
+      // A steep stream ends at the rising contact ridge, not at a fixed
+      // sea level hidden below a wave. Only a few outlets are sampled.
+      const first = route.path[0];
+      let airA = first[1] + rise - waterHeight(first[0], first[2], phase, time);
       for (let k = 1; k < route.path.length; k++) {
         const a = route.path[k - 1];
         const b = route.path[k];
-        if (a[1] + rise >= 0.2 && b[1] + rise <= 0.2) {
-          const t = clamp((a[1] + rise - 0.2) / Math.max(0.01, a[1] - b[1]));
-          outlet = [a[0] + (b[0] - a[0]) * t, -rise + 0.2, a[2] + (b[2] - a[2]) * t];
+        const airB = b[1] + rise - waterHeight(b[0], b[2], phase, time);
+        if (airA >= 0.2 && airB <= 0.2) {
+          const t = clamp((airA - 0.2) / Math.max(0.01, airA - airB));
+          const x = a[0] + (b[0] - a[0]) * t;
+          const z = a[2] + (b[2] - a[2]) * t;
+          outlet = [x, waterHeight(x, z, phase, time) - rise + 0.2, z];
           const length = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
           directionX = (b[0] - a[0]) / length;
           directionZ = (b[2] - a[2]) / length;
           break;
         }
+        airA = airB;
       }
       for (let n = 0; n < dropsPerRoute; n++) {
         const i = r * dropsPerRoute + n;
@@ -353,11 +363,11 @@ export function createRiseRunoff(
           cursor.position.set(0, -1000, 0);
           cursor.scale.setScalar(0);
         } else {
-          const along = t * (2.5 + 2.4 * c);
-          const sideways = (b - 0.5) * (1 + 4.5 * t);
+          const along = t * (4.8 + 4.1 * c);
+          const sideways = (b - 0.5) * (1 + 6.5 * t);
           cursor.position.set(
             outlet[0] + directionX * along - directionZ * sideways,
-            outlet[1] + Math.sin(t * Math.PI) * (1.1 + c * 1.5),
+            outlet[1] + Math.sin(t * Math.PI) * (1.8 + c * 2.7),
             outlet[2] + directionZ * along + directionX * sideways,
           );
           cursor.scale.set(size * 1.25, size * 0.72, size);

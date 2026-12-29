@@ -34,6 +34,22 @@ describe('local Two Trees', () => {
           expect(states.count).toBe(obj.count);
           expect(states.getY(0)).toBeGreaterThan(0.08);
           expect(Number.isFinite(states.getW(0))).toBe(true);
+          // In the portrait close-up, compact leaves must not become giant
+          // flat plates. The smaller leaf instance scale and added density
+          // stay within the existing scene-wide triangle budget below.
+          if (compact && (obj.name.includes('living leaves') || obj.name.includes('underleaf'))) {
+            expect(obj.count).toBeGreaterThan(8_500);
+            let maxLeafLength = 0;
+            const matrices = obj.instanceMatrix.array;
+            for (let i = 0; i < obj.count; i++) {
+              const base = 16 * i;
+              maxLeafLength = Math.max(
+                maxLeafLength,
+                Math.hypot(matrices[base + 4], matrices[base + 5], matrices[base + 6]),
+              );
+            }
+            expect(maxLeafLength).toBeLessThan(4.1);
+          }
           let released = 0;
           for (let i = 0; i < states.count; i++) if (states.getX(i) < 1) released++;
           expect(released).toBeGreaterThan(states.count * 0.75);

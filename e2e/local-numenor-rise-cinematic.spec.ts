@@ -56,27 +56,33 @@ async function installRisePhaseAudit(page: Page) {
   await page.addInitScript(() => {
     const values: number[] = [];
     const rendered: number[] = [];
-    Object.assign(window, { __riseOceanPhases: rendered });
-    const locations = new WeakSet<WebGLUniformLocation>();
+    const upliftValues: number[] = [];
+    const renderedUplift: number[] = [];
+    Object.assign(window, { __riseOceanPhases: rendered, __riseOceanUplift: renderedUplift });
+    const locations = new WeakMap<WebGLUniformLocation, string>();
     const gl = WebGL2RenderingContext.prototype;
     const getLocation = gl.getUniformLocation;
     gl.getUniformLocation = function (program, name) {
       const location = getLocation.call(this, program, name);
-      if (location && name === 'phase') locations.add(location);
+      if (location && (name === 'phase' || name === 'uplift')) locations.set(location, name);
       return location;
     };
     const uniform = gl.uniform1f;
     gl.uniform1f = function (location, value) {
-      if (location && locations.has(location)) values.push(value);
+      if (location && locations.get(location) === 'phase') values.push(value);
+      if (location && locations.get(location) === 'uplift') upliftValues.push(value);
       return uniform.call(this, location, value);
     };
     const frame = window.requestAnimationFrame;
     window.requestAnimationFrame = (callback) =>
       frame.call(window, (now) => {
         const first = values.length;
+        const firstUplift = upliftValues.length;
         callback(now);
-        if (document.querySelector('canvas[data-cinematic-stage="numenor-rise-local"]'))
+        if (document.querySelector('canvas[data-cinematic-stage="numenor-rise-local"]')) {
           rendered.push(...values.slice(first));
+          renderedUplift.push(...upliftValues.slice(firstUplift));
+        }
       });
   });
 }
@@ -209,6 +215,13 @@ for (const [device, viewport] of [
         // shader, even when the UI counter or automation polls miss a frame.
         for (const beat of [0.24, 0.48, 0.72])
           expect(rendered.some((phase) => Math.abs(phase - beat) < 0.0001)).toBe(true);
+        // The new coupled ocean is active during actual local WebGL draws
+        // and has settled again by the end of the local stage.
+        const uplift = await page.evaluate(
+          () => (window as unknown as { __riseOceanUplift: number[] }).__riseOceanUplift,
+        );
+        expect(uplift.some((value) => value > 0.4)).toBe(true);
+        expect(uplift.at(-1)).toBeCloseTo(0, 5);
       }
       await test.info().attach('numenor-rise-' + device + '-gl-profile', {
         body: JSON.stringify({

@@ -100,7 +100,7 @@ describe('Local Númenor shot', () => {
         const s = numenorShot(phase, aspect);
         const position = new Vector3(...s.position);
         const land = numenorHeight(position.x, position.z) + numenorSubsidence(phase);
-        const sea = numenorWaterHeight(position.x, position.z, phase, 15 * phase);
+        const sea = numenorWaterHeight(position.x, position.z, phase, 15 * phase, land);
         expect(position.y - Math.max(land, sea)).toBeGreaterThan(90);
         if (previous) {
           const movement = position.clone().sub(previous);

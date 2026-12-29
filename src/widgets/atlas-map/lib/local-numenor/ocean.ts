@@ -16,6 +16,7 @@ import {
   UnsignedByteType,
 } from 'three';
 import { terrainNoise, terrainNoiseSize } from '../terrain-noise';
+import { bathymetryGLSL, createBathymetry, shoalCoupling } from './bathymetry';
 
 /** Original reconstruction in local scene units, not claimed wave dimensions.
  * Three west-to-east swells reach the shore in sequence. The leading face is
@@ -55,9 +56,18 @@ function trainHeight(x: number, z: number, phase: number, train: (typeof TRAINS)
 }
 
 /** CPU equivalent of the shader; also used for vessels. No frame-dependent randomness. */
-export function numenorWaterHeight(x: number, z: number, phase: number, time: number) {
+export function numenorWaterHeight(
+  x: number,
+  z: number,
+  phase: number,
+  time: number,
+  ground = -180,
+) {
   const storm = smooth(0.3, 0.44, phase) * (1 - 0.57 * smooth(0.72, 0.8, phase));
-  const swell = TRAINS.reduce((y, train) => y + trainHeight(x, z, phase, train), 0);
+  const shoal = shoalCoupling(ground);
+  const swell =
+    TRAINS.reduce((y, train) => y + trainHeight(x + 48 * shoal, z, phase, train), 0) *
+    (1 + 0.22 * shoal);
   const detail = 1 - smooth(1000, 2450, Math.hypot(x, z));
   return (
     swell +
@@ -108,18 +118,20 @@ function oceanGeometry(compact: boolean) {
 const f = (value: number) => value.toFixed(4);
 const trainCode = TRAINS.map(
   (t) =>
-    `s += swell(p,${f(t.start)},${f(t.end)},${f(t.from)},${f(t.to)},${f(t.height)},${f(t.width)},${f(t.bend)});`,
+    `s += swell(refracted,${f(t.start)},${f(t.end)},${f(t.from)},${f(t.to)},${f(t.height)},${f(t.width)},${f(t.bend)},waterWake);`,
 ).join('\n');
 const oceanVertex = /* glsl */ `
-  uniform float phase,clock,storm;
+  uniform float phase,clock,storm,subsidence;
+  uniform sampler2D shoreMap;
   varying vec3 seaPosition, seaNormal;
-  varying float crestStrength;
+  varying float crestStrength,wakeStrength;
   #include <fog_pars_vertex>
+  ${bathymetryGLSL}
   // Each smooth Gaussian has an analytic derivative; no finite-difference
   // texture lookups or duplicated geometric evaluation on compact devices.
   vec2 bell(float q){float v=exp(-q*q);return vec2(v,-2.*q*v);}
   // Height, dY/dX, dY/dZ, normalized crest intensity.
-  vec4 swell(vec2 p,float begin,float end,float from,float to,float amp,float width,float bend){
+  vec4 swell(vec2 p,float begin,float end,float from,float to,float amp,float width,float bend,inout float wake){
     float travel=smoothstep(begin,end,phase);
     float front=mix(from,to,travel)+42.*sin(p.y*.006+bend)+18.*sin(p.y*.018-bend);
     float dz=42.*.006*cos(p.y*.006+bend)+18.*.018*cos(p.y*.018-bend);
@@ -132,12 +144,24 @@ const oceanVertex = /* glsl */ `
     float d=a*(top.y/w-.17*trough.y/.38)/width;
     float c=(q+.035)/.11;
     float crest=(a/61.)*exp(-c*c);
+    // Turbulence remains in the bore's trailing water, not only on its crest.
+    float tail=(q+.55)/.88;
+    wake+=(a/61.)*exp(-tail*tail)*smoothstep(.04,.38,-q);
     return vec4(y,d,-d*dz,crest);
   }
   void main(){
     vec2 p=position.xz;
+    vec3 bed=bedAt(p,subsidence,-180.);
+    float shoal=shoalCoupling(bed.x), kineticGain=1.+.22*shoal;
+    vec2 slope=shoalDerivative(bed.x)*bed.yz;
+    vec2 refracted=p+vec2(48.*shoal,0.);
+    float waterWake=0.;
     vec4 s=vec4(0.);
     ${trainCode}
+    // A continuously bending shoal crest. Chain-rule normals follow its
+    // altered geometry rather than the unperturbed open-ocean swell.
+    vec2 swellGrad=kineticGain*(s.yz+s.y*48.*slope)+s.x*.22*slope;
+    s.x*=kineticGain;
     float detail=1.-smoothstep(1000.,2450.,length(p));
     float a=(.58+1.24*storm)*detail;
     float u=dot(p,vec2(.047,.029))-clock*1.72+.8*sin(p.y*.019);
@@ -145,11 +169,12 @@ const oceanVertex = /* glsl */ `
     float w=dot(p,vec2(.1,.087))-clock*3.12;
     float b=(.19+.46*storm)*detail;
     s.x+=a*(sin(u)+.55*sin(v))+b*sin(w);
-    vec2 grad=s.yz+a*(vec2(.047,.029+.8*.019*cos(p.y*.019))*cos(u)+.55*vec2(.017-.9*.016*sin(p.x*.016),-.063)*cos(v))+b*vec2(.1,.087)*cos(w);
+    vec2 grad=swellGrad+a*(vec2(.047,.029+.8*.019*cos(p.y*.019))*cos(u)+.55*vec2(.017-.9*.016*sin(p.x*.016),-.063)*cos(v))+b*vec2(.1,.087)*cos(w);
     vec3 moved=vec3(p.x,s.x,p.y);
     seaPosition=(modelMatrix*vec4(moved,1.)).xyz;
     seaNormal=normalize(vec3(-grad.x,1.,-grad.y));
-    crestStrength=clamp(s.w,0.,1.);
+    crestStrength=clamp(s.w*(1.+.3*shoal),0.,1.);
+    wakeStrength=clamp(waterWake*(1.+.45*shoal),0.,1.);
     vec4 mvPosition=modelViewMatrix*vec4(moved,1.);
     gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
@@ -161,8 +186,9 @@ const oceanFragment = /* glsl */ `
   uniform float clock,phase,storm,subsidence;
   uniform vec3 calmWater,deepWater,shallowWater,stormWater,sunColor,cloudColor,stormReflection,foamColor;
   varying vec3 seaPosition,seaNormal;
-  varying float crestStrength;
+  varying float crestStrength,wakeStrength;
   #include <fog_pars_fragment>
+  ${bathymetryGLSL}
   void main(){
     vec2 p=seaPosition.xz;
     vec3 V=normalize(cameraPosition-seaPosition);
@@ -179,13 +205,18 @@ const oceanFragment = /* glsl */ `
     float fresnel=.027+.973*pow(1.-facing,4.6);
     // The texture stores original terrain heights + live subsidence so the
     // breaking surf follows the coastline as the island disappears.
-    vec2 shoreUV=(p+800.)/1600.;
     float within=1.-smoothstep(720.,800.,max(abs(p.x),abs(p.y)));
-    float terrain=mix(-180.,texture2D(shoreMap,clamp(shoreUV,0.,1.)).r*260.-85.+subsidence,within);
+    vec3 bed=bedAt(p,subsidence,-180.);
+    float terrain=bed.x;
     float depth=max(0.,seaPosition.y-terrain);
     float shallow=within*(1.-smoothstep(3.,29.,depth));
     vec3 sea=mix(calmWater,stormWater,storm);
-    sea=mix(sea,shallowWater,shallow*(1.-.52*storm));
+    // Flood water picking up sediment where the moving surge meets the
+    // island. Do not tint the whole ocean or conceal the island silhouette.
+    float suspended=storm*within*shoalCoupling(terrain)*
+      (.30+.70*smoothstep(.03,.35,wakeStrength+crestStrength))*(1.-smoothstep(8.,75.,depth));
+    sea=mix(sea,shallowWater,shallow*(1.-.74*storm));
+    sea=mix(sea,vec3(.115,.125,.09),suspended*.68);
     sea=mix(sea,deepWater,.38*smoothstep(20.,95.,depth));
     vec3 sun=normalize(vec3(-.85,.26,.44));
     vec3 H=normalize(sun+V);
@@ -202,13 +233,30 @@ const oceanFragment = /* glsl */ `
     // Jagged lace, not an opaque uniform white crest. The front rolls
     // forward across geometry while a fainter field remains on its back.
     float breaking=smoothstep(.18,.78,crestStrength)*(.07+.93*fragmented);
-    float surf=within*(1.-smoothstep(1.4,7.+storm*9.,depth))*
-      smoothstep(-1.4,.6,seaPosition.y-terrain)*(.38+.62*fragmented);
-    float foam=max(surf*.68,breaking*.76);
+    // Only the immediate wet contact breaks into white surf. On broad
+    // flooded flats/harbours the water remains visible between fragments.
+    float surf=within*(1.-smoothstep(.9,4.2+storm*3.6,depth))*
+      smoothstep(-1.4,.6,seaPosition.y-terrain)*(.16+.84*fragmented);
+    // Advect turbulence eastward and turn it down the actual slope. The
+    // broken lace on the wave face is narrower than its recirculating wake.
+    // Use a local slope displacement, not a rotation of absolute world
+    // coordinates (which would stretch the turbulence near sharp ridges).
+    vec2 advected=vec2(p.x-clock*12.,p.y)-bed.yz*18.*shoalCoupling(terrain);
+    vec2 warped=texture2D(noiseMap,p*.012+drift*2.).rg-.44;
+    float streak=texture2D(noiseMap,advected*vec2(.009,.041)+warped*.35).g;
+    float cellular=1.-smoothstep(.035,.19,abs(streak-.49));
+    float churn=smoothstep(.15,.7,wakeStrength)*(.06+.94*cellular)*
+      (.42+.58*fragmented);
+    float splash=smoothstep(.12,.62,crestStrength)*smoothstep(.15,.74,1.-seaNormal.y)*
+      smoothstep(.28,.59,streak);
+    float wash=within*shoalCoupling(terrain)*storm*
+      smoothstep(.12,.68,crestStrength+wakeStrength)*(1.-smoothstep(12.,36.,depth));
+    float foam=max(surf*.58,breaking*.85);
+    foam=max(foam,churn*.49+splash*.23+wash*cellular*.27);
     float cap=smoothstep(.55,.78,n2.b+.4*n1.x)*smoothstep(.025,.11,1.-N.y)*storm;
     cap*=1.-smoothstep(.065,.16,1.-seaNormal.y);
-    foam=max(foam,cap*.17*detail);
-    color=mix(color,foamColor*(.63+.37*fragmented),clamp(foam,0.,.84));
+    foam=max(foam,cap*.06*detail);
+    color=mix(color,foamColor*(.70+.30*fragmented),clamp(foam,0.,.83));
     gl_FragColor=vec4(color,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -224,24 +272,8 @@ export function createNumenorOcean(
   const root = new Group();
   root.name = 'Three travelling ocean swells and receding shore';
   const geometry = oceanGeometry(compact);
-  const side = compact ? 128 : 256;
-  const shore = new Uint8Array(side * side * 4);
-  for (let row = 0; row < side; row++)
-    for (let col = 0; col < side; col++) {
-      const x = -800 + (1600 * (col + 0.5)) / side;
-      const z = -800 + (1600 * (row + 0.5)) / side;
-      const value = Math.round(255 * clamp((terrainHeight(x, z) + 85) / 260));
-      const i = (row * side + col) * 4;
-      shore[i] = value;
-      shore[i + 1] = value;
-      shore[i + 2] = value;
-      shore[i + 3] = 255;
-    }
-  const shoreMap = new DataTexture(shore, side, side, RGBAFormat, UnsignedByteType);
-  shoreMap.colorSpace = NoColorSpace;
-  shoreMap.minFilter = LinearFilter;
-  shoreMap.magFilter = LinearFilter;
-  shoreMap.needsUpdate = true;
+  const bathymetry = createBathymetry(compact, terrainHeight);
+  const shoreMap = bathymetry.texture;
   const noiseMap = new DataTexture(
     terrainNoise(),
     terrainNoiseSize,
@@ -285,6 +317,18 @@ export function createNumenorOcean(
   let disposed = false;
   return {
     root,
+    crestShift(x: number, z: number, phase: number) {
+      return 48 * shoalCoupling(bathymetry.groundAt(x, z, islandSubsidence(phase)));
+    },
+    surfaceHeight(x: number, z: number, phase: number, time: number) {
+      return numenorWaterHeight(
+        x,
+        z,
+        phase,
+        time,
+        bathymetry.groundAt(x, z, islandSubsidence(phase)),
+      );
+    },
     update(phase: number, time: number) {
       if (disposed) return;
       uniforms.phase.value = phase;

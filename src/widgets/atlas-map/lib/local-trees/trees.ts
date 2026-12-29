@@ -223,6 +223,7 @@ function foliageMaterial(uniforms: TreeUniforms, flowers: boolean) {
         varying float vLeafLife;
         varying float vLeafFall;
         varying float vLeafShade;
+        varying vec2 vLeafLocal;
         ${sagCode}`,
       )
       .replace(
@@ -232,6 +233,7 @@ function foliageMaterial(uniforms: TreeUniforms, flowers: boolean) {
         float flutter=sin(treeClock*(1.7+leafMotion.y)+leafMotion.x);
         float angle=flutter*.18*(1.-elapsed)+elapsed*(2.3+leafMotion.x*.72);
         transformed.yz=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*transformed.yz;
+        vLeafLocal=position.xy;
         vLeafFall=elapsed;
         vLeafShade=leafMotion.z;
         vLeafLife=vigour(treePhase)*(1.-smoothstep(0.,.43,elapsed));`,
@@ -267,6 +269,7 @@ function foliageMaterial(uniforms: TreeUniforms, flowers: boolean) {
         varying float vLeafLife;
         varying float vLeafFall;
         varying float vLeafShade;
+        varying vec2 vLeafLocal;
         uniform float treeGolden;`,
       )
       .replace(
@@ -276,6 +279,19 @@ function foliageMaterial(uniforms: TreeUniforms, flowers: boolean) {
         vec3 underside=mix(vec3(.58,.66,.69),vec3(.69,.41,.065),treeGolden);
         underside*=.72+.37*vLeafShade;
         vec3 live=mix(diffuseColor.rgb,underside,back*${flowers ? '0.22' : '0.73'});
+        ${
+          flowers
+            ? ''
+            : `
+        // Gentle variation across the blade and faint curved secondary veins
+        // keep the enlarged portrait foliage from reading as flat paper.
+        float x=abs(vLeafLocal.x),y=vLeafLocal.y;
+        float spine=1.-smoothstep(.014,.037,x);
+        float secondary=1.-smoothstep(.025,.075,abs(sin((y+x*(.70+.22*y))*16.)));
+        float edge=smoothstep(.10,.48,x);
+        live*=.83+.17*(1.-edge)+.12*spine+.07*secondary*(1.-edge);
+        `
+        }
         vec3 dry=mix(vec3(.055,.061,.047),vec3(.085,.065,.034),treeGolden);
         dry*=mix(1.,.68,smoothstep(.38,1.,vLeafFall));
         diffuseColor.rgb=mix(dry,live,vLeafLife);`,
@@ -315,6 +331,7 @@ function populate(
   golden: boolean,
   flowers: boolean,
   seed: number,
+  compact: boolean,
 ) {
   const rng = chance(seed);
   const count = points.length;
@@ -342,7 +359,8 @@ function populate(
     );
     const size = flowers
       ? 1.28 + rng() * 1.22
-      : ((golden ? 1.9 : 1.65) + rng() * 2.1) * (1.04 + rng() * 0.1);
+      : ((compact ? (golden ? 1.32 : 1.25) : golden ? 1.9 : 1.65) + rng() * (compact ? 1.7 : 2.1)) *
+        (1.04 + rng() * 0.1);
     cursor.scale.set(size * (0.73 + rng() * 0.58), size * (0.91 + rng() * 0.23), size);
     cursor.updateMatrix();
     instances.setMatrixAt(i, cursor.matrix);
@@ -418,7 +436,7 @@ function createCrown(compact: boolean, heightAt: Height, golden: boolean): Crown
     height: { value: height },
     golden: { value: +golden },
   };
-  const leafCount = compact ? (golden ? 8000 : 8750) : golden ? 15400 : 16700;
+  const leafCount = compact ? (golden ? 8900 : 9500) : golden ? 15400 : 16700;
   const grown = growTree(habit, leafCount, golden ? 1.24 : 1.3);
   grown.wood.scale(height, height, height);
   // Conform fluted root tips to the actual hill, without moving the stem.
@@ -455,6 +473,7 @@ function createCrown(compact: boolean, heightAt: Height, golden: boolean): Crown
     golden,
     false,
     habit.seed + 88,
+    compact,
   );
   // Blossoms belong to real branch clusters, not floating spheres.
   const flowerCount = compact ? (golden ? 210 : 240) : golden ? 420 : 460;
@@ -472,6 +491,7 @@ function createCrown(compact: boolean, heightAt: Height, golden: boolean): Crown
     golden,
     true,
     habit.seed + 77,
+    compact,
   );
   // A single small gift after the long darkness. Source describes the last
   // flower and fruit; these remain botanical, never sky lights or instant suns.

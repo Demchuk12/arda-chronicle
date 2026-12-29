@@ -93,7 +93,10 @@ function fallClearance(site: LampSite, x: number, z: number) {
 export function lampSiteHeight(site: LampSite, x: number, z: number): number {
   const seed = site * 29;
   const low =
-    4 + 12 * (fractal(x / 175 + seed, z / 175) - 0.45) + 7 * (fractal(x / 48, z / 48 + seed) - 0.5);
+    4 +
+    12 * (fractal(x / 175 + seed, z / 175) - 0.45) +
+    7 * (fractal(x / 48, z / 48 + seed) - 0.5) +
+    2.4 * (fractal(x / 19.3, z / 23.1 + seed) - 0.5);
   let land = low;
   if (site === 0) {
     // Far north: irregular dark mountains, nearer rocky moraine-like ridges.
@@ -175,7 +178,7 @@ export function lampSiteHeightAt(site: LampSite, x: number, z: number, phase: nu
 }
 
 function texture() {
-  const size = 128,
+  const size = 192,
     data = new Uint8Array(size * size * 4);
   const tile = (x: number, z: number, period: number) => {
     const u = (x * period) / size,
@@ -193,10 +196,7 @@ function texture() {
         coarse = tile(x, z, 13),
         grain = tile(x, z, 37),
         fine = tile(x, z, 64);
-      const band =
-        0.5 +
-        0.29 * Math.sin(TAU * ((z * 6) / size + broad * 1.2)) +
-        0.21 * Math.sin(TAU * ((z * 11) / size - coarse * 0.72));
+      const band = fractal(x / 19 + broad * 2, z / 27 + coarse * 1.5);
       const fault = smooth(0.02, 0.15, Math.abs(tile(x, z, 9) - tile(x + 19, z + 31, 9)));
       const rock = clamp(
         0.21 + 0.25 * broad + 0.17 * grain + 0.12 * fine + 0.13 * band + 0.12 * fault,
@@ -282,7 +282,7 @@ function terrainGeometry(site: LampSite, compact: boolean) {
       const y = lampSiteHeight(site, x, z);
       grid[k] = y;
       positions.set([x, y, z], k * 3);
-      uv.set([x / 15, z / 15], k * 2);
+      uv.set([x / 31.3, z / 31.3], k * 2);
       morph[k * 3 + 1] = ruptureHeight(site, x, z);
       if (i < n && j < n) {
         const q = k + n + 1;
@@ -347,46 +347,70 @@ function terrainGeometry(site: LampSite, compact: boolean) {
 function terrainMaterial(site: LampSite, tex: DataTexture) {
   const damage = { value: 0 },
     shock = { value: 0 },
+    spill = { value: 0 },
     fallDirection = { value: direction(site) };
   const mat = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.96,
     metalness: 0,
     bumpMap: tex,
-    bumpScale: 1.0,
+    bumpScale: 0.19,
   });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms['lampsDetail'] = { value: tex };
     shader.uniforms['lampsDamage'] = damage;
     shader.uniforms['lampsShockRadius'] = shock;
+    shader.uniforms['lampsSpill'] = spill;
     shader.uniforms['lampsDirection'] = fallDirection;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 lampsPoint; varying vec3 lampsNormal;',
+        '#include <common>\nvarying vec3 lampsPoint; varying vec3 lampsSurface; varying vec3 lampsNormal;',
       )
       .replace(
         '#include <morphnormal_vertex>',
         '#include <morphnormal_vertex>\nlampsNormal=objectNormal;',
       )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nlampsPoint=position;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nlampsPoint=position;')
+      .replace(
+        '#include <morphtarget_vertex>',
+        '#include <morphtarget_vertex>\nlampsSurface=transformed;',
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D lampsDetail; uniform float lampsDamage; uniform float lampsShockRadius; uniform float lampsDirection; varying vec3 lampsPoint; varying vec3 lampsNormal;',
+        '#include <common>\nuniform sampler2D lampsDetail; uniform float lampsDamage; uniform float lampsSpill; uniform float lampsShockRadius; uniform float lampsDirection; varying vec3 lampsPoint; varying vec3 lampsSurface; varying vec3 lampsNormal;',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        vec3 w=pow(abs(normalize(lampsNormal)),vec3(3.));w/=max(dot(w,vec3(1.)),.001);
-        vec3 p=lampsPoint/15.;vec3 rockP=lampsPoint/vec3(22.1,11.3,19.7);
+        vec3 surfaceNormal=normalize(lampsNormal);
+        vec3 w=pow(abs(surfaceNormal),vec3(3.));w/=max(dot(w,vec3(1.)),.001);
+        // Blend independent, irregular geological scales in world coordinates.
+        // A single bump tile on horizontal faces produced parallel ripples
+        // across the entire valley. Restrict bedding to rock faces instead.
+        vec3 p=lampsSurface/vec3(47.3,31.9,44.1);
+        vec3 rockP=lampsSurface/vec3(23.9,16.7,19.7);
+        vec3 drift=texture2D(lampsDetail,lampsPoint.xz/173.7).rgb-.5;
+        p+=drift*1.3;rockP+=drift*.85;
         float stone=texture2D(lampsDetail,rockP.yz).r*w.x+texture2D(lampsDetail,p.xz).r*w.y+texture2D(lampsDetail,rockP.xy).r*w.z;
         float moss=texture2D(lampsDetail,p.xz).g;
-        float broad=texture2D(lampsDetail,lampsPoint.xz/83.3).b;
-        float detailField=texture2D(lampsDetail,lampsPoint.xz/31.9+vec2(.47,.28)).r;
-        float side=smoothstep(.07,.39,1.-abs(normalize(lampsNormal).y));
-        float band=.5+.27*sin(lampsPoint.y*.43+broad*6.2+lampsPoint.x*.024)+.23*sin(lampsPoint.y*.91-detailField*7.1+lampsPoint.z*.018);
-        diffuseColor.rgb*=mix((.66+.57*moss)*(.74+.38*broad),(.54+.76*stone)*(.80+.19*band+.24*broad),side);
+        float broad=texture2D(lampsDetail,lampsPoint.xz/183.3).b;
+        float fine=texture2D(lampsDetail,lampsPoint.xz/13.9+drift.xz).r;
+        float field=texture2D(lampsDetail,lampsPoint.xz/57.9+vec2(.47,.28)+drift.xz).r;
+        float detailField=texture2D(lampsDetail,lampsPoint.xz/31.9+drift.xz).r;
+        float side=smoothstep(.045,.35,1.-abs(surfaceNormal.y));
+        float bedding=sin(lampsSurface.y*.27+drift.z*9.+lampsSurface.x*.009+lampsSurface.z*.012);
+        float scree=smoothstep(.37,.68,stone*.60+fine*.25+field*.15);
+        float grassTone=(.72+.53*moss)*(.61+.77*broad)*(.86+.28*fine);
+        float rockTone=(.63+.82*stone)*(.84+.31*field+.06*bedding);
+        diffuseColor.rgb*=mix(grassTone,rockTone,side);
+        float macroPatch=texture2D(lampsDetail,lampsPoint.xz/385.+drift.xz*.45).b;
+        float dryGrass=smoothstep(.33,.66,macroPatch*.76+field*.24)*(1.-side);
+        diffuseColor.rgb*=mix(vec3(.83,.93,.94),vec3(1.22,1.07,.79),dryGrass*.72);
+        // Broken strata and fine sediment streaks enrich slopes without
+        // painting obvious repeated bands onto distant grassy flats.
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.25,1.16,1.06),side*scree*.28);
         // Branching fractures and ash reach far beyond the initial contact crater.
         float dx=lampsPoint.x*lampsDirection-492.;
         float localZ=lampsPoint.z-9.*lampsDirection;
@@ -397,10 +421,17 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         float crack1=1.-smoothstep(13.,84.,abs(localZ-.24*dx-32.*sin(dx/110.)));
         float crack2=1.-smoothstep(11.,62.,abs(dx+.43*localZ+46.*sin(localZ/94.)));
         float crack3=1.-smoothstep(8.,43.,abs(localZ+.65*dx+58.*sin(dx/131.+1.)));
-        float darkFissure=max(crack1,max(crack2,crack3))*injured;
-        vec3 charcoal=vec3(.072,.064,.053)*(.6+.7*stone);
-        diffuseColor.rgb=mix(diffuseColor.rgb,charcoal,injured*.78);
-        diffuseColor.rgb*=1.-darkFissure*.66;
+        float crack=max(crack1,max(crack2,crack3));
+        float darkFissure=crack*injured;
+        vec3 ash=vec3(.092,.082,.068)*(.65+.75*stone);
+        vec3 exposedStone=vec3(.19,.155,.115)*(.78+.39*field+.21*stone);
+        // Flat land is scorched, but the exposed fracture lips and fresh
+        // sidewalls retain mineral color. Avoid an unreadable solid black hole.
+        float freshWall=injured*side*smoothstep(.17,.72,crack);
+        diffuseColor.rgb=mix(diffuseColor.rgb,ash,injured*.59);
+        diffuseColor.rgb=mix(diffuseColor.rgb,exposedStone,freshWall*.63);
+        float fissureFloor=darkFissure*(1.-side*.72);
+        diffuseColor.rgb*=1.-fissureFloor*.55;
         // Dust squeezed out of the ground along uneven, propagating compression fronts.
         // No holographic or emissive circles: the moving front is a mottled band of debris.
         float frontDistance=abs(radial-lampsShockRadius+(broad-.5)*125.);
@@ -408,14 +439,34 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         float front=(1.-smoothstep(18.,145.,frontDistance))*gate*pedestal;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.17)*(.66+.65*stone),front*.64);
       `,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        // The lamps' released light pours across the broken land, distinct
+        // from glowing lava. A short, irregular scattering field advances
+        // within the damaged terrain and disappears with the lost vessel.
+        vec3 spilledHue=mix(vec3(1.,.61,.26),vec3(.47,.70,.82),step(0.,lampsDirection));
+        float reach=max(180.,lampsShockRadius*.74);
+        float invaded=1.-smoothstep(reach*.45,reach,radial+(detailField-.5)*92.);
+        float nearby=exp(-radial*radial/(225.*225.));
+        float hotPatch=smoothstep(.31,.72,broad*.72+field*.28);
+        float withinScar=injured*pow(crack,1.32);
+        float broadSpill=nearby*(.13+.15*field)+invaded*withinScar*(.11+.19*hotPatch)*hotPatch;
+        totalEmissiveRadiance+=spilledHue*lampsSpill*broadSpill;
+      `,
       );
   };
-  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v2';
+  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v4';
   return {
     mat,
     update(progress: number, phase: number) {
       damage.value = progress;
       shock.value = lampShockRadius(site, phase);
+      const impact = site === 0 ? 0.41 : 0.68;
+      spill.value =
+        smooth(impact - 0.006, impact + 0.004, phase) *
+        (1 - smooth(impact + 0.025, impact + (site === 0 ? 0.053 : 0.091), phase));
     },
   };
 }
@@ -647,6 +698,7 @@ function pond(site: LampSite) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   const clock = { value: 0 };
+  const surge = { value: 0 };
   const mat = new MeshStandardMaterial({
     color: site === 0 ? '#506e77' : '#608178',
     roughness: 0.32,
@@ -655,29 +707,46 @@ function pond(site: LampSite) {
   });
   mat.onBeforeCompile = (s) => {
     s.uniforms['pondClock'] = clock;
+    s.uniforms['pondSurge'] = surge;
+    s.uniforms['pondCenter'] = { value: [p.x, p.z] };
+    s.uniforms['pondRadii'] = { value: [p.rx, p.rz] };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 pondPoint;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\npondPoint=position.xz;');
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float pondClock; varying vec2 pondPoint;',
+        '#include <common>\nuniform float pondClock,pondSurge; uniform vec2 pondCenter,pondRadii; varying vec2 pondPoint;',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         float ripple=.5+.26*sin(pondPoint.x*.37+pondPoint.y*.12+pondClock*.55)
           +.24*sin(pondPoint.y*.24-pondPoint.x*.09-pondClock*.39);
-        diffuseColor.rgb*=.89+.18*ripple;`,
+        diffuseColor.rgb*=.89+.18*ripple;
+        // The pressure pulse travelling through the land agitates the pond.
+        // Crossing wave crests converge on its irregular shore; no distant
+        // wave responds before the compression front arrives.
+        vec2 relative=(pondPoint-pondCenter)/pondRadii;
+        float shore=length(relative);
+        float wave=.5+.26*sin(pondPoint.x*.18+pondPoint.y*.07-pondClock*3.)
+          +.24*cos(pondPoint.y*.16-pondPoint.x*.035-pondClock*2.5);
+        float foam=smoothstep(.72,.96,wave)*(.25+.75*smoothstep(.66,.94,shore));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.30,.31),pondSurge*foam*.73);
+        diffuseColor.rgb*=1.+pondSurge*(wave-.5)*.52;`,
       );
   };
-  mat.customProgramCacheKey = () => 'spring-quiet-pond-v1';
+  mat.customProgramCacheKey = () => 'spring-shock-pond-v2';
   const mesh = new Mesh(geo, mat);
   mesh.name = 'Ancient quiet inland water';
   return {
     mesh,
     update(time: number, phase: number) {
       clock.value = time;
+      const directionToImpact = direction(site);
+      const distance = Math.hypot(p.x - 492 * directionToImpact, p.z - 9 * directionToImpact);
+      const passage = lampShockRadius(site, phase) - distance;
+      surge.value = smooth(-p.rx, 0, passage) * (1 - smooth(140, 680, passage));
       mesh.position.y = ruptureHeight(site, p.x, p.z) * lampDamageProgress(site, phase);
     },
     dispose() {

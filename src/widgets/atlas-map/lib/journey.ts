@@ -8,7 +8,7 @@ import {
 import { ERAS, formatShort, type ArdaDate } from '@shared/lib';
 import { ease } from './atmosphere';
 import { blend, flight } from './flight';
-import { geographyFlight } from './geography-act';
+import { GEOGRAPHY_CAPTIONS, geographyFlight } from './geography-act';
 import {
   AmbientClock,
   archivePhase,
@@ -30,6 +30,7 @@ export interface SceneCaption {
   progress: number;
   reverse: boolean;
   archiveBefore: boolean;
+  geography?: string;
   loading: boolean;
   paused: boolean;
 }
@@ -320,6 +321,7 @@ export class Journey {
         let terminalPainted = false;
         let lastPercent = -1;
         let lastArchiveBefore = false;
+        let lastGeography: string | undefined;
         this.draw = guarded(() => {
           if (!current() || !this.playing || !this.clock) return;
           // The terminal picture must remain presented until the next frame, including
@@ -353,6 +355,7 @@ export class Journey {
           const view = returnToMap > 0 ? blend(panorama, this.view(), returnToMap) : panorama;
           this.current = view;
           const veil = Math.max(enterVeil, exitVeil, archive?.veil ?? 0);
+          let geographyCaption: string | undefined;
           if (archive) {
             const geography = archive.before ? event.from : event.to;
             const field = archive.before ? from : to;
@@ -369,7 +372,7 @@ export class Journey {
               veil,
             );
           } else {
-            this.relief.draw(
+            const beat = this.relief.draw(
               view,
               event.from,
               event.to,
@@ -380,6 +383,7 @@ export class Journey {
               phase < 0.95 ? beforeDate : afterDate,
               veil,
             );
+            if (beat === 'geography') geographyCaption = GEOGRAPHY_CAPTIONS[event.to];
           }
           this.ready(true);
           terminalPainted = elapsed === timing.total;
@@ -389,13 +393,19 @@ export class Journey {
           }
           const percent = Math.floor(((completed + elapsed) / total) * 100);
           const archiveBefore = archive?.before ?? false;
-          if (percent !== lastPercent || archiveBefore !== lastArchiveBefore) {
+          if (
+            percent !== lastPercent ||
+            archiveBefore !== lastArchiveBefore ||
+            geographyCaption !== lastGeography
+          ) {
             lastPercent = percent;
             lastArchiveBefore = archiveBefore;
+            lastGeography = geographyCaption;
             this.emitCaption({
               ...caption,
               progress: percent,
               archiveBefore,
+              geography: geographyCaption,
               loading: false,
               paused: this.manualPause,
             });

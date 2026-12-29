@@ -37,8 +37,12 @@ export function createRiseStage(compact: boolean) {
     build(own) {
       const island = own(createRiseIsland(compact));
       const ocean = own(createRiseOcean(compact, riseHeight, islandRiseOffset));
-      const runoff = own(createRiseRunoff(compact, riseHeight, islandRiseOffset));
-      const atmosphere = own(createRiseAtmosphere(compact, riseHeight, islandRiseOffset));
+      const runoff = own(
+        createRiseRunoff(compact, riseHeight, islandRiseOffset, ocean.surfaceHeight),
+      );
+      const atmosphere = own(
+        createRiseAtmosphere(compact, riseHeight, islandRiseOffset, ocean.surfaceHeight),
+      );
       return (phase, time, camera) => {
         island.update(phase, time);
         ocean.update(phase, time);

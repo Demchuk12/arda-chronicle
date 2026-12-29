@@ -22,6 +22,41 @@ describe('Númenor local ocean', () => {
     expect(Math.abs(numenorWaterHeight(0, 0, 0.78, 10))).toBeLessThan(9);
   });
 
+  it('refracts and increases a shallow-water crest while retaining a calm deep sea', () => {
+    const peak = (ground: number) => {
+      let x = -1000;
+      const phase = 0.52,
+        time = 5;
+      for (let sample = -1000; sample <= 1000; sample += 2)
+        if (
+          numenorWaterHeight(sample, 0, phase, time, ground) >
+          numenorWaterHeight(x, 0, phase, time, ground)
+        )
+          x = sample;
+      return { x, y: numenorWaterHeight(x, 0, phase, time, ground) };
+    };
+    const ocean = peak(-180),
+      shoal = peak(-6);
+    expect(ocean.x - shoal.x).toBeGreaterThan(25);
+    expect(shoal.y - ocean.y).toBeGreaterThan(6);
+    expect(peak(90)).toEqual(ocean);
+    expect(numenorWaterHeight(200, 100, 0.23, 5, -6)).toBe(
+      numenorWaterHeight(200, 100, 0.23, 5, -180),
+    );
+
+    const surface = createNumenorOcean(
+      true,
+      () => -7,
+      (phase) => (phase > 0.65 ? -190 : 0),
+    );
+    expect(surface.crestShift(200, 100, 0.52)).toBeGreaterThan(46);
+    expect(surface.crestShift(200, 100, 0.72)).toBe(0);
+    expect(surface.crestShift(900, 100, 0.52)).toBe(0);
+    expect(surface.surfaceHeight(400, 0, 0.52, 5)).not.toBe(numenorWaterHeight(400, 0, 0.52, 5));
+    expect(surface.surfaceHeight(400, 0, 0.72, 5)).toBe(numenorWaterHeight(400, 0, 0.72, 5));
+    surface.dispose();
+  });
+
   it('updates the coastline and disposes all resources exactly once', () => {
     const ocean = createNumenorOcean(
       true,

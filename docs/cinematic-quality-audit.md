@@ -71,3 +71,25 @@ Original assets remain interpretive rather than attempts to reproduce film
 or game models. Keep alternate visual proposals on separate previews;
 compare matched real frames and respect the source and accessibility
 constraints in [realism-style.md](realism-style.md).
+
+## Contact and portrait refinement (29 December, second pass)
+
+The atlas identifies its revealed panoramic act with a consequence-specific
+caption (rather than another generic reconstruction label). The terrain
+renderer returns that beat only after it has painted the actual map and the
+local optical exit has cleared. The regular fallback, reverse archive,
+reduced-motion path and selected-date caption continue unchanged.
+
+- The two Lamp sites now have narrower, terrain-contact dust and sliding
+  fragments on the opening scar, with ground light spill fading with each
+  vessel. A transient instanced talus draw adds bounded compact detail.
+- The Númenor stages couple their analytic ocean and shoreline to a sampled
+  seabed; lifting land displaces water, while the sinking coast bends the
+  breaking crests and leaves surf and sediment. The ships share this water
+  sample. See [Númenor water](numenor-ocean-physics.md).
+- The portrait Trees camera makes the tall silver and gold crowns legible
+  in relation to each other and Valimar without moving the desktop camera.
+  Compact foliage also gains finer detail within the existing scene budget.
+
+All effects remain visual interpretations, not a real hydrodynamic or
+geological simulation. No physical-phone performance measurement is implied.
