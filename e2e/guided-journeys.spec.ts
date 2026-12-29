@@ -175,7 +175,7 @@ test('Frodo route opens from atlas, follows real camera and dated route, and res
   const initialUrl = page.url();
   await launch(page).click();
   await expect(page).toHaveURL(/journey=list/);
-  await expect(panel(page).locator('.journey-choice')).toHaveCount(4);
+  await expect(panel(page).locator('.journey-choice')).toHaveCount(6);
   await panel(page)
     .getByRole('button', { name: /Шлях Фродо і Сема/ })
     .click();
@@ -406,5 +406,93 @@ test('Beren and Lúthien follows canonical First Age stops and opens from either
   }
   await selected(page, 'beren-luthien', 'beren-aeluin', 'FA-460', 0, 8);
   await expect(prev(page)).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test('Noldor ship voyage and grinding-ice passage are distinct, with the last Trees year advancing to the first Sun year without cinema', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openAtlas(page, 'noldor-exile-audit', 'YT-1497&journey=feanor-exile&stop=feanor-losgar', {
+    width: 1120,
+    height: 760,
+  });
+  const before = await audit(page),
+    original = await canvas(page).elementHandle();
+  await selected(page, 'feanor-exile', 'feanor-losgar', 'YT-1497', 3, 5);
+  await expect(
+    page.locator('.guided-stop[data-guided-stop-slug="fingolfin-helcaraxe"]'),
+  ).toHaveCount(0);
+  const seaPath = page.locator('.guided-segment[data-guided-segment-index="2"] .guided-route-line');
+  await expect(seaPath).toHaveAttribute('d', /L-550 300/);
+  await visibleMarker(page);
+  // Actual coast masks at the new route anchors: dry Losgar/Lammoth/Araman,
+  // Drengist water, floes present, and Mithrim camp clear of lake centre.
+  const geography = await page.locator('svg.map').evaluate((map) => {
+    const source = Array.from(
+      map.querySelectorAll<SVGPathElement>('.feature:not(.gone) path.land'),
+    );
+    // Relief mode deliberately hides the SVG land shapes with display:none,
+    // which makes isPointInFill false. Measure copies of the actual active
+    // path data in an inert, rendered SVG without changing the map or camera.
+    const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText =
+      'position:fixed;left:-2000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    const paths = source.map((path) => {
+      const copy = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      copy.setAttribute('d', path.getAttribute('d')!);
+      copy.setAttribute('fill-rule', path.getAttribute('fill-rule') ?? 'nonzero');
+      probe.append(copy);
+      return copy;
+    });
+    document.body.append(probe);
+    const isLand = (x: number, y: number) =>
+      paths.some((path) => path.isPointInFill(new DOMPoint(x, y)));
+    const result = {
+      araman: isLand(-800, 237),
+      losgar: isLand(-421, 294),
+      lammoth: isLand(-389, 255),
+      drengist: isLand(-375, 323),
+      ice: isLand(-333, 42),
+      northMithrim: isLand(-126, 264),
+      mithrimLake: isLand(-126, 274),
+    };
+    probe.remove();
+    return result;
+  });
+  expect(geography).toEqual({
+    araman: true,
+    losgar: true,
+    lammoth: true,
+    drengist: false,
+    ice: true,
+    northMithrim: true,
+    mithrimLake: false,
+  });
+  await capture(page, 'feanor-losgar');
+  await next(page).click();
+  await selected(page, 'feanor-exile', 'feanor-mithrim', 'YT-1497', 4, 5);
+  await panel(page).getByRole('button', { name: 'До списку подорожей' }).click();
+  await panel(page)
+    .getByRole('button', { name: /Фінґолфін через Гелкараксе/ })
+    .click();
+  await selected(page, 'fingolfin-ice', 'fingolfin-alqualonde', 'YT-1495', 0, 5);
+  await selectItinerary(page, 2);
+  await selected(page, 'fingolfin-ice', 'fingolfin-helcaraxe', 'YT-1497', 2, 5);
+  await expect(page.locator('.guided-stop[data-guided-stop-slug="feanor-losgar"]')).toHaveCount(0);
+  await expect(
+    page.locator('.guided-segment[data-guided-segment-index="1"] .guided-route-line'),
+  ).toHaveAttribute('d', /L-399 43L-333 42/);
+  await visibleMarker(page);
+  await capture(page, 'fingolfin-ice');
+  await next(page).click();
+  await selected(page, 'fingolfin-ice', 'fingolfin-lammoth', 'YT-1500', 3, 5);
+  await next(page).click();
+  await selected(page, 'fingolfin-ice', 'fingolfin-mithrim', 'FA-1', 4, 5);
+  await visibleMarker(page);
+  await capture(page, 'fingolfin-mithrim');
+  await sameRenderer(page, before, original);
   expect(errors).toEqual([]);
 });

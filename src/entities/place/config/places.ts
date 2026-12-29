@@ -17,6 +17,7 @@ import { HARBOR_PLACES } from './harbors';
 import { OUTER_WORLD_PLACES } from './outer-world';
 import { DISTANT_RANGES } from './distant-ranges';
 import { SHIRE_EAST_PLACES } from './shire-east';
+import { NOLDOR_EXILE_PLACES } from './noldor-exile';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): readonly Interval[] => [{ from, to }];
@@ -1011,6 +1012,7 @@ export const PLACES: readonly PlaceEntry[] = [
   ...MIRKWOOD_PLACES,
   ...FOREST_VALE_PLACES,
   ...BELERIAND_PLACES,
+  ...NOLDOR_EXILE_PLACES,
   ...FAR_PLACES,
   ...ELDER_AND_LATER_PLACES,
   ...OUTER_WORLD_PLACES,

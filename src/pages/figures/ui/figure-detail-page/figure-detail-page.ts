@@ -34,7 +34,11 @@ export class FigureDetailPage {
           ? 'frodo-sam'
           : slug === 'beren' || slug === 'luthien'
             ? 'beren-luthien'
-            : '',
+            : slug === 'feanor'
+              ? 'feanor-exile'
+              : slug === 'fingolfin'
+                ? 'fingolfin-ice'
+                : '',
     );
     const first = journey?.stops[0];
     return journey && first

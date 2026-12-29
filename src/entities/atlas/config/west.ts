@@ -510,8 +510,8 @@ export const WEST_LABELS: MapLabel[] = [
   {
     id: 'araman-land',
     text: NAMES.araman.uk,
-    x: -842,
-    y: 250,
+    x: -800,
+    y: 237,
     kind: 'detail',
     exists: AMAN.exists,
   },

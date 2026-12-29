@@ -761,7 +761,8 @@ export const BELERIAND_LABELS: MapLabel[] = [
   { id: 'thangorodrim', text: 'Танґородрім', x: 64, y: 112, kind: 'local', exists: BELERIAND },
   { id: 'tumladen', text: 'Тумладен', x: 84, y: 326, kind: 'local', exists: BELERIAND },
   { id: 'ossiriand', text: NAMES.ossiriand.uk, x: 330, y: 601, kind: 'detail', exists: BELERIAND },
-  { id: 'drengist', text: NAMES.drengist.uk, x: -343, y: 347, kind: 'detail', exists: BELERIAND },
+  { id: 'drengist', text: NAMES.drengist.uk, x: -375, y: 323, kind: 'detail', exists: BELERIAND },
+  { id: 'lammoth', text: NAMES.lammoth.uk, x: -389, y: 255, kind: 'local', exists: BELERIAND },
   { id: 'falas', text: NAMES.falas.uk, x: -158, y: 592, kind: 'detail', exists: BELERIAND },
   {
     id: 'dorthonion',

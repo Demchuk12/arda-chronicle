@@ -14,6 +14,8 @@ describe('guided journeys', () => {
       'bilbo',
       'great-journey',
       'beren-luthien',
+      'feanor-exile',
+      'fingolfin-ice',
     ]);
     const slugs = GUIDED_JOURNEYS.flatMap(({ stops }) => stops.map(({ slug }) => slug));
     expect(new Set(slugs).size).toBe(slugs.length);
@@ -192,5 +194,63 @@ describe('guided journeys', () => {
     const home = route.stops.at(-1)!;
     expect(home.note).toContain('народженням Діора');
     expect(home.note).toContain('не позначає шлях до Чертогів Мандоса');
+  });
+
+  it('keeps the sea voyage and grinding ice separate within the Annals chronology', () => {
+    const sea = findGuidedJourney('feanor-exile')!;
+    const ice = findGuidedJourney('fingolfin-ice')!;
+    expect(sea.stops.map(({ placeSlug }) => placeSlug)).toEqual([
+      'tirion',
+      'alqualonde',
+      'araman',
+      'losgar',
+      'mithrim-north-bank',
+    ]);
+    expect(ice.stops.map(({ placeSlug }) => placeSlug)).toEqual([
+      'alqualonde',
+      'araman',
+      'helcaraxe',
+      'lammoth',
+      'mithrim-north-bank',
+    ]);
+    expect(sea.stops.map(({ date }) => formatParam(date))).toEqual([
+      'YT-1495',
+      'YT-1495',
+      'YT-1496',
+      'YT-1497',
+      'YT-1497',
+    ]);
+    expect(ice.stops.map(({ date }) => formatParam(date))).toEqual([
+      'YT-1495',
+      'YT-1496',
+      'YT-1497',
+      'YT-1500',
+      'FA-1',
+    ]);
+    expect(
+      journeyStopBySlug(sea, 'feanor-losgar')?.via?.map(({ coords }) => coords),
+    ).toContainEqual([-550, 300]);
+    expect(
+      journeyStopBySlug(ice, 'fingolfin-helcaraxe')?.via?.map(({ coords }) => coords),
+    ).toContainEqual([-399, 43]);
+    expect(
+      journeyStopBySlug(ice, 'fingolfin-lammoth')?.via?.map(({ coords }) => coords),
+    ).toContainEqual([-288, 6]);
+    expect(ice.note).toContain('не суцільний льодовий міст');
+    expect(sea.note).toContain('не пливло з ними');
+    for (const route of [sea, ice]) {
+      for (const item of route.stops) {
+        expect(item.sources.some(({ book }) => book === 'silmarillion')).toBe(true);
+        expect(
+          item.sources.some(({ book }) => book === 'morgoths-ring' || book === 'war-of-the-jewels'),
+        ).toBe(true);
+      }
+    }
+    expect(placeVisibleAt(placeBySlug('helcaraxe')!, { era: 'YT', year: 1500 })).toBe(true);
+    expect(placeVisibleAt(placeBySlug('helcaraxe')!, { era: 'FA', year: 587 })).toBe(true);
+    expect(placeVisibleAt(placeBySlug('helcaraxe')!, { era: 'FA', year: 588 })).toBe(false);
+    expect(placeVisibleAt(placeBySlug('helcaraxe')!, { era: 'YL', year: 1000 })).toBe(false);
+    expect(placeVisibleAt(placeBySlug('araman')!, { era: 'SA', year: 3319 })).toBe(true);
+    expect(placeVisibleAt(placeBySlug('araman')!, { era: 'SA', year: 3320 })).toBe(false);
   });
 });
