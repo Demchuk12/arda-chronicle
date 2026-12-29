@@ -1,0 +1,192 @@
+:host {
+  display: block;
+}
+.outer-schema {
+  border: 1px solid var(--ac-ink);
+  padding: clamp(0.65rem, 2vw, 1.2rem);
+  color: var(--ac-ink);
+  background: var(--ac-paper);
+}
+.schema-header h2 {
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  margin: 0.2rem 0 0.35rem;
+}
+.schema-header p {
+  margin: 0.25rem 0 0.65rem;
+}
+.schema-rubric {
+  font-size: 0.85rem;
+  color: var(--ac-cinnabar);
+  letter-spacing: 0.07em;
+}
+.schema-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-block: 0.85rem;
+}
+.schema-controls button {
+  display: grid;
+  gap: 0.17rem;
+  padding: 0.55rem 0.45rem;
+  border: 1px solid var(--ac-ink);
+  background: var(--ac-paper);
+  color: var(--ac-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.schema-controls button[aria-pressed='true'] {
+  color: var(--ac-paper);
+  background: var(--ac-ink);
+}
+.schema-controls button:focus-visible {
+  outline: 3px solid var(--ac-cinnabar);
+  outline-offset: 2px;
+}
+.schema-controls span {
+  font-size: 0.84rem;
+}
+.schema-warning {
+  border-inline-start: 3px solid var(--ac-cinnabar);
+  padding-inline-start: 0.55rem;
+  font-size: 0.93rem;
+}
+.schema-figure {
+  margin: 0;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ac-ink);
+  font-family: inherit;
+}
+.schema-land {
+  fill: url(#outer-land);
+  stroke: #6e6747;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.lake-rim {
+  fill: none;
+  stroke: #8ebfc5;
+  stroke-width: 2;
+}
+.land-label,
+.land-subtitle {
+  fill: #2f3020;
+  font-weight: 600;
+  font-size: 24px;
+  text-anchor: middle;
+}
+.land-subtitle {
+  font-weight: 400;
+  font-size: 18px;
+}
+.water-label {
+  fill: #edf8f8;
+  font-size: 23px;
+  font-weight: 600;
+  text-anchor: middle;
+  paint-order: stroke fill;
+  stroke: #274c57;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.outer-label,
+.sea-label {
+  font-size: 20px;
+}
+.water-route {
+  fill: none;
+  stroke: #a2d7df;
+  stroke-width: 2.7;
+  stroke-dasharray: 4 6;
+  stroke-linecap: round;
+}
+.route-label {
+  font-size: 20px;
+}
+.land-indicator {
+  fill: #70623b;
+  stroke: #70623b;
+  stroke-width: 2;
+  opacity: 0.7;
+}
+.sun-wall {
+  fill: none;
+  stroke: #635c43;
+  stroke-width: 12px;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+  opacity: 0.74;
+}
+.sun-wall-inner {
+  fill: none;
+  stroke: #f3e9ca;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-dasharray: 5 5;
+}
+.wall-label {
+  fill: #3b3425;
+  font-size: 16px;
+  font-weight: 600;
+  paint-order: stroke fill;
+  stroke: #dfd2a0;
+  stroke-width: 2px;
+  text-anchor: middle;
+}
+.compass {
+  fill: #fff6d6;
+  stroke: #fff6d6;
+  stroke-width: 1.2;
+}
+.compass text {
+  font-size: 14px;
+  text-anchor: middle;
+  stroke: none;
+}
+figcaption {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 1rem;
+  line-height: 1.35;
+  margin-block: 0.75rem 0.55rem;
+}
+.schema-key {
+  font-size: 0.95rem;
+}
+.schema-source {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  margin-bottom: 0;
+}
+@media (max-width: 35rem) {
+  // The same vector fits a portrait phone, but glyphs need larger map-space
+  // sizes. The textual key repeats the smallest wall label accessibly.
+  .land-label,
+  .water-label {
+    font-size: 30px;
+  }
+  .land-subtitle,
+  .outer-label,
+  .sea-label,
+  .route-label {
+    font-size: 25px;
+  }
+  .wall-label {
+    display: none;
+  }
+  .schema-controls {
+    grid-template-columns: 1fr;
+  }
+  .schema-controls button {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    text-align: left;
+  }
+}

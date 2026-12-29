@@ -583,7 +583,9 @@ export const WORLD_LABELS: MapLabel[] = [
     x: 340,
     y: 2140,
     kind: 'region',
-    exists: early,
+    // Map V depicts the separate continent only after the Battle of the Powers.
+    // The broad terrain reconstruction remains unchanged; this gates the name alone.
+    exists: [{ from: { era: 'YT', year: 1099 }, to: { era: 'SA', year: 3319 } }],
   },
   {
     id: 'lands-of-sun',

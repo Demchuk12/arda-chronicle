@@ -15,8 +15,31 @@ export const NAMES = {
   'fourth-age': { uk: 'Четверта епоха', original: 'Fourth Age' },
 
   // Places
-  'dark-land': { uk: 'Темна Земля', original: 'Dark Land' },
-  'lands-of-sun': { uk: 'Землі Сонця', original: 'Lands of the Sun' },
+  'dark-land': {
+    uk: 'Темна Земля',
+    original: 'Dark Land',
+    aliases: [{ uk: 'Південна Земля', original: 'South Land' }],
+  },
+  'lands-of-sun': {
+    uk: 'Землі Сонця',
+    original: 'Lands of the Sun',
+    aliases: [
+      { uk: 'Земля Сонця', original: 'Land of the Sun' },
+      { uk: 'Випалена Земля Сонця', original: 'Burnt Land of the Sun' },
+      { uk: 'Східна Земля', original: 'Eastern Land' },
+    ],
+  },
+  'walls-of-sun': {
+    uk: 'Стіни Сонця',
+    original: 'Walls of the Sun',
+    aliases: [{ uk: 'Гори Сонця', original: 'Mountains of the Sun' }],
+  },
+  'sea-of-ringil': { uk: 'Море Рінґіль', original: 'Sea of Ringil' },
+  'east-sea': {
+    uk: 'Східне море',
+    original: 'East Sea',
+    aliases: [{ uk: 'Східне море', original: 'Eastern Sea' }],
+  },
   forochel: { uk: 'Форохель', original: 'Forochel' },
   andram: { uk: 'Андрам', original: 'Andram' },
   'aelin-uial': { uk: 'Аелін-Уіал', original: 'Aelin-uial' },

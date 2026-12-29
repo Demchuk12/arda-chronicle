@@ -42,6 +42,10 @@
           }
         </section>
 
+        @if (showsOuterWorldSchema(p.slug)) {
+          <ac-outer-world-schema [date]="date() ?? p.exists?.[0]?.from" />
+        }
+
         @if (battles().length || markers().length) {
           <section class="ac-section">
             <h2 class="small-caps">Битви</h2>

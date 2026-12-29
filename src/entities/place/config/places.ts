@@ -14,6 +14,7 @@ import { ISENGARD_VALLEY_PLACES } from './isengard-valley';
 import { MIRKWOOD_PLACES } from './mirkwood';
 import { FOREST_VALE_PLACES } from './forest-vales';
 import { HARBOR_PLACES } from './harbors';
+import { OUTER_WORLD_PLACES } from './outer-world';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
 const span = (from: ArdaDate, to?: ArdaDate): readonly Interval[] => [{ from, to }];
@@ -1009,6 +1010,7 @@ export const PLACES: readonly PlaceEntry[] = [
   ...BELERIAND_PLACES,
   ...FAR_PLACES,
   ...ELDER_AND_LATER_PLACES,
+  ...OUTER_WORLD_PLACES,
 ];
 
 const bySlug = new Map(PLACES.map((p) => [p.slug, p]));

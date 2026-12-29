@@ -23,6 +23,9 @@ export type BookId =
   | 'lotr-rotk'
   | 'lotr-appendices'
   | 'unfinished-tales'
+  | 'shaping-of-middle-earth'
+  | 'lost-road'
+  | 'morgoths-ring'
   | 'peoples-of-middle-earth'
   | 'lotr-reader-companion';
 
@@ -34,6 +37,9 @@ export const BOOK_TITLES: Readonly<Record<BookId, string>> = {
   'lotr-rotk': 'Повернення короля',
   'lotr-appendices': 'Додатки до «Володаря перснів»',
   'unfinished-tales': 'Незакінчені оповіді',
+  'shaping-of-middle-earth': 'Формування Середзем’я (Історія Середзем’я, IV)',
+  'lost-road': 'Втрачений шлях та інші твори (Історія Середзем’я, V)',
+  'morgoths-ring': 'Перстень Морґота (Історія Середзем’я, X)',
   'peoples-of-middle-earth': 'Народи Середзем’я (Історія Середзем’я, XII)',
   'lotr-reader-companion': 'The Lord of the Rings: A Reader’s Companion',
 };

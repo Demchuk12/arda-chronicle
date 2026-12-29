@@ -1,0 +1,139 @@
+<section class="outer-schema" aria-label="Як відокремилася Темна Земля">
+  <header class="schema-header">
+    <p class="schema-rubric small-caps">Амбарканта · мапи IV і V</p>
+    <h2 class="small-caps">Як відокремилася Темна Земля</h2>
+    <p>Порівняйте давню будову південних земель до й після Війни Сил.</p>
+  </header>
+  <div class="schema-controls" role="group" aria-label="Стан давнього світу">
+    <button type="button" (click)="topology.set('inland')" [attr.aria-pressed]="inland()">
+      <strong>До Війни Сил</strong>
+      <span>Мапа IV · внутрішнє море</span>
+    </button>
+    <button type="button" (click)="topology.set('connected')" [attr.aria-pressed]="!inland()">
+      <strong>Після Війни Сил</strong>
+      <span>Мапа V · відокремлена земля</span>
+    </button>
+  </div>
+  @if (warning()) {
+    <p class="schema-warning">{{ warning() }}</p>
+  }
+
+  <figure class="schema-figure">
+    <svg
+      viewBox="0 0 720 420"
+      role="img"
+      [attr.aria-label]="description()"
+      [attr.data-topology]="topology()"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <linearGradient id="outer-water" x2="0" y2="1">
+          <stop offset="0" stop-color="#365b64" />
+          <stop offset="1" stop-color="#193f4b" />
+        </linearGradient>
+        <linearGradient id="outer-land" x2="0" y2="1">
+          <stop offset="0" stop-color="#e9dfb5" />
+          <stop offset="1" stop-color="#cfc18c" />
+        </linearGradient>
+        <pattern id="outer-waves" width="26" height="23" patternUnits="userSpaceOnUse">
+          <path d="M2 12q5 -3 10 0t10 0" fill="none" stroke="#a7bec2" opacity=".13" />
+        </pattern>
+      </defs>
+      <rect width="720" height="420" fill="url(#outer-water)" />
+      <rect width="720" height="420" fill="url(#outer-waves)" />
+
+      <!-- All paths are a new schematic, not a tracing or an asserted survey. -->
+      <g class="schema-land">
+        <path
+          data-land="aman"
+          d="M32 42Q79 27 103 57L111 119 104 178 115 227 97 291 67 365 33 374 20 321 22 249 13 174 25 102Z"
+        />
+        <path
+          data-land="sun"
+          d="M625 43Q671 28 696 63L705 123 695 181 710 239 695 300 660 376 625 367 612 315 620 244 606 176 618 102Z"
+        />
+      </g>
+
+      @if (inland()) {
+        <g class="schema-land">
+          <!-- A single unbroken mainland; Ringil is entirely enclosed within it. -->
+          <path
+            data-land="connected-middle-earth"
+            fill-rule="evenodd"
+            d="M183 58Q249 27 340 40L444 45 532 69 551 132 537 193 560 236 532 300 468 347 354 370 250 351 188 303 167 236 178 180 165 115Z
+               M249 229Q281 191 342 185 414 173 469 192 488 209 452 231 392 252 330 266 269 265 249 229Z"
+          />
+        </g>
+        <path
+          class="lake-rim"
+          data-water="ringil"
+          d="M249 229Q281 191 342 185 414 173 469 192 488 209 452 231 392 252 330 266 269 265 249 229Z"
+        />
+        <text class="land-label" x="360" y="116">Середзем’я</text>
+        <text class="water-label" x="360" y="221">Море Рінґіль</text>
+        <text class="land-label" x="350" y="316">Південна суша</text>
+        <g class="land-indicator" aria-hidden="true">
+          <path d="M221 170v24m0 72v25M501 157v23m0 82v25" />
+          <circle cx="221" cy="210" r="3" />
+          <circle cx="501" cy="238" r="3" />
+        </g>
+      } @else {
+        <g class="schema-land">
+          <!-- The same approximate outer envelope, now separated by a seaway. -->
+          <path
+            data-land="middle-earth"
+            d="M183 58Q249 27 340 40L444 45 532 69 551 132 537 174Q481 171 432 190 377 203 316 220 245 230 173 236L178 180 165 115Z"
+          />
+          <path
+            data-land="dark-land"
+            d="M188 277Q261 286 330 263 393 245 455 227 507 213 558 214L560 236 532 300 468 347 354 370 250 351 188 303Z"
+          />
+        </g>
+        <path
+          class="water-route"
+          data-water="ringil-straits"
+          d="M124 260Q184 258 235 257 300 251 350 236T469 205Q518 193 592 198"
+        />
+        <text class="land-label" x="360" y="109">Середзем’я</text>
+        <text class="water-label route-label" x="359" y="239" transform="rotate(-14 359 239)">
+          Сполучення морів
+        </text>
+        <text class="land-label" x="365" y="308">Темна Земля</text>
+        <text class="land-subtitle" x="365" y="328">Південна Земля</text>
+      }
+
+      <!-- A stylised ridge in the Sun land echoes the western mountain range. -->
+      <path class="sun-wall" data-feature="walls-of-sun" d="M639 80q37 35 34 90t5 62q-2 56-39 92" />
+      <path class="sun-wall-inner" d="M639 80q37 35 34 90t5 62q-2 56-39 92" />
+      <text class="land-label outer-label" x="67" y="179" transform="rotate(-90 67 179)">Аман</text>
+      <text class="land-label outer-label" x="650" y="185" transform="rotate(-90 650 185)">
+        Землі Сонця
+      </text>
+      <text class="water-label sea-label" x="139" y="145" transform="rotate(-90 139 145)">
+        Західне море
+      </text>
+      <text class="water-label sea-label" x="581" y="145" transform="rotate(-90 581 145)">
+        Східне море
+      </text>
+      <text class="wall-label" x="698" y="215" transform="rotate(-90 698 215)">Стіни Сонця</text>
+
+      <g class="compass" aria-hidden="true">
+        <path d="M39 399v-22l-6 12 6-3 6 3-6-12" />
+        <text x="39" y="372">Пн</text>
+      </g>
+    </svg>
+    <figcaption aria-live="polite">
+      <strong>{{ inland() ? 'Один материк' : 'Два відокремлені масиви суші' }}</strong>
+      {{ description() }}
+      <span class="schema-key">Вигнута гірська гряда праворуч — Стіни Сонця.</span>
+    </figcaption>
+  </figure>
+
+  <p class="schema-source">
+    Схему створено за описом у <cite>«The Shaping of Middle-earth»</cite> (Історія Середзем’я, IV),
+    «Ambarkanta», мапи IV–V; орієнтир для часу Війни Сил — <cite>«Morgoth’s Ring»</cite> (X),
+    «Annals of Aman». Межа 1099 року умовна. Форми берегів умовні й не в масштабі; це не копія
+    оригінальних карт. На великому атласі збережено окрему пізню інтерпретацію берегів, а ця схема
+    показує саме зміну їхньої зв’язності.
+  </p>
+</section>

@@ -9,10 +9,11 @@ import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
 import { cityBySlug, historicalModelState, ModelViewer } from '@widgets/model-viewer';
 import { RouteMap } from '@widgets/route-map';
+import { OuterWorldSchema, showsOuterWorldSchema } from '@widgets/outer-world-schema';
 
 @Component({
   selector: 'ac-place-detail-page',
-  imports: [RouterLink, ChronicleText, ModelViewer, RouteMap],
+  imports: [RouterLink, ChronicleText, ModelViewer, RouteMap, OuterWorldSchema],
   templateUrl: './place-detail-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,6 +24,7 @@ export class PlaceDetailPage {
   protected readonly kindLabels = PLACE_KIND_LABELS;
   protected readonly bookTitles = BOOK_TITLES;
   protected readonly formatShort = formatShort;
+  protected readonly showsOuterWorldSchema = showsOuterWorldSchema;
 
   protected readonly place = computed(() => placeBySlug(this.slug()));
 
