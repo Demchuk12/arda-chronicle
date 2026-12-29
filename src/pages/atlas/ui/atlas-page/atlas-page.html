@@ -44,7 +44,14 @@
   @if (!cinematic() && !diving() && !city() && selectedPlace(); as p) {
     <ac-place-panel
       [place]="p"
-      [date]="hasHistoricalViews(p.slug) ? date() : undefined"
+      [date]="
+        hasHistoricalViews(p.slug) ||
+        p.slug === 'dol-guldur' ||
+        p.slug === 'mirkwood' ||
+        p.slug === 'mirkwood-mountains'
+          ? date()
+          : undefined
+      "
       [planAvailable]="map.planAvailable()"
       [modelAvailable]="hasModel(p.slug)"
       [planOpen]="map.planOpen()"

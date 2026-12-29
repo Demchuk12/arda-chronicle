@@ -116,6 +116,10 @@ const OPEN_LAND = new Set([
   'erebor',
   'iron-hills',
   'woodland-realm',
+  // Amon Lanc is one geographical site, including its pre-shadow and ruined states.
+  'dol-guldur',
+  'forest-gate',
+  'enchanted-ferry',
   'meneltarma',
   'dagorlad',
 ]);

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { cityBySlug } from './cities';
 import { hasModel, modelFile } from './modelled-places';
-import { historicalComparisons, historicalModelState, historicalPoster } from './historical-views';
+import {
+  historicalComparisons,
+  historicalModelState,
+  historicalPoster,
+  historicalPortraitPoster,
+} from './historical-views';
 
 describe('historical city opening views', () => {
   it('selects the intact fortress or ruins for the historical year', () => {
@@ -110,6 +115,78 @@ describe('historical city opening views', () => {
         whole.lift,
         whole.distance,
       ]);
+    }
+  });
+  it('selects the Dol Guldur historical period without inventing exact construction or abandonment dates', () => {
+    const slug = 'dol-guldur';
+    expect(historicalModelState(slug, { era: 'FA', year: 590 })).toBeUndefined();
+    expect(historicalModelState(slug, { era: 'SA', year: 1700 })?.viewId).toBe('amon-lanc');
+    expect(historicalModelState(slug, { era: 'TA', year: 1049 })?.viewId).toBe('amon-lanc');
+    expect(historicalModelState(slug, { era: 'TA', year: 1050 })?.representative).toBe(true);
+    expect(historicalModelState(slug, { era: 'TA', year: 2063 })?.label).toContain('відсутності');
+    expect(historicalModelState(slug, { era: 'TA', year: 2459 })?.label).toContain('відсутності');
+    expect(historicalModelState(slug, { era: 'TA', year: 2460 })?.viewId).toBe('whole');
+    expect(historicalModelState(slug, { era: 'TA', year: 2941 })?.label).toContain('Білої Ради');
+    expect(historicalModelState(slug, { era: 'TA', year: 2950 })?.label).toContain('Білої Ради');
+    expect(historicalModelState(slug, { era: 'TA', year: 2951 })?.viewId).toBe('whole');
+    expect(historicalModelState(slug, { era: 'TA', year: 3019 })?.label).toContain('Рік падіння');
+    expect(historicalModelState(slug, { era: 'TA', year: 3019 })?.viewId).toBe('whole');
+    expect(historicalModelState(slug, { era: 'TA', year: 3020 })?.viewId).toBe('ruins');
+    expect(historicalModelState(slug, { era: 'FO', year: 1 })?.viewId).toBe('ruins');
+    expect(historicalPoster(slug, { viewId: 'amon-lanc', label: '' })).toBe(
+      'models/dol-guldur.amon-lanc.webp',
+    );
+    expect(historicalPoster(slug, { viewId: 'ruins', label: '' })).toBe(
+      'models/dol-guldur.ruins.webp',
+    );
+    expect(historicalPoster(slug, { viewId: 'whole', label: '' })).toBeUndefined();
+    expect(hasModel('dol-guldur-ruins')).toBe(false);
+    expect(hasModel('dol-guldur-amon-lanc')).toBe(false);
+    expect(modelFile('dol-guldur-ruins', true)).toBe('models/dol-guldur-ruins.phone.glb.gz');
+    expect(modelFile('dol-guldur-amon-lanc', true)).toBe(
+      'models/dol-guldur-amon-lanc.phone.glb.gz',
+    );
+  });
+  it('selects real historical portrait posters only for models that have them', () => {
+    expect(historicalPortraitPoster('dol-guldur', 'amon-lanc-summit')).toBe(
+      'models/dol-guldur.amon-lanc.portrait.webp',
+    );
+    expect(historicalPortraitPoster('dol-guldur', 'ruins-pits')).toBe(
+      'models/dol-guldur.ruins.portrait.webp',
+    );
+    expect(historicalPortraitPoster('dol-guldur', 'whole')).toBeUndefined();
+    expect(historicalPortraitPoster('isengard', 'green')).toBeUndefined();
+  });
+  it('partitions Dol Guldur cameras by distinct lazy assets with identical overview framing', () => {
+    const slug = 'dol-guldur';
+    const city = cityBySlug(slug)!;
+    const groups = historicalComparisons(slug);
+    expect(groups.length).toBe(3);
+    expect(new Set(groups.flatMap((group) => group.views))).toEqual(
+      new Set(city.views.map((v) => v.id)),
+    );
+    const assets = ['dol-guldur-amon-lanc', 'dol-guldur', 'dol-guldur-ruins'];
+    const whole = city.views.find((view) => view.id === 'whole')!;
+    for (const [i, group] of groups.entries()) {
+      for (const id of group.views) {
+        const view = city.views.find((v) => v.id === id)!;
+        expect(view.asset ?? slug).toBe(assets[i]);
+      }
+      const view = city.views.find((v) => v.id === group.viewId)!;
+      expect([view.at, view.from, view.lift, view.distance]).toEqual([
+        whole.at,
+        whole.from,
+        whole.lift,
+        whole.distance,
+      ]);
+    }
+  });
+  it('identifies the illustrated Woodland Realm period rather than an exact historical snapshot', () => {
+    for (const date of [undefined, { era: 'SA', year: 2100 }] as const) {
+      const state = historicalModelState('woodland-realm', date);
+      expect(state?.viewId).toBe('whole');
+      expect(state?.representative).toBe(true);
+      expect(state?.label).toContain('2941');
     }
   });
   it('labels a single harbor reconstruction instead of claiming to reproduce the selected year', () => {

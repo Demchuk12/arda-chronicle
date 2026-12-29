@@ -34,6 +34,17 @@ function aliasInterval(place: PlaceEntry, alias: string): Interval | undefined {
   if (place.slug === 'minas-morgul' && ['minasithil', 'мінасітіль'].includes(normalized)) {
     return { from: { era: 'SA', year: 3320 }, to: { era: 'TA', year: 2001 } };
   }
+  if (place.slug === 'dol-guldur' && ['amonlanc', 'амонланк'].includes(normalized)) {
+    return { from: { era: 'SA', year: 1 }, to: { era: 'TA', year: 1049 } };
+  }
+  if (place.slug === 'mirkwood') {
+    if (['greenwoodthegreat', 'зеленолісся', 'eryngalen', 'ерінгален'].includes(normalized)) {
+      return { from: { era: 'SA', year: 1 }, to: { era: 'TA', year: 1049 } };
+    }
+    if (['erynlasgalen', 'ерінласгален'].includes(normalized)) {
+      return { from: { era: 'TA', year: 3020 } };
+    }
+  }
   if (place.slug === 'tol-sirion') {
     if (['tolingaurhoth', 'толінгаурхот'].includes(normalized)) {
       return { from: { era: 'FA', year: 457 }, to: { era: 'FA', year: 464 } };
@@ -72,6 +83,12 @@ export function placeVisibleAt(place: PlaceEntry, date: ArdaDate): boolean {
 
 /** Keep the requested date if visible; otherwise choose the closest date when the location exists. */
 export function placeDate(place: PlaceEntry, date: ArdaDate, alias = ''): ArdaDate {
+  if (
+    place.slug === 'dol-guldur' &&
+    ['amonlanc', 'амонланк'].includes(normalizePlaceName(alias)) &&
+    compareDates(date, { era: 'TA', year: 3020 }) >= 0
+  )
+    return date;
   const historicalAlias = aliasInterval(place, alias);
   if (historicalAlias) return closestDate([historicalAlias], date);
   if (placeVisibleAt(place, date)) return date;

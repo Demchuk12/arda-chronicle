@@ -25,11 +25,8 @@
     ></canvas>
     @if (model().kind === 'city' && state() !== 'ready') {
       <picture>
-        @if (portraitPoster()) {
-          <source
-            media="(max-width: 47.99rem)"
-            [srcset]="'models/' + model().slug + '.portrait.webp'"
-          />
+        @if (portraitPoster(); as source) {
+          <source media="(max-width: 47.99rem)" [srcset]="source" />
         }
         <img
           class="poster"

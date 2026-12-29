@@ -53,7 +53,13 @@ const MODELLED_PLACES = [
 export type ModelledPlace = (typeof MODELLED_PLACES)[number];
 
 /** A historical asset belongs to an existing atlas place, not a second marker. */
-export type ModelAsset = ModelledPlace | 'minas-ithil' | 'isengard-green' | 'isengard-flooded';
+export type ModelAsset =
+  | ModelledPlace
+  | 'minas-ithil'
+  | 'isengard-green'
+  | 'isengard-flooded'
+  | 'dol-guldur-ruins'
+  | 'dol-guldur-amon-lanc';
 
 export const hasModel = (slug: string): boolean =>
   (MODELLED_PLACES as readonly string[]).includes(slug);
@@ -69,6 +75,8 @@ const LIGHTENED: ReadonlySet<ModelAsset> = new Set([
   'bree',
   'dale',
   'dol-guldur',
+  'dol-guldur-ruins',
+  'dol-guldur-amon-lanc',
   'edoras',
   'erebor',
   'esgaroth',

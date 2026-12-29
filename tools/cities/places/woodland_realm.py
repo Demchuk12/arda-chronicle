@@ -21,7 +21,7 @@ from lamps import dwarf, guard, person
 from places.menegroth import lantern
 
 STONE_ = (0.30, 0.31, 0.26)
-LIGHT = (0.40, 0.40, 0.335)
+LIGHT = (0.29, 0.315, 0.265)
 BARK = (0.27, 0.25, 0.215)
 AMBER = (0.85, 0.50, 0.14)
 BEECH = ((0.30, 0.150, 0.028), (0.24, 0.165, 0.030), (0.34, 0.190, 0.036), (0.27, 0.095, 0.022), (0.130, 0.140, 0.034), (0.165, 0.155, 0.032))
@@ -33,28 +33,75 @@ PATH = spline([(0, -90), (4, -130), (-24, -210), (10, -330), (-60, -520), (-20, 
 HALL, CELLAR = (0.0, 1500.0), (0.0, 1640.0)
 
 
+def terrain(noise):
+    """A steep wooded north bank, low alluvial south bank and two connected channels.
+
+    Dimensions are a reconstruction. The two excavated approaches are local
+    interventions in the hillside, not a retaining wall along the whole river.
+    """
+    def height(x, y):
+        x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
+        river, _ = gap(x, y, RIVER)
+        middle = np.interp(x, RIVER[:, 0], RIVER[:, 1])
+        entrance = smooth(38, 17, np.abs(x))
+        water_gate = smooth(26, 9, np.abs(x - 166))
+        portal = np.maximum(entrance, water_gate)
+        # The forested slopes have gullies, exposed rock noses, and low banks.
+        foot = middle + 25 + 17 * noise(x, y, 83) + 8 * noise(x, y, 31)
+        foot = foot * (1 - portal) + (6 * entrance - 16 * water_gate) * portal
+        e = np.maximum(0, y - foot)
+        run = 54 + 16 * noise(x, y, 92) - 21 * portal
+        relief = 54 + 17 * noise.broken(x, y, 115, 4)
+        high = relief * (1 - np.exp(-e / np.maximum(18, run)))
+        high += 95 * smooth(44, 440, e) * (0.67 + 0.48 * noise.broken(x, y, 280, 3))
+        high += 8 * noise(x, y, 26) * smooth(0, 18, e) * smooth(140, 24, e)
+        low = 1.8 + 2.4 * noise.soft(x, y, 90) * smooth(20, 70, river)
+        low += 12 * smooth(-155, -620, y) * (0.6 + 0.45 * noise(x, y, 220))
+        z = np.where(y > foot, 1.6 + high, low)
+        # Stable footing at the paved landing and path/bridge threshold.
+        gate_apron = smooth(24, 17, np.abs(x)) * smooth(-40, -32, y) * smooth(10, 1, y)
+        z = z + (1.9 - z) * gate_apron
+        south_apron = smooth(13, 4, np.abs(x)) * smooth(-111, -96, y) * smooth(-81, -90, y)
+        z = z + (2.25 - z) * south_apron
+        # Deep continuous Forest River and cellar stream; join the latter to
+        # the former exactly, then carve the confluence as one bed.
+        z = np.minimum(z, carve(z, river, LEVEL - 3.2, 10.8, 8.5 + 2 * noise(x, y, 48)))
+        s, _ = gap(x, y, STREAM)
+        channel = np.minimum(z, carve(z, s, LEVEL - 2.6, 4.4, 6))
+        return np.where((s < 22) & (y < -16), channel, z)
+    return height
+
+
+def mesh_height(c, x, y):
+    """Terrain triangles and the walking surface agree even on steep banks."""
+    xs, ys, z = c.bed
+    x, y = np.broadcast_arrays(np.clip(x, xs[0], xs[-1]), np.clip(y, ys[0], ys[-1]))
+    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs)-2)
+    j = np.clip(np.searchsorted(ys, y) - 1, 0, len(ys)-2)
+    u, v = (x-xs[i])/(xs[i+1]-xs[i]), (y-ys[j])/(ys[j+1]-ys[j])
+    a,b,d,e = z[j,i],z[j,i+1],z[j+1,i],z[j+1,i+1]
+    return np.where(v <= u, a+(b-a)*u+(e-b)*v, a+(e-d)*u+(d-a)*v)
+
+
+def trail(c, points, width=4.4):
+    p = dense(points, 1.35)
+    direction = np.gradient(p, axis=0)
+    direction /= np.linalg.norm(direction, axis=1, keepdims=True)
+    side = np.column_stack([-direction[:,1],direction[:,0]])
+    rows = []
+    for u in np.linspace(-width/2,width/2,5):
+        q=p+side*u
+        h=mesh_height(c,*q.T)+0.19
+        rows.append(np.column_stack([q,h]))
+    c.surface(np.stack(rows)[::-1], (0.225, 0.180, 0.110), GRASS, uv=np.stack(rows)[::-1][...,:2])
+
+
 def build():
     c = City(2941)
     c.proud = 0.1
     noise, rng = c.noise, c.rng
 
-    def height(x, y):
-        x, y = np.asarray(x, float), np.asarray(y, float)
-        river, _ = gap(x, y, RIVER)
-        middle = np.interp(x, RIVER[:, 0], RIVER[:, 1])
-        near = smooth(64, 30, np.abs(x))
-        water = smooth(34, 14, np.abs(x - 166))
-        # The slope is steep everywhere, and sheer only about the two gates.
-        foot = (middle + 26 + 9 * noise(x, y, 60)) * (1 - np.maximum(near, water)) - 17 * water
-        e = np.maximum(0, y - foot)
-        run = 38 * (1 - np.maximum(near, water)) + 8 * near + 7 * water
-        wild = noise.broken(x, y, 110, 4)
-        high = (58 - 20 * water) * (1 - np.exp(-e / run)) * (0.80 + 0.42 * wild) + 74 * smooth(30, 420, e) * (0.5 + noise.broken(x, y, 320, 4))
-        low = 1.8 + 2.6 * noise.soft(x, y, 90) * smooth(20, 70, river) + 9 * smooth(-160, -620, y) * (0.5 + 0.5 * noise(x, y, 260))
-        z = np.where(y > foot, 1.6 + high, low)
-        z = np.where(river < 46, carve(z, river, LEVEL - 2.6, 7.5, 8 + 3 * noise(x, y, 30)), z)
-        s, _ = gap(x, y, STREAM)
-        return np.where((s < 20) & (y < -17), np.minimum(z, carve(z, s, LEVEL - 2.0, 3.6, 7)), z)
+    height = terrain(noise)
 
     def extra(x, y, z, slope):
         # Fallen leaves lie thick under the beeches.
@@ -62,12 +109,12 @@ def build():
         yield smooth(0.1, 0.5, noise(x, y, 17)) * smooth(1.0, 0.5, slope) * 0.5, (0.27, 0.155, 0.040), GRASS
         yield smooth(-1.0, -4, z) * 0.85, (0.100, 0.092, 0.070), ROCK
 
-    far = np.arange(-960, -270, 34)
-    xs = np.concatenate([far, np.arange(-256, 257, 4.4), -far[::-1]])
-    ys = np.concatenate([np.arange(-960, -170, 34), np.arange(-160, 96, 4.4), np.arange(106, 300, 13), np.arange(320, 960, 36)])
-    c.ground(xs, ys, height, c.land((0.115, 0.125, 0.045), (0.235, 0.230, 0.200), extra=extra, steep=(0.95, 1.5)))
-    c.river(np.column_stack([RIVER, np.full(len(RIVER), LEVEL)]), 27, color=(0.022, 0.040, 0.040))
-    c.river(np.column_stack([STREAM, np.full(len(STREAM), LEVEL + 0.08)]), 11, color=(0.022, 0.040, 0.040))
+    far = np.arange(-960, -270, 30)
+    xs = np.concatenate([far, np.arange(-256, 257, 3.1), -far[::-1]])
+    ys = np.concatenate([np.arange(-960, -170, 34), np.arange(-160, 96, 3.1), np.arange(106, 300, 13), np.arange(320, 960, 36)])
+    c.ground(xs, ys, height, c.land((0.085, 0.112, 0.039), (0.19, 0.205, 0.175), extra=extra, steep=(0.73, 1.5)))
+    c.river(np.column_stack([RIVER, np.full(len(RIVER), LEVEL)]), 31, color=(0.022, 0.040, 0.040))
+    c.river(np.column_stack([STREAM, np.full(len(STREAM), LEVEL + 0.08)]), 13, color=(0.022, 0.040, 0.040))
     for k in range(4, len(RIVER) - 16, 2):
         # The current runs swift and strong.
         n = int(rng.integers(6, 14))
@@ -75,7 +122,8 @@ def build():
         side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
         p = RIVER[k:k + n] + side * rng.uniform(-6, 6)
         c.river(np.column_stack([p, np.full(n, LEVEL + 0.12)]), 0.1 + rng.uniform(0.4, 1.8) * np.sin(np.linspace(0, math.pi, n)) ** 0.7, color=(0.34, 0.40, 0.39), kind=FALLS)
-    c.road(PATH, 4.4, (0.225, 0.180, 0.110), GRASS, lift=0.25)
+    trail(c, PATH)
+    bank_stones(c)
 
     gates(c)
     water_gate(c)
@@ -86,7 +134,7 @@ def build():
     def clear(x, y, own=0.0):
         if gap(x, y, RIVER)[0] < 13.5 + 0.2 * own or min(gap(x, y, q)[0] for q in busy) < 5 + own * 0.5:
             return False
-        if abs(x) < 25 and -44 < y < 26 or abs(x) < 17 and -160 < y < -40 or 146 < x < 214 and -112 < y < -14 or abs(x - 166) < 16 and -40 < y < 14 or 236 < x < 300 and -124 < y < -76:
+        if abs(x) < 42 and -48 < y < 24 or abs(x) < 23 and -160 < y < -40 or 137 < x < 221 and -118 < y < -12 or abs(x - 166) < 16 and -40 < y < 14 or 236 < x < 300 and -124 < y < -76:
             return False
         if math.dist((x, y), homes[-1]) < 13 + own or abs(x + 30 + 0.5 * (y + 190)) < 14 + 0.6 * own and -215 < y < -150:
             # The glade of the feast and the way into it.
@@ -94,28 +142,39 @@ def build():
         return all(math.dist((x, y), h) > 7 + own for h in homes)
 
     stand = []
-    for count, box, size, detail in ((2300, (-270, 270, -230, 200), (5.0, 8.6), 0), (6200, (-940, 940, -940, 940), (8.5, 13.5), -1)):
+    for count, box, size, detail in ((2400, (-290, 290, -280, 260), (3.8, 11.8), 0), (6700, (-940, 940, -940, 940), (6.5, 13.5), -1)):
         for _ in range(count):
             x, y = rng.uniform(*box[:2]), rng.uniform(*box[2:])
             r = rng.uniform(*size)
+            # Mixed-age cohorts; old veteran beeches grow in clumps rather
+            # than an even orchard. Fine trees are reserved for the approach.
+            patch = noise(x, y, 72)
+            if patch < -0.35 and rng.random() < 0.30:
+                continue
+            if patch > 0.34:
+                r *= 1.08
             near = [q for q in stand if abs(q[0] - x) < 20 and abs(q[1] - y) < 20]
-            if any(math.dist(q[:2], (x, y)) < 0.72 * (q[2] + r) for q in near) or not clear(x, y, r * 0.6) or (detail < 0 and abs(x) < 262 and -224 < y < 196):
+            if any(math.dist(q[:2], (x, y)) < 0.65 * (q[2] + r) for q in near) or not clear(x, y, r * 0.6) or (detail < 0 and abs(x) < 262 and -224 < y < 196):
                 continue
             z = c.at(x, y)
             if abs(c.at(x + 3, y) - z) + abs(c.at(x, y + 3) - z) > 7:
                 continue
             stand.append((x, y, r))
             tone = BEECH[rng.choice(6, p=(0.22, 0.2, 0.18, 0.12, 0.14, 0.14))]
-            c.tree(x, y, r, z - 0.5, tone, tall=1.25, trunk=BARK, detail=detail)
+            if detail >= 0 and r > 8.3 and abs(x) < 170 and -200 < y < 115:
+                old_beech(c, x, y, r, z, tone)
+            else:
+                c.tree(x, y, r, z - 0.5, tone, tall=rng.uniform(1.17,1.65), trunk=BARK, detail=detail)
+
     for k in range(len(RIVER)):
         # The feet of the nearest beeches stand in the stream.
         if abs(RIVER[k, 0]) < 330 and rng.random() < 0.75:
             for side in (-1, 1):
-                q = RIVER[k] + (rng.normal(0, 3), side * rng.uniform(11.5, 14.5))
-                if rng.random() < 0.5 and abs(q[0]) > 13 and gap(*q, STREAM)[0] > 24 and not 236 < q[0] < 300:
+                q = RIVER[k] + (rng.normal(0, 3), side * rng.uniform(14.5, 17.5))
+                if rng.random() < 0.5 and abs(q[0]) > 34 and gap(*q, STREAM)[0] > 30 and not 236 < q[0] < 300:
                     r = rng.uniform(4.4, 7)
                     z = c.at(*q)
-                    c.tree(*q, r, z, BEECH[rng.integers(6)], tall=1.25, trunk=BARK, detail=1)
+                    old_beech(c, *q, r * 1.25, z, BEECH[rng.integers(6)])
                     for a in rng.uniform(0, TAU, 4):
                         c.tube([(*q, z + 1.6), (*polar(1.5, a, *q), z + 0.4), (*polar(3.0, a, *q), z - 1.6)], 0.34, BARK, TIMBER, 5, 0.12)
     for _ in range(150):
@@ -128,10 +187,83 @@ def build():
         x, y = rng.uniform(-240, 240), rng.uniform(-200, 30)
         if clear(x, y):
             c.blob(x, y, c.at(x, y) + 0.2, rng.uniform(0.6, 1.5), c.tint((0.10, 0.125, 0.030), 0.3), LEAVES, 0.6, 0.3, 2, 6)
+    understory(c, clear)
     hall(c)
     cellar(c)
     c.reach = 16
     return c
+
+
+def old_beech(c, x, y, r, z, tone):
+    """Distinct veteran tree: bare buttressed trunk, uneven crown, living roots."""
+    rng = own_numbers(x, y)
+    h = r * rng.uniform(1.9, 2.5)
+    drift = rng.uniform(-0.2, 0.2, 2) * r
+    a = np.linspace(0, TAU, 11)
+    phase = rng.uniform(0, TAU)
+    rows = []
+    for t, radius in ((0, .22),(.07,.17),(.18,.115),(.48,.093),(.75,.073),(1,.045)):
+        reach = r*radius*(1+.16*np.cos(5*a+phase+t))
+        ux,uy=np.array([x,y])+drift*t
+        rows.append(np.stack([ux+reach*np.cos(a),uy+reach*np.sin(a),np.full(len(a),z-0.55+h*t)],1))
+    c.surface(np.stack(rows),BARK,TIMBER,True)
+    for k in range(5):
+        az=phase+k*TAU/5
+        q=polar(r*rng.uniform(.32,.54),az,x,y)
+        c.tube([(x,y,z+1.1),(*polar(r*.25,az,x,y),z+.3),(*q,c.at(*q)-.25)],r*.078,BARK,TIMBER,6,r*.018)
+    for k in range(5):
+        az=phase+(k+rng.uniform(-.24,.24))*TAU/5
+        root=(* (np.array([x,y])+drift*.55), z+h*rng.uniform(.47,.66))
+        q=polar(r*rng.uniform(.53,.83),az,x+drift[0],y+drift[1])
+        top=z+h*rng.uniform(.87,1.1)
+        c.tube([root,(*polar(r*.27,az,x,y),top-3),(*q,top)],r*.065,BARK,TIMBER,6,r*.012)
+        c.crown(*q,top,r*rng.uniform(.42,.62),tone,rng,tall=rng.uniform(.7,.94),count=20)
+    c.crown(x+drift[0],y+drift[1],z+h+r*.25,r*.75,tone,rng,tall=.85,count=34)
+
+
+def bank_stones(c):
+    rng=np.random.default_rng(721)
+    # Embed discontinuous stone ribs along the steep bank, with soil and moss
+    # between them. Keep the river, landing, and gate apron clear.
+    for x in np.arange(-245,246,12):
+        if abs(x)<37 or abs(x-166)<29:
+            continue
+        m=np.interp(x,RIVER[:,0],RIVER[:,1])
+        y=m+rng.uniform(19,32)
+        r=rng.uniform(2.0,4.8)
+        c.boulder(x+rng.uniform(-3,3),y,r,c.at(x,y)-r*.55,(.195,.215,.173))
+    for k in range(80):
+        x=rng.uniform(-250,250)
+        m=np.interp(x,RIVER[:,0],RIVER[:,1])
+        y=m+rng.choice([-1,1])*rng.uniform(15.2,23)
+        if abs(x)<8 or abs(x-166)<23 or 235<x<300:
+            continue
+        r=rng.uniform(.45,1.8)
+        c.boulder(x,y,r,c.at(x,y)-r*.30,(.125,.145,.103))
+
+
+def understory(c, clear):
+    rng=np.random.default_rng(2067)
+    for _ in range(380):
+        x,y=rng.uniform(-210,210),rng.uniform(-215,40)
+        if not clear(x,y,1.0) or c.at(x,y)<LEVEL+.8:
+            continue
+        z=c.at(x,y)
+        # Small ferns and undergrowth patches with visible leaves close to eye height.
+        r=rng.uniform(.35,1.05)
+        for a in rng.uniform(0,TAU,5):
+            w=r*rng.uniform(.7,1.0)
+            q=polar(w,a,x,y)
+            mid=polar(w*.54,a,x,y)
+            c.quads([ (x,y,z+.06),(*polar(w*.22,a+NORTH,*mid),z+w*.5),(*q,z+w*.28),(*polar(w*.22,a-NORTH,*mid),z+w*.5)], (.09,.16,.038),LEAVES)
+    # Naturally fallen branches in the forest, away from clear traffic.
+    for x,y in ((-35,-130),(27,-155),(-120,-185),(100,-95),(-90,18),(54,40)):
+        if not clear(x,y,1):
+            continue
+        a=rng.uniform(0,TAU)
+        q=polar(rng.uniform(4,7.5),a,x,y)
+        z=c.at(x,y)
+        c.tube([(x,y,z+.4),(*q,c.at(*q)+.22)],.37,BARK,TIMBER,7,.21)
 
 
 def bough(c, points, r, r1, color=LIGHT, twigs=0):
@@ -148,9 +280,30 @@ def bough(c, points, r, r1, color=LIGHT, twigs=0):
         c.tube([p[i], (p[i] + tip) / 2 + (0, 0, r * 0.6), tip], r * 0.42, color, kind, 5, r1=r * 0.08)
 
 
+def cave_arch(c):
+    """Non-rectangular, uneven rock vault around a recessed opening."""
+    rng = np.random.default_rng(2941)
+    angles=np.linspace(0,math.pi,19)
+    inner=np.vstack([[7.8,0.],np.column_stack([7.8*np.cos(angles),11.4+7.8*np.sin(angles)]),[-7.8,0.]])
+    outer=np.vstack([[18.0,-1.5],np.column_stack([17.7*np.cos(angles)*(1+rng.uniform(-.09,.09,len(angles))),11.4+(15+rng.uniform(-1.8,2.7,len(angles)))*np.sin(angles)]),[-19.,-1.5]])
+    outer_depth=rng.uniform(.6,2.5,len(outer))
+    for i in range(len(inner)-1):
+        p,q=inner[i:i+2]; u,v=outer[i:i+2]
+        tone=tuple(np.asarray(STONE_)*rng.uniform(.8,1.17))
+        c.quads([(p[0],-.2,2.2+p[1]),(u[0],outer_depth[i],2.2+u[1]),(v[0],outer_depth[i+1],2.2+v[1]),(q[0],-.2,2.2+q[1])],tone,ROCK)
+        c.quads([(q[0],-.2,2.2+q[1]),(q[0],12,2.2+q[1]),(p[0],12,2.2+p[1]),(p[0],-.2,2.2+p[1])],tuple(np.asarray(tone)*.76),ROCK)
+
+
 def gates(c):
     """The bridge and the stone doors in the side of the hill."""
-    c.box(0, 13, 0, 46, 26, -6, 25, STONE_, ROCK)
+    # A thick rock arch, with the visual tunnel behind its inner rim.
+    cave_arch(c)
+    c.box(0, 13.0, 0, 15.0, 1.0, 2.2, 21.5, (0.027, 0.033, 0.024), ROCK)
+    for side in (-1, 1):
+        for x, y, r in ((21,5,6.9),(28,10,8.5),(34,8,6),(21,13,7),(25,20,7),(38,20,8)):
+            z=c.at(side*x,y)
+            c.boulder(side*x,y,r,z-r*.5,(0.205,0.225,0.185))
+
     # A paved landing between the water and the doors.
     edge = [(-17, 1), (-17, -26), (-11, -34), (11, -34), (17, -26), (17, 1)]
     c.prism(edge, LEVEL - 4, 2.2, STONE_, ASHLAR, top_color=LIGHT, top_kind=PAVING)
@@ -158,8 +311,12 @@ def gates(c):
         elven.rail(c, [(side * 5, -33.4), (side * 11, -33.4), (side * 16.4, -25.8), (side * 16.4, -3)][::side], 2.2, LIGHT)
     for k in range(3):
         elven.gate(c, 0, -3.2 + 1.5 * k, 2.2, SOUTH, 15 - 2.0 * k, 20 - 1.8 * k, 1.8, np.asarray(LIGHT) * (1 - 0.1 * k))
-    c.window(0, 0, 2.2, SOUTH, 12, 17.5, color=(0.030, 0.026, 0.020), frame=0, out=0.2, pointed=True)
-    c.window(0, 0, 2.2, SOUTH, 5.4, 10, color=(0.36, 0.17, 0.045), frame=0, out=0.3, pointed=True, glow=True)
+    # Real lantern posts recessed into the tunnel instead of a flat glowing
+    # window painted on the rear wall.
+    c.box(0, 5.0, 0, 14.5, 15.0, 1.65, 2.2, STONE_, PAVING)
+    for side in (-1, 1):
+        for depth in (1.3, 7.5):
+            lantern(c, side*5.8,depth,2.2,3.0,.43,AMBER)
     for side in (-1, 1):
         # Leaves of the doors, one slab of stone each, stand ajar.
         a = SOUTH + side * 0.95
@@ -177,9 +334,9 @@ def gates(c):
         for y in (-8, -17, -25.5):
             lantern(c, side * 13.2, y, 2.2, 3.4, 0.55, AMBER)
         # Antlers of a great hart crown the gate.
-        bough(c, [(side * 0.8, -5, 25), (side * 4, -5.6, 28), (side * 6.6, -5.4, 32.5), (side * 6.0, -5, 38)], 0.62, 0.12, elven.GILT)
-        for u, z0, dx, up in ((3.2, 27.2, 0.6, 5.0), (5.4, 30.0, 3.6, 3.8), (6.7, 33.2, 3.4, 4.0)):
-            c.tube([(side * u, -5.5, z0), (side * (u + dx * 0.6), -5.7, z0 + up * 0.45), (side * (u + dx), -5.5, z0 + up)], 0.36, elven.GILT, PLASTER, 5, r1=0.06)
+        bough(c, [(side * 0.8, -5, 25), (side * 3.2, -5.6, 27), (side * 4.7, -5.4, 29.5), (side * 4.6, -5, 32.5)], 0.44, 0.08, elven.GILT)
+        for u, z0, dx, up in ((2.7, 26.7, 0.6, 2.7), (4.0, 28.2, 2.2, 2.2), (4.7, 30.2, 1.9, 1.8)):
+            c.tube([(side * u, -5.5, z0), (side * (u + dx * 0.6), -5.7, z0 + up * 0.45), (side * (u + dx), -5.5, z0 + up)], 0.23, elven.GILT, PLASTER, 5, r1=0.045)
     c.blob(0, -5, 25.2, 1.5, elven.GILT, PLASTER, 1.35, 0, 4, 8, base=-1)
     c.bridge((0, -33, 2.0), (0, -90, 2.4), 6.4, 1.5, STONE_, 1, 3.4, 0, foot=LEVEL - 4, pier=3)
     t = np.linspace(0, 1, 15)
@@ -189,11 +346,10 @@ def gates(c):
         elven.rail(c, line[::side], level[::side], LIGHT)
         c.lathe(side * 4.6, -91.5, [(1.5, -2), (1.2, 3), (0.9, 6.5), (1.3, 7.4), (0, 7.4)], LIGHT, ASHLAR, 8, flat=True)
         c.blob(side * 4.6, -91.5, 8.4, 0.75, AMBER, GLOW, 1.4, 0, 4, 6, base=-1)
-    for x, z in ((-34, 17), (36, 20), (-52, 28), (-30, 33), (30, 35), (56, 12), (-74, 14), (78, 26), (-98, 24)):
-        ys = np.arange(-70, 130, 1.0)
-        above = np.nonzero(c.height(np.full(len(ys), float(x)), ys) > z)[0]
-        if len(above):
-            elven.loggia(c, x, ys[above[0]] - 1.2, z, SOUTH, 6.4, 5.4, LIGHT, deep=16, lit=(0.62, 0.34, 0.09))
+    # Small lantern recesses at the level of the landing, not windows pasted
+    # onto the hillside. The lit cave mouth remains the focus of the approach.
+    for x in (-16.0, 16.0):
+        c.window(x, -4.8, 3.1, SOUTH, 1.4, 2.6, color=(0.52, 0.25, 0.06), frame=0.2, out=0.25, glow=True, pointed=True)
 
 
 def barrel(c, x, y, z, a, size=1.0, up=False, wood=(0.225, 0.140, 0.070)):
@@ -222,7 +378,13 @@ def water_gate(c):
     """The low arch where the cellar stream leaves the hill, and the bay where the barrels are gathered."""
     rng = c.rng
     x, y = 166.0, -20.0
-    c.box(x, y + 13, 0, 24, 22, LEVEL - 4, 9, STONE_, ROCK)
+    # The water gate is recessed between natural outcrops. A dark backdrop
+    # lies behind the barred opening instead of filling the arch.
+    c.box(x, y + 6, 0, 12, 1.2, LEVEL - 4, 8.5, (0.025, 0.031, 0.023), ROCK)
+    for side in (-1,1):
+        for dx, dy, r in ((10,3,5.2),(14,8,7.5),(17,12,8)):
+            px,py=x+side*dx,y+dy
+            c.boulder(px,py,r,c.at(px,py)-1.5,(0.19,0.205,0.18))
     c.arch(x, y, SOUTH, 8.4, 8.6, 5, 19, 12.5, LEVEL - 2.6, STONE_, ASHLAR)
     c.window(x, y + 2.2, LEVEL - 2, SOUTH, 8.2, 8, color=(0.010, 0.011, 0.011), frame=0, out=0)
     # The portcullis hangs half raised.
@@ -445,7 +607,7 @@ def forest_folk(c):
         for u, v in ((6.2, -30), (6.2, -36)):
             guard(c, s * u, v, c.at(s * u, v) + 0.1, -NORTH, (0.12, 0.20, 0.07))
     k = int(np.argmin(np.abs(PATH[:, 1] + 100)))
-    for n in range(13):
+    for n in range(12):
         # Bound in a line, each with an Elf at his side.
         m = k + n // 2
         p = PATH[m] + (PATH[m + 1] - PATH[m]) * (0.5 * (n % 2))

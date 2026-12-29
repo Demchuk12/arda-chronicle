@@ -216,8 +216,14 @@ export class AtlasMap {
     this.atlas().places.map((p) => {
       const fortress = p.slug === 'barad-dur' || p.slug === 'black-gate';
       const intact = existsAt(p.exists, this.date());
+      const dolGuldur = p.slug === 'dol-guldur';
+      const beforeShadow = compareDates(this.date(), { era: 'TA', year: 1050 }) < 0;
+      const afterMirkwood = compareDates(this.date(), { era: 'TA', year: 3020 }) >= 0;
+      const guldurRuined = dolGuldur && afterMirkwood;
+      const guldurBeforeShadow = dolGuldur && beforeShadow;
       const remains =
-        RUINS.has(p.slug) && !intact && compareDates(this.date(), { era: 'TA', year: 1 }) >= 0;
+        guldurRuined ||
+        (RUINS.has(p.slug) && !intact && compareDates(this.date(), { era: 'TA', year: 1 }) >= 0);
       const ithil = p.slug === 'minas-morgul' && compareDates(this.date(), ITHIL_TAKEN) < 0;
       const werewolves =
         p.slug === 'tol-sirion' &&
@@ -225,17 +231,28 @@ export class AtlasMap {
         compareDates(this.date(), TOL_SIRION_FREED) < 0;
       return {
         ...p,
-        name: werewolves
-          ? NAMES['tol-sirion'].aliases[1].uk
-          : ithil
-            ? NAMES['minas-morgul'].aliases[0].uk
-            : p.name,
+        name:
+          dolGuldur && (guldurBeforeShadow || guldurRuined)
+            ? NAMES['dol-guldur'].aliases[0].uk
+            : p.slug === 'mirkwood' && beforeShadow
+              ? NAMES.mirkwood.aliases[1].uk
+              : p.slug === 'mirkwood' && afterMirkwood
+                ? NAMES.mirkwood.aliases[3].uk
+                : p.slug === 'mirkwood-mountains' && beforeShadow
+                  ? NAMES['mirkwood-mountains'].aliases[0].uk
+                  : werewolves
+                    ? NAMES['tol-sirion'].aliases[1].uk
+                    : ithil
+                      ? NAMES['minas-morgul'].aliases[0].uk
+                      : p.name,
         art: ithil ? 'minas-ithil' : remains && !fortress ? p.slug + '-ruins' : p.slug,
         remains,
         fortress,
         shown: (intact && (!this.lamps() || !!p.exists)) || remains,
         illustrated:
           SETTLEMENTS.has(p.slug) &&
+          !guldurBeforeShadow &&
+          !guldurRuined &&
           (p.slug !== 'lorien' || compareDates(this.date(), GALADHRIM) >= 0),
         size: p.slug === 'osgiliath' || fortress ? 24 : 12,
         labelX: p.side === 'end' ? p.x - LABEL_GAP : p.x + LABEL_GAP,
@@ -252,6 +269,9 @@ export class AtlasMap {
               !p.shown ||
               (p.slug !== this.selected() &&
                 (p.selectedOnly ||
+                  // The model route points to the later halls, not Oropher's early settlements.
+                  (p.slug === 'woodland-realm' &&
+                    compareDates(this.date(), { era: 'TA', year: 1050 }) < 0) ||
                   (p.near && !this.closeView()) ||
                   (p.local && !this.localView()))),
           )

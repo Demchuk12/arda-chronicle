@@ -19,6 +19,7 @@ import type { ModelAsset } from '../../config/modelled-places';
 import {
   historicalComparisons,
   historicalPoster,
+  historicalPortraitPoster,
   type HistoricalModelState,
 } from '../../config/historical-views';
 
@@ -68,10 +69,13 @@ export class ModelViewer implements OnChanges {
   );
   protected readonly portraitPoster = computed(() => {
     const model = this.model();
+    if (model.kind !== 'city') return;
+    const viewId = this.view().id;
     return (
-      model.kind === 'city' &&
-      model.portraitPoster &&
-      !historicalPoster(model.slug, { viewId: this.view().id, label: '' })
+      historicalPortraitPoster(model.slug, viewId) ??
+      (model.portraitPoster && !historicalPoster(model.slug, { viewId, label: '' })
+        ? 'models/' + model.slug + '.portrait.webp'
+        : undefined)
     );
   });
 

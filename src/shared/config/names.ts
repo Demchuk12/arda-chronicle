@@ -242,7 +242,42 @@ export const NAMES = {
   'grey-mountains': { uk: 'Сірі гори', original: 'Grey Mountains' },
   'withered-heath': { uk: 'Суха Пустка', original: 'Withered Heath' },
   forodwaith: { uk: 'Фородвайт', original: 'Forodwaith' },
-  'mirkwood-mountains': { uk: 'Гори Лихолісся', original: 'Mountains of Mirkwood' },
+  mirkwood: {
+    uk: 'Лихолісся',
+    original: 'Mirkwood',
+    aliases: [
+      { uk: 'Морок-ліс', original: 'Mirkwood' },
+      { uk: 'Зеленолісся', original: 'Greenwood the Great' },
+      { uk: 'Ерін-Ґален', original: 'Eryn Galen' },
+      { uk: 'Ерін-Ласґален', original: 'Eryn Lasgalen' },
+    ],
+  },
+  'mirkwood-mountains': {
+    uk: 'Гори Лихолісся',
+    original: 'Mountains of Mirkwood',
+    aliases: [{ uk: 'Емін-Дуїр', original: 'Emyn Duir' }],
+  },
+  'forest-river': { uk: 'Лісова річка', original: 'Forest River' },
+  'enchanted-river': { uk: 'Зачарована річка', original: 'Enchanted River' },
+  'enchanted-ferry': {
+    uk: 'Переправа через Зачаровану річку',
+    original: 'Enchanted River crossing',
+  },
+  'forest-gate': { uk: 'Лісова брама', original: 'Forest Gate' },
+  'elf-path': { uk: 'Ельфійська стежка', original: 'Elf-path' },
+  'old-forest-road': {
+    uk: 'Стара Лісова дорога',
+    original: 'Old Forest Road',
+    aliases: [{ uk: 'Мен-і-Науґрім', original: 'Men-i-Naugrim' }],
+  },
+  'long-marshes': { uk: 'Довгі Болота', original: 'Long Marshes' },
+  'east-bight': { uk: 'Східна Лука', original: 'East Bight' },
+  'forest-narrows': { uk: 'Лісова вузина', original: 'Narrows of the Forest' },
+  'east-lorien': { uk: 'Східний Лорієн', original: 'East Lórien' },
+  'woodmen-lands': {
+    uk: 'Землі беорнінґів і лісовиків',
+    original: 'Lands of the Beornings and Woodmen',
+  },
   rhovanion: { uk: 'Рованіон', original: 'Rhovanion' },
   'brown-lands': { uk: 'Бурі Землі', original: 'Brown Lands' },
   wold: { uk: 'Волд', original: 'The Wold' },
@@ -419,7 +454,11 @@ export const NAMES = {
     original: 'Field of Celebrant',
     aliases: [{ uk: 'Парт Келебрант', original: 'Parth Celebrant' }],
   },
-  'dol-guldur': { uk: 'Дол Ґулдур', original: 'Dol Guldur' },
+  'dol-guldur': {
+    uk: 'Дол Ґулдур',
+    original: 'Dol Guldur',
+    aliases: [{ uk: 'Амон-Ланк', original: 'Amon Lanc' }],
+  },
   fangorn: { uk: 'Фанґорн', original: 'Fangorn' },
   isengard: {
     uk: 'Ізенґард',
@@ -540,7 +579,10 @@ export const NAMES = {
   'woodland-realm': {
     uk: 'Лісове королівство',
     original: 'Woodland Realm',
-    aliases: [{ uk: 'Північне Лихолісся', original: 'Northern Mirkwood' }],
+    aliases: [
+      { uk: 'Північне Лихолісся', original: 'Northern Mirkwood' },
+      { uk: 'Палати Трандуїла', original: 'Elvenking’s Halls' },
+    ],
   },
 
   'ost-in-edhil': {
@@ -739,6 +781,34 @@ export const NAMES = {
   'event-treegarth-of-orthanc': {
     uk: 'Сад Ортанка передано ентам',
     original: 'Treegarth of Orthanc granted to the Ents',
+  },
+  'event-shadow-greenwood': { uk: 'Тінь над Зеленоліссям', original: 'Shadow falls on Greenwood' },
+  'event-wise-dol-guldur': {
+    uk: 'Мудрі довідуються про силу в Дол Ґулдурі',
+    original: 'The Wise discover the power in Dol Guldur',
+  },
+  'event-watchful-peace': {
+    uk: 'Початок Пильного миру',
+    original: 'Beginning of the Watchful Peace',
+  },
+  'event-watchful-peace-end': { uk: 'Кінець Пильного миру', original: 'End of the Watchful Peace' },
+  'event-gandalf-dol-guldur': {
+    uk: 'Ґандальф викриває Некроманта',
+    original: 'Gandalf discovers the Necromancer',
+  },
+  'event-white-council-dol-guldur': {
+    uk: 'Біла Рада нападає на Дол Ґулдур',
+    original: 'White Council attacks Dol Guldur',
+  },
+  'event-nazgul-dol-guldur': {
+    uk: 'Назґули в Дол Ґулдурі',
+    original: 'Nazgûl return to Dol Guldur',
+  },
+  'event-battle-under-trees': { uk: 'Битва під деревами', original: 'Battle under the trees' },
+  'event-fall-dol-guldur': { uk: 'Падіння Дол Ґулдуру', original: 'Fall of Dol Guldur' },
+  'event-eryn-lasgalen': {
+    uk: 'Ерін-Ласґален: очищення й поділ лісу',
+    original: 'Eryn Lasgalen: cleansing and division',
   },
   'event-quest-of-erebor': { uk: 'Похід до Еребору', original: 'Quest of Erebor' },
   'event-council-of-elrond': { uk: 'Рада в Елронда', original: 'Council of Elrond' },

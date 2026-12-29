@@ -18,7 +18,9 @@ export function hasHistoricalViews(slug: string): boolean {
     slug === 'isengard' ||
     slug === 'pelargir' ||
     slug === 'umbar' ||
-    slug === 'grey-havens'
+    slug === 'grey-havens' ||
+    slug === 'dol-guldur' ||
+    slug === 'woodland-realm'
   );
 }
 
@@ -37,7 +39,67 @@ export function historicalModelState(
           : 'Мітлонд наприкінці Третьої епохи; прощання біля корабля — 29 вересня 3021 року';
     return { viewId: 'whole', label, representative: true };
   }
+  if (slug === 'woodland-realm') {
+    return {
+      viewId: 'whole',
+      label:
+        'Палати Трандуїла наприкінці Третьої епохи; сцени з ґномами та бочками — осінь 2941 року',
+      representative: true,
+    };
+  }
   if (!date || !hasHistoricalViews(slug)) return;
+  if (slug === 'dol-guldur') {
+    const hill = {
+      viewId: 'amon-lanc',
+      label: 'Амон Ланк до появи тіні: давній лисий пагорб, без пізнішої твердині',
+    };
+    const fortress = { viewId: 'whole', label: 'Дол Ґулдур наприкінці Третьої епохи' };
+    const ruins = {
+      viewId: 'ruins',
+      label: 'Руїни Дол Ґулдура: реконструкція після руйнування мурів 3019 року',
+    };
+    if (date.era === 'SA') return hill;
+    if (date.era === 'FO') return ruins;
+    if (date.era !== 'TA') return;
+    if (date.year < 1050) return hill;
+    if (date.year < 1100) {
+      return {
+        ...fortress,
+        label:
+          'Близько 1050 року на ліс упала тінь: точна дата спорудження твердині невідома, показано пізніший вигляд',
+        representative: true,
+      };
+    }
+    if (date.year >= 2063 && date.year < 2460) {
+      return {
+        ...fortress,
+        label:
+          'Саурон полишив Дол Ґулдур; вигляд у час його відсутності не описано, показано пізню реконструкцію',
+        representative: true,
+      };
+    }
+    if (date.year >= 2941 && date.year < 2951) {
+      return {
+        ...fortress,
+        label:
+          'Після нападу Білої Ради й до повернення назґулів: вигляд не описано, показано пізню реконструкцію',
+        representative: true,
+      };
+    }
+    if (date.year === 3019) {
+      return {
+        ...fortress,
+        label:
+          'Рік падіння Дол Ґулдура: порівняйте міцну твердиню й відкриті руїни після руйнування',
+      };
+    }
+    if (date.year > 3019) return ruins;
+    return {
+      ...fortress,
+      label: 'Пізня реконструкція твердині; точний вигляд у вибраному році невідомий',
+      representative: true,
+    };
+  }
   if (slug === 'isengard') {
     // The annual atlas cannot distinguish the Ents' March attack from the
     // Treegarth seen by the travellers in August of the same year. The
@@ -163,6 +225,24 @@ export function historicalComparisons(slug: string): readonly HistoricalComparis
           views: ['whole', 'bridge', 'tower', 'gate', 'flowers', 'crossroads', 'cirith-ungol'],
         },
       ];
+    case 'dol-guldur':
+      return [
+        {
+          label: 'Амон Ланк · до тіні',
+          viewId: 'amon-lanc',
+          views: ['amon-lanc', 'amon-lanc-summit'],
+        },
+        {
+          label: 'Дол Ґулдур · твердиня',
+          viewId: 'whole',
+          views: ['whole', 'keep', 'ravine', 'walls', 'pits'],
+        },
+        {
+          label: 'Після падіння · руїни',
+          viewId: 'ruins',
+          views: ['ruins', 'ruins-pits', 'ruins-walls'],
+        },
+      ];
     case 'isengard':
       return [
         {
@@ -194,6 +274,11 @@ export function historicalComparisons(slug: string): readonly HistoricalComparis
 /** Alternate state posters are rendered from their actual camera stop. */
 export function historicalPoster(slug: string, state?: HistoricalModelState): string | undefined {
   const id = state?.viewId;
+  if (slug === 'dol-guldur') {
+    if (id === 'amon-lanc' || id?.startsWith('amon-lanc-'))
+      return 'models/dol-guldur.amon-lanc.webp';
+    if (id === 'ruins' || id?.startsWith('ruins-')) return 'models/dol-guldur.ruins.webp';
+  }
   if (slug === 'isengard') {
     if (id === 'green' || id?.startsWith('green-')) return 'models/isengard.green.webp';
     if (id === 'flooded' || id?.startsWith('flooded-')) return 'models/isengard.flooded.webp';
@@ -207,6 +292,18 @@ export function historicalPoster(slug: string, state?: HistoricalModelState): st
     (slug === 'utumno' && id === 'after')
   ) {
     return `models/${slug}.${id}.webp`;
+  }
+  return;
+}
+
+/** Phone compositions are independently rendered where a historical state has a dedicated one. */
+export function historicalPortraitPoster(slug: string, viewId: string): string | undefined {
+  if (slug !== 'dol-guldur') return;
+  if (viewId === 'amon-lanc' || viewId.startsWith('amon-lanc-')) {
+    return 'models/dol-guldur.amon-lanc.portrait.webp';
+  }
+  if (viewId === 'ruins' || viewId.startsWith('ruins-')) {
+    return 'models/dol-guldur.ruins.portrait.webp';
   }
   return;
 }

@@ -28,6 +28,15 @@ import {
   GONDOR_RIVERS,
 } from './southern-gondor';
 import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
+import {
+  MIRKWOOD_FORESTS,
+  MIRKWOOD_RIVERS,
+  MIRKWOOD_ROADS,
+  MIRKWOOD_RANGES,
+  MIRKWOOD_REALMS,
+  MIRKWOOD_LABELS,
+  MIRKWOOD_JUNCTIONS,
+} from './mirkwood';
 import { HARROWDALE_ROADS } from './rohan-highlands';
 import { DEEPING_APPROACH, DEEPING_STREAM, DEEPING_LABEL } from './helm-highlands';
 import { DURIN_APPROACH, SIRANNON, SIRANNON_LABEL } from './moria-passages';
@@ -200,6 +209,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     GONDOR_CROSSINGS_ROAD,
     ...HARROWDALE_ROADS,
+    ...MIRKWOOD_ROADS,
     DEEPING_APPROACH,
     DURIN_APPROACH,
     ISENGARD_ROAD,
@@ -243,6 +253,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
   ],
   realms: [
     ...NORTHERN_REALMS,
+    ...MIRKWOOD_REALMS,
     {
       id: 'rohan',
       d:
@@ -304,13 +315,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'M957 404 Q982 427 1012 410 T1072 408 Q1115 433 1166 410 ' +
         'M978 546 Q991 530 1000 538 T1027 544 Q1042 539 1058 552 T1101 554 Q1116 557 1136 542 Q1146 532 1153 535 C1164 540 1162 526 1171 532 L1180 535',
     },
-    {
-      id: 'forest-river',
-      width: 2.4,
-      d:
-        'M1360 73 Q1344 112 1377 140 T1409 208 Q1440 224 1454 208 T1516 216 L1548 224 ' +
-        'M1304 215 Q1341 192 1359 211 T1409 208',
-    },
+    ...MIRKWOOD_RIVERS,
     ...GONDOR_RIVERS,
     // Unnamed Forlindon stream shown on Tolkien’s map at Forlond.
     {
@@ -388,7 +393,9 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       id: 'anduin',
       d:
         'M1085 -30 C1067 52 1129 94 1117 168 S1131 242 1141 296 ' +
-        'C1155 333 1141 378 1166 410 Q1177 420 1171 431 T1174 450 ' +
+        'C1148 314.5 1148 335 ' +
+        MIRKWOOD_JUNCTIONS.anduinBridge +
+        ' C1150.75 374.75 1153.5 394 1166 410 Q1177 420 1171 431 T1174 450 ' +
         'C1183 459 1164 472 1171 483 S1163 499 1172 511 Q1184 518 1178 525 T1180 535 ' +
         'C1185 545 1173 550 1183 558 S1189 574 1181 579 Q1174 584 1180 591 ' +
         'C1188 602 1175 605 1179 615 S1173 626 1178 634 Q1186 643 1183 652 ' +
@@ -481,6 +488,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...BELERIAND_RANGES,
     ...WEST_RANGES,
     ...GONDOR_RANGES,
+    ...MIRKWOOD_RANGES,
     {
       id: 'angmar',
       size: 13,
@@ -788,90 +796,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         [2059, 492],
       ],
     },
-    {
-      id: 'greenwood',
-      points: [
-        [1370, 165],
-        [1399, 170],
-        [1355, 191],
-        [1382, 194],
-        [1411, 200],
-        [1438, 212],
-        [1334, 216],
-        [1360, 222],
-        [1392, 220],
-        [1421, 228],
-        [1452, 235],
-        [1320, 241],
-        [1349, 249],
-        [1378, 249],
-        [1425, 251],
-        [1461, 261],
-        [1311, 266],
-        [1337, 274],
-        [1370, 275],
-        [1402, 269],
-        [1430, 279],
-        [1453, 287],
-        [1482, 287],
-        [1301, 294],
-        [1330, 303],
-        [1363, 302],
-        [1390, 295],
-        [1421, 306],
-        [1459, 317],
-        [1487, 315],
-        [1290, 324],
-        [1317, 329],
-        [1349, 333],
-        [1380, 325],
-        [1409, 334],
-        [1441, 342],
-        [1474, 349],
-        [1496, 359],
-        [1295, 351],
-        [1331, 361],
-        [1364, 362],
-        [1394, 360],
-        [1424, 367],
-        [1455, 369],
-        [1480, 385],
-        [1287, 380],
-        [1316, 388],
-        [1349, 391],
-        [1381, 386],
-        [1409, 393],
-        [1443, 397],
-        [1465, 416],
-        [1291, 409],
-        [1324, 419],
-        [1360, 420],
-        [1390, 420],
-        [1422, 427],
-        [1450, 443],
-        [1280, 435],
-        [1305, 446],
-        [1340, 448],
-        [1370, 451],
-        [1404, 450],
-        [1428, 468],
-        [1279, 467],
-        [1319, 474],
-        [1352, 478],
-        [1381, 483],
-        [1407, 490],
-        [1260, 492],
-        [1291, 503],
-        [1323, 503],
-        [1361, 508],
-        [1387, 519],
-        [1297, 530],
-        [1334, 529],
-        [1359, 541],
-        [1310, 550],
-        [1337, 563],
-      ],
-    },
+    ...MIRKWOOD_FORESTS,
     {
       // Its eaves stop short of Isengard and the Fords of Isen.
       id: 'fangorn',
@@ -1013,8 +938,17 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
       x: 1360,
       y: 385,
       kind: 'feature',
-      exists: span(at('TA', 1050)),
+      exists: span(at('TA', 1050), at('TA', 3019)),
     },
+    {
+      id: 'eryn-lasgalen',
+      text: 'Ерін-Ласґален',
+      x: 1360,
+      y: 385,
+      kind: 'feature',
+      exists: span(at('TA', 3020)),
+    },
+    ...MIRKWOOD_LABELS,
     { id: 'anduin', text: 'Андуїн', x: 1217, y: 721, kind: 'detail' },
     { id: 'celebrant', text: 'Келебрант', x: 1106, y: 640, kind: 'local' },
     { id: 'limlight', text: 'Лімлайт', x: 1066, y: 719, kind: 'local' },

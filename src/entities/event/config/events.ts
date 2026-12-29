@@ -270,6 +270,26 @@ export const EVENTS: readonly ChronicleEvent[] = [
     ],
   },
   {
+    slug: 'event-shadow-greenwood',
+    name: NAMES['event-shadow-greenwood'],
+    date: at('TA', 1050),
+    placeSlug: 'dol-guldur',
+    summary:
+      'Близько цього року тінь поширилася із південно-західного краю [[mirkwood|Зеленолісся]]. Ліс стали називати Лихоліссям; точний рік спорудження твердині не відомий.',
+    figures: [],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 1050)' }],
+  },
+  {
+    slug: 'event-wise-dol-guldur',
+    name: NAMES['event-wise-dol-guldur'],
+    date: at('TA', 1100),
+    placeSlug: 'dol-guldur',
+    summary:
+      'Мудрі довідалися про лиху силу, що оселилася у [[dol-guldur|Дол Ґулдурі]], й гадали, що це один із назґулів. Ім’я Саурона тоді лишалося невідомим.',
+    figures: [],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 1100)' }],
+  },
+  {
     slug: 'event-rise-of-angmar',
     name: NAMES['event-rise-of-angmar'],
     date: at('TA', 1300),
@@ -379,6 +399,25 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'lotr-appendices', section: 'Додаток А, част. I (iv) «Ґондор»' }],
   },
   {
+    slug: 'event-watchful-peace',
+    name: NAMES['event-watchful-peace'],
+    date: at('TA', 2063),
+    placeSlug: 'dol-guldur',
+    summary:
+      '[[gandalf|Ґандальф]] вирушив до Дол Ґулдуру, але Некромант утік на схід. Почався Пильний мир; точний стан покинутої твердині не описано.',
+    figures: ['gandalf', 'sauron'],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2063)' }],
+  },
+  {
+    slug: 'event-watchful-peace-end',
+    name: NAMES['event-watchful-peace-end'],
+    date: at('TA', 2460),
+    placeSlug: 'dol-guldur',
+    summary: '[[sauron|Саурон]] повернувся з більшою силою до Дол Ґулдуру. Пильний мир закінчився.',
+    figures: ['sauron'],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2460)' }],
+  },
+  {
     slug: 'event-oath-of-eorl',
     name: NAMES['event-oath-of-eorl'],
     date: at('TA', 2510),
@@ -400,6 +439,16 @@ export const EVENTS: readonly ChronicleEvent[] = [
     sources: [{ book: 'lotr-appendices', section: 'Додатки А і Б (ТЕ 2759)' }],
   },
   {
+    slug: 'event-gandalf-dol-guldur',
+    name: NAMES['event-gandalf-dol-guldur'],
+    date: at('TA', 2850),
+    placeSlug: 'dol-guldur',
+    summary:
+      'Ґандальф знову проник до [[dol-guldur|Дол Ґулдуру]], викрив Некроманта як Саурона та отримав від помираючого Траїна мапу й ключ Еребору.',
+    figures: ['gandalf', 'sauron'],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2850)' }],
+  },
+  {
     slug: 'event-quest-of-erebor',
     name: NAMES['event-quest-of-erebor'],
     date: at('TA', 2941),
@@ -410,6 +459,26 @@ export const EVENTS: readonly ChronicleEvent[] = [
     artifacts: ['one-ring', 'sting', 'mithril-coat', 'arkenstone'],
     battleSlug: 'five-armies',
     sources: [{ book: 'hobbit', section: 'Розд. 1–18' }],
+  },
+  {
+    slug: 'event-white-council-dol-guldur',
+    name: NAMES['event-white-council-dol-guldur'],
+    date: at('TA', 2941),
+    placeSlug: 'dol-guldur',
+    summary:
+      'Біла Рада напала на Дол Ґулдур, але Саурон, завчасно підготувавшись, залишив твердиню й згодом повернувся до Мордору.',
+    figures: ['gandalf', 'saruman', 'sauron'],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2941)' }],
+  },
+  {
+    slug: 'event-nazgul-dol-guldur',
+    name: NAMES['event-nazgul-dol-guldur'],
+    date: at('TA', 2951),
+    placeSlug: 'dol-guldur',
+    summary:
+      'Саурон відрядив трьох назґулів до [[dol-guldur|Дол Ґулдуру]]. У пізні роки Третьої епохи фортеця знову стала джерелом загрози.',
+    figures: ['sauron'],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 2951)' }],
   },
   {
     slug: 'event-isengard-fortified',
@@ -488,6 +557,16 @@ export const EVENTS: readonly ChronicleEvent[] = [
     ],
   },
   {
+    slug: 'event-battle-under-trees',
+    name: NAMES['event-battle-under-trees'],
+    date: at('TA', 3019),
+    placeSlug: 'woodland-realm',
+    summary:
+      '15 березня сили Дол Ґулдуру напали на Лісове королівство. Після тривалої битви під деревами й пожеж у лісі Трандуїл здобув перемогу.',
+    figures: [],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 3019)' }],
+  },
+  {
     slug: 'event-ring-destroyed',
     name: NAMES['event-ring-destroyed'],
     date: at('TA', 3019),
@@ -498,6 +577,26 @@ export const EVENTS: readonly ChronicleEvent[] = [
     artifacts: ['one-ring'],
     battleSlug: 'morannon',
     sources: [{ book: 'lotr-rotk', section: 'кн. VI, розд. 3 «Судна гора»' }],
+  },
+  {
+    slug: 'event-fall-dol-guldur',
+    name: NAMES['event-fall-dol-guldur'],
+    date: at('TA', 3019),
+    placeSlug: 'dol-guldur',
+    summary:
+      '28 березня Келеборн переправився з військом через Андуїн і розпочав напад. Ґаладріель повалила мури й відкрила підземелля, а ліс очистили. Точний день завершення невідомий.',
+    figures: ['galadriel'],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 3019)' }],
+  },
+  {
+    slug: 'event-eryn-lasgalen',
+    name: NAMES['event-eryn-lasgalen'],
+    date: at('TA', 3019),
+    placeSlug: 'mirkwood',
+    summary:
+      '6 квітня Келеборн і Трандуїл зустрілися посеред очищеного лісу та назвали його Ерін-Ласґален. Північ до Емін-Дуїр лишилася Трандуїлові, південь нижче Вузини дістався Східному Лорієну, а середина — беорнінґам і лісовикам.',
+    figures: [],
+    sources: [{ book: 'lotr-appendices', section: 'Додаток Б (ТЕ 3019)' }],
   },
   {
     slug: 'event-coronation-elessar',
