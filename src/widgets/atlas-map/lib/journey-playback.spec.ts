@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CameraKeyframe, WorldTransition } from '@entities/atlas';
+import { SMAUG_ATTACK, type CameraKeyframe, type WorldTransition } from '@entities/atlas';
 import { Journey, type SceneCaption } from './journey';
 import type { Relief } from './relief';
 import { MAX_VISUAL_STEP } from './journey-timing';
@@ -129,6 +129,47 @@ describe('rendered journey continuity', () => {
     journey.redraw();
     frame(80);
     expect(painted()[5] - lastTime).toBeCloseTo(0.08);
+  });
+
+  it('replays Smaug forwards, pauses the rendered phase, skips to the same geography, and reverses archivally', async () => {
+    const prior = { era: 'TA', year: 2941 } as const;
+    const next = { era: 'TA', year: 2942 } as const;
+    journey.show(next, prior, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(prepared).toEqual([SMAUG_ATTACK]);
+    expect(painted()[1]).toBe('exile');
+    expect(painted()[2]).toBe('exile');
+    expect(painted()[4]).toBe(SMAUG_ATTACK);
+    frame(120);
+    journey.togglePlayback();
+    const frozen = painted();
+    frame(1000);
+    expect(painted()[3]).toBe(frozen[3]);
+    expect(painted()[5]).toBe(frozen[5]);
+    expect(captions.at(-1)?.paused).toBe(true);
+    journey.skip();
+    await flush();
+    expect(painted()[4]).toBeUndefined();
+    expect(painted()[7]).toEqual(next);
+    expect(captions.at(-1)).toBeNull();
+
+    journey.show(prior, next, visible, () => visible);
+    await flush();
+    frame(16);
+    expect(prepared).toEqual([SMAUG_ATTACK]);
+    expect(painted()[4]).toBeUndefined();
+    expect(captions.at(-1)?.reverse).toBe(true);
+    journey.skip();
+    await flush();
+
+    reduced = true;
+    journey.show(next, prior, visible, () => visible);
+    await flush();
+    expect(prepared).toEqual([SMAUG_ATTACK]);
+    expect(captions.at(-1)).toBeNull();
+    expect(painted()[4]).toBeUndefined();
+    expect(painted()[7]).toEqual(next);
   });
 
   it.each([

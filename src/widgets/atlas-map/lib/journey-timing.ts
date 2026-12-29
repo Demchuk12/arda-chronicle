@@ -1,6 +1,6 @@
 import type { WorldTransition } from '@entities/atlas';
 import { ease } from './atmosphere';
-import { localStageWindow, localSceneFor } from './local-mordor/transition';
+import { localStageWindow, localSceneForTransition } from './local-mordor/transition';
 import { LAMPS_STORY_CHECKPOINTS } from './local-lamps/timing';
 
 /** A long driver/main-thread stall is not an intentional jump in the story. Healthy frames
@@ -106,11 +106,13 @@ export function chapterTiming(
   const baseAction = reverse ? 5200 : Math.round(event.seconds * 1000 * (montage ? 0.78 : 1));
   // Local beats retain their authored time. The actual continental terrain needs a
   // separate visible movement after the close-up, not the last 16% of the local clock.
-  const geographyAt = reverse ? 1 : localStageWindow(localSceneFor(event.to)).exit;
+  const geographyAt =
+    reverse || event.localScene ? 1 : localStageWindow(localSceneForTransition(event)).exit;
   const geographyDuration = reverse ? 0 : montage ? 4500 : 6500;
-  const action = reverse
-    ? baseAction
-    : Math.max(baseAction, Math.round(baseAction * geographyAt + geographyDuration));
+  const action =
+    reverse || event.localScene
+      ? baseAction
+      : Math.max(baseAction, Math.round(baseAction * geographyAt + geographyDuration));
   const hold = 700;
   const restore = final ? 1200 : 0;
   return {
@@ -130,7 +132,7 @@ export function chapterCheckpoints(
   reverse: boolean,
   event?: WorldTransition,
 ): readonly number[] {
-  const sceneId = localSceneFor(event?.to);
+  const sceneId = localSceneForTransition(event);
   const window = localStageWindow(sceneId);
   return [
     timing.lead,
@@ -152,6 +154,10 @@ export function chapterCheckpoints(
           // A second optical cut separates two distant Lamp sites. Paint
           // both impacts and the fully covered edit even on a slow GPU.
           ...(sceneId === 'lamps-local' ? LAMPS_STORY_CHECKPOINTS : []),
+          // Distinguish the intact town, attack passes, fall into the lake and aftermath.
+          ...(sceneId === 'smaug-local'
+            ? [window.reveal, 0.31, 0.43, 0.55, 0.6, 0.64, 0.68, 0.76, window.departure]
+            : []),
           window.exit,
         ].map((phase) => phaseTime(timing, phase))
       : []),

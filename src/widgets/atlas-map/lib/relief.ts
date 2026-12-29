@@ -12,7 +12,7 @@ import { FrameBudget } from './frame-budget';
 import { compactLocalStage } from './local-stage-budget';
 import {
   localStageWindow,
-  localSceneFor,
+  localSceneForTransition,
   OptionalLocalStage,
   type LocalSceneId,
 } from './local-mordor/transition';
@@ -132,6 +132,13 @@ const STAGES: Partial<Record<GeographyState, TerrainWindow>> = {
   exile: { x: -815, y: 425, width: 700, height: 700 },
   renewed: { x: 1290, y: 590, width: 680, height: 680 },
 };
+
+/** Local history has its own detail field, not the similarly dated global Exile chapter. */
+function stageRegion(event: WorldTransition): TerrainWindow | undefined {
+  return event.localScene === 'smaug-local'
+    ? { x: 1390, y: 75, width: 330, height: 330 }
+    : STAGES[event.to];
+}
 
 /** These island landmarks stay in the cinematic scene until the flood reaches them. */
 const NUMENOREAN_CITIES = new Set(['armenelos', 'romenna', 'andunie']);
@@ -362,7 +369,9 @@ export function createRelief(
                   ? (await import('./local-numenor-rise/stage')).createRiseStage
                   : id === 'numenor-local'
                     ? (await import('./local-numenor/stage')).createNumenorStage
-                    : (await import('./local-mordor/stage')).createMordorStage;
+                    : id === 'smaug-local'
+                      ? (await import('./local-smaug/stage')).createSmaugStage
+                      : (await import('./local-mordor/stage')).createMordorStage;
         // A skip, reverse trip or route replacement can arrive during chunk loading.
         if (!current() || disposed) return;
         return create(compactLocalStage(canvas, !!software));
@@ -378,7 +387,7 @@ export function createRelief(
     clearStage();
     clearLocalRequest();
     stage = event.to;
-    const sceneId = localSceneFor(event.to);
+    const sceneId = localSceneForTransition(event);
     if (sceneId) prepareLocalScene(sceneId);
     else clearLocalScene();
     const endpoints = new Set([landOf(event.from), landOf(event.to)]);
@@ -389,7 +398,7 @@ export function createRelief(
       clearTimeout(warmUp);
       warmUp = undefined;
     }
-    const region = STAGES[event.to];
+    const region = stageRegion(event);
     if (!region) return;
     const revision = stageRevision;
     // Let synchronous next-chapter requests enter the scheduler first, and give an already
@@ -410,7 +419,7 @@ export function createRelief(
             },
             'stage',
           );
-        ensureGrove(event.to);
+        if (!event.localScene) ensureGrove(event.to);
       },
       cached ? 180 : 0,
     );
@@ -438,7 +447,7 @@ export function createRelief(
   function openStage(event: WorldTransition, visualTime: number) {
     const from = stage === event.to ? stageFields.get(landOf(event.from)) : undefined;
     const to = stage === event.to ? stageFields.get(landOf(event.to)) : undefined;
-    const region = STAGES[event.to];
+    const region = stageRegion(event);
     if (!from || !to || !region) {
       stageOpened = undefined;
       return;
@@ -827,7 +836,10 @@ export function createRelief(
     veil = 0,
   ) {
     if (disposed) return;
-    uniforms.eventId.value = event ? TRANSITIONS.indexOf(event) + 1 : 0;
+    // The local narrative shares its previous/next terrain. Only the six
+    // original world chapters have cataclysm shader IDs and global effects.
+    const worldEvent = event?.localScene ? undefined : event;
+    uniforms.eventId.value = worldEvent ? TRANSITIONS.indexOf(worldEvent) + 1 : 0;
     // Calm archival flights use the resting geographical material, but their moving camera
     // and cloud cuts still need the animation budget. Ordinary map/plan views have zero tilt.
     const cinematic = !!event || view.tilt > 0.0001 || veil > 0.001;
@@ -846,7 +858,7 @@ export function createRelief(
     delete canvas.dataset['geographyPhase'];
     // Only prepare() for a forward chapter can arm this optional scene.
     // Archival/reduced-motion draws have no event and cannot enter it.
-    const sceneId = localSceneFor(event?.to);
+    const sceneId = localSceneForTransition(event);
     const cutWindow = localStageWindow(sceneId);
     if (!sceneId || localSceneId !== sceneId || phase > cutWindow.clear) {
       if (localScene.state !== 'idle') clearLocalScene();
@@ -869,7 +881,7 @@ export function createRelief(
     }
     const geographyVisible = phase >= cutWindow.clear;
     const geographyAct =
-      !!event && renderedLocal === sceneId && !!sceneId && phase >= cutWindow.exit;
+      !!worldEvent && renderedLocal === sceneId && !!sceneId && phase >= cutWindow.exit;
     if (event && geographyAct) {
       phase = geographyPhase(event, phase);
       canvas.dataset['geographyPhase'] = phase.toFixed(4);
@@ -907,7 +919,7 @@ export function createRelief(
       }
     }
     const sceneAir = atmosphere(from, event ? to : from, phase);
-    const lens = sceneAir.globe > 0 ? undefined : cinematicLens(view, aspect, event, phase);
+    const lens = sceneAir.globe > 0 ? undefined : cinematicLens(view, aspect, worldEvent, phase);
     if (lens) {
       camera = sceneCamera;
       sceneCamera.fov = lens.fov;
@@ -976,10 +988,10 @@ export function createRelief(
     uniforms.veil.value = veil;
     uniforms.meres.value =
       from === 'beleriand' ? 1 - phase : from === 'trees' ? 1 : to === 'trees' ? phase : 0;
-    const earlySurface = beleriandSurface(event ? STATE_DATES[event.from] : date);
+    const earlySurface = beleriandSurface(worldEvent ? STATE_DATES[worldEvent.from] : date);
     uniforms.beleriandScorched.value = +earlySurface.scorched;
     uniforms.hillOfSlain.value = +earlySurface.hillOfSlain;
-    uniforms.ivrinDefiled.value = +(event?.from === 'beleriand' || earlySurface.ivrinDefiled);
+    uniforms.ivrinDefiled.value = +(worldEvent?.from === 'beleriand' || earlySurface.ivrinDefiled);
     uniforms.time.value = time;
     uniforms.phase.value = phase;
     // During the overhead geography act light and clouds must reveal the land.
@@ -991,7 +1003,8 @@ export function createRelief(
     uniforms.lamps.value = sceneAir.lamps;
     uniforms.beacons.value.set(...sceneAir.beacons);
     uniforms.trees.value = sceneAir.trees;
-    uniforms.volcanicActivity.value = visible.has('barad-dur') || event?.to === 'renewed' ? 1 : 0;
+    uniforms.volcanicActivity.value =
+      visible.has('barad-dur') || worldEvent?.to === 'renewed' ? 1 : 0;
     uniforms.tilled.value.set(
       +visible.has('shire'),
       +visible.has('dale'),
@@ -1002,27 +1015,30 @@ export function createRelief(
     uniforms.renewal.value = sceneAir.renewal;
     uniforms.night.value = dark.matches ? 1 : 0;
     // The extra masonry lengths have no draw-call cost in the later ages.
-    lampModels.visible = !geographyAct && (event?.to === 'trees' || (!event && from === 'lamps'));
+    lampModels.visible =
+      !geographyAct && (worldEvent?.to === 'trees' || (!worldEvent && from === 'lamps'));
     treeModels.visible =
       !geographyAct &&
-      (event?.to === 'trees' || event?.to === 'beleriand' || (!event && from === 'trees'));
+      (worldEvent?.to === 'trees' ||
+        worldEvent?.to === 'beleriand' ||
+        (!worldEvent && from === 'trees'));
     plumes.visible =
-      sceneAir.globe <= 0 && veil < 0.6 && (!!event || from === 'lamps' || from === 'trees');
+      sceneAir.globe <= 0 && veil < 0.6 && (!!worldEvent || from === 'lamps' || from === 'trees');
     for (const town of towns)
       town.mesh.visible = tilt > 0 && width < 1350 && visible.has(town.slug);
     for (const city of island)
       city.mesh.visible =
         tilt > 0 &&
         width < 1600 &&
-        (event?.to === 'exile'
+        (worldEvent?.to === 'exile'
           ? phase < 0.82
-          : !event && from === 'numenor' && visible.has(city.slug));
+          : !worldEvent && from === 'numenor' && visible.has(city.slug));
     for (const [state, grove] of groves)
-      grove.visible = tilt > 0 && width < 740 && event?.to === state;
+      grove.visible = tilt > 0 && width < 740 && worldEvent?.to === state;
     tower.visible =
       !geographyAct &&
-      (event
-        ? event.to === 'renewed' || (from === 'numenor' && visible.has('barad-dur'))
+      (worldEvent
+        ? worldEvent.to === 'renewed' || (from === 'numenor' && visible.has('barad-dur'))
         : tilt > 0 && visible.has('barad-dur'));
     // Models would stand out of the clouds that cover a cut.
     // Local miniatures are not curved onto the global sphere; keep them out of the star field.

@@ -1,4 +1,4 @@
-import type { GeographyState } from '@entities/atlas';
+import type { GeographyState, WorldTransition } from '@entities/atlas';
 
 export type LocalSceneId =
   | 'lamps-local'
@@ -6,7 +6,8 @@ export type LocalSceneId =
   | 'wrath-local'
   | 'numenor-rise-local'
   | 'numenor-local'
-  | 'barad-dur-local';
+  | 'barad-dur-local'
+  | 'smaug-local';
 export function localSceneFor(state?: GeographyState): LocalSceneId | undefined {
   if (state === 'trees') return 'lamps-local';
   if (state === 'beleriand') return 'two-trees-local';
@@ -15,6 +16,11 @@ export function localSceneFor(state?: GeographyState): LocalSceneId | undefined 
   if (state === 'exile') return 'numenor-local';
   if (state === 'renewed') return 'barad-dur-local';
   return;
+}
+
+/** Local-only chapters override the geographical lookup without adding a fake world state. */
+export function localSceneForTransition(event?: WorldTransition): LocalSceneId | undefined {
+  return event?.localScene ?? localSceneFor(event?.to);
 }
 
 /** The atlas and the dedicated scene share one fully opaque cloud at each cut.
@@ -47,8 +53,22 @@ export const WRATH_STAGE_WINDOW = {
   clear: 0.68,
 } as const;
 
+/** The lake-town story lingers locally; there is no subsequent continental act. */
+export const SMAUG_STAGE_WINDOW = {
+  approach: 0.11,
+  enter: 0.15,
+  reveal: 0.19,
+  departure: 0.8,
+  exit: 0.84,
+  clear: 0.88,
+} as const;
+
 export function localStageWindow(id?: LocalSceneId): LocalStageWindow {
-  return id === 'wrath-local' ? WRATH_STAGE_WINDOW : LOCAL_STAGE_WINDOW;
+  return id === 'wrath-local'
+    ? WRATH_STAGE_WINDOW
+    : id === 'smaug-local'
+      ? SMAUG_STAGE_WINDOW
+      : LOCAL_STAGE_WINDOW;
 }
 
 const smooth = (a: number, b: number, phase: number) => {

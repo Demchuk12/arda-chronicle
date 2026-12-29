@@ -1,6 +1,6 @@
 import type { CameraKeyframe, GeographyState, WorldTransition } from '@entities/atlas';
 import { blend, flight } from './flight';
-import { localSceneFor, localStageWindow } from './local-mordor/transition';
+import { localSceneForTransition, localStageWindow } from './local-mordor/transition';
 
 /** Actual map heightfield phase at the start of the continental consequence shot.
  * The local reconstruction depicts the disaster; the wide view retraces its
@@ -30,8 +30,8 @@ export const GEOGRAPHY_CAPTIONS: Readonly<Partial<Record<GeographyState, string>
 /** Remap only when the local chapter successfully rendered. With no local
  * scene, the normal global terrain has already been visible continuously. */
 export function geographyPhase(event: WorldTransition, story: number): number {
-  const effect = AFTERMATH[event.to];
-  const { exit, clear } = localStageWindow(localSceneFor(event.to));
+  const effect = event.localScene ? undefined : AFTERMATH[event.to];
+  const { exit, clear } = localStageWindow(localSceneForTransition(event));
   if (!effect || story < exit) return story;
   // Start the consequential motion when the clouds are transparent, rather
   // than spending its first quarter under the exit veil.
@@ -48,8 +48,8 @@ export function geographyFlight(
   phase: number,
 ): CameraKeyframe {
   const original = flight(event, aspect, phase);
-  const effect = AFTERMATH[event.to];
-  const { departure, clear } = localStageWindow(localSceneFor(event.to));
+  const effect = event.localScene ? undefined : AFTERMATH[event.to];
+  const { departure, clear } = localStageWindow(localSceneForTransition(event));
   if (!effect || phase < departure) return original;
   // Leave room below the land for the fixed caption, including on a portrait phone.
   const span = Math.max(effect.span, effect.height * aspect) * 1.1;

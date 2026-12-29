@@ -55,8 +55,10 @@
       [planAvailable]="map.planAvailable()"
       [modelAvailable]="hasModel(p.slug)"
       [planOpen]="map.planOpen()"
+      [storyAvailable]="p.slug === 'esgaroth' && placeVisibleAt(p, date())"
       (planToggle)="map.togglePlan()"
       (descend)="descend(p.slug)"
+      (storyReplay)="replaySmaug()"
       (closed)="clearPlace()"
     />
   }

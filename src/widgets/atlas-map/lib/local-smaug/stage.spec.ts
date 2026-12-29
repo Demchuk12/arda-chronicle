@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { InstancedMesh, PerspectiveCamera, Vector3 } from 'three';
+import { retreatingBoat } from './boats';
+import { smaugShot } from './camera';
+import { breathAt, createSmaugDragon, dragonPosition } from './dragon';
+import { disasterState, FIRE_SITES, ignitionAt, LAKE_IMPACT } from './timing';
+import { createSmaugTown, townPlan } from './town';
+
+describe('Smaug and old Lake-town cinematic', () => {
+  it('reveals a pre-cut bridge, staggered fires, lake impact and cooling aftermath', () => {
+    expect(disasterState(0.19).bridgeCut).toBe(true);
+    expect(disasterState(0.19).burning.every((v) => v === 0)).toBe(true);
+    expect(disasterState(0.43).burning.filter((v) => v > 0.5).length).toBeGreaterThan(2);
+    expect(disasterState(0.55).burning.every((v) => v > 0.6)).toBe(true);
+    expect(disasterState(0.63).wake).toBeGreaterThan(0.9);
+    expect(disasterState(0.79).burning.every((v) => v < 0.07)).toBe(true);
+    expect(ignitionAt(...(FIRE_SITES[0].slice(0, 2) as [number, number]))).toBeLessThan(0.35);
+  });
+
+  it('leaves a round open pool and a physically severed bridge on both budgets', () => {
+    for (const compact of [false, true]) {
+      const p = townPlan(compact);
+      expect(p.homes.length).toBeGreaterThan(70);
+      expect(p.piles.length).toBeGreaterThan(400);
+      expect(p.decks.some((t) => Math.hypot(t.x, t.z) < 25)).toBe(false);
+      expect(p.decks.some((t) => t.x > -218 && t.x < -172 && Math.abs(t.z + 2) < 4)).toBe(false);
+      expect(p.decks.some((t) => t.x <= -218 && Math.abs(t.z + 2) < 4)).toBe(true);
+      expect(p.homes.filter((h) => h.hall)).toHaveLength(1);
+    }
+  });
+
+  it('uses actual moving timber geometry and restores bit-identical pose on reverse scrub', () => {
+    const town = createSmaugTown(true);
+    const meshes = town.root.children.filter((c): c is InstancedMesh => c instanceof InstancedMesh);
+    town.update(0.3, 7.8);
+    const original = meshes.map((m) => Array.from(m.instanceMatrix.array));
+    town.update(0.69, 17.94);
+    expect(Array.from(meshes[0].instanceMatrix.array)).not.toEqual(original[0]);
+    expect(Array.from(meshes[1].instanceMatrix.array)).not.toEqual(original[1]);
+    town.update(0.3, 7.8);
+    expect(meshes.map((m) => Array.from(m.instanceMatrix.array))).toEqual(original);
+    town.dispose();
+    expect(town.root.children).toHaveLength(0);
+  });
+
+  it('flies, directs two flame passes, falls across the old site and sinks', () => {
+    expect(dragonPosition(0.19).y).toBeGreaterThan(80);
+    expect(breathAt(0.31)).toBeGreaterThan(0.8);
+    expect(breathAt(0.43)).toBeGreaterThan(0.8);
+    expect(breathAt(0.54)).toBe(0);
+    const at = dragonPosition(0.614);
+    expect(at.x).toBeCloseTo(LAKE_IMPACT[0]);
+    expect(at.z).toBeCloseTo(LAKE_IMPACT[1]);
+    expect(dragonPosition(0.65).y).toBeLessThan(0);
+    const dragon = createSmaugDragon(true);
+    dragon.update(0.43, 10);
+    expect(dragon.root.visible).toBe(true);
+    dragon.update(0.68, 16);
+    expect(dragon.root.visible).toBe(false);
+    dragon.dispose();
+    expect(dragon.root.children).toHaveLength(0);
+  });
+
+  it('retreats by boats beyond the town without crossing the central pool', () => {
+    for (let i = 0; i < 12; i++) {
+      const start = retreatingBoat(i, 0.19),
+        end = retreatingBoat(i, 0.76);
+      expect(end.x).toBeLessThan(start.x);
+      expect(Math.abs(retreatingBoat(i, 0.43).z)).toBeGreaterThan(133);
+      expect(retreatingBoat(i, 0.43)).toEqual(retreatingBoat(i, 0.43));
+    }
+  });
+
+  it('frames the town and the impact point in landscape and portrait', () => {
+    for (const aspect of [1200 / 700, 480 / 800])
+      for (const phase of [0.19, 0.31, 0.43, 0.55, 0.61, 0.68, 0.76]) {
+        const shot = smaugShot(phase, aspect),
+          camera = new PerspectiveCamera(shot.fov, aspect, 1, 6800);
+        camera.position.set(...shot.position);
+        camera.lookAt(...shot.target);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        for (const point of [
+          [0, 6, 0],
+          [LAKE_IMPACT[0], 0, LAKE_IMPACT[1]],
+        ] as const) {
+          const projected = new Vector3(...point).project(camera);
+          expect(Math.abs(projected.x)).toBeLessThan(1);
+          expect(Math.abs(projected.y)).toBeLessThan(1);
+        }
+      }
+  });
+});

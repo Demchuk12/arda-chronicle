@@ -32,6 +32,18 @@ const LAMPS_NORTH = [
   point(0.33, 289, 140, 580, 0.94, -0.1),
   point(LAMP_SCENE_CUT, 282, 141, 580, 0.89, -0.08),
 ];
+// The local story approaches Esgaroth from the north, then returns to the
+// same lake basin. A low oblique atlas flight is only a framing device;
+// the actual dragon and burning city belong to the dedicated stage.
+const SMAUG_FLIGHT = [
+  point(0, 1542, 195, 270, 0.12),
+  point(0.11, 1542, 215, 150, 0.22),
+  point(0.19, 1540, 216, 115, 0.28),
+  point(0.43, 1540, 216, 115, 0.28),
+  point(0.8, 1540, 216, 115, 0.28),
+  point(0.88, 1543, 225, 190, 0.18),
+  point(1, 1545, 205, 270, 0.08),
+];
 const FLIGHTS: Record<string, readonly Waypoint[]> = {
   // Cut from Illuin (above) to Ormal while the second column is already breaking.
   // Hold the strike and debris, then retreat to see the world change.
@@ -147,7 +159,12 @@ function curve(times: readonly number[], values: readonly number[], t: number) {
 
 /** Camera of a scene at a phase, widened to keep the subject inside the frame. */
 export function flight(event: WorldTransition, aspect: number, phase: number): CameraKeyframe {
-  const path = event.to === 'trees' && phase < LAMP_SCENE_CUT ? LAMPS_NORTH : FLIGHTS[event.to];
+  const path =
+    event.localScene === 'smaug-local'
+      ? SMAUG_FLIGHT
+      : event.to === 'trees' && phase < LAMP_SCENE_CUT
+        ? LAMPS_NORTH
+        : FLIGHTS[event.to];
   const times = path.map((p) => p.at);
   const along = (value: (p: Waypoint) => number) => curve(times, path.map(value), clamp(phase));
   // Waypoint spans reserve a horizontal envelope for phones. On wider screens,

@@ -32,7 +32,12 @@ export function cinematicLens(
   event: WorldTransition | undefined,
   phase: number,
 ): CinematicLens | undefined {
-  if (!event || !['numenor', 'exile', 'renewed', 'trees', 'beleriand'].includes(event.to)) return;
+  if (
+    !event ||
+    event.localScene ||
+    !['numenor', 'exile', 'renewed', 'trees', 'beleriand'].includes(event.to)
+  )
+    return;
   // Finish the flat-earth flight before the sphere appears; its own projection
   // handles the globe's limb. This also gives the reverse journey the same camera.
   const beforeGlobe =

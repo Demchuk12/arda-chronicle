@@ -13,6 +13,14 @@
   @if (modelAvailable() && !planOpen()) {
     <button class="plan-toggle" type="button" (click)="descend.emit()">Спуститися сюди в 3D</button>
   }
+  @if (storyAvailable() && !planOpen()) {
+    <button class="plan-toggle" type="button" (click)="storyReplay.emit()">
+      Переглянути загибель Озерного міста
+    </button>
+    <small class="story-note"
+      >Після сцени — ТЕ 2942. Попередній рік можна повернути кнопкою «Назад».</small
+    >
+  }
   @if (planAvailable()) {
     <button
       class="plan-toggle"

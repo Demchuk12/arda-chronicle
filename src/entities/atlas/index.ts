@@ -8,6 +8,7 @@ export {
   crossing,
   geographyAt,
   TRANSITIONS,
+  SMAUG_ATTACK,
   type GeographyState,
   type CameraKeyframe,
   type WorldTransition,

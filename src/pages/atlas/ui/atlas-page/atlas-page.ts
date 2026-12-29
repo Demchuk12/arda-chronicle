@@ -53,6 +53,7 @@ export class AtlasPage {
   readonly view = input<string>();
 
   protected readonly hasModel = hasModel;
+  protected readonly placeVisibleAt = placeVisibleAt;
   protected readonly hasHistoricalViews = hasHistoricalViews;
   protected readonly atlas = buildAtlas();
   private readonly committed = computed(() => parseDate(this.t()) ?? DEFAULT_DATE);
@@ -155,6 +156,15 @@ export class AtlasPage {
     this.preview.set(undefined);
     this.trip.set({ from, to: date });
     this.update({ t: formatParam(date), place: null, view: null });
+  }
+
+  protected replaySmaug(): void {
+    const selected = this.selectedPlace();
+    if (selected?.slug !== 'esgaroth' || !placeVisibleAt(selected, this.date())) return;
+    const date: ArdaDate = { era: 'TA', year: 2942 };
+    this.preview.set(undefined);
+    this.trip.set({ from: { era: 'TA', year: 2941 }, to: date });
+    this.update({ t: formatParam(date), place: 'esgaroth', view: null }, false);
   }
 
   protected jumpToPlace(hit: PlaceSearchHit): void {
