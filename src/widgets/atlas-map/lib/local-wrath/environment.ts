@@ -86,11 +86,16 @@ function entranceClearing(x: number, z: number) {
 }
 
 function plainHeight(x: number, z: number) {
-  const plain = -7 + 13 * (fractal(x / 220, z / 220) - 0.4) + 6 * (fractal(x / 49, z / 49) - 0.5);
+  const plain =
+    -7 +
+    13 * (fractal(x / 220, z / 220) - 0.4) +
+    6 * (fractal(x / 49, z / 49) - 0.5) +
+    2.8 * (fractal(x / 18.1, z / 23.7) - 0.5);
   // Stable excavated approach in front of the underground entrance, not a
   // fortress sitting on top of the volcano. No terrain collapse under the gate.
   const gate = entranceClearing(x, z);
   const shoulder = 62 * ellipse(x, z, 0, -245, 560, 214, 0) * smooth(-22, -132, z);
+  const sill = 10 * ellipse(x, z, 0, -78, 115, 45, 0) * smooth(-4, -25, z);
   const western = 51 * ellipse(x, z, -485, -202, 300, 103, -0.47);
   const eastern = 43 * ellipse(x, z, 502, -188, 284, 116, 0.42);
   // The northern Ered Engrin is distant. Layered spurs framing the slag towers
@@ -103,27 +108,42 @@ function plainHeight(x: number, z: number) {
     128 * ellipse(x, z, 1120, -950, 485, 125, 0.59) +
     94 * ellipse(x, z, -1300, -390, 320, 132, -0.29);
   const mountainDetail = (far + spurs) * 0.24 * (fractal(x / 39, z / 39) - 0.5);
-  return (plain + shoulder + western + eastern + far + spurs + mountainDetail) * (1 - gate);
+  return (plain + shoulder + sill + western + eastern + far + spurs + mountainDetail) * (1 - gate);
 }
 
 function peakRaw(x: number, z: number, peak: Peak, index: number) {
   const u = (x - peak.x) / peak.width,
     v = (z - peak.z) / peak.depth;
   const a = Math.atan2(v, u);
+  // A massive, irregular heap with broken shoulders instead of one
+  // mathematically regular cone. Keep the same three summit positions and
+  // their distinct heights, but vary the ridges and profile between them.
   const r =
     Math.hypot(u, v) /
-    (1 + 0.105 * Math.sin(a * 4 + index * 0.8) + 0.068 * Math.cos(a * 9 - index * 0.6));
-  const core = peak.height * Math.pow(clamp(1 - r), 1.31);
-  // Radial ridges and angular ravines reveal a rough, irregular slag mass.
-  // Erosion is suppressed at the apex and at its continuous foot.
-  const ribs =
-    31 *
-    Math.sin(a * 9 + r * 7 + noise(x / 35, z / 35) * 2.4) *
-    smooth(0.08, 0.23, r) *
-    (1 - smooth(0.68, 0.99, r));
-  const jagged =
-    27 * (fractal(x / 25, z / 25) - 0.5) * smooth(0.02, 0.18, r) * (1 - smooth(0.72, 1, r));
-  return Math.max(0, core + (ribs + jagged) * clamp(1 - r + 0.1));
+    (1 +
+      0.14 * Math.sin(a * 3 + index * 0.9) +
+      0.08 * Math.cos(a * 5 - index * 0.72) +
+      0.05 * Math.sin(a * 9 + 1.9));
+  const shoulderBias = noise(Math.cos(a) * 2.9 + index * 11, Math.sin(a) * 2.9);
+  const core = peak.height * Math.pow(clamp(1 - r), 1.15 + 0.29 * shoulderBias);
+  // Deep, winding runnels cut through chunky asymmetric buttresses; the
+  // domain warp stops repeating radial stripes. Small talus channels are
+  // suppressed near the summit and at the continuous contact with the plain.
+  const ridgeMask = smooth(0.035, 0.16, r) * (1 - smooth(0.56, 0.99, r));
+  const bend = a + 0.24 * Math.sin(r * 8.1 + index) + 0.32 * (noise(x / 51, z / 57) - 0.5);
+  const spur =
+    0.56 * Math.cos(bend * 4 + index * 1.5) +
+    0.28 * Math.sin(bend * 7 - r * 5) +
+    0.16 * Math.cos(bend * 11 + r * 3.7);
+  const channel = (1 - Math.abs(Math.sin(bend * 5.1 + r * 2 + index * 1.2))) ** 4;
+  const coarse = fractal(x / 41, z / 39);
+  const shale = fractal(x / 16.7, z / 19.1);
+  const fractured =
+    (52 * spur - 49 * channel + 62 * (coarse - 0.5) + 25 * (shale - 0.5)) * ridgeMask;
+  // Broken crest slabs and oblique seams form steep, exposed mineral faces,
+  // rather than thin painted horizontal bands.
+  const bedding = 8.5 * Math.sin(r * 23 + coarse * 8.1 + a * 0.7) * ridgeMask * (coarse - 0.33);
+  return Math.max(0, core + (fractured + bedding) * clamp(1 - r + 0.24));
 }
 
 /** Shared finite reconstruction, so entrance and falling fixtures agree at both endpoints. */
@@ -140,12 +160,14 @@ function terrainPieces(x: number, z: number) {
   const end = intact.map((v, i) => {
     const peak = THANGORODRIM[i];
     const apron =
-      29 * ellipse(x, z, peak.x + peak.turn * 46, peak.z + 110, 125, 91, 0.15 + peak.turn * 0.39);
+      32 * ellipse(x, z, peak.x + peak.turn * 72, peak.z + 121, 147, 97, 0.15 + peak.turn * 0.39);
     const tail =
-      14 * ellipse(x, z, peak.x + peak.turn * 82, peak.z + 181, 148, 62, 0.2 + peak.turn * 0.45);
-    const rough = 0.13 + 0.092 * fractal(x / 21 + i * 5, z / 21);
-    // Shape of the fractured stump is uneven, not a uniformly scaled outline.
-    return v * rough + (apron + tail) * smooth(-3, -82, z) * clear;
+      17 * ellipse(x, z, peak.x + peak.turn * 123, peak.z + 186, 176, 74, 0.2 + peak.turn * 0.45);
+    const talus = fractal(x / 24.1 + i * 11, z / 19.7);
+    const rough = 0.11 + 0.135 * fractal(x / 21 + i * 5, z / 21);
+    // The fallen mass lands in oblique, rough scree fans and fractured
+    // stumps rather than disappearing into a uniformly scaled cone.
+    return v * rough + (apron + tail) * (0.74 + 0.52 * talus) * smooth(-3, -82, z) * clear;
   });
   return { base, intact, end };
 }
@@ -167,7 +189,7 @@ export function wrathHeightAt(x: number, z: number, phase: number): number {
 }
 
 function ashTexture() {
-  const size = 128,
+  const size = 192,
     data = new Uint8Array(size * size * 4);
   const tile = (x: number, z: number, period: number) => {
     const u = (x * period) / size,
@@ -185,10 +207,7 @@ function ashTexture() {
         coarse = tile(x, z, 14),
         fine = tile(x, z, 39),
         grain = tile(x, z, 64);
-      const strata =
-        0.5 +
-        0.27 * Math.sin(TAU * ((z * 5) / size + broad * 1.1)) +
-        0.23 * Math.sin(TAU * ((z * 11) / size - coarse * 0.6));
+      const strata = 0.64 * tile(x + 29, z + 13, 11) + 0.36 * tile(x + 43, z + 29, 27);
       const fissure = smooth(0.025, 0.15, Math.abs(tile(x, z, 9) - tile(x + 21, z + 35, 9)));
       const rock = clamp(
         0.19 + 0.24 * broad + 0.18 * fine + 0.11 * grain + 0.15 * strata + 0.13 * fissure,
@@ -234,7 +253,7 @@ function terrainGeometry(compact: boolean) {
       const y = p.base + p.intact[0] + p.intact[1] + p.intact[2];
       grid[k] = y;
       positions.set([x, y, z], k * 3);
-      uv.set([x / 17, z / 17], k * 2);
+      uv.set([x / 34.7, z / 34.7], k * 2);
       for (let m = 0; m < 3; m++) deltas[m][k * 3 + 1] = p.end[m] - p.intact[m];
       if (i < n && j < n) {
         const q = k + n + 1;
@@ -299,66 +318,258 @@ function terrainGeometry(compact: boolean) {
   return geo;
 }
 
+/** Sample the triangles the GPU actually draws, including all three
+ * relative morph targets. The analytic field is used for route planning,
+ * but the final support point must use this piecewise-linear surface,
+ * especially where the sharp crags are undersampled by compact terrain. */
+export function wrathMeshHeightSampler(geo: BufferGeometry) {
+  const positions = geo.getAttribute('position');
+  const deltas = geo.morphAttributes['position'];
+  if (!deltas || deltas.length !== 3) return wrathHeightAt;
+  const side = Math.round(Math.sqrt(positions.count));
+  const xs = Array.from({ length: side }, (_, i) => positions.getX(i));
+  const zs = Array.from({ length: side }, (_, i) => positions.getZ(i * side));
+  const weights = [0, 0, 0];
+  let last = -1;
+  const lower = (axis: number[], value: number) => {
+    let left = 0,
+      right = axis.length - 1;
+    while (right - left > 1) {
+      const mid = (left + right) >>> 1;
+      if (axis[mid] <= value) left = mid;
+      else right = mid;
+    }
+    return left;
+  };
+  const yAt = (i: number) =>
+    positions.getY(i) +
+    deltas[0].getY(i) * weights[0] +
+    deltas[1].getY(i) * weights[1] +
+    deltas[2].getY(i) * weights[2];
+  return (x: number, z: number, phase: number) => {
+    if (x < xs[0] || z < zs[0] || x > xs[side - 1] || z > zs[side - 1]) {
+      return wrathHeightAt(x, z, phase);
+    }
+    if (phase !== last) {
+      last = phase;
+      for (let i = 0; i < 3; i++) weights[i] = wrathCollapseProgress(phase, i);
+    }
+    const i = lower(xs, x),
+      j = lower(zs, z);
+    const u = (x - xs[i]) / (xs[i + 1] - xs[i]),
+      v = (z - zs[j]) / (zs[j + 1] - zs[j]);
+    const a = j * side + i,
+      b = a + 1,
+      c = a + side,
+      d = c + 1;
+    // Match the winding/order of terrainGeometry's two indexed triangles.
+    return u + v <= 1
+      ? yAt(a) * (1 - u - v) + yAt(b) * u + yAt(c) * v
+      : yAt(b) * (1 - v) + yAt(c) * (1 - u) + yAt(d) * (u + v - 1);
+  };
+}
+
 function terrainMaterial(tex: DataTexture) {
   const mat = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.97,
     bumpMap: tex,
-    bumpScale: 1.4,
+    bumpScale: 0.26,
   });
   mat.onBeforeCompile = (s) => {
     s.uniforms['wrathRockDetail'] = { value: tex };
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 wrathPoint; varying vec3 wrathNormal;',
+        '#include <common>\nvarying vec3 wrathPoint; varying vec3 wrathSurface; varying vec3 wrathNormal;',
       )
       .replace(
         '#include <morphnormal_vertex>',
         '#include <morphnormal_vertex>\nwrathNormal=objectNormal;',
       )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nwrathPoint=position;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nwrathPoint=position;')
+      .replace(
+        '#include <morphtarget_vertex>',
+        '#include <morphtarget_vertex>\nwrathSurface=transformed;',
+      );
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D wrathRockDetail; varying vec3 wrathPoint; varying vec3 wrathNormal;',
+        '#include <common>\nuniform sampler2D wrathRockDetail; varying vec3 wrathPoint; varying vec3 wrathSurface; varying vec3 wrathNormal;',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        vec3 w=pow(abs(normalize(wrathNormal)),vec3(3.));w/=max(dot(w,vec3(1.)),.001);
-        vec3 strataP=wrathPoint/vec3(19.,9.5,21.);
-        vec3 p=wrathPoint/17.;
+        vec3 normalLocal=normalize(wrathNormal);
+        vec3 w=pow(abs(normalLocal),vec3(3.));w/=max(dot(w,vec3(1.)),.001);
+        vec3 warp=texture2D(wrathRockDetail,wrathPoint.xz/143.7).rgb-.5;
+        vec3 strataP=wrathSurface/vec3(34.1,21.7,29.9)+warp*.73;
+        vec3 p=wrathSurface/vec3(62.9,51.3,57.7)+warp*.86;
         float stone=texture2D(wrathRockDetail,strataP.yz).r*w.x+texture2D(wrathRockDetail,p.xz).r*w.y+texture2D(wrathRockDetail,strataP.xy).r*w.z;
         float ash=texture2D(wrathRockDetail,p.xz).g;
-        float broad=texture2D(wrathRockDetail,wrathPoint.xz/78.9).b;
-        float erode=texture2D(wrathRockDetail,wrathPoint.xz/42.3+vec2(.37,.61)).r;
-        float slope=1.-abs(normalize(wrathNormal).y);
-        float side=smoothstep(.06,.35,slope);
-        float bedding=.5+.27*sin(wrathPoint.y*.47+broad*7.+wrathPoint.x*.034)
-          +.23*sin(wrathPoint.y*.83-erode*9.+wrathPoint.z*.018);
-        vec2 seamX=vec2(wrathPoint.z/14.1+erode*.42,wrathPoint.y/41.);
-        vec2 seamZ=vec2(wrathPoint.x/13.5-broad*.36,wrathPoint.y/39.);
-        float fissure=texture2D(wrathRockDetail,seamX).r*w.x+texture2D(wrathRockDetail,seamZ).r*w.z+broad*w.y;
-        float rockShade=(.43+stone*.84)*(.80+.19*bedding+.28*smoothstep(.39,.64,fissure))*(.76+.39*broad);
-        diffuseColor.rgb *= mix((.60+ash*.60)*(.74+.39*broad),rockShade,side);
+        float broad=texture2D(wrathRockDetail,wrathPoint.xz/172.3).b;
+        float coarse=texture2D(wrathRockDetail,wrathPoint.xz/59.3+warp.xz).r;
+        float fines=texture2D(wrathRockDetail,wrathPoint.xz/14.9+warp.xz).g;
+        float slope=1.-abs(normalLocal.y);
+        float side=smoothstep(.045,.42,slope);
+        float bedding=sin(wrathSurface.y*.21+warp.z*7.1+wrathSurface.x*.019+wrathSurface.z*.012);
+        float debris=smoothstep(.36,.65,stone*.47+coarse*.36+fines*.17);
+        float rockShade=(.62+.77*stone)*(.86+.16*coarse+.064*bedding)*(.68+.53*broad);
+        float ashShade=(.77+.42*ash)*(.76+.46*broad)*(.90+.20*fines);
+        diffuseColor.rgb*=mix(ashShade,rockShade,side);
+        // Warm-brown scoria and light ash scree occur in patches, distinct
+        // from the continuous blue-black slag on the exposed slopes.
+        float scoria=smoothstep(.27,.69,broad*.68+coarse*.32);
+        diffuseColor.rgb*=mix(vec3(.86,.93,.98),vec3(1.20,1.07,.94),scoria*mix(.44,.79,side));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.26,1.19,1.12),side*debris*.27);
+        // Freshly revealed material follows the actual morph displacement.
+        // This distinguishes a visible opened slope from an intact crag;
+        // the terrain and deposit fade together rather than overlaying a decal.
+        float moved=wrathPoint.y-wrathSurface.y;
+        float exposed=smoothstep(7.,62.,moved);
+        float deposit=smoothstep(1.2,18.,-moved);
+        vec3 newlyBroken=vec3(.15,.139,.13)*(.60+.64*stone+.23*coarse);
+        vec3 freshScree=vec3(.19,.158,.128)*(.70+.60*ash);
+        diffuseColor.rgb=mix(diffuseColor.rgb,newlyBroken,exposed*(.37+.25*side));
+        diffuseColor.rgb=mix(diffuseColor.rgb,freshScree,deposit*.59);
       `,
       );
   };
-  mat.customProgramCacheKey = () => 'wrath-slag-terrain-v1';
+  mat.customProgramCacheKey = () => 'wrath-slag-terrain-v2';
   return mat;
 }
 
-interface Fragment {
+interface SlidePoint {
+  x: number;
+  z: number;
+}
+
+export interface WrathSlideRoute {
   peak: number;
   start: number;
   end: number;
-  fromX: number;
-  fromY: number;
-  fromZ: number;
-  toX: number;
-  toY: number;
-  toZ: number;
+  points: readonly SlidePoint[];
+  distances: readonly number[];
+}
+
+/**
+ * An avalanche follows the ridge that actually exists during failure, not
+ * a decorative straight line that can cross over an adjacent summit. Each
+ * step compares a handful of nearby downslope candidates in the live
+ * heightfield. Routes are seeded and only computed once, at scene creation.
+ */
+export function wrathSlideRoute(
+  peakIndex: number,
+  seed: number,
+  major: boolean,
+  parentSeed?: number,
+): WrathSlideRoute {
+  const peak = THANGORODRIM[peakIndex];
+  let angle = 0.12 + hash(seed, 12) * (Math.PI - 0.24);
+  let r = (major ? 24 : 45) + (major ? 82 : 152) * hash(seed, 17);
+  if (parentSeed !== undefined) {
+    // Gravel and smaller shards break away around the same large slab;
+    // their independent route then spreads the debris into a scree fan.
+    angle = clamp(
+      0.12 + hash(parentSeed, 12) * (Math.PI - 0.24) + 0.34 * (hash(seed, 12) - 0.5),
+      0.08,
+      Math.PI - 0.08,
+    );
+    r = 24 + 82 * hash(parentSeed, 17) + 7 + 20 * hash(seed, 17);
+  }
+  const x = peak.x + Math.cos(angle) * r,
+    z = peak.z + Math.sin(angle) * r * 0.8;
+  const start =
+    parentSeed === undefined
+      ? peak.start + 0.013 + 0.038 * hash(seed, 55)
+      : Math.min(
+          peak.end - 0.05,
+          peak.start + 0.013 + 0.038 * hash(parentSeed, 55) + 0.007 * hash(seed, 55),
+        );
+  const end = Math.min(0.592, peak.end + 0.008 + 0.027 * hash(seed, 71));
+  const reach = (major ? 92 : 122) + (major ? 122 : 209) * hash(seed, 49);
+  const step = reach / 6;
+  const points: SlidePoint[] = [{ x, z }];
+  const distances = [0];
+  let heading = angle + peak.turn * 0.27;
+  for (let i = 1; i <= 6; i++) {
+    const current = points[i - 1];
+    const phase = lerp(start, end, i / 7);
+    const currentHeight = wrathHeightAt(current.x, current.z, phase);
+    let best: SlidePoint | undefined;
+    let score = -Infinity;
+    let bearing = heading;
+    for (const turn of [0, -0.28, 0.28, -0.58, 0.58, -0.92, 0.92]) {
+      const candidate = heading + turn;
+      const nx = current.x + Math.cos(candidate) * step;
+      const nz = current.z + Math.sin(candidate) * step * 0.88;
+      // Allow all three slides to run in front of the mountain. The gate's
+      // supporting shoulder stays visible until the separately timed masonry
+      // failure, rather than immediately being covered by giant boulders.
+      if (nz > (major ? 36 : 168) || (Math.abs(nx) < 115 && nz > -58)) continue;
+      // Each step should stay outward of the peak, not reverse uphill.
+      if (
+        Math.hypot(nx - peak.x, nz - peak.z) <
+        Math.hypot(current.x - peak.x, current.z - peak.z) - step * 0.14
+      )
+        continue;
+      const targetHeight = wrathHeightAt(nx, nz, phase);
+      const drop = currentHeight - targetHeight;
+      const forward = Math.sin(candidate);
+      const value = drop + step * (0.19 * forward - 0.09 * Math.abs(turn));
+      if (value > score) {
+        score = value;
+        best = { x: nx, z: nz };
+        bearing = candidate;
+      }
+    }
+    if (!best || score < -step * 0.23) {
+      points.push({ ...current });
+      distances.push(distances[i - 1]);
+      continue;
+    }
+    points.push(best);
+    distances.push(distances[i - 1] + Math.hypot(best.x - current.x, best.z - current.z));
+    heading = bearing * 0.68 + heading * 0.32;
+  }
+  return { peak: peakIndex, start, end, points, distances };
+}
+
+/** Generate visible rock clusters from one seed convention so that the
+ * dust stage can trace the very same avalanche routes. */
+export function wrathDebrisRoute(compact: boolean, major: boolean, index: number): WrathSlideRoute {
+  const peakIndex = index % 3;
+  const local = Math.floor(index / 3);
+  const parentCount = compact ? 9 : 16;
+  const parentSeed =
+    !major && local % 4 !== 3 ? 100 + peakIndex + (local % parentCount) * 3 : undefined;
+  return wrathSlideRoute(peakIndex, index + (major ? 100 : 700), major, parentSeed);
+}
+
+/** Seekable distance along the same routed talus path used by ash. */
+export function wrathRoutePoint(route: WrathSlideRoute, progress: number): SlidePoint {
+  const total = route.distances[route.distances.length - 1];
+  const distance = clamp(progress) * total;
+  for (let i = 1; i < route.points.length; i++) {
+    const length = route.distances[i] - route.distances[i - 1];
+    if (distance > route.distances[i] || length < 0.0001) continue;
+    const p = (distance - route.distances[i - 1]) / length;
+    return {
+      x: lerp(route.points[i - 1].x, route.points[i].x, p),
+      z: lerp(route.points[i - 1].z, route.points[i].z, p),
+    };
+  }
+  return route.points[route.points.length - 1];
+}
+
+export function wrathSlideProgress(phase: number, route: WrathSlideRoute) {
+  const u = clamp((phase - route.start) / (route.end - route.start));
+  // Accelerate out of the scar, then come to rest in its scree fan.
+  return smooth(0, 1, u);
+}
+
+interface Fragment {
+  route: WrathSlideRoute;
   sx: number;
   sy: number;
   sz: number;
@@ -371,6 +582,7 @@ interface Fragment {
 function rockGeometry(detail: number) {
   const g = new IcosahedronGeometry(1, detail),
     p = g.attributes['position'];
+  const colors = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
@@ -380,102 +592,139 @@ function rockGeometry(detail: number) {
       0.21 * Math.abs(Math.sin(x * 13.1 + y * 9.7 + z * 11.9)) +
       0.1 * Math.sin(x * 19 - z * 17);
     p.setXYZ(i, x * rugged, y * rugged, z * rugged);
+    // Fractured stone keeps mottled mineral faces and weathered side
+    // surfaces; a chunk no longer reads as a uniformly shaded polygon.
+    const shade = 0.82 + 0.26 * noise(x * 3.1 + y * 1.7, z * 3.2 + y * 1.9);
+    colors.set([shade * (1 + 0.04 * y), shade, shade * (1 - 0.03 * y)], i * 3);
   }
+  g.setAttribute('color', new BufferAttribute(colors, 3));
   g.computeVertexNormals();
   return g;
 }
 
-function makeFragments(compact: boolean, major: boolean) {
-  const count = major ? (compact ? 27 : 48) : compact ? 100 : 225;
+function makeFragments(
+  compact: boolean,
+  major: boolean,
+  surfaceHeight: (x: number, z: number, phase: number) => number,
+) {
+  const count = major ? (compact ? 27 : 48) : compact ? 142 : 312;
   const geo = rockGeometry(major ? 1 : 0);
-  const mat = new MeshStandardMaterial({ roughness: 0.98, flatShading: true });
+  const mat = new MeshStandardMaterial({ roughness: 0.98, flatShading: true, vertexColors: true });
   const mesh = new InstancedMesh(geo, mat, count);
   const obj = new Object3D(),
     c = new Color();
-  const dark = new Color('#39383b'),
-    light = new Color('#736763');
+  const dark = new Color('#5b5757'),
+    light = new Color('#897b71');
   const data: Fragment[] = [];
   for (let i = 0; i < count; i++) {
-    const peakIndex = i % 3,
-      peak = THANGORODRIM[peakIndex];
     const seed = i + (major ? 100 : 700);
-    // Front and lateral crown facets tear away in separated angular blocks.
-    const a = 0.1 + hash(seed, 12) * (Math.PI - 0.2);
-    const r = (major ? 24 : 45) + (major ? 82 : 152) * hash(seed, 17);
-    const x = peak.x + Math.cos(a) * r,
-      z = peak.z + Math.sin(a) * r * 0.8;
-    let sx = (major ? 9 : 1.4) + (major ? 16 : 6.5) * hash(seed, 27);
-
-    const descend = (major ? 66 : 93) + (major ? 120 : 204) * hash(seed, 49);
-    const fallX = x + Math.cos(a + peak.turn * 0.47) * descend + peak.turn * 28;
-    const fallZ = z + Math.sin(a + 0.14) * descend * 0.9;
-    // Keep the front plain accessible, but leave landslide rubble at the fortress shoulder.
-    const toZ = Math.min(major ? -38 : 92, fallZ);
-    // Fortress's own stones provide the large close collapse. Keep the mountain
-    // avalanche slabs behind the entry, smaller across the close central approach.
-    if (Math.abs(fallX) < 160 && toZ > -90) sx *= major ? 0.65 : 0.73;
-    const sy = sx * (major ? 0.43 + 0.48 * hash(seed, 33) : 0.62 + 0.62 * hash(seed, 33));
-    const sz = sx * (major ? 0.8 + 0.65 * hash(seed, 51) : 0.65 + 0.55 * hash(seed, 51));
-    const y = wrathHeight(x, z) - sy * 0.9;
-    const toY = wrathAftermathHeight(fallX, toZ) + Math.min(sx, sy, sz) * 0.35;
-    const start = peak.start + 0.013 + 0.038 * hash(seed, 55);
-    const end = Math.min(0.592, peak.end + 0.008 + 0.027 * hash(seed, 71));
+    const route = wrathDebrisRoute(compact, major, i);
+    const end = route.points[route.points.length - 1];
+    let sx = (major ? 6.2 : 1.2) + (major ? 14.1 : 7.8) * hash(seed, 27) ** (major ? 2.3 : 1.7);
+    if (Math.abs(end.x) < 160 && end.z > -90) sx *= major ? 0.65 : 0.73;
+    const sy = sx * (major ? 0.28 + 0.36 * hash(seed, 33) : 0.54 + 0.58 * hash(seed, 33));
+    const sz = sx * (major ? 0.79 + 0.63 * hash(seed, 51) : 0.61 + 0.56 * hash(seed, 51));
     data.push({
-      peak: peakIndex,
-      start,
-      end,
-      fromX: x,
-      fromY: y,
-      fromZ: z,
-      toX: fallX,
-      toY,
-      toZ,
+      route,
       sx,
       sy,
       sz,
       rx: hash(seed, 67) * TAU,
       ry: hash(seed, 79) * TAU,
       rz: hash(seed, 83) * TAU,
-      spin: (major ? 1.6 : 3.4) + hash(seed, 91) * (major ? 2.3 : 4.7),
+      spin: (major ? 1.5 : 3.4) + hash(seed, 91) * (major ? 2.1 : 4.7),
     });
     c.copy(dark).lerp(light, hash(seed, 59) * 0.78);
     mesh.setColorAt(i, c);
   }
   mesh.frustumCulled = false;
+  // The slabs now cast the same bounded terrain shadow as the gate on
+  // desktop. Keep compact performance bounded without an extra shadow pass.
+  mesh.castShadow = !compact;
+  mesh.receiveShadow = !compact;
+  const vertices = geo.getAttribute('position');
+  let previous = -1;
   return {
     mesh,
     update(phase: number) {
+      if (phase === previous) return;
+      const wasSettled = previous >= 0.6;
+      previous = phase;
+      if (wasSettled && phase >= 0.6) return;
       for (let i = 0; i < count; i++) {
         const f = data[i],
-          u = clamp((phase - f.start) / (f.end - f.start));
-        const motion = smooth(0, 1, u);
-        const travel = u * u * (2 - u);
-        const x = lerp(f.fromX, f.toX, travel),
-          z = lerp(f.fromZ, f.toZ, travel);
-        // Before rupture all these rocks are inside the continuous slag mass.
-        // Then they emerge into a sliding, rolling avalanche on the *actual*
-        // moving ridge, never hanging high above a slope that has already fallen.
+          u = clamp((phase - f.route.start) / (f.route.end - f.route.start));
+        const motion = wrathSlideProgress(phase, f.route);
+        const { x, z } = wrathRoutePoint(f.route, motion);
+        // The contiguous mountain already contains the unreleased chunks;
+        // no visible model is placed in the air before the scar opens.
         const release = Math.max(0.0001, smooth(0, 0.16, u));
-        let y = f.fromY;
-        if (u === 1 && phase >= 0.55) y = f.toY;
-        else if (u > 0) {
-          const clearance = lerp(-f.sy * 0.9, Math.min(f.sx, f.sy, f.sz) * 0.35, smooth(0, 0.2, u));
-          const hop =
-            Math.sin(Math.PI * u) * Math.min(f.sy * (major ? 0.33 : 0.58), major ? 7 : 3.5);
-          y = wrathHeightAt(x, z, phase) + clearance + hop;
-        }
-        obj.position.set(x, y, z);
         obj.rotation.set(
           f.rx + f.spin * motion,
           f.ry + f.spin * 0.48 * motion,
           f.rz - f.spin * 0.72 * motion,
         );
         obj.scale.set(f.sx * release, f.sy * release, f.sz * release);
+        if (u <= 0) {
+          obj.position.set(x, 0, z);
+          obj.updateMatrix();
+          mesh.setMatrixAt(i, obj.matrix);
+          continue;
+        }
+        obj.position.set(0, 0, 0);
+        obj.updateMatrix();
+        const ground = surfaceHeight(x, z, phase);
+        // Find the underside of the oriented, scaled chunk against a local
+        // terrain tangent. Unlike placing its centre at a constant height,
+        // this keeps irregular slabs partially in contact on steep faces.
+        const d = Math.min(8, Math.max(2, f.sx * 0.22));
+        const gx = (surfaceHeight(x + d, z, phase) - ground) / d;
+        const gz = (surfaceHeight(x, z + d, phase) - ground) / d;
+        const m = obj.matrix.elements;
+        let support = 0;
+        let tx = 0,
+          ty = 0,
+          tz = 0;
+        let lowest = Infinity,
+          lx = 0,
+          lz = 0;
+        for (let j = 0; j < vertices.count; j++) {
+          const vx = vertices.getX(j),
+            vy = vertices.getY(j),
+            vz = vertices.getZ(j);
+          const px = m[0] * vx + m[4] * vy + m[8] * vz;
+          const py = m[1] * vx + m[5] * vy + m[9] * vz;
+          const pz = m[2] * vx + m[6] * vy + m[10] * vz;
+          const candidate = gx * px + gz * pz - py;
+          if (candidate > support) {
+            support = candidate;
+            tx = px;
+            ty = py;
+            tz = pz;
+          }
+          if (py < lowest) {
+            lowest = py;
+            lx = px;
+            lz = pz;
+          }
+        }
+        // A tangent alone can overestimate support on a curved crag.
+        // Test the predicted contact vertex against the *actual* height
+        // field (and the bottommost vertex for larger blocks). An embedded
+        // ledge now remains in contact even where the slope bends sharply.
+        let actual = surfaceHeight(x + tx, z + tz, phase) - ground - ty;
+        if (major)
+          actual = Math.max(actual, surfaceHeight(x + lx, z + lz, phase) - ground - lowest);
+        const hop = Math.sin(Math.PI * u) * Math.min(f.sy * 0.18, major ? 1.2 : 1.6);
+        const clearance =
+          Math.min(major ? 13.2 : 6.3, support * 0.61, actual - 0.45) - f.sy * (1 - release) * 0.44;
+        obj.position.set(x, ground + clearance + hop, z);
         obj.updateMatrix();
         mesh.setMatrixAt(i, obj.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
     },
+
     dispose() {
       mesh.dispose();
       geo.dispose();
@@ -487,7 +736,7 @@ function makeFragments(compact: boolean, major: boolean) {
 function foothillRubble(compact: boolean) {
   const count = compact ? 440 : 1080,
     geo = rockGeometry(0);
-  const mat = new MeshStandardMaterial({ roughness: 1, flatShading: true });
+  const mat = new MeshStandardMaterial({ roughness: 1, flatShading: true, vertexColors: true });
   const mesh = new InstancedMesh(geo, mat, count);
   const obj = new Object3D(),
     c = new Color(),
@@ -522,6 +771,7 @@ function foothillRubble(compact: boolean) {
 
 export function createWrathEnvironment(compact: boolean): {
   root: Group;
+  heightAt(x: number, z: number, phase: number): number;
   update(phase: number, time: number): void;
   dispose(): void;
 } {
@@ -534,8 +784,9 @@ export function createWrathEnvironment(compact: boolean): {
   terrain.name = 'Independent collapsing slag peaks, continuous plain and northern ridges';
   terrain.receiveShadow = true;
   root.add(terrain);
-  const major = makeFragments(compact, true),
-    minor = makeFragments(compact, false),
+  const heightAt = wrathMeshHeightSampler(geometry);
+  const major = makeFragments(compact, true, heightAt),
+    minor = makeFragments(compact, false, heightAt),
     rubble = foothillRubble(compact);
   major.mesh.name = 'Torn ridge slabs';
   minor.mesh.name = 'Scoria rockslide';
@@ -551,6 +802,7 @@ export function createWrathEnvironment(compact: boolean): {
   update(0.2);
   return {
     root,
+    heightAt,
     update(phase) {
       update(phase);
     },

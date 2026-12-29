@@ -93,3 +93,19 @@ reduced-motion path and selected-date caption continue unchanged.
 
 All effects remain visual interpretations, not a real hydrodynamic or
 geological simulation. No physical-phone performance measurement is implied.
+
+## Northern and volcanic collapse refinement (29 December, third pass)
+
+Barad-dûr's debris now uses contact sites on the actual changing volcanic terrain;
+its dust follows downhill surfaces and the darker cooled crust reveals moving
+incandescent gaps. The War of Wrath replaces regular peak shapes with irregular
+buttresses and erosion gullies; falling fragments move down sampled, deforming
+slopes, leaving grounded slide trails instead of disconnected particles.
+
+The global geography regression now samples separate regions in the actual
+rendered desktop and portrait frames. During the War of Wrath, the lowland
+becomes open sea before the northern basin; a surviving Lindon region and an
+open-ocean reference must retain their visual identities. This supplements
+the submitted heightfield and phase assertions rather than inferring actual
+shore movement from unrelated pixel differences. Numeric colour thresholds
+are deliberately broad to tolerate ordinary GPU colour rounding.

@@ -82,7 +82,9 @@ export function wrathShot(phase: number, aspect: number): WrathShot {
     target: tuple('target', 'portraitTarget'),
     fov: mix(
       at((shot) => shot.fov),
-      at((shot) => shot.portraitFov),
+      // The new irregular shoulders have less regular silhouettes. Keep
+      // both outer buttresses inside the compact portrait composition.
+      at((shot) => shot.portraitFov) + 1.5,
     ),
   };
 }

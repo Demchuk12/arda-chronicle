@@ -22,7 +22,14 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { terrainNoise, terrainNoiseSize } from '../terrain-noise';
-import { THANGORODRIM, wrathCollapseProgress, wrathHeightAt } from './environment';
+import {
+  THANGORODRIM,
+  wrathCollapseProgress,
+  wrathHeightAt,
+  wrathRoutePoint,
+  wrathSlideProgress,
+  wrathDebrisRoute,
+} from './environment';
 
 export const WRATH_FOG_COLOR = 0x626d79;
 export const WRATH_FOG_DENSITY = 0.00028;
@@ -216,6 +223,7 @@ function makeBillows(count: number, seed: number) {
 export function createWrathAtmosphere(
   compact: boolean,
   height: Height,
+  surfaceHeight = wrathHeightAt,
 ): {
   root: Group;
   update(phase: number, time: number, camera?: PerspectiveCamera): void;
@@ -256,7 +264,7 @@ export function createWrathAtmosphere(
   sky.frustumCulled = false;
   root.add(sky);
 
-  const key = new DirectionalLight(0xd6e5ef, 2.22);
+  const key = new DirectionalLight(0xd6e5ef, 2.3);
   key.position.set(-870, 1040, -720);
   key.target.position.set(0, 70, -180);
   key.castShadow = true;
@@ -269,14 +277,22 @@ export function createWrathAtmosphere(
   key.shadow.camera.far = 2900;
   key.shadow.bias = -0.00017;
   key.shadow.normalBias = 1.5;
-  const fill = new HemisphereLight(0xc3cbd5, 0x746a60, 1.28);
-  const front = new DirectionalLight(0xb8c9db, 1.02);
+  const fill = new HemisphereLight(0xc3cbd5, 0x746a60, 1.36);
+  const front = new DirectionalLight(0xb8c9db, 1.19);
   front.position.set(900, 520, 1180);
   root.add(key, key.target, fill, front);
 
   const perPeak = compact ? 12 : 21;
   const gateCount = compact ? 13 : 22;
   const billows = makeBillows(perPeak * 3 + gateCount, 587);
+  const dustRoutes = Array.from({ length: perPeak * 3 }, (_, i) => {
+    const index = Math.floor(i / perPeak);
+    const local = i % perPeak;
+    const major = local < (compact ? 9 : 16);
+    // Follow the same seeded routes as the actual moving rock fragments.
+    const debrisIndex = index + (major ? local : local * 2) * 3;
+    return wrathDebrisRoute(compact, major, debrisIndex);
+  });
   const sorted = [...billows];
   const plane = new PlaneGeometry(1, 1);
   const geometry = new InstancedBufferGeometry();
@@ -320,6 +336,7 @@ export function createWrathAtmosphere(
   const gateDust = new Color(0x989184);
 
   const ash = makeBillows(compact ? 15 : 28, 1729);
+  const ashRoutes = ash.map((_, i) => wrathDebrisRoute(compact, false, i * 7));
   const ashGeo = new BufferGeometry();
   const ashPosition = new BufferAttribute(new Float32Array(ash.length * 3), 3).setUsage(
     DynamicDrawUsage,
@@ -353,36 +370,36 @@ export function createWrathAtmosphere(
     skyUniforms.collapse.value = turmoil;
     // The bright overcast is unchanged in kind; dust merely reduces the
     // direct light during failure and releases it as the debris settles.
-    key.intensity = 2.22 - 0.25 * turmoil;
-    fill.intensity = 1.28 + 0.08 * turmoil;
-    front.intensity = 1.02 - 0.08 * turmoil;
+    key.intensity = 2.3 - 0.25 * turmoil;
+    fill.intensity = 1.36 + 0.08 * turmoil;
+    front.intensity = 1.19 - 0.08 * turmoil;
 
     for (const [i, p] of billows.entries()) {
       if (i < perPeak * 3) {
         const index = Math.floor(i / perPeak);
         const peak = THANGORODRIM[index];
-        const collapse = wrathCollapseProgress(phase, index);
-        const birth = mix(peak.start + 0.006, peak.end - 0.024, p.offset);
-        const life = mix(0.095, 0.16, p.speed);
+        const route = dustRoutes[i];
+        const birth = route.start + mix(0.001, 0.009, p.offset);
+        const life = mix(0.1, 0.154, p.speed);
         const age = clamp((phase - birth) / life);
-        const pulse = swell(0, 0.13, 0.49, 1, age) * +(phase >= birth);
-        p.opacity = amounts[index] * pulse * mix(0.22, 0.44, p.seed);
+        const pulse = swell(0, 0.1, 0.6, 1, age) * +(phase >= birth);
+        p.opacity = amounts[index] * pulse * mix(0.3, 0.51, p.seed);
         if (p.opacity <= 0.004) continue;
-        // Dust born along the actual moving face travels downslope toward
-        // the plain. The shifting mountain's sampler keeps the billow
-        // attached even after the original summit disappears.
-        const slide = ease(0, 1, age);
-        const spread = mix(29, 135, slide) * mix(0.62, 1.04, p.speed);
-        p.x = peak.x + peak.turn * 87 * slide + Math.cos(p.angle) * spread;
-        p.z = peak.z + mix(26, 254, slide) + Math.sin(p.angle) * spread * 0.44;
-        p.y =
-          wrathHeightAt(p.x, p.z, phase) +
-          7 +
-          mix(20, 68, p.seed) * Math.sin(age * Math.PI) * (0.45 + 0.55 * collapse);
-        p.size = mix(67, 229, age) * mix(0.78, 1.16, p.seed);
-        p.aspect = mix(0.72, 1.04, p.offset);
-        p.spin = (p.speed - 0.5) * 0.87 + peak.turn * slide * 0.24;
-        p.tint.copy(darkDust).lerp(lightDust, 0.26 + 0.49 * age);
+        // The powder wake is generated at the same route as a moving
+        // fragment. The slower cloud remains just behind the moving rock
+        // and follows the live slope; it expands only after contact.
+        const follow = wrathSlideProgress(Math.max(birth, phase - 0.01 - p.speed * 0.006), route);
+        const point = wrathRoutePoint(route, follow);
+        const drift = ease(0.37, 1, age);
+        p.x = point.x + Math.cos(p.angle) * (4 + 23 * drift) + peak.turn * 32 * drift;
+        p.z = point.z + Math.sin(p.angle) * (4 + 14 * drift) + 37 * drift;
+        p.size = mix(78, 242, age) * mix(0.78, 1.17, p.seed);
+        p.aspect = mix(0.43, 0.72, p.offset);
+        // Embed the lower cloud in the terrain while its turbulent wake
+        // thickens. The silhouettes of surviving ridges remain readable.
+        p.y = surfaceHeight(p.x, p.z, phase) + p.size * p.aspect * 0.22 + 18 * drift;
+        p.spin = (p.speed - 0.5) * 0.58 + peak.turn * drift * 0.19;
+        p.tint.copy(darkDust).lerp(lightDust, 0.32 + 0.48 * age);
       } else {
         // Crown cracks first, then the main masonry fragments reach the
         // approach. Keep the portal readable until it actually fails.
@@ -395,7 +412,7 @@ export function createWrathAtmosphere(
         const travel = upper ? mix(20, 94, ease(0, 1, age)) : mix(38, 190, 1 - (1 - age) ** 2);
         p.x = Math.cos(p.angle) * travel + 31 * age;
         p.z = 32 + Math.sin(p.angle) * travel * 0.7 + (upper ? 32 : 85) * age;
-        const ground = wrathHeightAt(p.x, p.z, phase);
+        const ground = surfaceHeight(p.x, p.z, phase);
         const release = gateY + mix(98, 125, p.seed);
         p.y = upper
           ? Math.max(ground + 6, mix(release, ground + 9, age ** 1.25))
@@ -427,8 +444,8 @@ export function createWrathAtmosphere(
     let ashActive = false;
     for (const [i, p] of ash.entries()) {
       const index = i % 3;
-      const peak = THANGORODRIM[index];
-      const birth = mix(peak.start + 0.013, peak.end - 0.025, p.offset);
+      const route = ashRoutes[i];
+      const birth = route.start + 0.006;
       const age = clamp((phase - birth) / mix(0.085, 0.14, p.speed));
       const alpha =
         amounts[index] *
@@ -438,9 +455,10 @@ export function createWrathAtmosphere(
       ashOpacity.setX(i, alpha);
       if (alpha <= 0.009) continue;
       ashActive = true;
-      const x = peak.x + peak.turn * 66 * age + Math.cos(p.angle) * (17 + 96 * age);
-      const z = peak.z + 21 + age * 220 + Math.sin(p.angle) * (14 + 26 * age);
-      ashPosition.setXYZ(i, x, wrathHeightAt(x, z, phase) + 13 + 71 * Math.sin(age * Math.PI), z);
+      const point = wrathRoutePoint(route, wrathSlideProgress(phase - 0.003, route));
+      const x = point.x + Math.cos(p.angle) * (6 + 17 * age);
+      const z = point.z + Math.sin(p.angle) * (6 + 14 * age);
+      ashPosition.setXYZ(i, x, surfaceHeight(x, z, phase) + 4 + 24 * Math.sin(age * Math.PI), z);
     }
     ashPosition.needsUpdate = true;
     ashOpacity.needsUpdate = true;

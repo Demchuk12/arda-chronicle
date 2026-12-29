@@ -19,7 +19,7 @@ export function createWrathStage(compact: boolean) {
       const environment = own(createWrathEnvironment(compact));
       const fortress = own(createWrathFortress(compact, wrathHeight, wrathAftermathHeight));
       const dragon = own(createWrathDragon(compact));
-      const atmosphere = own(createWrathAtmosphere(compact, wrathHeight));
+      const atmosphere = own(createWrathAtmosphere(compact, wrathHeight, environment.heightAt));
       return (phase, time, camera) => {
         environment.update(phase, time);
         fortress.update(phase, time);

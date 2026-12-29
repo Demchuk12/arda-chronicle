@@ -1,3 +1,4 @@
+import { Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createMordorEnvironment, mordorHeight, ORODRUIN } from './environment';
 
@@ -28,5 +29,30 @@ describe('local Mordor terrain', () => {
     expect(() => stage.update(0.82, 9)).not.toThrow();
     stage.dispose();
     expect(stage.root.children).toHaveLength(0);
+  });
+
+  it('provides flow coordinates for the same terrain-supported ribbons as the lava cools', () => {
+    const stage = createMordorEnvironment(true);
+    const lava = stage.root.children[2];
+    const meshes = lava.children.filter((object): object is Mesh => object instanceof Mesh);
+    expect(meshes.length).toBe(4);
+    for (const mesh of meshes) {
+      const position = mesh.geometry.getAttribute('position');
+      const flow = mesh.geometry.getAttribute('heatFlow');
+      expect(flow.count).toBe(position.count);
+      for (let i = 0; i < position.count; i++)
+        expect(position.getY(i) - mordorHeight(position.getX(i), position.getZ(i))).toBeCloseTo(
+          mesh === meshes[3] ? 1.3 : 1.1,
+          2,
+        );
+    }
+    const material = meshes[0].material as MeshStandardMaterial;
+    stage.update(0.45, 8);
+    const heat = material.emissiveIntensity;
+    stage.update(0.82, 11);
+    expect(material.emissiveIntensity).toBeLessThan(heat * 0.2);
+    stage.update(0.45, 8);
+    expect(material.emissiveIntensity).toBe(heat);
+    stage.dispose();
   });
 });

@@ -14,7 +14,7 @@ export function createMordorStage(compact: boolean) {
     build(own) {
       const environment = own(createMordorEnvironment(compact));
       const tower = own(createMordorTower(compact, mordorHeight));
-      const atmosphere = own(createMordorAtmosphere(compact));
+      const atmosphere = own(createMordorAtmosphere(compact, tower.contacts));
       return (phase, time, camera) => {
         environment.update(phase, time);
         tower.update(phase, time);

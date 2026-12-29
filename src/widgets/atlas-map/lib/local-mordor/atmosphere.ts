@@ -24,6 +24,7 @@ import {
 } from 'three';
 import { terrainNoise, terrainNoiseSize } from '../terrain-noise';
 import { mordorHeight, ORODRUIN } from './environment';
+import { impactDustPose, type MasonryContact } from './contact';
 
 export const MORDOR_FOG_COLOR = 0x4e4647;
 export const MORDOR_FOG_DENSITY = 0.00032;
@@ -288,7 +289,10 @@ function batch(
  * positions and sizes are metre-like scene units, and phase drives the
  * destructive weather. No external textures or video.
  */
-export function createMordorAtmosphere(compact: boolean): {
+export function createMordorAtmosphere(
+  compact: boolean,
+  contacts: readonly MasonryContact[],
+): {
   root: Group;
   update(phase: number, time: number, camera?: PerspectiveCamera): void;
   dispose(): void;
@@ -353,13 +357,24 @@ export function createMordorAtmosphere(compact: boolean): {
 
   const volcano = batch(root, 'Orodruin plume', compact ? 19 : 32, 7741, noiseMap, 1);
   const rubble = batch(root, 'Masonry fall dust', compact ? 17 : 30, 1277, noiseMap, 2);
-  const impact = batch(root, 'Footing impact dust', compact ? 22 : 38, 4207, noiseMap, 3);
+  const impact = batch(root, 'Footing impact dust', compact ? 32 : 54, 4207, noiseMap, 3);
   const eye = new Vector3(550, 240, 660);
   const soot = new Color(0x24232a);
   const ashGray = new Color(0x514c50);
   const hotSmoke = new Color(0x543a2f);
   const stoneDust = new Color(0x74675a);
   const powder = new Color(0x93877a);
+  // Distribute the bounded billboard list across the actual masonry contacts
+  // in time rather than letting the whole cloud begin in an arbitrary ring.
+  const contactSectors = Array.from({ length: 4 }, (_, sector) =>
+    contacts.filter(({ ground: [x, z] }) => (x < 0 ? 1 : 0) + (z < 0 ? 2 : 0) === sector),
+  );
+  const contactAt = (index: number, count: number, seed: number) => {
+    const sector = contactSectors[index % 4];
+    const pool = sector.length ? sector : contacts;
+    const t = (Math.floor(index / 4) + seed * 0.9) / Math.ceil(count / 4);
+    return pool[Math.min(pool.length - 1, Math.floor(t * pool.length))];
+  };
 
   const sparkItems = particles(compact ? 20 : 34, 2081);
   const sparkGeo = new BufferGeometry();
@@ -412,13 +427,13 @@ export function createMordorAtmosphere(compact: boolean): {
         ? 0.014 + i * 0.045 + 0.008 * Math.sin(time * 1.9 + p.angle)
         : fract(p.life + time * (0.045 + 0.025 * erupt));
       const edge = anchored ? 0.62 : swell(0, 0.08, 0.75, 1, age);
-      const spread = 12 + age * (65 + 35 * erupt);
+      const spread = 12 + age * (65 + 48 * erupt);
       const gust = Math.sin(time * 0.65 + p.seed * TAU) * (4 + 20 * age);
-      p.x = ORODRUIN.x - 138 * age ** 1.6 + Math.cos(p.angle) * spread + gust;
-      p.y = ventY + (390 + 130 * erupt) * age + 19 * Math.sin(p.angle + 6 * age);
+      p.x = ORODRUIN.x - (138 + 45 * erupt) * age ** 1.6 + Math.cos(p.angle) * spread + gust;
+      p.y = ventY + (390 + 215 * erupt) * age + 19 * Math.sin(p.angle + 6 * age);
       p.z = ORODRUIN.z - 180 * age ** 1.42 + Math.sin(p.angle) * spread;
-      p.size = mix(64, 238, age) * mix(0.83, 1.22, p.drift);
-      p.opacity = edge * mix(0.33, 0.48, erupt) * (1 - 0.3 * age);
+      p.size = mix(64, 238 + 35 * erupt, age) * mix(0.83, 1.22, p.drift);
+      p.opacity = edge * mix(0.33, 0.61, erupt) * (1 - 0.3 * age);
       p.color
         .copy(soot)
         .lerp(ashGray, age * 0.67)
@@ -426,38 +441,56 @@ export function createMordorAtmosphere(compact: boolean): {
     }
     volcano.upload(eye, time);
 
-    // Stone dust is released at different elevations during the actual
-    // masonry failure. It spreads laterally and settles, rather than rising
-    // as a second volcanic column.
-    for (const p of rubble.items) {
-      const birth = mix(0.34, 0.61, p.life);
-      const age = clamp((phase - birth) / mix(0.13, 0.23, p.drift));
-      const pulse = swell(0, 0.12, 0.52, 1, age) * +(phase >= birth);
-      const releaseY = mix(285, 42, p.life) * mix(0.68, 1.1, p.seed);
-      const spread = mix(35, 150, ease(0, 1, age));
-      p.x = Math.cos(p.angle) * spread + 31 * age;
-      p.y = Math.max(14, releaseY * (1 - age ** 1.25) + 16 * Math.sin(age * Math.PI));
-      p.z = Math.sin(p.angle) * spread - 22 * age;
-      p.size = mix(40, 166, age) * mix(0.74, 1.2, p.seed);
-      p.opacity = pulse * mix(0.17, 0.38, p.seed);
+    // Follow the actual fracture sources down to their landing points.
+    // The tower supplies a deterministic event list; no simulated frame
+    // history, so pause, seek and renderer recovery stay in sync.
+    for (const [i, p] of rubble.items.entries()) {
+      const contact = contactAt(i, rubble.items.length, p.seed);
+      if (!contact) {
+        p.opacity = 0;
+        continue;
+      }
+      const birth = contact.release;
+      const duration = Math.max(0.055, contact.impact - birth + 0.025);
+      const age = clamp((phase - birth) / duration);
+      const pulse = swell(0, 0.06, 0.65, 1, age) * +(phase >= birth);
+      const [sx, sy, sz] = contact.source;
+      const [gx, gz] = contact.ground;
+      const spread = mix(7, 63, age) * mix(0.72, 1.25, p.drift);
+      p.x = mix(sx, gx, age) + Math.cos(p.angle) * spread + 14 * age;
+      p.z = mix(sz, gz, age) + Math.sin(p.angle) * spread - 12 * age;
+      p.size = mix(24 + contact.size * 0.48, 116, age) * mix(0.74, 1.2, p.seed);
+      const floor = mordorHeight(p.x, p.z);
+      p.y = Math.max(floor + p.size * 0.13, mix(sy, mordorHeight(gx, gz) + 12, age * age));
+      p.opacity = pulse * mix(0.18, 0.35, p.seed);
       p.color.copy(stoneDust).lerp(powder, age * 0.48);
     }
     rubble.upload(eye, time);
 
-    // Ground-impact rolling dust: pulses spread from the actual footing,
-    // then settle and reveal the ruined masonry. No expanding opaque sphere.
-    for (const p of impact.items) {
-      const birth = mix(0.59, 0.67, p.life);
-      const lifespan = mix(0.16, 0.28, p.drift);
-      const age = clamp((phase - birth) / lifespan);
-      const pulse = swell(0, 0.1, 0.42, 1, age) * +(phase >= birth);
-      const travel = mix(52, mix(242, 423, p.drift), 1 - (1 - age) ** 2);
-      p.x = Math.cos(p.angle) * travel + 64 * age ** 1.3;
-      p.y = 9 + (26 + 52 * p.seed) * Math.sin(Math.PI * age) + 10 * p.drift;
-      p.z = Math.sin(p.angle) * travel - 38 * age;
-      p.size = mix(72, 224, age) * mix(0.78, 1.14, p.seed);
-      p.opacity = pulse * mix(0.15, 0.31, p.seed);
-      p.color.copy(stoneDust).lerp(powder, 0.28 + 0.38 * age);
+    // Powder hugs the mapped footing, falls down its eroded buttresses
+    // and then spreads across the lower ash plain. Every cloud starts at
+    // impact, with a bias along the outward collapse direction.
+    for (const [i, p] of impact.items.entries()) {
+      const contact = contactAt(i, impact.items.length, p.life);
+      if (!contact) {
+        p.opacity = 0;
+        continue;
+      }
+      const outward = Math.atan2(contact.ground[1], contact.ground[0]);
+      const pose = impactDustPose(
+        contact,
+        phase,
+        outward + Math.sin(p.angle) * 1.1,
+        p.seed,
+        p.drift,
+        mordorHeight,
+      );
+      p.x = pose.x;
+      p.y = pose.y;
+      p.z = pose.z;
+      p.size = pose.size;
+      p.opacity = pose.opacity;
+      p.color.copy(stoneDust).lerp(powder, 0.28 + 0.38 * pose.age);
     }
     impact.upload(eye, time);
 

@@ -29,43 +29,41 @@ async function forward(page: Page) {
 }
 
 async function waitForLocalPicture(page: Page, stage = STAGE, freeze = false) {
-  await expect(pause(page)).toBeEnabled({ timeout: 60_000 });
-  if ((await canvas(page).getAttribute('data-cinematic-stage-state')) === 'loading') {
-    // Slow software GPUs may need additional real-time preparation. Wait while paused
-    // near the first picture, before the intentional approach deadline.
-    await pause(page).click();
+  // A single RAF observation handles both an unfinished optional import and
+  // the first visible local frame. An independent actionability probe can
+  // take several software-GPU frames and miss the whole local chapter.
+  // This uses the real pause button, never changes the application clock.
+  const watch = (prepare: boolean) =>
+    page.waitForFunction(
+      ({ stage, freeze, prepare }) => {
+        const canvas = document.querySelector('.sheet canvas');
+        const dialog = document.querySelector('ac-scene-caption');
+        const progress = dialog?.querySelector('progress');
+        const button = [...(dialog?.querySelectorAll('button') ?? [])].find(
+          (candidate) => candidate.textContent?.trim() === 'Призупинити',
+        );
+        if (!button || button.disabled || !progress) return false;
+        if (prepare && canvas?.getAttribute('data-cinematic-stage-state') === 'loading') {
+          button.click();
+          return 'loading-paused';
+        }
+        if (canvas?.getAttribute('data-cinematic-stage') !== stage || progress.value < 30)
+          return false;
+        if (freeze) button.click();
+        return 'local-visible';
+      },
+      { stage, freeze, prepare },
+      { timeout: 60_000, polling: 'raf' },
+    );
+  const observed = await watch(true);
+  if ((await observed.jsonValue()) === 'loading-paused') {
     await expect(resume(page)).toBeVisible();
     await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'ready', {
       timeout: 45_000,
     });
     await resume(page).click();
+    await watch(false);
   }
-  // One browser-frame observation is important on software GPUs: an independent
-  // Playwright actionability wait can run after the entire visible local window.
-  // This clicks the genuine pause control, without changing the application clock.
-  await page.waitForFunction(
-    ({ stage, freeze }) => {
-      const canvas = document.querySelector('.sheet canvas');
-      const dialog = document.querySelector('ac-scene-caption');
-      const progress = dialog?.querySelector('progress');
-      if (
-        canvas?.getAttribute('data-cinematic-stage') !== stage ||
-        !progress ||
-        progress.value < 30
-      )
-        return false;
-      if (freeze) {
-        const button = [...dialog!.querySelectorAll('button')].find(
-          (candidate) => candidate.textContent?.trim() === 'Призупинити',
-        );
-        if (!button || button.disabled) return false;
-        button.click();
-      }
-      return true;
-    },
-    { stage, freeze },
-    { timeout: 60_000, polling: 'raf' },
-  );
 }
 
 for (const [device, viewport] of [
@@ -86,8 +84,10 @@ for (const [device, viewport] of [
       const initial = await audit(page);
       expect(initial.contexts).toBeGreaterThan(0);
 
-      await forward(page);
-      await waitForLocalPicture(page, STAGE, true);
+      // Observe the first frame before triggering the real epoch control;
+      // even waiting for its caption can consume the local chapter on a
+      // busy software GPU.
+      await Promise.all([waitForLocalPicture(page, STAGE, true), forward(page)]);
       expect((await lazy()).length).toBeGreaterThan(0);
       expect(await mordor()).toEqual([]);
       expect((await audit(page)).contexts).toBe(initial.contexts);
@@ -131,9 +131,15 @@ for (const [device, viewport] of [
 
       if (device === 'desktop') {
         // The new optional stage must not prefetch or displace the original Mordor scene.
-        await page.getByRole('button', { name: 'Четверта епоха' }).click();
-        await expect(scene(page).getByText('Падіння Барад-дура', { exact: true })).toBeVisible();
-        await waitForLocalPicture(page, 'barad-dur-local');
+        await Promise.all([
+          waitForLocalPicture(page, 'barad-dur-local', true),
+          (async () => {
+            await page.getByRole('button', { name: 'Четверта епоха' }).click();
+            await expect(
+              scene(page).getByText('Падіння Барад-дура', { exact: true }),
+            ).toBeVisible();
+          })(),
+        ]);
         expect((await mordor()).length).toBeGreaterThan(0);
         await skip(page).click();
         await restore(page, 'FO-1');

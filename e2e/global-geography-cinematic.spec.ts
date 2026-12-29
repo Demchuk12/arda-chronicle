@@ -21,6 +21,15 @@ const cases = [
     caption: 'Море поглинає Белеріанд',
   },
   {
+    stage: 'wrath-local',
+    date: 'FA-587',
+    boundary: 7584,
+    event: 3,
+    start: 0.2,
+    caption: 'Море поглинає Белеріанд',
+    viewport: { width: 390, height: 844 },
+  },
+  {
     stage: 'numenor-rise-local',
     date: 'FA-590',
     boundary: 7600,
@@ -149,12 +158,76 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
   );
 }
 
+/** Inspect regions of the actual rendered colour frames. Beleriand's lowland
+ * should drown before its northern basin, while Lindon and an open-ocean
+ * reference retain their identities. A changed cloud/time uniform alone
+ * cannot satisfy these independently sampled, widely separated regions. */
+type Region = readonly [number, number, number, number];
+const wrathDesktopRegions = {
+  lowland: [0.38, 0.42, 0.5, 0.58],
+  northernBasin: [0.57, 0.06, 0.66, 0.15],
+  lindon: [0.61, 0.25, 0.66, 0.35],
+  ocean: [0.14, 0.48, 0.21, 0.61],
+} as const satisfies Record<string, Region>;
+// The portrait panorama retains the same territory but distributes the
+// vertical extent differently; these are the corresponding visible regions.
+const wrathPortraitRegions = {
+  lowland: [0.37, 0.423, 0.51, 0.476],
+  northernBasin: [0.6, 0.3, 0.69, 0.33],
+  lindon: [0.6, 0.357, 0.66, 0.4],
+  ocean: [0.12, 0.425, 0.21, 0.5],
+} as const satisfies Record<string, Region>;
+
+async function waterRatios(page: Page, pngs: string[], regions: Record<string, Region>) {
+  return page.evaluate(
+    async ({ pngs, regions }) => {
+      const output: Record<string, number>[] = [];
+      for (const png of pngs) {
+        const image = new Image();
+        image.src = png;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext('2d', { willReadFrequently: true })!;
+        context.drawImage(image, 0, 0);
+        const ratios: Record<string, number> = {};
+        for (const [name, [x, y, right, bottom]] of Object.entries(regions)) {
+          const { data } = context.getImageData(
+            Math.floor(x * canvas.width),
+            Math.floor(y * canvas.height),
+            Math.floor((right - x) * canvas.width),
+            Math.floor((bottom - y) * canvas.height),
+          );
+          let water = 0;
+          // The actual open-water grade has blue appreciably above red and
+          // green. Broad regions and margins tolerate different GPU rounding.
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 2] > data[i + 1] + 8 && data[i + 2] > data[i] + 12) water++;
+          }
+          ratios[name] = water / (data.length / 4);
+        }
+        output.push(ratios);
+      }
+      return output;
+    },
+    { pngs, regions },
+  );
+}
+
 for (const item of cases) {
   test(
-    'paints the actual wide atlas terrain at multiple geographic phases: ' + item.stage,
+    'paints the actual wide atlas terrain at multiple geographic phases: ' +
+      item.stage +
+      ('viewport' in item ? ' on portrait' : ''),
     async ({ page }) => {
       await installGeographyAudit(page, item.start, item.event);
-      await openAtlas(page, item.stage, item.date, { width: 1100, height: 690 });
+      await openAtlas(
+        page,
+        item.stage,
+        item.date,
+        'viewport' in item ? item.viewport : { width: 1100, height: 690 },
+      );
       if ('button' in item)
         await page.getByRole('button', { name: item.button, exact: true }).click();
       else
@@ -216,6 +289,28 @@ for (const item of cases) {
       expect(frames[names[2]].phase - frames[names[1]].phase).toBeGreaterThan(0.1);
       expect(frames[names[1]].png).not.toBe(frames[names[0]].png);
       expect(frames[names[2]].png).not.toBe(frames[names[1]].png);
+      if (item.stage === 'wrath-local') {
+        const ratios = await waterRatios(
+          page,
+          names.map((name) => frames[name].png),
+          'viewport' in item ? wrathPortraitRegions : wrathDesktopRegions,
+        );
+        const [early, mid, late] = ratios;
+        expect(early['lowland']).toBeLessThan(0.3);
+        expect(mid['lowland']).toBeGreaterThan(0.7);
+        expect(late['lowland']).toBeGreaterThan(0.7);
+        expect(early['northernBasin']).toBeLessThan(0.3);
+        expect(mid['northernBasin']).toBeLessThan(0.3);
+        expect(late['northernBasin']).toBeGreaterThan(0.65);
+        for (const row of ratios) {
+          expect(row['lindon']).toBeLessThan(0.3);
+          expect(row['ocean']).toBeGreaterThan(0.8);
+        }
+        await test.info().attach('visible-shoreline-regions', {
+          body: JSON.stringify(ratios),
+          contentType: 'application/json',
+        });
+      }
       const trace = await page.evaluate(
         () =>
           (

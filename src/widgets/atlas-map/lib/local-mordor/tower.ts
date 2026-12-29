@@ -17,6 +17,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { chance } from '@shared/lib';
+import { chipRunout, runoutAt, type GroundPoint, type MasonryContact } from './contact';
 
 type XYZ = readonly [number, number, number];
 type Stone = readonly [number, number, number];
@@ -237,6 +238,9 @@ interface StoneChip {
   spin: number;
   scale: Vector3;
   landing: number;
+  runout: readonly GroundPoint[];
+  rolling: number;
+  settledY: number;
   color: Color;
 }
 
@@ -266,6 +270,8 @@ export function createMordorTower(
   groundHeight: (x: number, z: number) => number = () => 0,
 ): {
   root: Group;
+  /** Authored fracture events; dust is generated from these same contacts. */
+  contacts: readonly MasonryContact[];
   update(phase: number, time: number): void;
   dispose(): void;
 } {
@@ -661,7 +667,7 @@ export function createMordorTower(
       .add(new Vector3((rng() - 0.5) * 12, (rng() - 0.5) * 16, (rng() - 0.5) * 12));
     const a = Math.atan2(origin.z, origin.x) + (rng() - 0.5) * 1.6;
     const direction = new Vector3(Math.cos(a), 0, Math.sin(a));
-    const size = i < count * 0.16 ? 3.0 + rng() * 1.8 : 0.75 + rng() * 1.6;
+    const size = i < count * 0.16 ? 4.1 + rng() * 4.6 : 0.68 + rng() * 2.8;
     const scale = new Vector3(
       size * (0.7 + rng() * 1.1),
       size * (0.6 + rng() * 0.8),
@@ -673,15 +679,22 @@ export function createMordorTower(
       axis: new Vector3(-direction.z, 0.25 + rng() * 0.65, direction.x).normalize(),
       start: owner.release + (rng() - 0.2) * 0.028,
       duration: 0.065 + 0.105 * Math.sqrt(Math.max(0, origin.y) / 420) + rng() * 0.035,
-      reach: 16 + rng() * 43 + Math.max(0, origin.y) * 0.07,
+      reach: 19 + rng() * (i % 4 === 0 ? 110 : 56) + Math.max(0, origin.y) * 0.1,
       spin: 1.1 + rng() * 5.8,
       scale,
       landing: 0,
+      runout: [] as readonly GroundPoint[],
+      rolling: 0.06 + (0.04 * (i % 8)) / 7,
+      settledY: 0,
       color: new Color().setRGB(0.055 + rng() * 0.05, 0.05 + rng() * 0.04, 0.049 + rng() * 0.04),
     };
-    chip.landing =
-      groundHeight(origin.x + direction.x * chip.reach, origin.z + direction.z * chip.reach) +
-      Math.max(scale.x, scale.y, scale.z) * 0.74;
+    const footing: GroundPoint = [
+      origin.x + direction.x * chip.reach,
+      origin.z + direction.z * chip.reach,
+    ];
+    chip.landing = groundHeight(...footing) + Math.max(scale.x, scale.y, scale.z) * 0.74;
+    chip.runout = chipRunout(footing, a, 46 + 84 * Math.min(1, chip.reach / 155), groundHeight);
+    chip.settledY = groundHeight(...chip.runout[chip.runout.length - 1]);
     loose.push(chip);
     chips.setColorAt(i, chip.color);
   }
@@ -712,16 +725,36 @@ export function createMordorTower(
       piece.mesh.quaternion.setFromAxisAngle(piece.axis, tilt);
     }
     for (const [i, chip] of loose.entries()) {
-      const q = Math.max(0, Math.min(1, (p - chip.start) / chip.duration));
-      cursor.position.copy(chip.origin).addScaledVector(chip.direction, chip.reach * q);
-      cursor.position.y =
-        chip.origin.y -
-        Math.max(0, chip.origin.y - chip.landing) * q * q +
-        6 * Math.sin(Math.PI * q) * q;
-      spin.setFromAxisAngle(chip.axis, chip.spin * q);
-      cursor.quaternion.copy(spin);
-      if (p < chip.start) cursor.scale.setScalar(0);
-      else cursor.scale.copy(chip.scale);
+      if (p < chip.start) {
+        cursor.position.copy(chip.origin);
+        cursor.quaternion.identity();
+        cursor.scale.setScalar(0);
+      } else {
+        const q = Math.max(0, Math.min(1, (p - chip.start) / chip.duration));
+        const radius = Math.max(chip.scale.x, chip.scale.y, chip.scale.z) * 0.74;
+        const rolling = Math.max(0, Math.min(1, (p - chip.start - chip.duration) / chip.rolling));
+        if (q === 1) {
+          const [x, z] = runoutAt(chip.runout, 1 - (1 - rolling) ** 2);
+          // A short ground-relative rebound, then the fragment remains solid.
+          const y = rolling === 1 ? chip.settledY : groundHeight(x, z);
+          cursor.position.set(x, y + radius + 2.7 * Math.sin(Math.PI * rolling), z);
+        } else {
+          cursor.position.copy(chip.origin).addScaledVector(chip.direction, chip.reach * q);
+          cursor.position.y = Math.max(
+            groundHeight(cursor.position.x, cursor.position.z) + radius,
+            chip.origin.y -
+              Math.max(0, chip.origin.y - chip.landing) * q * q +
+              6 * Math.sin(Math.PI * q) * q,
+          );
+        }
+        const runLength = (chip.runout.length - 1) * 8;
+        spin.setFromAxisAngle(
+          chip.axis,
+          chip.spin * q + (rolling * runLength) / Math.max(1, radius),
+        );
+        cursor.quaternion.copy(spin);
+        cursor.scale.copy(chip.scale);
+      }
       cursor.updateMatrix();
       chips.setMatrixAt(i, cursor.matrix);
     }
@@ -730,9 +763,26 @@ export function createMordorTower(
     chips.boundingSphere = null;
   }
 
+  const contacts: MasonryContact[] = pieces
+    .map((piece) => {
+      const extent = piece.mesh.geometry.boundingBox!.getSize(new Vector3());
+      return {
+        release: piece.release,
+        impact: piece.release + piece.flight * 0.93,
+        source: [piece.origin.x, piece.origin.y, piece.origin.z] as const,
+        ground: [
+          piece.origin.x + piece.direction.x * piece.reach,
+          piece.origin.z + piece.direction.z * piece.reach,
+        ] as const,
+        size: Math.min(70, Math.hypot(extent.x, extent.y, extent.z) * 0.55),
+      };
+    })
+    .filter((contact) => contact.size > 13)
+    .sort((a, b) => a.impact - b.impact);
   update(0, 0);
   return {
     root,
+    contacts,
     update,
     dispose() {
       for (const geometry of geometries) geometry.dispose();

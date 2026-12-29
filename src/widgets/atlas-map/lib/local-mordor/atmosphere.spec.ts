@@ -1,10 +1,13 @@
 import { InstancedBufferGeometry, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createMordorAtmosphere } from './atmosphere';
+import { createMordorTower } from './tower';
+import { mordorHeight } from './environment';
 
 describe('Local Mordor atmosphere', () => {
   it('stages local smoke, falling masonry dust and ground impact independently', () => {
-    const scene = createMordorAtmosphere(true);
+    const tower = createMordorTower(true, mordorHeight);
+    const scene = createMordorAtmosphere(true, tower.contacts);
     const batch = (name: string) =>
       scene.root.getObjectByName(name) as Mesh<InstancedBufferGeometry>;
     const plume = batch('Orodruin plume');
@@ -23,18 +26,26 @@ describe('Local Mordor atmosphere', () => {
     expect(impact.geometry.instanceCount).toBe(0);
     scene.update(0.72, 8.6, camera);
     expect(impact.geometry.instanceCount).toBeGreaterThan(0);
+    const body = impact.geometry.getAttribute('body');
+    for (let i = 0; i < impact.geometry.instanceCount; i++) {
+      const localHeight = mordorHeight(body.getX(i), body.getZ(i));
+      expect(body.getY(i) - localHeight).toBeGreaterThan(0);
+      expect(body.getY(i) - localHeight).toBeLessThan(98);
+    }
     expect(plume.geometry.instanceCount).toBeLessThanOrEqual(19);
     expect(rubble.geometry.instanceCount).toBeLessThanOrEqual(17);
-    expect(impact.geometry.instanceCount).toBeLessThanOrEqual(22);
+    expect(impact.geometry.instanceCount).toBeLessThanOrEqual(32);
     scene.update(1, 12, camera);
     expect(rubble.geometry.instanceCount).toBe(0);
     expect(impact.geometry.instanceCount).toBe(0);
     scene.dispose();
+    tower.dispose();
     expect(scene.root.children).toHaveLength(0);
   });
 
   it('returns to exactly the same active particle state after a backward seek', () => {
-    const scene = createMordorAtmosphere(false);
+    const tower = createMordorTower(false, mordorHeight);
+    const scene = createMordorAtmosphere(false, tower.contacts);
     const batch = scene.root.getObjectByName(
       'Footing impact dust',
     ) as Mesh<InstancedBufferGeometry>;
@@ -53,5 +64,6 @@ describe('Local Mordor atmosphere', () => {
     scene.update(0.7, 8.4, camera);
     expect(snapshot()).toEqual(before);
     scene.dispose();
+    tower.dispose();
   });
 });

@@ -1,6 +1,7 @@
-import { Box3, InstancedMesh, Mesh } from 'three';
+import { Box3, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createMordorTower } from './tower';
+import { mordorHeight } from './environment';
 
 describe('local Dark Tower', () => {
   for (const compact of [true, false]) {
@@ -54,6 +55,45 @@ describe('local Dark Tower', () => {
     expect(pose()).toEqual(falling);
     tower.update(0, 0);
     expect(pose()).toEqual(intact);
+    tower.dispose();
+  });
+
+  it('emits ordered masonry contacts and retains terrain-supported chips through a deterministic seek', () => {
+    const tower = createMordorTower(true, mordorHeight);
+    expect(tower.contacts.length).toBeGreaterThan(30);
+    let previous = 0;
+    for (const contact of tower.contacts) {
+      expect(contact.release).toBeLessThan(contact.impact);
+      expect(contact.impact).toBeGreaterThanOrEqual(previous);
+      expect(contact.impact).toBeLessThan(0.9);
+      expect(contact.ground.every(Number.isFinite)).toBe(true);
+      previous = contact.impact;
+    }
+    const chips = tower.root.children.find(
+      (object): object is InstancedMesh => object instanceof InstancedMesh,
+    )!;
+    const matrix = new Matrix4();
+    const position = new Vector3();
+    const scale = new Vector3();
+    function poses() {
+      return Array.from(chips.instanceMatrix.array);
+    }
+    tower.update(0.72, 8);
+    const active = poses();
+    tower.update(1, 12);
+    for (let i = 0; i < chips.count; i++) {
+      chips.getMatrixAt(i, matrix);
+      position.setFromMatrixPosition(matrix);
+      scale.setFromMatrixScale(matrix);
+      expect(scale.length()).toBeGreaterThan(0);
+      expect(position.y).toBeGreaterThan(mordorHeight(position.x, position.z));
+      expect(position.y - mordorHeight(position.x, position.z)).toBeLessThan(14);
+    }
+    tower.update(0.72, 8);
+    expect(poses()).toEqual(active);
+    tower.update(0.25, 3);
+    chips.getMatrixAt(4, matrix);
+    expect(scale.setFromMatrixScale(matrix).length()).toBe(0);
     tower.dispose();
   });
 });
