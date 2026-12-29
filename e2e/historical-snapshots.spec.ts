@@ -417,3 +417,63 @@ test('flight links retain live orientation and mobile comparison controls remain
   }
   expect(errors).toEqual([]);
 });
+
+test('short 320×568 comparison sheet scrolls through all six presets and restores each share opener', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/?t=TA-3019&snapshot=list');
+  await expect(choices(page)).toHaveCount(6);
+
+  for (let index = 0; index < 6; index++) {
+    await choices(page).nth(index).click();
+    await expect(sides(page)).toHaveCount(2);
+    await expect(sides(page).first()).toHaveAttribute('aria-pressed', 'true');
+    await sides(page).nth(1).click();
+    await expect(sides(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+    const sheet = panel(page);
+    const summary = sheet.locator('.summary');
+    const lastSource = sheet.locator('.sources li').last();
+    for (const target of [summary, lastSource]) {
+      await target.scrollIntoViewIfNeeded();
+      const visible = await target.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const panelRect = element.closest('.snapshot-panel')!.getBoundingClientRect();
+        return Math.min(rect.bottom, panelRect.bottom) - Math.max(rect.top, panelRect.top);
+      });
+      expect(visible).toBeGreaterThan(10);
+    }
+    expect(await sheet.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+      true,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+
+    const panelShare = sheet.getByRole('button', { name: 'Поділитися видом' });
+    await panelShare.click();
+    await expect(share(page)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(share(page)).toHaveCount(0);
+    await expect(panelShare).toBeFocused();
+
+    // This separate entry point must restore focus to itself, not the button
+    // inside the already-open historical snapshot sheet.
+    if (index === 0) {
+      const globalShare = page.getByRole('button', { name: 'Поділитися видом карти' });
+      await globalShare.click();
+      await expect(share(page)).toBeFocused();
+      await page.getByRole('button', { name: 'Закрити посилання' }).click();
+      await expect(globalShare).toBeFocused();
+    }
+    await sheet.getByRole('button', { name: 'До списку порівнянь' }).click();
+    await expect(choices(page)).toHaveCount(6);
+  }
+});

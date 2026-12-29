@@ -89,7 +89,7 @@
         [attr.aria-expanded]="!!shareLink()"
         aria-label="Поділитися видом карти"
         title="Поділитися видом карти"
-        (click)="openShare()"
+        (click)="openShare($event)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 16V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2" />
@@ -157,7 +157,7 @@
       (sideSelected)="chooseSnapshotSide($event)"
       (backToList)="chooseSnapshotList()"
       (closed)="closeSnapshot()"
-      (shareRequested)="openShare()"
+      (shareRequested)="openShare($event)"
     />
   }
   @if (exploring()) {
@@ -170,7 +170,7 @@
           type="button"
           class="map-action flight-share"
           aria-label="Поділитися видом польоту"
-          (click)="openShare()"
+          (click)="openShare($event)"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 16V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2" />

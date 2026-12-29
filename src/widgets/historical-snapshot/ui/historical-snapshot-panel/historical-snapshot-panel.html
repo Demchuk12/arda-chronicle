@@ -39,11 +39,17 @@
     </div>
     <div class="action-row">
       <small class="same-view">Той самий ракурс</small>
-      <button type="button" class="share-button" (click)="shareRequested.emit()">
+      <button
+        type="button"
+        class="share-button"
+        aria-label="Поділитися видом"
+        (click)="shareRequested.emit($event)"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 16V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2" />
         </svg>
-        Поділитися видом
+        <span class="share-long">Поділитися видом</span>
+        <span class="share-short" aria-hidden="true">Поділитися</span>
       </button>
     </div>
     <div class="scroll-area">

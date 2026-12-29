@@ -134,6 +134,7 @@ export class AtlasPage {
   });
   protected readonly shareLink = signal('');
   protected readonly shareMessage = signal('');
+  private shareOpener?: HTMLElement;
   protected readonly guidedRoute = computed(() => {
     const journey = this.activeJourney();
     return journey && !this.preview() ? { journey, stopIndex: this.guidedIndex() } : undefined;
@@ -192,6 +193,7 @@ export class AtlasPage {
       if (event instanceof NavigationStart) {
         this.shareLink.set('');
         this.shareMessage.set('');
+        this.shareOpener = undefined;
         if (event.navigationTrigger === 'popstate') this.pauseGuided();
       }
     });
@@ -675,7 +677,7 @@ export class AtlasPage {
     );
   }
 
-  protected openShare(): void {
+  protected openShare(event?: Event): void {
     if (this.cinematic() || this.city() || this.diving() || this.preview()) return;
     // A guided stop already has a canonical link. Its itinerary, rather
     // than a freely moved map camera, controls the shared stop framing.
@@ -690,6 +692,12 @@ export class AtlasPage {
       queryParams: { t: formatParam(this.committed()), cam: cam ?? null },
       queryParamsHandling: 'merge',
     });
+    this.shareOpener =
+      event?.currentTarget instanceof HTMLElement
+        ? event.currentTarget
+        : document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : undefined;
     this.shareMessage.set('');
     this.shareLink.set(new URL(this.router.serializeUrl(url), window.location.origin).href);
     requestAnimationFrame(() => {
@@ -714,6 +722,8 @@ export class AtlasPage {
   }
 
   protected closeShare(): void {
+    const opener = this.shareOpener;
+    this.shareOpener = undefined;
     this.shareLink.set('');
     this.shareMessage.set('');
     const selector = this.exploring()
@@ -722,10 +732,12 @@ export class AtlasPage {
         ? '#historical-snapshot-panel .share-button'
         : '.share-launch';
     requestAnimationFrame(() => {
-      if (!this.destroy.destroyed)
-        this.host.nativeElement
-          .querySelector<HTMLElement>(selector)
-          ?.focus({ preventScroll: true });
+      if (this.destroy.destroyed) return;
+      const target =
+        opener?.isConnected && opener.getClientRects().length && !opener.closest('[inert]')
+          ? opener
+          : this.host.nativeElement.querySelector<HTMLElement>(selector);
+      target?.focus({ preventScroll: true });
     });
   }
 

@@ -252,3 +252,31 @@ svg {
       border-color 120ms ease;
   }
 }
+
+.label-short {
+  display: none;
+}
+
+@media (width < 22.5rem) {
+  .label-long {
+    display: none;
+  }
+
+  .label-short {
+    display: inline;
+  }
+
+  .flight-head {
+    flex-wrap: nowrap;
+  }
+
+  .exit-button,
+  .city-button {
+    white-space: nowrap;
+  }
+
+  .landmark {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

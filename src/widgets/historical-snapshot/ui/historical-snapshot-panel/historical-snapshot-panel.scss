@@ -177,6 +177,33 @@ svg {
   }
 }
 
+// Short phones need a single scroll container rather than fixed chrome
+// consuming the entire sheet. Header, controls and sources remain reachable.
+.share-short {
+  display: none;
+}
+
+@media (width < 48rem) and (height < 42rem) {
+  .snapshot-panel {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+  }
+
+  .action-row {
+    flex-wrap: nowrap;
+  }
+
+  .share-long {
+    display: none;
+  }
+
+  .share-short {
+    display: inline;
+  }
+}
+
 @media (width < 48rem) {
   .head {
     padding: 0.3rem 0.4rem;

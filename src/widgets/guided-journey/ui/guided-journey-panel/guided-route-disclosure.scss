@@ -1,0 +1,129 @@
+/* Explicit route semantics without another fixed mobile toolbar or badge. */
+.incoming-leg {
+  margin: 0.55rem 0;
+  border-block: 1px solid var(--ac-divider, var(--ac-rule));
+
+  summary {
+    min-block-size: 2.75rem;
+    box-sizing: border-box;
+    padding: 0.62rem 0;
+    cursor: pointer;
+    font-weight: 650;
+    line-height: 1.5;
+
+    &:focus-visible {
+      outline: 2px solid var(--ac-cinnabar);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.waypoint-explainer,
+.waypoint-kind,
+.waypoint-sources {
+  color: var(--ac-muted);
+  font-size: 0.81rem;
+  line-height: 1.45;
+}
+
+.waypoint-explainer {
+  margin: 0 0 0.6rem;
+}
+
+.waypoints {
+  padding-inline-start: 1.2rem;
+  margin: 0 0 0.6rem;
+  overflow-wrap: anywhere;
+
+  > li {
+    padding: 0.4rem 0;
+    border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
+  }
+
+  strong {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 650;
+  }
+}
+
+.waypoint-kind {
+  display: block;
+  margin-block: 0.1rem;
+}
+
+[data-certainty='attested'] .waypoint-kind {
+  color: var(--ac-cinnabar);
+  font-weight: 600;
+}
+
+.waypoint-sources {
+  padding-inline-start: 1rem;
+  margin: 0.15rem 0 0;
+}
+
+.route-key {
+  color: var(--ac-muted);
+  border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
+  margin-block-start: 0.65rem;
+  padding-block-start: 0.5rem;
+
+  h4 {
+    color: var(--ac-ink);
+    font: 650 0.8rem/1.4 var(--map-ui-font, system-ui, sans-serif);
+    margin: 0 0 0.4rem;
+  }
+
+  p {
+    margin: 0.4rem 0 0;
+  }
+}
+
+.route-key-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}
+
+/* Dark hairline backing reproduces the high-contrast atlas strokes on
+ * either surface theme, including the pale dashed future route. */
+.key-line {
+  display: inline-flex;
+  align-items: center;
+  width: 1.6rem;
+  height: 0.35rem;
+  padding-inline: 1px;
+  border-radius: 2px;
+  background: #26322d;
+
+  &::after {
+    content: '';
+    inline-size: 100%;
+    border-top: 2px solid #e8bf77;
+  }
+
+  &.upcoming::after {
+    border-top: 2px dashed #d8dfcf;
+  }
+}
+
+// Small-height handsets need the header and playback to be scrollable along
+// with the bibliography; otherwise the fixed controls crowd out the story.
+@media (width < 48rem) and (height < 42rem) {
+  .journey-panel {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+  }
+
+  .scroll-area {
+    overflow: visible;
+  }
+}

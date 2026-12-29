@@ -1,9 +1,15 @@
 <section class="flight-hud" aria-label="Керування вільним польотом">
   <header class="flight-head">
     <h2>Вільний політ</h2>
-    <button type="button" class="exit-button" (click)="closed.emit()">
+    <button
+      type="button"
+      class="exit-button"
+      aria-label="Повернутися до карти"
+      (click)="closed.emit()"
+    >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7M3 12h15" /></svg>
-      Повернутися до карти
+      <span class="label-long">Повернутися до карти</span>
+      <span class="label-short" aria-hidden="true">До карти</span>
     </button>
   </header>
   <div class="flight-state" aria-label="Поточний вигляд">
@@ -40,7 +46,8 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m12 3 9 5v8l-9 5-9-5V8Zm0 10 9-5m-9 5-9-5m9 5v8" />
           </svg>
-          Відкрити 3D-модель
+          <span class="label-long">Відкрити 3D-модель</span>
+          <span class="label-short" aria-hidden="true">3D-модель</span>
         </button>
       }
     </div>

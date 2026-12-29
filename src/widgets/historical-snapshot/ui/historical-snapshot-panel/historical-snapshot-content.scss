@@ -127,3 +127,10 @@
     padding: 0.45rem 0.2rem;
   }
 }
+
+@media (width < 48rem) and (height < 42rem) {
+  .scroll-area {
+    overflow: visible;
+    min-block-size: auto;
+  }
+}

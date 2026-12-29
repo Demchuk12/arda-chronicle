@@ -30,7 +30,7 @@ export class HistoricalSnapshotPanel {
   readonly sideSelected = output<SnapshotSide>();
   readonly closed = output<void>();
   readonly backToList = output<void>();
-  readonly shareRequested = output<void>();
+  readonly shareRequested = output<MouseEvent>();
 
   protected readonly pairs = SNAPSHOT_PAIRS;
   protected readonly formatDate = formatShort;

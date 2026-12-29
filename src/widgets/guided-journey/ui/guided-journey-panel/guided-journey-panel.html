@@ -1,4 +1,4 @@
-<aside class="journey-panel" aria-label="Історичні подорожі">
+<aside #panelScroller class="journey-panel" aria-label="Історичні подорожі">
   @if (journey(); as route) {
     <header class="head active-head">
       <button type="button" class="icon-button" aria-label="До списку подорожей" (click)="back()">
@@ -74,6 +74,40 @@
             <h3 #stopTitle tabindex="-1" class="stop-title">{{ stop.title }}</h3>
           </div>
           <p class="stop-summary">{{ stop.summary }}</p>
+          @for (leg of incomingLeg(); track leg.slug) {
+            <details class="incoming-leg">
+              <summary>
+                <span>Шлях до цієї зупинки</span>
+                <span class="itinerary-count">{{ leg.waypoints.length }} орієнт.</span>
+              </summary>
+              <p class="waypoint-explainer">
+                Проміжні орієнтири не є нумерованими зупинками. Відвідини засвідчені в джерелах;
+                умовні вигини лише показують загальний напрямок. Координати реконструйовані.
+              </p>
+              <ol class="waypoints">
+                @for (waypoint of leg.waypoints; track $index) {
+                  <li [attr.data-certainty]="waypoint.certainty">
+                    <strong>{{ waypoint.title }}</strong>
+                    <span class="waypoint-kind">
+                      @if (waypoint.certainty === 'attested') {
+                        Засвідчені відвідини
+                      } @else {
+                        Умовний орієнтир
+                      }
+                      @if (waypoint.dateLabel) {
+                        · {{ waypoint.dateLabel }}
+                      }
+                    </span>
+                    <ul class="waypoint-sources">
+                      @for (source of waypoint.sources; track source) {
+                        <li>{{ bookTitles[source.book] }} · {{ source.section }}</li>
+                      }
+                    </ul>
+                  </li>
+                }
+              </ol>
+            </details>
+          }
           @if (stop.note) {
             <p class="source-note">{{ stop.note }}</p>
           }
@@ -111,7 +145,17 @@
       </details>
       <section class="route-note">
         <p>{{ route.summary }}</p>
-        <p>Суцільна золота лінія — пройдені етапи, пунктир — майбутні.</p>
+        <section class="route-key" aria-label="Умовні позначення маршруту">
+          <h4>Умовні позначення</h4>
+          <div class="route-key-lines">
+            <span><i class="key-line traversed" aria-hidden="true"></i>Пройдено</span>
+            <span><i class="key-line upcoming" aria-hidden="true"></i>Попереду</span>
+          </div>
+          <p>
+            Тип лінії означає перебіг подорожі, а не достовірність. Номери — зупинки; вигини —
+            проміжні орієнтири умовного шляху.
+          </p>
+        </section>
         <p><strong>Схематичний маршрут.</strong> {{ route.note }}</p>
       </section>
     </div>

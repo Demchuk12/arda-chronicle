@@ -1,0 +1,75 @@
+import { TestBed } from '@angular/core/testing';
+import { findGuidedJourney } from '@features/guided-journey';
+import { BOOK_TITLES } from '@shared/model';
+import { describe, expect, it } from 'vitest';
+import { GuidedJourneyPanel } from './guided-journey-panel';
+
+describe('guided journey map key and leg disclosure', () => {
+  it('explains line progress rather than certainty and shows no disclosure at the first stop', () => {
+    const fixture = TestBed.createComponent(GuidedJourneyPanel);
+    fixture.componentRef.setInput('journey', findGuidedJourney('frodo-sam'));
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const key = host.querySelector('.route-key')!;
+    expect(key.getAttribute('aria-label')).toBe('Умовні позначення маршруту');
+    expect(key.textContent).toContain('Пройдено');
+    expect(key.textContent).toContain('Попереду');
+    expect(key.textContent).toContain('а не достовірність');
+    expect(key.textContent).toContain('Номери — зупинки');
+    expect(host.querySelector('.incoming-leg')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('discloses the ordered attested and approximate waypoints and their own citations', () => {
+    const fixture = TestBed.createComponent(GuidedJourneyPanel);
+    const journey = findGuidedJourney('frodo-sam')!;
+    fixture.componentRef.setInput('journey', journey);
+    fixture.componentRef.setInput('stopIndex', journey.stops.length - 1);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const disclosure = host.querySelector<HTMLDetailsElement>('.incoming-leg')!;
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector('summary')?.textContent).toContain('Шлях до цієї зупинки');
+    const rows = Array.from(disclosure.querySelectorAll('.waypoints > li'));
+    const waypoints = journey.stops.at(-1)!.via!;
+    expect(rows).toHaveLength(waypoints.length);
+    for (const [i, waypoint] of waypoints.entries()) {
+      expect(rows[i].getAttribute('data-certainty')).toBe(waypoint.certainty);
+      expect(rows[i].querySelector('strong')?.textContent).toBe(waypoint.title);
+      expect(rows[i].textContent).toContain(
+        waypoint.certainty === 'attested' ? 'Засвідчені відвідини' : 'Умовний орієнтир',
+      );
+      if (waypoint.dateLabel) expect(rows[i].textContent).toContain(waypoint.dateLabel);
+      for (const source of waypoint.sources) {
+        expect(rows[i].querySelector('.waypoint-sources')?.textContent).toContain(
+          BOOK_TITLES[source.book],
+        );
+        expect(rows[i].querySelector('.waypoint-sources')?.textContent).toContain(source.section);
+      }
+    }
+    expect(host.querySelectorAll('.itinerary-stop')).toHaveLength(journey.stops.length);
+    fixture.destroy();
+  });
+
+  it('closes the prior leg disclosure when moving to another waypoint-bearing stop', () => {
+    const fixture = TestBed.createComponent(GuidedJourneyPanel);
+    const journey = findGuidedJourney('frodo-sam')!;
+    fixture.componentRef.setInput('journey', journey);
+    fixture.componentRef.setInput('stopIndex', journey.stops.length - 1);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const previous = host.querySelector<HTMLDetailsElement>('.incoming-leg')!;
+    previous.open = true;
+    fixture.componentRef.setInput(
+      'stopIndex',
+      journey.stops.findIndex(({ slug }) => slug === 'frodo-black-gate'),
+    );
+    fixture.detectChanges();
+    const next = host.querySelector<HTMLDetailsElement>('.incoming-leg')!;
+    expect(next).not.toBe(previous);
+    expect(next.open).toBe(false);
+    expect(next.textContent).toContain('Мертвобагниці');
+    expect(next.textContent).not.toContain('Едорас');
+    fixture.destroy();
+  });
+});

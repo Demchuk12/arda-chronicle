@@ -339,7 +339,19 @@ test('real relief flight responds to pan, rotate, pitch and zoom and restores th
   expect((await audit(page)).lost).toBe(before.lost);
   expect((await audit(page)).markers).toEqual([]);
   expect(new URL(page.url()).searchParams.get('t')).toBe('TA-3019');
+  // Keyboard navigation is active in flight controls, not in the share sheet.
+  await page.getByRole('button', { name: 'Поділитися видом польоту' }).click();
+  const closeShare = page.getByRole('button', { name: 'Закрити посилання' });
+  await closeShare.focus();
+  const frozen = await perspective(page);
+  await closeShare.press('w');
+  await closeShare.press('ArrowLeft');
+  await twoPaints(page);
+  expect(separation((await perspective(page)).centre, frozen.centre)).toBeLessThan(0.0001);
+  await closeShare.click();
   await surface(page).focus();
+  await surface(page).press('w');
+  await changed(page, frozen, 'centre');
   await page.keyboard.press('Escape');
   await normal(page, transform);
   await expect(page).toHaveURL(prior);
@@ -414,9 +426,14 @@ test('mobile free flight uses real perspective and touch-sized overlay controls 
   state = await changed(page, state, 'flightAzimuth');
   await hud(page).getByRole('button', { name: 'Наблизити', exact: true }).click();
   await changed(page, state, 'flightLens');
-  await page.setViewportSize({ width: 320, height: 700 });
+  await page.setViewportSize({ width: 320, height: 568 });
   await perspective(page);
   await compact(page);
+  const compactExit = hud(page).getByRole('button', { name: 'Повернутися до карти' });
+  await expect(compactExit.locator('.label-short')).toBeVisible();
+  await expect(compactExit.locator('.label-long')).toBeHidden();
+  const header = await hud(page).locator('.flight-head').boundingBox();
+  expect(header!.height).toBeLessThan(50);
   await screenshot(page, 'flight-phone-320');
   expect(await original.evaluate((node) => node === document.querySelector('.sheet canvas'))).toBe(
     true,
@@ -440,7 +457,14 @@ test('selected historical landmark can open the existing 3D city viewer and retu
   });
   await perspective(page);
   await expect(hud(page).locator('.landmark')).toContainText('Мінас-Тіріт');
-  await hud(page).getByRole('button', { name: 'Відкрити 3D-модель місця' }).click();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await perspective(page);
+  await compact(page);
+  const cityButton = hud(page).getByRole('button', { name: 'Відкрити 3D-модель місця' });
+  await expect(cityButton.locator('.label-short')).toBeVisible();
+  await expect(cityButton.locator('.label-long')).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await cityButton.click();
   await expect.poll(() => new URL(page.url()).searchParams.get('view')).toBe('3d');
   await expect(page.getByRole('dialog', { name: 'Мінас-Тіріт' })).toBeVisible();
   const viewer = page.locator('ac-model-viewer');

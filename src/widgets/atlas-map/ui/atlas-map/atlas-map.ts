@@ -478,11 +478,17 @@ export class AtlasMap {
     });
     afterNextRender(() => {
       document.fonts.addEventListener('loadingdone', this.scheduleLabels);
+      const flightKeyboardScope = (target: EventTarget | null) =>
+        target instanceof HTMLElement &&
+        !!target.closest('.flight-surface, ac-free-flight-controls .flight-actions');
       const keydown = (event: KeyboardEvent) => {
-        if (!this.flight || event.ctrlKey || event.metaKey || event.altKey) return;
         if (
-          event.target instanceof HTMLElement &&
-          event.target.closest('input,textarea,select,[contenteditable="true"]')
+          !this.flight ||
+          event.defaultPrevented ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey ||
+          !flightKeyboardScope(event.target)
         )
           return;
         const action = flightKeyAction(event.key);
@@ -498,16 +504,21 @@ export class AtlasMap {
         this.releaseFlightPointer();
         this.flight?.stopMotion();
       };
+      const focusChanged = (event: FocusEvent) => {
+        if (this.flight && !flightKeyboardScope(event.target)) stopFlightMotion();
+      };
       const visibility = () => {
         if (document.hidden) stopFlightMotion();
       };
       document.addEventListener('keydown', keydown);
       document.addEventListener('keyup', keyup);
+      document.addEventListener('focusin', focusChanged);
       document.addEventListener('visibilitychange', visibility);
       window.addEventListener('blur', stopFlightMotion);
       destroy.onDestroy(() => {
         document.removeEventListener('keydown', keydown);
         document.removeEventListener('keyup', keyup);
+        document.removeEventListener('focusin', focusChanged);
         document.removeEventListener('visibilitychange', visibility);
         window.removeEventListener('blur', stopFlightMotion);
         this.releaseFlightPointer();

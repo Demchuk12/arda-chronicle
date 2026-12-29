@@ -18,7 +18,11 @@ import { BOOK_TITLES } from '@shared/model';
 @Component({
   selector: 'ac-guided-journey-panel',
   templateUrl: './guided-journey-panel.html',
-  styleUrls: ['./guided-journey-panel.scss', './guided-journey-content.scss'],
+  styleUrls: [
+    './guided-journey-panel.scss',
+    './guided-journey-content.scss',
+    './guided-route-disclosure.scss',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GuidedJourneyPanel {
@@ -35,6 +39,12 @@ export class GuidedJourneyPanel {
   protected readonly journeys = GUIDED_JOURNEYS;
   protected readonly bookTitles = BOOK_TITLES;
   protected readonly currentStop = computed(() => this.journey()?.stops[this.stopIndex()]);
+  // Track the disclosure by stop slug: moving to another episode closes the
+  // previous step's potentially long bibliography without hiding playback.
+  protected readonly incomingLeg = computed(() => {
+    const stop = this.currentStop();
+    return stop?.via?.length ? [{ slug: stop.slug, waypoints: stop.via }] : [];
+  });
   protected readonly lastStop = computed(
     () => this.stopIndex() === (this.journey()?.stops.length ?? 0) - 1,
   );
@@ -58,6 +68,7 @@ export class GuidedJourneyPanel {
   private readonly injector = inject(Injector);
   private readonly title = viewChild<ElementRef<HTMLElement>>('panelTitle');
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private readonly panelScroller = viewChild<ElementRef<HTMLElement>>('panelScroller');
   private readonly stopTitle = viewChild<ElementRef<HTMLElement>>('stopTitle');
 
   protected selectJourney(slug: string): void {
@@ -76,6 +87,7 @@ export class GuidedJourneyPanel {
     afterNextRender(
       () => {
         this.scroller()?.nativeElement.scrollTo({ top: 0 });
+        this.panelScroller()?.nativeElement.scrollTo({ top: 0 });
         if (fromItinerary) this.stopTitle()?.nativeElement.focus({ preventScroll: true });
       },
       { injector: this.injector },

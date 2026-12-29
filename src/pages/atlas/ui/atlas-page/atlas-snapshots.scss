@@ -152,3 +152,15 @@
     }
   }
 }
+
+// A short handset needs slightly more room for a scrollable comparison sheet.
+@media (width < 48rem) and (height < 42rem) {
+  .area:has(.guided-panel) {
+    --map-footer-offset: calc(min(50%, 23rem) + 1rem);
+  }
+
+  .guided-panel,
+  .guided-panel.route-active {
+    block-size: min(50%, 23rem);
+  }
+}
