@@ -4,6 +4,9 @@ import {
   wrathCollapseScenePhase,
 } from '../src/widgets/atlas-map/lib/local-wrath/timing';
 import { canvas, controlStageModule, openAtlas, scene } from './support/local-stage';
+import { installDownfallAudit, readDownfallAudit } from './support/downfall-visibility';
+import { NUMENOR_DOWNFALL_CHECKPOINTS } from '../src/widgets/atlas-map/lib/local-numenor/timing';
+import { numenorSubsidence } from '../src/widgets/atlas-map/lib/local-numenor/island';
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -48,6 +51,15 @@ const cases = [
     event: 5,
     start: 0.3,
     caption: 'Зникнення острова · новий світ',
+  },
+  {
+    stage: 'numenor-local',
+    date: 'SA-3300',
+    button: 'Третя епоха',
+    event: 5,
+    start: 0.3,
+    caption: 'Зникнення острова · новий світ',
+    viewport: { width: 390, height: 844 },
   },
 ] as const;
 
@@ -257,6 +269,20 @@ const wrathPortraitRegions = {
   ocean: [0.12, 0.425, 0.21, 0.5],
 } as const satisfies Record<string, Region>;
 
+// Fixed regions in the flat Downfall panorama; sample actual water colour
+// before the globe projection moves these positions. The eastern land and
+// open sea act as independent controls for lighting or cloud changes.
+const downfallDesktopRegions = {
+  island: [0.315, 0.365, 0.415, 0.49],
+  middleEarth: [0.65, 0.28, 0.72, 0.38],
+  ocean: [0.43, 0.48, 0.5, 0.58],
+} as const satisfies Record<string, Region>;
+const downfallPortraitRegions = {
+  island: [0.3, 0.393, 0.415, 0.449],
+  middleEarth: [0.65, 0.39, 0.72, 0.44],
+  ocean: [0.45, 0.48, 0.5, 0.53],
+} as const satisfies Record<string, Region>;
+
 async function waterRatios(page: Page, pngs: string[], regions: Record<string, Region>) {
   return page.evaluate(
     async ({ pngs, regions }) => {
@@ -301,6 +327,7 @@ for (const item of cases) {
       ('viewport' in item ? ' on portrait' : ''),
     async ({ page }) => {
       await installGeographyAudit(page, item.start, item.event);
+      if (item.stage === 'numenor-local') await installDownfallAudit(page);
       await openAtlas(
         page,
         item.stage,
@@ -368,6 +395,73 @@ for (const item of cases) {
       expect(frames[names[2]].phase - frames[names[1]].phase).toBeGreaterThan(0.1);
       expect(frames[names[1]].png).not.toBe(frames[names[0]].png);
       expect(frames[names[2]].png).not.toBe(frames[names[1]].png);
+      if (item.stage === 'numenor-local') {
+        const downfall = await readDownfallAudit(page);
+        const { writeFile } = await import('node:fs/promises');
+        const report = {
+          local: downfall.local,
+          world: downfall.world,
+          frames: Object.fromEntries(
+            Object.entries(downfall.frames).map(([key, { phase, subsidence, terrainY }]) => [
+              key,
+              { phase, subsidence, terrainY },
+            ]),
+          ),
+        };
+        await writeFile(
+          test.info().outputPath('downfall-trace.json'),
+          JSON.stringify(report, null, 2),
+        );
+        for (const phase of NUMENOR_DOWNFALL_CHECKPOINTS) {
+          const frame = downfall.frames[String(phase)];
+          if (frame)
+            await writeFile(
+              test.info().outputPath('downfall-' + phase + '.png'),
+              Buffer.from(frame.png.split(',')[1], 'base64'),
+            );
+          expect(frame, 'missing rendered Downfall frame: ' + phase).toBeDefined();
+          expect(frame.phase).toBeCloseTo(phase, 6);
+          expect(frame.terrainY).toBeCloseTo(numenorSubsidence(phase), 4);
+          expect(frame.subsidence).toBeCloseTo(frame.terrainY, 4);
+        }
+        // Original terrain transform and travelling ocean share the same
+        // authored phase, not an inferred progress-bar value.
+        expect(
+          downfall.local.every(
+            ({ phase, subsidence, terrainY }) =>
+              Math.abs(subsidence - numenorSubsidence(phase)) < 0.0001 &&
+              Math.abs(terrainY - subsidence) < 0.0001,
+          ),
+        ).toBe(true);
+        const ratios = await waterRatios(
+          page,
+          [frames['early-geography'].png, frames['mid-geography'].png],
+          'viewport' in item ? downfallPortraitRegions : downfallDesktopRegions,
+        );
+        const [beforeWater, afterWater] = ratios;
+        expect(beforeWater['island']).toBeLessThan(0.8);
+        expect(afterWater['island']).toBeGreaterThan(0.9);
+        expect(afterWater['island'] - beforeWater['island']).toBeGreaterThan(0.25);
+        for (const sample of ratios) {
+          expect(sample['middleEarth']).toBeLessThan(0.2);
+          expect(sample['ocean']).toBeGreaterThan(0.8);
+        }
+        await test.info().attach('visible-numenor-shoreline', {
+          body: JSON.stringify(ratios),
+          contentType: 'application/json',
+        });
+        // Returning to the real geographical atlas still moves through the
+        // original flat shape, the rounded world, and its final resting field.
+        for (const phase of [0.3, 0.65, 0.86, 1]) {
+          expect(
+            downfall.world.some(
+              (picture) =>
+                Math.abs(picture.phase - phase) < 0.001 &&
+                (phase === 0.86 ? picture.curvature > 0.0001 : picture.curvature === 0),
+            ),
+          ).toBe(true);
+        }
+      }
       if (item.stage === 'wrath-local') {
         const localPhases = await page.evaluate(
           () => (window as unknown as { __wrathFrames: number[] }).__wrathFrames,
@@ -430,12 +524,10 @@ for (const item of cases) {
             ({ afterLocal, beacons }) => !afterLocal && beacons.every((value) => value > 0.5),
           ),
         ).toBe(true);
-        await test
-          .info()
-          .attach('lamp-light-draws', {
-            body: JSON.stringify(lights),
-            contentType: 'application/json',
-          });
+        await test.info().attach('lamp-light-draws', {
+          body: JSON.stringify(lights),
+          contentType: 'application/json',
+        });
       }
       for (const fraction of [0, 0.5, 0.8, 1]) {
         const expected = item.start + (1 - item.start) * fraction;

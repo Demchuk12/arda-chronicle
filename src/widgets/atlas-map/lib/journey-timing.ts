@@ -3,6 +3,7 @@ import { ease } from './atmosphere';
 import { localStageWindow, localSceneForTransition } from './local-mordor/transition';
 import { LAMPS_STORY_CHECKPOINTS } from './local-lamps/timing';
 import { WRATH_IMPACT_CHECKPOINT } from './local-wrath/timing';
+import { NUMENOR_DOWNFALL_CHECKPOINTS } from './local-numenor/timing';
 
 /** A long driver/main-thread stall is not an intentional jump in the story. Healthy frames
  * retain their real duration; only excess time above this gap is eligible for absorption. */
@@ -145,6 +146,9 @@ export function chapterCheckpoints(
           // The new island needs visible submerged, emerging, and dry-land
           // poses even when a slow GPU leaps through most of its chapter.
           ...(sceneId === 'numenor-rise-local' ? [window.reveal, 0.48, 0.72] : []),
+          // The destruction must also be visible before the wide geography
+          // retraces it, even if the stalled clock crosses the entire local cut.
+          ...(sceneId === 'numenor-local' ? NUMENOR_DOWNFALL_CHECKPOINTS : []),
           // The two luminous crowns drain separately. Paint their mingled
           // light, advancing shadow, fading crowns and extinguished state.
           ...(sceneId === 'two-trees-local' ? [window.reveal, 0.46, 0.56, 0.65, 0.72] : []),

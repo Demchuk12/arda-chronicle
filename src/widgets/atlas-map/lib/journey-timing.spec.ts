@@ -4,6 +4,7 @@ import { localSceneFor, localStageFrame, localStageWindow } from './local-mordor
 import { lampSiteAt, lampsInternalVeil, LAMPS_STORY_CHECKPOINTS } from './local-lamps/timing';
 import { valinorLight } from './local-trees/atmosphere';
 import { WRATH_IMPACT_CHECKPOINT } from './local-wrath/timing';
+import { NUMENOR_DOWNFALL_CHECKPOINTS } from './local-numenor/timing';
 import {
   AmbientClock,
   archivePhase,
@@ -104,6 +105,13 @@ describe('cinematic timing', () => {
     }
     if (event.to === 'numenor') {
       for (const phase of [0.24, 0.48, 0.72]) {
+        const actual = sample();
+        expect(actual).toBeCloseTo(phase);
+        expect(localStageFrame(actual, window)).toEqual({ local: true, veil: 0 });
+      }
+    }
+    if (event.to === 'exile') {
+      for (const phase of NUMENOR_DOWNFALL_CHECKPOINTS) {
         const actual = sample();
         expect(actual).toBeCloseTo(phase);
         expect(localStageFrame(actual, window)).toEqual({ local: true, veil: 0 });

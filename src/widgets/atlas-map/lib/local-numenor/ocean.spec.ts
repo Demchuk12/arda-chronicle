@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh, ShaderMaterial } from 'three';
 import { createBathymetry } from './bathymetry';
+import { NUMENOR_DOWNFALL_CHECKPOINTS } from './timing';
 import { numenorHeight, numenorSubsidence } from './island';
 import {
   createNumenorOcean,
@@ -122,6 +123,45 @@ describe('Númenor local ocean', () => {
       ocean.update(0.8, 12);
       ocean.update(phase, phase * 15);
       expect(actual(180, -20, phase)).toBe(original);
+      ocean.dispose();
+      bath.texture.dispose();
+    },
+  );
+  it.each([true, false])(
+    'preserves meaningful physical changes at the visible Downfall checkpoints (%s compact)',
+    (compact) => {
+      const bath = createBathymetry(compact, numenorHeight, true);
+      const ocean = createNumenorOcean(compact, numenorHeight, numenorSubsidence);
+      const [intact, approach, westernImpact, capitalFlood, lastRidge, submerged, aftermath] =
+        NUMENOR_DOWNFALL_CHECKPOINTS;
+      const clearance = (x: number, z: number, phase: number) =>
+        ocean.surfaceHeight(x, z, phase, phase * 15) -
+        bath.groundAt(x, z, numenorSubsidence(phase));
+      const wetFraction = (phase: number, westernOnly = false) => {
+        let wet = 0;
+        let original = 0;
+        for (let x = -600; x <= (westernOnly ? -120 : 600); x += 20)
+          for (let z = -600; z <= 600; z += 20) {
+            if (numenorHeight(x, z) <= 2) continue;
+            original++;
+            if (clearance(x, z, phase) > 0) wet++;
+          }
+        return wet / original;
+      };
+
+      expect(wetFraction(intact)).toBe(0);
+      expect(numenorTrainFront(0, approach, NUMENOR_TRAINS[0])).toBeLessThan(-600);
+      expect(wetFraction(approach, true)).toBeLessThan(0.05);
+      expect(wetFraction(westernImpact, true)).toBeGreaterThan(0.3);
+      expect(wetFraction(capitalFlood)).toBeGreaterThan(0.45);
+      expect(clearance(180, -20, capitalFlood)).toBeGreaterThan(5);
+      expect(clearance(390, 70, capitalFlood)).toBeGreaterThan(25);
+      expect(wetFraction(lastRidge)).toBeGreaterThan(0.9);
+      expect(clearance(0, 0, lastRidge)).toBeLessThan(-20);
+      expect(wetFraction(submerged)).toBe(1);
+      expect(clearance(0, 0, submerged)).toBeGreaterThan(25);
+      expect(clearance(0, 0, aftermath)).toBeGreaterThan(45);
+      expect(numenorSubsidence(aftermath)).toBeCloseTo(-204);
       ocean.dispose();
       bath.texture.dispose();
     },
