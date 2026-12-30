@@ -105,11 +105,15 @@ test('historical scene fills the app, pauses, resumes, skips and restores keyboa
 test('mobile reverse passage shows calm archival sides and returns to the selected earlier date', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
+  await page.setViewportSize({ width: 320, height: 420 });
   await openAtlas(page, 'TA-3019');
   const source = page.getByRole('button', { name: 'Друга епоха' });
+  // The compact 320×568 layout no longer needs page scrolling. Use a genuinely
+  // scrollable shorter viewport and reproduce a user scrolling before opening.
+  const main = page.locator('main');
+  await main.evaluate((element) => (element.scrollTop = element.scrollHeight));
   await source.scrollIntoViewIfNeeded();
-  const previousScroll = await page.locator('main').evaluate((main) => main.scrollTop);
+  const previousScroll = await main.evaluate((element) => element.scrollTop);
   expect(previousScroll).toBeGreaterThan(0);
   await source.click();
   await expectFullView(page);
@@ -122,7 +126,7 @@ test('mobile reverse passage shows calm archival sides and returns to the select
   const skip = dialog.getByRole('button', { name: 'Пропустити' });
   const bounds = await skip.boundingBox();
   expect(bounds!.height).toBeGreaterThanOrEqual(44);
-  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(568);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(420);
   await skip.click();
   await expect(page).toHaveURL(/t=SA-3300/);
   await expectRestored(page, source);

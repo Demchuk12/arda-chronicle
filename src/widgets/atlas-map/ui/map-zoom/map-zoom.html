@@ -90,7 +90,6 @@
   type="button"
   class="flight-launch"
   [disabled]="!exploreAvailable()"
-  [attr.aria-label]="exploreAvailable() ? '3D-політ' : '3D-політ недоступний'"
   [title]="exploreAvailable() ? '3D-політ' : '3D-політ недоступний. Потрібен активний рельєф.'"
   (click)="exploreRequested.emit()"
 >
