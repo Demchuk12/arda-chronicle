@@ -16,6 +16,8 @@ describe('rendered journey continuity', () => {
   let now: number;
   let reduced: boolean;
   let hidden: boolean;
+  let ambientMotion: boolean;
+  let paintCost: number;
   let nextFrame: number;
   let frames: Map<number, FrameRequestCallback>;
   let motions: Set<() => void>;
@@ -44,6 +46,8 @@ describe('rendered journey continuity', () => {
     now = 100;
     reduced = false;
     hidden = false;
+    ambientMotion = false;
+    paintCost = 0;
     nextFrame = 0;
     draws = [];
     captions = [];
@@ -71,7 +75,9 @@ describe('rendered journey continuity', () => {
       removeEventListener: (_type: string, callback: () => void) => motions.delete(callback),
     }));
     const relief = {
-      ambientMotion: false,
+      get ambientMotion() {
+        return ambientMotion;
+      },
       load: vi.fn(async (key: TerrainState) => {
         loads.push(key);
         return {};
@@ -80,6 +86,7 @@ describe('rendered journey continuity', () => {
       use: vi.fn(),
       draw: vi.fn((...args: Draw) => {
         draws.push(args);
+        now += paintCost;
         return paintedBeat;
       }),
       dispose: vi.fn(),
@@ -100,8 +107,143 @@ describe('rendered journey continuity', () => {
 
   afterEach(() => {
     journey.dispose();
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('schedules only due ambient paints and lets immediate invalidations preempt the wait', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    ambientMotion = true;
+    journey.show({ era: 'TA', year: 3019 }, undefined, visible, () => visible);
+    await flush();
+    expect(draws).toHaveLength(1);
+    expect(frames.size).toBe(0);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(64);
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(frames.size).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+    frame(80);
+    expect(draws).toHaveLength(2);
+    expect(painted()[5]).toBeCloseTo(0.08);
+    expect(vi.getTimerCount()).toBe(1);
+
+    // No pose or date changes here: a new texture, grade or viewport still
+    // requires a draw on the next frame, not the next ambient tick.
+    journey.redraw();
+    const pending = [...frames.keys()];
+    journey.redraw();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(frames.size).toBe(1);
+    expect([...frames.keys()]).toEqual(pending);
+    frame(8);
+    expect(draws).toHaveLength(3);
+    expect(painted()[5]).toBeCloseTo(0.088);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('counts paint work toward the absolute next ambient deadline', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    ambientMotion = true;
+    paintCost = 30;
+    journey.show({ era: 'TA', year: 3019 }, undefined, visible, () => visible);
+    await flush();
+    expect(draws).toHaveLength(1);
+    // A 30 ms paint leaves 35 ms until the next due picture, not 65 ms.
+    vi.advanceTimersByTime(34);
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(frames.size).toBe(1);
+    frame(35);
+    expect(draws).toHaveLength(2);
+    expect(painted()[5]).toBeCloseTo(0.065);
+  });
+
+  it('cancels ambient waits when hidden or paused and resumes without counting hidden time', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    ambientMotion = true;
+    journey.show({ era: 'TA', year: 3019 }, undefined, visible, () => visible);
+    await flush();
+    hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(vi.getTimerCount()).toBe(0);
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(2000);
+    frame(2000);
+    expect(draws).toHaveLength(1);
+    hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(frames.size).toBe(1);
+    frame(16);
+    expect(draws).toHaveLength(2);
+    expect(painted()[5]).toBe(0);
+    expect(vi.getTimerCount()).toBe(1);
+    journey.pause();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(1000);
+    frame(1000);
+    expect(draws).toHaveLength(2);
+  });
+
+  it('waits to paint a terrain load completed while the tab is hidden', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    ambientMotion = true;
+    hidden = true;
+    journey.show({ era: 'TA', year: 3019 }, undefined, visible, () => visible);
+    await flush();
+    expect(draws).toHaveLength(0);
+    expect(frames.size).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+    hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    frame(16);
+    expect(draws).toHaveLength(1);
+    expect(painted()[5]).toBe(0);
+    expect(readiness.at(-1)).toBe(true);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('honours explicit invalidations without ambient motion, even inside its old throttle', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    journey.show({ era: 'TA', year: 3019 }, undefined, visible, () => visible);
+    await flush();
+    expect(draws).toHaveLength(1);
+    journey.redraw();
+    frame(8);
+    expect(draws).toHaveLength(2);
+    expect(vi.getTimerCount()).toBe(0);
+    ambientMotion = true;
+    reduced = true;
+    for (const callback of motions) callback();
+    frame(8);
+    expect(draws).toHaveLength(3);
+    expect(painted()[5]).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('replaces the resting timer with full-rate cinematic frames and cancels on disposal', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    ambientMotion = true;
+    journey.show({ era: 'SA', year: 3300 }, undefined, visible, () => visible);
+    await flush();
+    expect(vi.getTimerCount()).toBe(1);
+    journey.show({ era: 'TA', year: 3019 }, { era: 'SA', year: 3300 }, visible, () => visible);
+    await flush();
+    expect(vi.getTimerCount()).toBe(0);
+    frame(16);
+    frame(16);
+    expect(draws).toHaveLength(3);
+    expect(painted()[4]).toBeDefined();
+    expect(frames.size).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+    journey.skip();
+    await flush();
+    expect(vi.getTimerCount()).toBe(1);
+    journey.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(frames.size).toBe(0);
   });
 
   it('reloads the actual terrain key on same-age Ringil boundary and reverse without a fake chapter', async () => {

@@ -69,6 +69,7 @@ type JourneyRelief = Relief & {
 
 export class Journey {
   private frame = 0;
+  private ambientTimer = 0;
   private generation = 0;
   private current?: CameraKeyframe;
   private displayed?: TerrainState;
@@ -106,7 +107,7 @@ export class Journey {
       this.clock?.pause();
       this.ambient.pause();
       this.relief.resetFrameCadence?.();
-      cancelAnimationFrame(this.frame);
+      this.cancelDraw();
     } else {
       this.ambient.pause();
       this.relief.resetFrameCadence?.();
@@ -126,10 +127,45 @@ export class Journey {
     this.redraw();
   };
 
-  readonly redraw = () => {
+  private cancelDraw(): void {
     cancelAnimationFrame(this.frame);
-    if (!document.hidden && this.draw) this.frame = requestAnimationFrame(this.draw);
+    clearTimeout(this.ambientTimer);
+    this.frame = this.ambientTimer = 0;
+  }
+
+  /** Explicit invalidations (camera, terrain, theme, viewport) must paint on
+   * the next available frame, even when the ambient animation is disabled. */
+  readonly redraw = () => {
+    clearTimeout(this.ambientTimer);
+    this.ambientTimer = 0;
+    if (document.hidden || !this.draw) {
+      this.cancelDraw();
+      return;
+    }
+    // Its callback reads the latest camera and draw function, so further
+    // invalidations should not cancel an already scheduled presentation.
+    if (!this.frame)
+      this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        this.draw?.();
+      });
   };
+
+  /** Resting water and clouds have a 65 ms render cadence. Waiting for each
+   * due paint avoids polling and discarding RAFs at the display refresh rate;
+   * an interaction, a completed tile or a theme change preempts the wait. */
+  private scheduleAmbient(paintedAt: number): void {
+    if (document.hidden || this.reduced.matches || !this.relief.ambientMotion) return;
+    const delay = Math.max(0, paintedAt + 65 - performance.now());
+    if (!delay) {
+      this.redraw();
+      return;
+    }
+    this.ambientTimer = window.setTimeout(() => {
+      this.ambientTimer = 0;
+      this.redraw();
+    }, delay);
+  }
 
   private finish?: () => void;
 
@@ -158,7 +194,7 @@ export class Journey {
     this.clock = undefined;
     this.draw = undefined;
     this.finish = undefined;
-    cancelAnimationFrame(this.frame);
+    this.cancelDraw();
     this.emitCaption(null);
     this.ready(false);
   }
@@ -182,7 +218,7 @@ export class Journey {
     this.draw = undefined;
     this.clock = undefined;
     this.manualPause = false;
-    cancelAnimationFrame(this.frame);
+    this.cancelDraw();
     this.playing = events.length > 0 && !this.reduced.matches;
     this.emitCaption(null);
     if (!this.playing && this.displayed !== targetTerrain) this.ready(false);
@@ -193,7 +229,7 @@ export class Journey {
       this.playing = false;
       this.clock = undefined;
       this.draw = undefined;
-      cancelAnimationFrame(this.frame);
+      this.cancelDraw();
       this.emitCaption(null);
       this.ready(false);
       this.failed(error);
@@ -221,7 +257,7 @@ export class Journey {
       this.clock = undefined;
       this.emitCaption(null);
       this.draw = undefined;
-      cancelAnimationFrame(this.frame);
+      this.cancelDraw();
       if (this.displayed !== targetTerrain) this.ready(false);
       try {
         const field = await this.relief.load(targetTerrain, 'visible');
@@ -229,27 +265,23 @@ export class Journey {
         this.displayed = targetTerrain;
         this.relief.use(field, field);
         this.relief.trim?.([targetTerrain]);
-        let last = -Infinity;
         this.draw = guarded(() => {
           const now = performance.now();
-          if (now - last > 65 || this.reduced.matches || this.current !== this.view()) {
-            this.current = this.view();
-            this.relief.draw(
-              this.current,
-              state,
-              state,
-              0,
-              undefined,
-              this.reduced.matches ? 0 : this.ambient.rest(now),
-              visible,
-              date,
-            );
-            this.ready(true);
-            last = now;
-          }
-          if (!this.reduced.matches && this.relief.ambientMotion) this.redraw();
+          this.current = this.view();
+          this.relief.draw(
+            this.current,
+            state,
+            state,
+            0,
+            undefined,
+            this.reduced.matches ? 0 : this.ambient.rest(now),
+            visible,
+            date,
+          );
+          this.ready(true);
+          if (current()) this.scheduleAmbient(now);
         });
-        this.draw();
+        if (!document.hidden) this.draw();
       } catch (error) {
         fail(error);
       }
@@ -447,7 +479,7 @@ export class Journey {
     this.clock = undefined;
     this.draw = undefined;
     this.finish = undefined;
-    cancelAnimationFrame(this.frame);
+    this.cancelDraw();
     this.relief.dispose();
     document.removeEventListener('visibilitychange', this.visibility);
     this.reduced.removeEventListener('change', this.motion);

@@ -821,3 +821,8 @@ the existing geometry, compression, baked AO and poster pipeline.
   material and world coordinates on a two-triangle plane instead of evaluating the elevation
   at thousands of vertices. Preserve the displaced grid for the early eras, archival tilts,
   free exploration and historical scenes; the SVG overlay and engraving fallback are unchanged.
+- **Due-frame ambient scheduling (2026-12-30).** Settled terrain still paints animated water
+  and clouds on a 65 ms cadence, but waits for the next due paint rather than polling every
+  display RAF. Explicit camera, texture, theme and viewport invalidations preempt that wait
+  and coalesce into the next RAF even when ambient motion is off. Cinematic playback retains
+  its continuous frame loop. Hidden, engraved, replaced and disposed views cancel both handles.
