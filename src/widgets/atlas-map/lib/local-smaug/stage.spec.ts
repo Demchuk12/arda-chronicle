@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { InstancedMesh, PerspectiveCamera, Vector3 } from 'three';
+import { InstancedMesh, Mesh, PerspectiveCamera, ShaderMaterial, Vector3 } from 'three';
 import { retreatingBoat } from './boats';
 import { smaugShot } from './camera';
 import { breathAt, createSmaugDragon, dragonPosition } from './dragon';
 import { disasterState, FIRE_SITES, ignitionAt, LAKE_IMPACT } from './timing';
 import { createSmaugTown, townPlan } from './town';
 import { lakeSurfaceGeometry, lakeSurfaceMaterial } from './surface';
-import { shoreline, terrainHeight } from './environment';
+import { createSmaugEnvironment, shoreline, terrainHeight } from './environment';
 
 describe('Smaug and old Lake-town cinematic', () => {
   it('reveals a pre-cut bridge, staggered fires, lake impact and cooling aftermath', () => {
@@ -223,6 +223,37 @@ describe('Smaug and old Lake-town cinematic', () => {
         );
       }
       geometry.dispose();
+    }
+  });
+
+  it('grades the night sky and reflected lake in the local renderer and shares the scene fog', () => {
+    const env = createSmaugEnvironment(true);
+    try {
+      const sky = (env.root.children[0] as Mesh).material as ShaderMaterial;
+      const water = (env.root.children[1] as Mesh).material as ShaderMaterial;
+      for (const material of [sky, water]) {
+        expect(material.toneMapped).toBe(true);
+        expect(material.fragmentShader).toContain('mix(1.18,1.,smoothstep(.045,.22,radiance))');
+        expect(material.fragmentShader.indexOf('#include <tonemapping_fragment>')).toBeGreaterThan(
+          0,
+        );
+        expect(material.fragmentShader.indexOf('#include <tonemapping_fragment>')).toBeLessThan(
+          material.fragmentShader.indexOf('#include <colorspace_fragment>'),
+        );
+      }
+      // Fog depth must use the displaced surface, exactly as solid terrain.
+      expect(water.fog).toBe(true);
+      expect(water.uniforms['fogColor']).toBeDefined();
+      expect(water.uniforms['fogDensity']).toBeDefined();
+      expect(water.vertexShader).toContain('vec4 mvPosition=modelViewMatrix*vec4(p,1.);');
+      expect(water.vertexShader).toContain('#include <fog_vertex>');
+      expect(water.fragmentShader).toContain('#include <fog_fragment>');
+      expect(water.fragmentShader).not.toContain('distanceToEye*.00023');
+      const independent = lakeSurfaceMaterial();
+      expect(independent.uniforms['fogColor']).not.toBe(water.uniforms['fogColor']);
+      independent.dispose();
+    } finally {
+      env.dispose();
     }
   });
 

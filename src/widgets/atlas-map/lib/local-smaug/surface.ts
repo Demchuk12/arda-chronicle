@@ -1,4 +1,11 @@
-import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector2 } from 'three';
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  ShaderMaterial,
+  UniformsLib,
+  UniformsUtils,
+  Vector2,
+} from 'three';
 import { FIRE_SITES } from './timing';
 import { shoreline } from './shoreline';
 
@@ -45,6 +52,7 @@ attribute float shoreDistance;
 varying float vShoreDistance;
 varying vec3 world;
 varying vec3 ray;
+#include <fog_pars_vertex>
 float swells(vec2 p) {
  return .18*sin(dot(p,vec2(.12,.071))+clock*.79)
  +.13*sin(dot(p,vec2(-.096,.19))-clock*1.27)
@@ -59,7 +67,9 @@ void main(){
  world=p;
  vShoreDistance=shoreDistance;
  ray=cameraPosition-p;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ vec4 mvPosition=modelViewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*mvPosition;
+ #include <fog_vertex>
 }
 `;
 
@@ -69,6 +79,7 @@ uniform vec2 sources[7];
 varying float vShoreDistance;
 varying vec3 world;
 varying vec3 ray;
+#include <fog_pars_fragment>
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);}
 vec2 slope(vec2 p,vec2 k,float amp,float speed,float offset) {
@@ -87,7 +98,6 @@ void main(){
  if(vShoreDistance<0.) discard;
  vec2 p=world.xz;
  vec3 eye=normalize(ray);
- float distanceToEye=length(ray);
  // Broad rolling swells, oblique wind ripple trains and short capillary
  // ripples contribute independently to the normal. The finest wavelengths
  // attenuate to zero when they become sub-pixel instead of forming tiles.
@@ -143,16 +153,22 @@ void main(){
  float grain=noise(p*.36+vec2(clock*.18,-clock*.12));
  float ring=(exp(-pow(delta/5.,2.))+.52*exp(-pow((delta+12.)/6.,2.)))*(.28+.72*grain);
  water+=wake*ring*vec3(.25,.34,.43)*.92;
- float fog=1.-exp(-pow(distanceToEye*.00023,2.));
- water=mix(water,vec3(.032,.050,.080),fog);
+ // Retain the readable twilight floor now the local renderer grades
+ // this authored radiance just like the sculpture and terrain.
+ float radiance=max(water.r,max(water.g,water.b));
+ water*=mix(1.18,1.,smoothstep(.045,.22,radiance));
  gl_FragColor=vec4(water,1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
+ #include <fog_fragment>
 }
 `;
 
 export function lakeSurfaceMaterial() {
   return new ShaderMaterial({
+    fog: true,
     uniforms: {
+      ...UniformsUtils.clone(UniformsLib.fog),
       clock: { value: 0 },
       wake: { value: 0 },
       phase: { value: 0 },

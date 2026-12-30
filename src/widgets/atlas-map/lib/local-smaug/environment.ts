@@ -56,7 +56,12 @@ void main(){
  color+=star*(1.-density)*.24;
  float glow=exp(-pow((v.x+.25)*2.5,2.))*exp(-h*6.)*ash*.11;
  color+=vec3(glow,glow*.30,glow*.10);
+ // Retain the readable twilight floor now the local renderer grades
+ // this authored radiance just like the sculpture and terrain.
+ float radiance=max(color.r,max(color.g,color.b));
+ color*=mix(1.18,1.,smoothstep(.045,.22,radiance));
  gl_FragColor=vec4(color,1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
 `;
