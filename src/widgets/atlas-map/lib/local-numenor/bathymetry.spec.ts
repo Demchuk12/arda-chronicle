@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBathymetry, shoalCoupling } from './bathymetry';
+import { createBathymetry, ridgeShelter, shoalCoupling } from './bathymetry';
 
 describe('Shared local bathymetry', () => {
   it.each([true, false])(
@@ -25,6 +25,32 @@ describe('Shared local bathymetry', () => {
       expect(bathymetry.groundAt(900, 0, 90)).toBe(-180);
       expect(bathymetry.groundAt(900, 0, 10, -225)).toBe(-225);
       bathymetry.texture.dispose();
+    },
+  );
+  it.each([true, false])(
+    'traces and gradually loses only upstream ridge height, keeping original RGB and texture dimensions (%s compact)',
+    (compact) => {
+      const height = (x: number, z: number) =>
+        120 * Math.exp(-(((x + 100) / 40) ** 2 + (z / 90) ** 2)) - 10;
+      const before = createBathymetry(compact, height);
+      const lee = createBathymetry(compact, height, true);
+      const a = before.texture.image.data as Uint8Array;
+      const b = lee.texture.image.data as Uint8Array;
+      expect(b.length).toBe(a.length);
+      expect(a.every((byte, i) => (i % 4 === 3 ? byte === 255 : byte === b[i]))).toBe(true);
+      const shelter = (x: number, z: number, offset: number) =>
+        ridgeShelter(lee.groundAt(x, z, offset), lee.upstreamAt(x, z, offset));
+      expect(shelter(0, 0, 0)).toBeGreaterThan(0.9);
+      expect(shelter(-200, 0, 0)).toBe(0);
+      expect(shelter(0, 240, 0)).toBe(0);
+      expect(shelter(300, 0, 0)).toBe(0);
+      expect(shelter(900, 0, 0)).toBe(0);
+      expect(shelter(0, 0, -140)).toBe(0);
+      expect(lee.upstreamAt(100, 0, 0)).toBeLessThan(lee.upstreamAt(0, 0, 0));
+      expect(lee.upstreamAt(0, 0, -40)).toBeCloseTo(lee.upstreamAt(0, 0, 0) - 40, 8);
+      expect(before.upstreamAt(0, 0, 0)).toBe(before.groundAt(0, 0, 0));
+      before.texture.dispose();
+      lee.texture.dispose();
     },
   );
   it('couples only the shallow wet shelf, not the deep ocean or high dry rock', () => {

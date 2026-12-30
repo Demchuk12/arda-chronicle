@@ -37,7 +37,7 @@ export function createNumenorStage(compact: boolean) {
         createNumenorSettlement(compact, numenorHeight, numenorSubsidence, ocean.surfaceHeight),
       );
       const atmosphere = own(
-        createNumenorAtmosphere(compact, ocean.surfaceHeight, ocean.crestShift),
+        createNumenorAtmosphere(compact, ocean.surfaceHeight, ocean.crestShift, ocean.shelterAt),
       );
       return (phase, time, camera) => {
         island.update(phase, time);

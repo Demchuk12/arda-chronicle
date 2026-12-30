@@ -27,6 +27,48 @@ describe('Local Númenor weather', () => {
     expect(edges).toBe(2);
   });
 
+  it('reduces coherent high spray in ridge shelter but keeps the sea-contact mist', () => {
+    const open = createNumenorAtmosphere(true, () => 42);
+    const lee = createNumenorAtmosphere(
+      true,
+      () => 42,
+      () => 0,
+      () => 1,
+    );
+    const get = (scene: typeof open) => {
+      const obj = scene.root.getObjectByName(
+        'Low maritime spray and aftermath mist',
+      ) as Mesh<InstancedBufferGeometry>;
+      const body = obj.geometry.getAttribute('body');
+      const style = obj.geometry.getAttribute('style');
+      const tint = obj.geometry.getAttribute('tint');
+      return new Map(
+        Array.from({ length: obj.geometry.instanceCount }, (_, i) => [
+          style.getX(i),
+          { y: body.getY(i), size: body.getW(i), alpha: tint.getW(i) },
+        ]),
+      );
+    };
+    open.update(0.52, 7.8);
+    lee.update(0.52, 7.8);
+    const openPuffs = get(open);
+    const leePuffs = get(lee);
+    expect(leePuffs.size).toBeGreaterThan(0);
+    for (const [seed, puff] of leePuffs) {
+      const original = openPuffs.get(seed)!;
+      expect(original).toBeDefined();
+      expect(puff.y).toBeGreaterThan(42);
+      expect(puff.y).toBeLessThan(original.y);
+      expect(puff.size).toBeLessThan(original.size);
+      expect(puff.alpha).toBeLessThan(original.alpha);
+    }
+    open.update(0.8, 12);
+    lee.update(0.8, 12);
+    expect(get(lee)).toEqual(get(open));
+    open.dispose();
+    lee.dispose();
+  });
+
   it('anchors the mist to the supplied sea height and keeps the compact layer bounded', () => {
     const scene = createNumenorAtmosphere(true, () => 42);
     const spray = scene.root.getObjectByName(

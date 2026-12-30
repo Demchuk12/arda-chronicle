@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh, ShaderMaterial } from 'three';
+import { createBathymetry } from './bathymetry';
+import { numenorHeight, numenorSubsidence } from './island';
 import {
   createNumenorOcean,
   numenorWaterHeight,
@@ -79,6 +81,51 @@ describe('Númenor local ocean', () => {
     surface.dispose();
   });
 
+  it.each([true, false])(
+    'breaks the coherent crest behind Meneltarma and washes over the entire sunk island (%s compact)',
+    (compact) => {
+      const bath = createBathymetry(compact, numenorHeight, true);
+      const ocean = createNumenorOcean(compact, numenorHeight, numenorSubsidence);
+      const prior = (x: number, z: number, phase: number) =>
+        numenorWaterHeight(x, z, phase, phase * 15, bath.groundAt(x, z, numenorSubsidence(phase)));
+      const actual = (x: number, z: number, phase: number) =>
+        ocean.surfaceHeight(x, z, phase, phase * 15);
+      const phase = 0.48;
+      // The original west-to-east crest is intact windward and on the open
+      // flank; in the real capital valley Meneltarma is still above the sea.
+      expect(ocean.shelterAt(180, -20, phase)).toBeGreaterThan(0.95);
+      expect(ocean.shelterAt(-100, 0, phase)).toBe(0);
+      expect(ocean.shelterAt(180, -200, phase)).toBe(0);
+      expect(actual(-100, 0, phase)).toBe(prior(-100, 0, phase));
+      expect(actual(180, -200, phase)).toBe(prior(180, -200, phase));
+      expect(prior(180, -20, phase) - actual(180, -20, phase)).toBeGreaterThan(30);
+      // The reduced crest doesn't halt the catastrophe: sea already floods
+      // the low terraces, then waves regain full travel as land is submerged.
+      expect(actual(180, -20, phase)).toBeGreaterThan(
+        bath.groundAt(180, -20, numenorSubsidence(phase)),
+      );
+      expect(ocean.shelterAt(180, -20, 0.55)).toBeLessThan(0.5);
+      expect(ocean.shelterAt(180, -20, 0.64)).toBe(0);
+      expect(actual(180, -20, 0.64)).toBe(prior(180, -20, 0.64));
+      for (const submerged of [0.72, 0.8]) {
+        for (let x = -600; x <= 600; x += 40) {
+          for (let z = -600; z <= 600; z += 40) {
+            expect(ocean.shelterAt(x, z, submerged)).toBe(0);
+            expect(actual(x, z, submerged)).toBe(prior(x, z, submerged));
+            expect(
+              actual(x, z, submerged) - bath.groundAt(x, z, numenorSubsidence(submerged)),
+            ).toBeGreaterThan(25);
+          }
+        }
+      }
+      const original = actual(180, -20, phase);
+      ocean.update(0.8, 12);
+      ocean.update(phase, phase * 15);
+      expect(actual(180, -20, phase)).toBe(original);
+      ocean.dispose();
+      bath.texture.dispose();
+    },
+  );
   it('updates the coastline and disposes all resources exactly once', () => {
     const ocean = createNumenorOcean(
       true,

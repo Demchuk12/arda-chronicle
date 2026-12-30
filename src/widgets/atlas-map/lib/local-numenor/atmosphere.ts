@@ -219,6 +219,7 @@ export function createNumenorAtmosphere(
   compact: boolean,
   waterHeight: (x: number, z: number, phase: number, time: number) => number = () => 0,
   crestShift: (x: number, z: number, phase: number) => number = () => 0,
+  shelterAt: (x: number, z: number, phase: number) => number = () => 0,
 ): {
   root: Group;
   update(phase: number, time: number, camera?: PerspectiveCamera): void;
@@ -379,9 +380,14 @@ export function createNumenorAtmosphere(
         // The light mist blows ahead of the crest, with the tallest part of
         // each wisp still near the actual sloping water surface.
         p.x = front - crestShift(front, p.z, phase) + mix(-34, 25, p.offset) + 52 * age;
+        const shelter = shelterAt(p.x, p.z, phase);
+        // The ridge breaks the tall whitewater curtain into lower turbulent
+        // wash. Keep mist above its real sampled surface and avoid masking the city.
         p.y =
-          waterHeight(p.x, p.z, phase, time) + 7 + (10 + 23 * p.speed) * Math.sin(age * Math.PI);
-        p.size = mix(65, 167, age) * mix(0.74, 1.12, p.speed);
+          waterHeight(p.x, p.z, phase, time) +
+          7 +
+          (10 + 23 * p.speed) * Math.sin(age * Math.PI) * (1 - shelter * 0.57);
+        p.size = mix(65, 167, age) * mix(0.74, 1.12, p.speed) * (1 - shelter * 0.28);
         const waveLife = swell(
           train.start + 0.015,
           train.start + 0.08,
@@ -389,7 +395,7 @@ export function createNumenorAtmosphere(
           train.end + 0.05,
           phase,
         );
-        p.alpha = breaking * shape * waveLife * mix(0.15, 0.3, p.seed);
+        p.alpha = breaking * shape * waveLife * mix(0.15, 0.3, p.seed) * (1 - shelter * 0.22);
       } else {
         // A separate low marine-mist population fades in after the land
         // disappears. No particle teleports at the storm/aftermath cut.

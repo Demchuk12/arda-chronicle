@@ -38,6 +38,64 @@ function captionsAtProgress(progress: number): readonly string[] {
   return ranges.filter(([start, end]) => high >= start && low <= end).map(([, , label]) => label);
 }
 
+/** Audit actual indexed ocean draws from the linked ridge-aware vertex
+ * program. A source string alone is not evidence that the optional scene
+ * successfully compiled or that its live subsidence reached the water. */
+async function installRidgeDrawAudit(page: Page) {
+  await page.addInitScript(() => {
+    const drawnOffsets: number[] = [];
+    Object.assign(window, { __numenorRidgeOffsets: drawnOffsets });
+    const gl = WebGL2RenderingContext.prototype;
+    const ridgeShaders = new WeakSet<WebGLShader>();
+    const ridgePrograms = new WeakSet<WebGLProgram>();
+    const locations = new WeakMap<WebGLUniformLocation, WebGLProgram>();
+    const offsets = new WeakMap<WebGLProgram, number>();
+    const active = new WeakMap<WebGL2RenderingContext, WebGLProgram | null>();
+    const shaderSource = gl.shaderSource;
+    gl.shaderSource = function (shader, source) {
+      if (source.includes('ridgeShelterSlope') && source.includes('brokenWake'))
+        ridgeShaders.add(shader);
+      return shaderSource.call(this, shader, source);
+    };
+    const attachShader = gl.attachShader;
+    gl.attachShader = function (program, shader) {
+      if (ridgeShaders.has(shader)) ridgePrograms.add(program);
+      return attachShader.call(this, program, shader);
+    };
+    const getLocation = gl.getUniformLocation;
+    gl.getUniformLocation = function (program, name) {
+      const location = getLocation.call(this, program, name);
+      if (location && name === 'subsidence' && ridgePrograms.has(program))
+        locations.set(location, program);
+      return location;
+    };
+    const uniform = gl.uniform1f;
+    gl.uniform1f = function (location, value) {
+      const program = location && locations.get(location);
+      if (program) offsets.set(program, value);
+      return uniform.call(this, location, value);
+    };
+    const use = gl.useProgram;
+    gl.useProgram = function (program) {
+      active.set(this, program);
+      return use.call(this, program);
+    };
+    const draw = gl.drawElements;
+    gl.drawElements = function (...args) {
+      const program = active.get(this);
+      const offset = program && offsets.get(program);
+      if (offset !== null && offset !== undefined) drawnOffsets.push(offset);
+      return draw.apply(this, args);
+    };
+  });
+}
+
+async function ridgeOffsets(page: Page) {
+  return page.evaluate(
+    () => (window as unknown as { __numenorRidgeOffsets: number[] }).__numenorRidgeOffsets,
+  );
+}
+
 async function forward(page: Page) {
   await page.getByRole('button', { name: 'Третя епоха' }).click();
   await expect(scene(page).getByText('Загибель Нуменору', { exact: true })).toBeVisible({
@@ -98,6 +156,7 @@ for (const [device, viewport] of [
       page.on('pageerror', (error) => errors.push(error.message));
       const lazy = observeStageModule(page, MODULE);
       const mordor = observeStageModule(page, 'arda-local-mordor-stage');
+      await installRidgeDrawAudit(page);
       await openAtlas(page, STAGE, before, viewport);
       expect(await lazy()).toEqual([]);
       expect(await mordor()).toEqual([]);
@@ -171,6 +230,16 @@ for (const [device, viewport] of [
       const restored = await audit(page);
       expect(restored.contexts).toBe(initial.contexts);
       expect(restored.lost).toBe(initial.lost);
+      const offsets = await ridgeOffsets(page);
+      expect(offsets.length).toBeGreaterThan(2);
+      expect(offsets.some((offset) => offset > -30)).toBe(true);
+      expect(offsets.every((offset) => offset >= -204 && offset <= 0)).toBe(true);
+      expect(offsets.every((offset, i) => i === 0 || offset <= offsets[i - 1])).toBe(true);
+      if (device === 'desktop') {
+        // Before the global return, the ridge's actual land offset has
+        // crossed the point where even the high summit no longer shelters water.
+        expect(Math.min(...offsets)).toBeLessThan(-145);
+      }
       const profile = test.info().outputPath('numenor-' + device + '-gl-profile' + '.json');
       await writeFile(
         profile,
@@ -182,6 +251,7 @@ for (const [device, viewport] of [
             beforeRestore: beforeRestore.gpu,
             restored: restored.gpu,
             submittedLocalFrames: restored.localFrames,
+            ridgeAwareOceanDraws: offsets,
           },
           null,
           2,

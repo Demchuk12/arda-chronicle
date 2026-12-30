@@ -16,7 +16,13 @@ import {
   UnsignedByteType,
 } from 'three';
 import { terrainNoise, terrainNoiseSize } from '../terrain-noise';
-import { bathymetryGLSL, createBathymetry, shoalCoupling } from './bathymetry';
+import {
+  bathymetryGLSL,
+  createBathymetry,
+  ridgeBathymetryGLSL,
+  ridgeShelter,
+  shoalCoupling,
+} from './bathymetry';
 
 /** Original reconstruction in local scene units, not claimed wave dimensions.
  * Three west-to-east swells reach the shore in sequence. The leading face is
@@ -33,6 +39,9 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const square = (x: number) => x * x;
+/** A bounded lee delay and loss, shared exactly by CPU buoyancy and GLSL. */
+const RIDGE_DELAY = 64;
+const RIDGE_LOSS = 0.66;
 
 /** The three broad travelling swells have unequal curling sections along each
  * front. Mist uses these same locations, and vessels use the same height. */
@@ -91,12 +100,18 @@ export function numenorWaterHeight(
   phase: number,
   time: number,
   ground = -180,
+  upstream = ground,
 ) {
   const storm = smooth(0.3, 0.44, phase) * (1 - 0.57 * smooth(0.72, 0.8, phase));
   const shoal = shoalCoupling(ground);
+  const shelter = ridgeShelter(ground, upstream);
   const swell =
-    NUMENOR_TRAINS.reduce((y, train) => y + trainHeight(x + 48 * shoal, z, phase, train), 0) *
-    (1 + 0.22 * shoal);
+    NUMENOR_TRAINS.reduce(
+      (y, train) => y + trainHeight(x + 48 * shoal + RIDGE_DELAY * shelter, z, phase, train),
+      0,
+    ) *
+    (1 + 0.22 * shoal) *
+    (1 - RIDGE_LOSS * shelter);
   const detail = 1 - smooth(1000, 2450, Math.hypot(x, z));
   return (
     swell +
@@ -153,9 +168,10 @@ const oceanVertex = /* glsl */ `
   uniform float phase,clock,storm,subsidence;
   uniform sampler2D shoreMap;
   varying vec3 seaPosition, seaNormal;
-  varying float crestStrength,wakeStrength;
+  varying float crestStrength,wakeStrength,brokenWake;
   #include <fog_pars_vertex>
   ${bathymetryGLSL}
+  ${ridgeBathymetryGLSL}
   // Each smooth Gaussian has an analytic derivative; no finite-difference
   // texture lookups or duplicated geometric evaluation on compact devices.
   vec2 bell(float q){float v=exp(-q*q);return vec2(v,-2.*q*v);}
@@ -190,16 +206,24 @@ const oceanVertex = /* glsl */ `
   }
   void main(){
     vec2 p=position.xz;
-    vec3 bed=bedAt(p,subsidence,-180.);
-    float shoal=shoalCoupling(bed.x), kineticGain=1.+.22*shoal;
+    vec4 bed=bedWithRidge(p,subsidence,-180.);
+    float shoal=shoalCoupling(bed.x),shoalGain=1.+.22*shoal;
+    float shelter=ridgeShelter(bed.x,bed.w);
+    float retained=1.-${RIDGE_LOSS}*shelter;
+    float kineticGain=shoalGain*retained;
     vec2 slope=shoalDerivative(bed.x)*bed.yz;
-    vec2 refracted=p+vec2(48.*shoal,0.);
+    vec2 leeSlope=vec2(0.);
+    if(phase>.27&&shelter>.0001&&shelter<.9999) leeSlope=ridgeShelterSlope(p,bed,subsidence);
+    vec2 shiftSlope=48.*slope+${RIDGE_DELAY.toFixed(1)}*leeSlope;
+    vec2 gainSlope=.22*slope*retained-${RIDGE_LOSS}*shoalGain*leeSlope;
+    vec2 refracted=p+vec2(48.*shoal+${RIDGE_DELAY.toFixed(1)}*shelter,0.);
     float waterWake=0.;
     vec4 s=vec4(0.);
     ${trainCode}
-    // A continuously bending shoal crest. Chain-rule normals follow its
-    // altered geometry rather than the unperturbed open-ocean swell.
-    vec2 swellGrad=kineticGain*(s.yz+s.y*48.*slope)+s.x*.22*slope;
+    // A continuously bending shoal crest, additionally delayed and broken in
+    // the lee of an emergent upstream ridge. Chain-rule normals follow the
+    // actual displaced geometry, not an intact crest spanning the mountain.
+    vec2 swellGrad=kineticGain*(s.yz+s.y*shiftSlope)+s.x*gainSlope;
     s.x*=kineticGain;
     float detail=1.-smoothstep(1000.,2450.,length(p));
     float a=(.58+1.24*storm)*detail;
@@ -212,8 +236,10 @@ const oceanVertex = /* glsl */ `
     vec3 moved=vec3(p.x,s.x,p.y);
     seaPosition=(modelMatrix*vec4(moved,1.)).xyz;
     seaNormal=normalize(vec3(-grad.x,1.,-grad.y));
-    crestStrength=clamp(s.w*(1.+.3*shoal),0.,1.);
+    crestStrength=clamp(s.w*(1.+.3*shoal)*retained,0.,1.);
     wakeStrength=clamp(waterWake*(1.+.45*shoal),0.,1.);
+    // The lost coherent crest becomes a broad wake of churned whitewater.
+    brokenWake=clamp(shelter*(.75*s.w+.85*waterWake),0.,1.);
     vec4 mvPosition=modelViewMatrix*vec4(moved,1.);
     gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
@@ -225,7 +251,7 @@ const oceanFragment = /* glsl */ `
   uniform float clock,phase,storm,subsidence;
   uniform vec3 calmWater,deepWater,shallowWater,stormWater,sunColor,cloudColor,stormReflection,foamColor;
   varying vec3 seaPosition,seaNormal;
-  varying float crestStrength,wakeStrength;
+  varying float crestStrength,wakeStrength,brokenWake;
   #include <fog_pars_fragment>
   ${bathymetryGLSL}
   float hashSea(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -312,6 +338,10 @@ const oceanFragment = /* glsl */ `
       smoothstep(.13,.69,crestStrength+wakeStrength)*(1.-smoothstep(8.,31.,depth));
     float foam=max(surf*.69,breaking*.84+thrown*.13);
     foam=max(foam,churn*.48+wash*cellular*.25);
+    // Disordered, patchy bore left in a ridge's shelter, not another opaque
+    // wave wall. The effect disappears automatically with the high ground.
+    float leeBreak=smoothstep(.09,.65,brokenWake)*(.20+.80*fragmented);
+    foam=max(foam,leeBreak*.77);
     float cap=smoothstep(.70,.91,s2.x+.20*s3.x)*smoothstep(.035,.12,length(ripple))*storm;
     foam=max(foam,cap*.14*detail);
     vec3 white=foamColor*mix(.63,1.10,fragmented);
@@ -332,7 +362,7 @@ export function createNumenorOcean(
   const root = new Group();
   root.name = 'Three travelling ocean swells and receding shore';
   const geometry = oceanGeometry(compact);
-  const bathymetry = createBathymetry(compact, terrainHeight);
+  const bathymetry = createBathymetry(compact, terrainHeight, true);
   const shoreMap = bathymetry.texture;
   const noiseMap = new DataTexture(
     terrainNoise(),
@@ -378,15 +408,26 @@ export function createNumenorOcean(
   return {
     root,
     crestShift(x: number, z: number, phase: number) {
-      return 48 * shoalCoupling(bathymetry.groundAt(x, z, islandSubsidence(phase)));
+      const offset = islandSubsidence(phase);
+      const ground = bathymetry.groundAt(x, z, offset);
+      return (
+        48 * shoalCoupling(ground) +
+        RIDGE_DELAY * ridgeShelter(ground, bathymetry.upstreamAt(x, z, offset))
+      );
+    },
+    shelterAt(x: number, z: number, phase: number) {
+      const offset = islandSubsidence(phase);
+      return ridgeShelter(bathymetry.groundAt(x, z, offset), bathymetry.upstreamAt(x, z, offset));
     },
     surfaceHeight(x: number, z: number, phase: number, time: number) {
+      const offset = islandSubsidence(phase);
       return numenorWaterHeight(
         x,
         z,
         phase,
         time,
-        bathymetry.groundAt(x, z, islandSubsidence(phase)),
+        bathymetry.groundAt(x, z, offset),
+        bathymetry.upstreamAt(x, z, offset),
       );
     },
     update(phase: number, time: number) {
