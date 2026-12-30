@@ -19,7 +19,12 @@ const blow = (at: number, fade: number, value: number) =>
  * Weather and light of a transition as a pure function of its phase, so that a scene can run
  * backwards. Every value matches the resting map at phases 0 and 1.
  */
-export function atmosphere(from: GeographyState, to: GeographyState, phase: number) {
+export function atmosphere(
+  from: GeographyState,
+  to: GeographyState,
+  phase: number,
+  geographyAfterLocal = false,
+) {
   const calm = {
     storm: 0,
     flash: 0,
@@ -39,8 +44,13 @@ export function atmosphere(from: GeographyState, to: GeographyState, phase: numb
       return {
         ...calm,
         storm: 0.68 * swell(0.25, 0.48, 0.69, 0.97, phase),
-        lamps: 1 - ease(north[1], 0.6, phase),
-        beacons: [lampPower(0, phase), lampPower(1, phase)] as const,
+        // Once both local falling shots have actually played, the panoramic
+        // geography clock is rewound to unfold the coastline, not to relight
+        // the fallen Lamps. The global-only fallback still starts illuminated.
+        lamps: geographyAfterLocal ? 0 : 1 - ease(north[1], 0.6, phase),
+        beacons: geographyAfterLocal
+          ? ([0, 0] as const)
+          : ([lampPower(0, phase), lampPower(1, phase)] as const),
         trees: ease(0.72, 1, phase),
         shake: 0.48 * blow(north[1], 0.12, phase) + 0.48 * blow(south[1], 0.12, phase),
       };

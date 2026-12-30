@@ -939,7 +939,7 @@ export function createRelief(
         }
       }
     }
-    const sceneAir = atmosphere(from, event ? to : from, phase);
+    const sceneAir = atmosphere(from, event ? to : from, phase, geographyAct);
     const lens =
       sceneAir.globe > 0
         ? undefined

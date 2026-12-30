@@ -20,6 +20,26 @@ describe('Weather of the transitions', () => {
     }
   });
 
+  it('keeps the fallen Lamps dark during the rewound geographic act only', () => {
+    expect(atmosphere('lamps', 'lamps', 0).beacons).toEqual([1, 1]);
+    expect(atmosphere('lamps', 'trees', 0).beacons).toEqual([1, 1]);
+    expect(atmosphere('lamps', 'trees', 0.35).beacons[1]).toBeGreaterThan(0.5);
+    for (const phase of [0.35, 0.43, 0.675, 0.87, 1]) {
+      const original = atmosphere('lamps', 'trees', phase);
+      expect(atmosphere('lamps', 'trees', phase, true)).toEqual({
+        ...original,
+        lamps: 0,
+        beacons: [0, 0],
+      });
+    }
+    expect(atmosphere('lamps', 'trees', 1, true)).toEqual(atmosphere('trees', 'trees', 0));
+    for (const event of TRANSITIONS.filter(({ to }) => to !== 'trees')) {
+      expect(atmosphere(event.from, event.to, 0.35, true)).toEqual(
+        atmosphere(event.from, event.to, 0.35),
+      );
+    }
+  });
+
   it('stages the Downfall as a storm and sinking island, not an eruption', () => {
     const at = (phase: number) => atmosphere('numenor', 'exile', phase);
     expect(at(0.18).storm).toBeLessThan(at(0.4).storm);

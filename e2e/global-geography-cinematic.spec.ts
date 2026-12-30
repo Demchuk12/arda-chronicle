@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { canvas, openAtlas, scene } from './support/local-stage';
+import { canvas, controlStageModule, openAtlas, scene } from './support/local-stage';
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -47,6 +47,13 @@ const cases = [
   },
 ] as const;
 
+interface LampLightDraw {
+  phase: number;
+  afterLocal: boolean;
+  beacons: [number, number];
+  lamps: number;
+}
+
 async function installGeographyAudit(page: Page, start: number, event: number) {
   await page.addInitScript(
     ({ start, event }) => {
@@ -54,10 +61,12 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
       const frames: Record<string, { phase: number; png: string }> = {};
       const localDraws: number[] = [];
       const wrathFrames: number[] = [];
+      const lampLights: LampLightDraw[] = [];
       Object.assign(window, {
         __geographyTrace: trace,
         __geographyFrames: frames,
         __wrathFrames: wrathFrames,
+        __lampLights: lampLights,
       });
       // Capture the actual submitted image immediately after the app's own RAF
       // draw, without pausing or mutating its clock. A second Playwright action
@@ -81,7 +90,14 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
       const uniforms = new WeakMap<WebGLUniformLocation, { program: WebGLProgram; name: string }>();
       const programs = new WeakMap<
         WebGLProgram,
-        { names: Set<string>; phase?: number; event?: number; wrathPhase?: number }
+        {
+          names: Set<string>;
+          phase?: number;
+          event?: number;
+          wrathPhase?: number;
+          lamps?: number;
+          beacons?: [number, number];
+        }
       >();
       const active = new WeakMap<WebGL2RenderingContext, WebGLProgram | null>();
       const locate = gl.getUniformLocation;
@@ -106,6 +122,24 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
         const info = location && uniforms.get(location);
         if (info?.name === 'phase') programs.get(info.program)!.phase = value;
         if (info?.name === 'wrathPhase') programs.get(info.program)!.wrathPhase = value;
+        if (info?.name === 'lamps') programs.get(info.program)!.lamps = value;
+      };
+      // Three uploads Vector2 via uniform2f, but accept the vector-array path
+      // too. Read the last value bound to the actual terrain program at draw.
+      const pair = gl.uniform2f;
+      gl.uniform2f = function (location, x, y) {
+        pair.call(this, location, x, y);
+        const info = location && uniforms.get(location);
+        if (info?.name === 'beacons') programs.get(info.program)!.beacons = [x, y];
+      };
+      const pairArray = gl.uniform2fv;
+      gl.uniform2fv = function (location, values, ...rest) {
+        Reflect.apply(pairArray, this, [location, values, ...rest]);
+        const info = location && uniforms.get(location);
+        if (info?.name === 'beacons') {
+          const offset = rest[0] ?? 0;
+          programs.get(info.program)!.beacons = [values[offset], values[offset + 1]];
+        }
       };
       const integer = gl.uniform1i;
       gl.uniform1i = function (location, value) {
@@ -120,6 +154,20 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
         const canvas = context.canvas;
         if (!(canvas instanceof HTMLCanvasElement) || canvas.dataset.cinematicStage) return;
         const marker = Number(canvas.dataset.geographyPhase);
+        if (
+          state?.names.has('previousMap') &&
+          state.names.has('nextMap') &&
+          state.event === 1 &&
+          state.phase !== undefined &&
+          state.beacons &&
+          state.lamps !== undefined
+        )
+          lampLights.push({
+            phase: state.phase,
+            afterLocal: Number.isFinite(marker),
+            beacons: state.beacons,
+            lamps: state.lamps,
+          });
         if (
           state?.names.has('previousMap') &&
           state.names.has('nextMap') &&
@@ -144,6 +192,7 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
         raf((now) => {
           const first = trace.length;
           const beginLocal = localDraws.length;
+          const firstLight = lampLights.length;
           callback(now);
           const canvas = document.querySelector<HTMLCanvasElement>('.sheet canvas');
           if (canvas?.dataset.cinematicStage === 'wrath-local') {
@@ -151,7 +200,20 @@ async function installGeographyAudit(page: Page, start: number, event: number) {
             if (phases.length) wrathFrames.push(...new Set(phases));
           }
           const marker = Number(canvas?.dataset.geographyPhase);
-          if (!canvas || canvas.dataset.cinematicStage || !Number.isFinite(marker)) return;
+          if (!canvas || canvas.dataset.cinematicStage) return;
+          if (event === 1 && !Number.isFinite(marker)) {
+            for (const [label, phase] of [
+              ['fallback-lit', 0.24],
+              ['fallback-dark', 0.755],
+            ] as const) {
+              const draw = lampLights
+                .slice(firstLight)
+                .find((draw) => !draw.afterLocal && Math.abs(draw.phase - phase) < 0.001);
+              if (draw && !frames[label])
+                frames[label] = { phase: draw.phase, png: canvas.toDataURL('image/png') };
+            }
+          }
+          if (!Number.isFinite(marker)) return;
           if (
             !trace
               .slice(first)
@@ -342,6 +404,31 @@ for (const item of cases) {
       );
       const draws = trace.filter((draw) => draw.event === item.event);
       expect(draws.length).toBeGreaterThan(4);
+      if (item.stage === 'lamps-local') {
+        const lights = await lampLightDraws(page);
+        const geographyLights = lights.filter(({ afterLocal }) => afterLocal);
+        expect(geographyLights.some(({ phase }) => Math.abs(phase - item.start) < 0.001)).toBe(
+          true,
+        );
+        expect(
+          geographyLights.every(
+            ({ lamps, beacons }) => lamps === 0 && beacons.every((value) => value === 0),
+          ),
+        ).toBe(true);
+        // The pre-cut ground remains illuminated; only the successful local
+        // stage's subsequent panorama must not reactivate either live lamp.
+        expect(
+          lights.some(
+            ({ afterLocal, beacons }) => !afterLocal && beacons.every((value) => value > 0.5),
+          ),
+        ).toBe(true);
+        await test
+          .info()
+          .attach('lamp-light-draws', {
+            body: JSON.stringify(lights),
+            contentType: 'application/json',
+          });
+      }
       for (const fraction of [0, 0.5, 0.8, 1]) {
         const expected = item.start + (1 - item.start) * fraction;
         expect(
@@ -354,3 +441,50 @@ for (const item of cases) {
     },
   );
 }
+
+async function lampLightDraws(page: Page): Promise<LampLightDraw[]> {
+  return page.evaluate(() => (window as unknown as { __lampLights: LampLightDraw[] }).__lampLights);
+}
+
+test('global-only Lamps fallback retains the original lit-to-dark progression', async ({
+  page,
+}) => {
+  await installGeographyAudit(page, 0.35, 1);
+  await openAtlas(page, 'lamps-local', 'YL-900', { width: 1100, height: 690 });
+  const gate = await controlStageModule(page, 'arda-local-fall-of-lamps-stage', 'reject');
+  await page.getByRole('button', { name: 'Дерева', exact: true }).click();
+  await expect.poll(gate.delivered, { timeout: 30_000 }).toBeGreaterThan(0);
+  await expect(canvas(page)).toHaveAttribute('data-cinematic-stage-state', 'fallback', {
+    timeout: 45_000,
+  });
+  await expect(scene(page)).toBeHidden({ timeout: 120_000 });
+  const lights = await lampLightDraws(page);
+  expect(lights.length).toBeGreaterThan(5);
+  expect(lights.every(({ afterLocal }) => !afterLocal)).toBe(true);
+  expect(
+    lights.some(
+      ({ phase, beacons, lamps }) =>
+        Math.abs(phase - 0.24) < 0.001 && lamps > 0.9 && beacons.every((v) => v > 0.5),
+    ),
+  ).toBe(true);
+  expect(
+    lights.some(
+      ({ phase, beacons, lamps }) =>
+        Math.abs(phase - 0.755) < 0.001 && lamps === 0 && beacons.every((v) => v === 0),
+    ),
+  ).toBe(true);
+  const frames = await page.evaluate(
+    () =>
+      (window as unknown as { __geographyFrames: Record<string, { phase: number; png: string }> })
+        .__geographyFrames,
+  );
+  for (const label of ['fallback-lit', 'fallback-dark']) {
+    expect(frames[label], label).toBeDefined();
+    const body = Buffer.from(frames[label].png.split(',')[1], 'base64');
+    await test.info().attach(label, { body, contentType: 'image/png' });
+    await import('node:fs/promises').then(({ writeFile }) =>
+      writeFile(test.info().outputPath(label + '.png'), body),
+    );
+  }
+  expect(frames['fallback-lit'].png).not.toBe(frames['fallback-dark'].png);
+});
