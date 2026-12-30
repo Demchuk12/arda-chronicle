@@ -14,16 +14,20 @@ describe('the early-world encyclopedia', () => {
   it('labels only the documented reconstruction windows without altering their intervals', () => {
     const reconstructionSlugs = [
       'ancient-grey-mountains',
+      'blackroot-vale',
       'dark-land',
       'east-sea',
       'emyn-arnen',
       'henneth-annun',
       'ithilien-crossroads',
+      'lamedon',
       'lands-of-sun',
       'morgulduin',
       'mountains-of-the-wind',
       'orocarni',
+      'ringlo-vale',
       'sea-of-ringil',
+      'tarlangs-neck',
       'walls-of-sun',
       'yellow-mountains',
     ];

@@ -452,6 +452,13 @@ export const NAMES = {
   lossarnach: { uk: 'Лоссарнах', original: 'Lossarnach' },
   lebennin: { uk: 'Лебеннін', original: 'Lebennin' },
   lamedon: { uk: 'Ламедон', original: 'Lamedon' },
+  'blackroot-vale': {
+    uk: 'Долина Мортонду',
+    original: 'Blackroot Vale',
+    aliases: [{ uk: 'Долина Чорного Кореня', original: 'Morthond Vale' }],
+  },
+  'tarlangs-neck': { uk: 'Шия Тарланґа', original: 'Tarlang’s Neck' },
+  'ringlo-vale': { uk: 'Долина Рінґло', original: 'Ringló Vale' },
   'belfalas-land': { uk: 'Белфалас', original: 'Belfalas' },
   'pinnath-gelin': { uk: 'Піннат-Ґелін', original: 'Pinnath Gelin' },
   anfalas: { uk: 'Анфалас', original: 'Anfalas' },

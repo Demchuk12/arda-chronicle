@@ -90,3 +90,32 @@ test('historical havens and the road crossings open linked place pages', async (
   await expect(page).toHaveURL(/mistsia\/edhellond/);
   await expect(page.locator('.ac-note')).toContainText('історичне місце');
 });
+
+test('southern valley names are searchable and their date ranges clearly marked as reconstruction', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      return type === 'webgl2' ? null : Reflect.apply(original, this, [type, ...args]);
+    } as typeof original;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?t=SA-3319');
+  const search = page.getByRole('combobox', { name: 'Пошук місця' });
+  await search.fill("Tarlang's Neck");
+  await page.getByRole('option', { name: /Шия Тарланґа/ }).click();
+  await expect(page).toHaveURL(/t=SA-3320/);
+  await expect(page).toHaveURL(/place=tarlangs-neck/);
+  const panel = page.getByRole('complementary', { name: 'Шия Тарланґа' });
+  await expect(panel).toBeVisible();
+  await panel.getByRole('link', { name: /Сторінка місця/ }).click();
+  await expect(page).toHaveURL(/mistsia\/tarlangs-neck/);
+  await expect(page.getByText('Період реконструкції', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Ламедону', exact: true }).click();
+  await expect(page).toHaveURL(/mistsia\/lamedon/);
+  await expect(page.getByRole('heading', { name: 'Ламедон', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'долини Мортонду', exact: true }).click();
+  await expect(page).toHaveURL(/mistsia\/blackroot-vale/);
+  await expect(page.getByRole('heading', { name: 'Долина Мортонду', exact: true })).toBeVisible();
+});

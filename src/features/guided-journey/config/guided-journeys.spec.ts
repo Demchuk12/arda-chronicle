@@ -42,6 +42,14 @@ describe('guided journeys', () => {
     ).toBe(true);
     expect(route.stops[2].via?.map(({ placeSlug }) => placeSlug)).toEqual(['dimholt']);
     expect(route.stops[3].via).toBeUndefined();
+    const tarlang = route.stops[4].via![0];
+    expect(tarlang).toMatchObject({
+      placeSlug: 'tarlangs-neck',
+      certainty: 'attested',
+      coords: [980, 1000],
+      dateLabel: '9 березня 3019',
+    });
+    expect(tarlang.coords).toBe(placeBySlug('tarlangs-neck')!.coords);
     expect(route.stops[3].note).toContain('підземну трасу не реконструйовано');
     expect(route.note).toContain('не прибувають на Пеленнор');
     expect(route.stops[7].summary).toContain('відпускає їх');

@@ -988,7 +988,7 @@ const ARAGORN_GREY_COMPANY: GuidedJourney = {
       title: 'Броди Кірілу',
       summary:
         'Від Ереху загін перетинає хребет між Мортондом і Ламедоном та дістається Калембеля. Містечко спорожніло: звістка про наближення Мертвих випереджає подорожніх.',
-      via: [bend('Умовний перехід до Ламедону', [980, 1000], greyCompany)],
+      via: [visit('tarlangs-neck', 'Шия Тарланґа', greyCompany, '9 березня 3019')],
       sources: greyCompany,
     }),
     stop({
