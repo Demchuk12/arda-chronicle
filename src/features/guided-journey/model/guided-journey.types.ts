@@ -31,6 +31,14 @@ export interface JourneyStop {
   readonly via?: readonly JourneyWaypoint[];
 }
 
+/** A documented participant and the episode that introduces their own path.
+ * The note limits their participation rather than implying the whole route. */
+export interface JourneyParticipant {
+  readonly figureSlug: string;
+  readonly entryStopSlug: string;
+  readonly note: string;
+}
+
 export interface GuidedJourney {
   readonly slug: string;
   readonly title: string;
@@ -39,4 +47,5 @@ export interface GuidedJourney {
   /** How to read the schematic route and where its sources are uncertain. */
   readonly note: string;
   readonly stops: readonly JourneyStop[];
+  readonly participants?: readonly JourneyParticipant[];
 }

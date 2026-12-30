@@ -26,6 +26,22 @@
   text-underline-offset: 0.14em;
 }
 
-.guided-link {
-  margin: 0 0 var(--vd-space-5);
+.figure-journeys {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--vd-space-3);
+  font-size: 0.95rem;
+
+  li {
+    border-inline-start: 2px solid var(--ac-divider, var(--ac-rule));
+    padding-inline-start: var(--vd-space-3);
+  }
+
+  .ac-note {
+    margin: var(--vd-space-1) 0 0;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+  }
 }

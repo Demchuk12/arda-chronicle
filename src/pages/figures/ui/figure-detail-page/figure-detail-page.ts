@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { artifactBySlug } from '@entities/artifact';
 import { battleBySlug } from '@entities/battle';
 import { familyTreesFor, figureBySlug, RACE_LABELS } from '@entities/figure';
-import { findGuidedJourney } from '@features/guided-journey';
+import { journeysForFigure } from '@features/guided-journey';
 import { formatParam, formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
@@ -25,33 +25,16 @@ export class FigureDetailPage {
 
   protected readonly figure = computed(() => figureBySlug(this.slug()));
 
-  protected readonly guidedJourney = computed(() => {
-    const slug = this.slug();
-    const journey = findGuidedJourney(
-      slug === 'bilbo'
-        ? 'bilbo'
-        : slug === 'frodo' || slug === 'sam'
-          ? 'frodo-sam'
-          : slug === 'beren' || slug === 'luthien'
-            ? 'beren-luthien'
-            : slug === 'feanor'
-              ? 'feanor-exile'
-              : slug === 'fingolfin'
-                ? 'fingolfin-ice'
-                : slug === 'tuor'
-                  ? 'tuor-gondolin'
-                  : ['aragorn', 'legolas', 'gimli'].includes(slug)
-                    ? 'aragorn-grey-company'
-                    : '',
-    );
-    const first = journey?.stops[0];
-    return journey && first
-      ? {
-          title: journey.title,
-          params: { journey: journey.slug, stop: first.slug, t: formatParam(first.date) },
-        }
-      : undefined;
-  });
+  protected readonly guidedJourneys = computed(() =>
+    journeysForFigure(this.slug()).map(({ journey, participant, stop }) => ({
+      slug: journey.slug,
+      title: journey.title,
+      entry: stop.title,
+      date: stop.dateLabel ?? formatShort(stop.date),
+      note: participant.note,
+      params: { journey: journey.slug, stop: stop.slug, t: formatParam(stop.date) },
+    })),
+  );
 
   protected readonly familyTrees = computed(() => familyTreesFor(this.slug()));
 

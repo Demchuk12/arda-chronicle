@@ -49,6 +49,58 @@ const bilboBack = [hobbit(18), hobbit(19), app(2942)];
 
 const FRODO: GuidedJourney = {
   slug: 'frodo-sam',
+  participants: [
+    {
+      figureSlug: 'frodo',
+      entryStopSlug: 'frodo-shire',
+      note: 'Від виходу з Гобітанії до повернення додому.',
+    },
+    {
+      figureSlug: 'sam',
+      entryStopSlug: 'frodo-shire',
+      note: 'Супроводжує Фродо в обидві дороги.',
+    },
+    {
+      figureSlug: 'pippin',
+      entryStopSlug: 'frodo-shire',
+      note: 'Від виходу з Гобітанії до розпаду Братства; далі шляхи розходяться.',
+    },
+    {
+      figureSlug: 'merry',
+      entryStopSlug: 'frodo-bucklebury-ferry',
+      note: 'Приєднується біля переправи; після розпаду Братства має власний шлях.',
+    },
+    {
+      figureSlug: 'aragorn',
+      entryStopSlug: 'frodo-bree',
+      note: 'Від зустрічі в Брі до розпаду Братства; окремий похід Сірої дружини показано в іншій подорожі.',
+    },
+    {
+      figureSlug: 'gandalf',
+      entryStopSlug: 'frodo-rivendell',
+      note: 'Веде Братство від Рівендела до мосту Хазад-дума.',
+    },
+    {
+      figureSlug: 'boromir',
+      entryStopSlug: 'frodo-rivendell',
+      note: 'Іде з Братством до Парта-Ґалена.',
+    },
+    {
+      figureSlug: 'legolas',
+      entryStopSlug: 'frodo-rivendell',
+      note: 'Іде з Братством до його розпаду; далі шлях окремий.',
+    },
+    {
+      figureSlug: 'gimli',
+      entryStopSlug: 'frodo-rivendell',
+      note: 'Іде з Братством до його розпаду; далі шлях окремий.',
+    },
+    {
+      figureSlug: 'gollum',
+      entryStopSlug: 'frodo-emyn-muil',
+      note: 'Стає провідником Фродо і Сема після зустрічі в Емін-Муїлі.',
+    },
+  ],
   title: 'Шлях Фродо і Сема',
   subtitle: 'Третя епоха · 3018–3019',
   summary:
@@ -357,6 +409,23 @@ const FRODO: GuidedJourney = {
 
 const BILBO: GuidedJourney = {
   slug: 'bilbo',
+  participants: [
+    {
+      figureSlug: 'bilbo',
+      entryStopSlug: 'bilbo-shire',
+      note: 'Від несподіваної гостини до повернення додому.',
+    },
+    {
+      figureSlug: 'thorin',
+      entryStopSlug: 'bilbo-shire',
+      note: 'Очолює загін до Еребору; не повертається до Гобітанії.',
+    },
+    {
+      figureSlug: 'gandalf',
+      entryStopSlug: 'bilbo-shire',
+      note: 'Приєднується до походу, залишає загін біля Лихолісся й зустрічається з ним знову пізніше.',
+    },
+  ],
   title: 'Подорож Більбо',
   subtitle: 'Третя епоха · 2941–2942',
   summary: 'Похід Торіна й гобіта до Самотньої гори, зустріч зі Смоґом та повернення додому.',
@@ -489,6 +558,13 @@ const BILBO: GuidedJourney = {
 
 const ELVES: GuidedJourney = {
   slug: 'great-journey',
+  participants: [
+    {
+      figureSlug: 'thingol',
+      entryStopSlug: 'elves-cuivienen',
+      note: 'Ельве веде телері на початку походу; не пливе до Аману з першою хвилею.',
+    },
+  ],
   title: 'Великий похід ельфів',
   subtitle: 'Роки Дерев · 1105–1140',
   summary:
@@ -550,6 +626,23 @@ const ELVES: GuidedJourney = {
 
 const BEREN: GuidedJourney = {
   slug: 'beren-luthien',
+  participants: [
+    {
+      figureSlug: 'beren',
+      entryStopSlug: 'beren-aeluin',
+      note: 'Від загибелі загону Барагіра до другого життя з Лутієн.',
+    },
+    {
+      figureSlug: 'luthien',
+      entryStopSlug: 'beren-doriath',
+      note: 'Її шлях у цій історії починається з зустрічі в Нелдореті.',
+    },
+    {
+      figureSlug: 'finrod',
+      entryStopSlug: 'beren-nargothrond',
+      note: 'Виконує обіцянку Барагірові та супроводжує Берена до острівної твердині, де гине.',
+    },
+  ],
   title: 'Берен і Лутієн: пошуки Сильмарила',
   subtitle: 'Перша епоха · 460–470',
   summary:
@@ -649,6 +742,18 @@ const coastToAraman = [
 
 const FEANOR_EXILE: GuidedJourney = {
   slug: 'feanor-exile',
+  participants: [
+    {
+      figureSlug: 'feanor',
+      entryStopSlug: 'feanor-tirion',
+      note: 'Веде своїх прибічників через море до Гітлуму.',
+    },
+    {
+      figureSlug: 'maedhros',
+      entryStopSlug: 'feanor-tirion',
+      note: 'Син Феанора, складає клятву й перепливає море, але не бере участі в спаленні кораблів.',
+    },
+  ],
   title: 'Вигнання Феанора',
   subtitle: 'Роки Дерев · 1495–1497',
   summary: 'Клятва, захоплення кораблів, Присуд Мандоса й морський перехід до Лосґара та Гітлуму.',
@@ -719,6 +824,28 @@ const FEANOR_EXILE: GuidedJourney = {
 
 const FINGOLFIN_ICE: GuidedJourney = {
   slug: 'fingolfin-ice',
+  participants: [
+    {
+      figureSlug: 'fingolfin',
+      entryStopSlug: 'fingolfin-alqualonde',
+      note: 'Веде військо через Араман і Гелкараксе.',
+    },
+    {
+      figureSlug: 'turgon',
+      entryStopSlug: 'fingolfin-helcaraxe',
+      note: 'Переходить кригу з військом батька; під час переходу гине Еленве.',
+    },
+    {
+      figureSlug: 'finrod',
+      entryStopSlug: 'fingolfin-helcaraxe',
+      note: 'Переходить кригу разом із військом Фінґолфіна.',
+    },
+    {
+      figureSlug: 'galadriel',
+      entryStopSlug: 'fingolfin-helcaraxe',
+      note: 'За версією, покладеною в основу цього маршруту, переходить кригу разом із Фінродом і військом Фінґолфіна.',
+    },
+  ],
   title: 'Фінґолфін через Гелкараксе',
   subtitle: 'Роки Дерев · 1495–1500 → початок Першої епохи',
   summary:
@@ -804,6 +931,13 @@ const tuorSources = [
 
 const TUOR: GuidedJourney = {
   slug: 'tuor-gondolin',
+  participants: [
+    {
+      figureSlug: 'tuor',
+      entryStopSlug: 'tuor-androth',
+      note: 'Від вигнання в Гітлумі до прибуття в Ґондолін.',
+    },
+  ],
   title: 'Туор і Воронве: шлях до Ґондоліна',
   subtitle: 'Перша епоха · 495',
   summary:
@@ -928,6 +1062,23 @@ const riverFleet = [rotk('кн. V, розд. 6, 9'), app(3019)];
 
 const ARAGORN_GREY_COMPANY: GuidedJourney = {
   slug: 'aragorn-grey-company',
+  participants: [
+    {
+      figureSlug: 'aragorn',
+      entryStopSlug: 'aragorn-hornburg',
+      note: 'Очолює Сіру дружину через Шляхи Мертвих до Гарлонду.',
+    },
+    {
+      figureSlug: 'legolas',
+      entryStopSlug: 'aragorn-hornburg',
+      note: 'Супроводжує Араґорна крізь Білі гори та в поході Ґондором.',
+    },
+    {
+      figureSlug: 'gimli',
+      entryStopSlug: 'aragorn-hornburg',
+      note: 'Супроводжує Араґорна крізь Білі гори та в поході Ґондором.',
+    },
+  ],
   title: 'Араґорн і Сіра дружина',
   subtitle: 'Третя епоха · 7–15 березня 3019',
   summary:
@@ -1104,4 +1255,13 @@ export function journeysVisitingPlace(placeSlug: string) {
       return [...waypoints, ...visits];
     }),
   );
+}
+
+/** Explicit participants avoid equating a passing mention with a journey. */
+export function journeysForFigure(figureSlug: string) {
+  return GUIDED_JOURNEYS.flatMap((journey) => {
+    const participant = journey.participants?.find((entry) => entry.figureSlug === figureSlug);
+    const stop = participant && journeyStopBySlug(journey, participant.entryStopSlug);
+    return participant && stop ? [{ journey, participant, stop }] : [];
+  });
 }

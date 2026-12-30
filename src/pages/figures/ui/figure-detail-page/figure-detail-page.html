@@ -16,12 +16,20 @@
       </p>
     </header>
 
-    @if (guidedJourney(); as guided) {
-      <p class="guided-link">
-        <a class="ac-chip" routerLink="/" [queryParams]="guided.params">
-          Подорож на карті: {{ guided.title }} →
-        </a>
-      </p>
+    @if (guidedJourneys().length) {
+      <section class="ac-section" aria-labelledby="figure-journeys-title">
+        <h2 class="small-caps" id="figure-journeys-title">Історичні подорожі</h2>
+        <ul class="ac-sources figure-journeys">
+          @for (guided of guidedJourneys(); track guided.slug) {
+            <li>
+              <a class="ac-link" routerLink="/" [queryParams]="guided.params">
+                Подорож на карті: {{ guided.title }} →
+              </a>
+              <div class="ac-note">{{ guided.entry }} · {{ guided.date }}. {{ guided.note }}</div>
+            </li>
+          }
+        </ul>
+      </section>
     }
 
     <div class="ac-split">

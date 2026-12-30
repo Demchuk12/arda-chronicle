@@ -400,8 +400,10 @@ test('Beren and Lúthien follows canonical First Age stops and opens from either
     await expect(link).toBeVisible();
     const target = new URL((await link.getAttribute('href'))!, page.url());
     expect(target.searchParams.get('journey')).toBe('beren-luthien');
-    expect(target.searchParams.get('stop')).toBe('beren-aeluin');
-    expect(target.searchParams.get('t')).toBe('FA-460');
+    expect(target.searchParams.get('stop')).toBe(
+      slug === 'beren' ? 'beren-aeluin' : 'beren-doriath',
+    );
+    expect(target.searchParams.get('t')).toBe(slug === 'beren' ? 'FA-460' : 'FA-464');
     if (slug === 'beren') await link.click();
   }
   await selected(page, 'beren-luthien', 'beren-aeluin', 'FA-460', 0, 8);
@@ -567,3 +569,17 @@ for (const viewport of [
     },
   );
 }
+
+test('figure pages link to documented episodes in each applicable journey', async ({ page }) => {
+  await page.goto('/postati/aragorn');
+  const region = page.getByRole('region', { name: 'Історичні подорожі' });
+  await expect(region.getByRole('link')).toHaveCount(2);
+  await expect(region).toContainText('Від зустрічі в Брі');
+  await region.getByRole('link', { name: /Шлях Фродо і Сема/ }).click();
+  await selected(page, 'frodo-sam', 'frodo-bree', 'TA-3018', 6, 24);
+  await page.goBack();
+  await region.getByRole('link', { name: /Араґорн і Сіра дружина/ }).click();
+  await selected(page, 'aragorn-grey-company', 'aragorn-hornburg', 'TA-3019', 0, 9);
+  await page.goto('/postati/elrond');
+  await expect(region).toHaveCount(0);
+});

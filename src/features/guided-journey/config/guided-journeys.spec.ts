@@ -10,9 +10,59 @@ import {
   GUIDED_JOURNEYS,
   journeyStopBySlug,
   journeysVisitingPlace,
+  journeysForFigure,
 } from '../index';
 
 describe('guided journeys', () => {
+  it('links registered participants to their own entry episodes without unrelated mentions', () => {
+    const entries = (figure: string) =>
+      journeysForFigure(figure).map(({ journey, stop }) => [
+        journey.slug,
+        stop.slug,
+        formatParam(stop.date),
+      ]);
+    expect(entries('aragorn')).toEqual([
+      ['frodo-sam', 'frodo-bree', 'TA-3018'],
+      ['aragorn-grey-company', 'aragorn-hornburg', 'TA-3019'],
+    ]);
+    expect(entries('legolas')).toEqual([
+      ['frodo-sam', 'frodo-rivendell', 'TA-3018'],
+      ['aragorn-grey-company', 'aragorn-hornburg', 'TA-3019'],
+    ]);
+    expect(entries('gandalf')).toEqual([
+      ['frodo-sam', 'frodo-rivendell', 'TA-3018'],
+      ['bilbo', 'bilbo-shire', 'TA-2941'],
+    ]);
+    expect(entries('merry')).toEqual([['frodo-sam', 'frodo-bucklebury-ferry', 'TA-3018']]);
+    expect(entries('gollum')).toEqual([['frodo-sam', 'frodo-emyn-muil', 'TA-3019']]);
+    expect(entries('luthien')).toEqual([['beren-luthien', 'beren-doriath', 'FA-464']]);
+    expect(entries('finrod').map(([route, stop]) => [route, stop])).toEqual([
+      ['beren-luthien', 'beren-nargothrond'],
+      ['fingolfin-ice', 'fingolfin-helcaraxe'],
+    ]);
+    expect(journeysForFigure('thingol')[0].participant.note).toContain('не пливе до Аману');
+    expect(journeysForFigure('boromir')[0].participant.note).toContain('Парта-Ґалена');
+    for (const slug of ['elrond', 'bard', 'sauron', 'unknown', ''])
+      expect(entries(slug)).toEqual([]);
+    let total = 0;
+    for (const journey of GUIDED_JOURNEYS) {
+      const participants = journey.participants ?? [];
+      expect(participants.length).toBeGreaterThan(0);
+      expect(new Set(participants.map((x) => x.figureSlug)).size).toBe(participants.length);
+      total += participants.length;
+      for (const entry of participants) {
+        expect(figureBySlug(entry.figureSlug), entry.figureSlug).toBeDefined();
+        const stop = journeyStopBySlug(journey, entry.entryStopSlug);
+        expect(stop?.sources.length).toBeGreaterThan(0);
+        expect(entry.note).toBeTruthy();
+        expect(
+          journeysForFigure(entry.figureSlug).some((x) => x.stop === stop && x.journey === journey),
+        ).toBe(true);
+      }
+    }
+    expect(total).toBe(27);
+  });
+
   it('finds repeated stops and attested via anchors without treating schematic bends as visits', () => {
     const r = journeysVisitingPlace('rivendell');
     expect(
