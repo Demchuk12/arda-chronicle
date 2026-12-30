@@ -1,4 +1,10 @@
-import { TRANSITIONS, type GeographyState, type WorldTransition } from '@entities/atlas';
+import {
+  journeyChapters,
+  TRANSITIONS,
+  type GeographyState,
+  type WorldTransition,
+  type AtlasTrip,
+} from '@entities/atlas';
 import { eventBySlug } from '@entities/event';
 import { ERAS, type ArdaDate } from '@shared/lib';
 import type { SourceRef } from '@shared/model';
@@ -109,4 +115,15 @@ export const SNAPSHOT_PAIRS: readonly SnapshotPair[] = TRANSITIONS.map(snapshotF
 
 export function findSnapshotPair(id: string): SnapshotPair | undefined {
   return SNAPSHOT_PAIRS.find((pair) => pair.id === id);
+}
+
+/** Compare only global changes crossed by the current timeline passage, in travel order. */
+export function snapshotPairsForTrip(trip: AtlasTrip): readonly SnapshotPair[] {
+  return journeyChapters(trip.from, trip.to, trip.replay).events.flatMap((event) => {
+    if (event.localScene) return [];
+    const pair = SNAPSHOT_PAIRS.find(
+      (item) => item.fromState === event.from && item.toState === event.to,
+    );
+    return pair ? [pair] : [];
+  });
 }

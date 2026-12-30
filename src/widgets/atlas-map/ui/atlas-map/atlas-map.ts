@@ -125,6 +125,8 @@ export class AtlasMap {
   protected readonly styleChoice = computed<MapStyle>(() =>
     this.engraving() || !this.reliefAvailable() ? 'engraving' : 'relief',
   );
+  /** The static engraving is also the fallback when a renderer cannot initialize. */
+  readonly staticView = computed(() => this.styleChoice() === 'engraving');
   protected readonly rendered = computed(
     () => this.styleChoice() === 'relief' && this.reliefReady(),
   );

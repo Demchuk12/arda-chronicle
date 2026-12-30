@@ -21,10 +21,12 @@ import {
   decodeCameraLink,
   encodeCameraLink,
   findSnapshotPair,
+  snapshotPairsForTrip,
   type CameraLink,
 } from '@features/historical-snapshots';
 import { placeBySlug, placeVisibleAt, type PlaceSearchHit } from '@entities/place';
 import {
+  compareDates,
   DEFAULT_DATE,
   ERAS,
   formatLong,
@@ -143,8 +145,17 @@ export class AtlasPage {
       : undefined;
   });
   protected readonly trip = signal<AtlasTrip | undefined>(undefined);
-  protected readonly notice = computed(() => {
+  private readonly completedTrip = computed(() => {
     const trip = this.trip();
+    return trip && !this.preview() && !compareDates(trip.to, this.committed()) ? trip : undefined;
+  });
+  protected readonly comparisonNotices = computed(() => {
+    const trip = this.completedTrip();
+    return trip ? snapshotPairsForTrip(trip) : [];
+  });
+  private snapshotReturn?: { date: ArdaDate; camera?: CameraLink };
+  protected readonly notice = computed(() => {
+    const trip = this.completedTrip();
     return trip
       ? journeyChapters(trip.from, trip.to, trip.replay)
           .events.map((event) => event.title)
@@ -198,7 +209,11 @@ export class AtlasPage {
         this.shareMessage.set('');
         this.shareOpener = undefined;
         this.guidedOverview.set(false);
-        if (event.navigationTrigger === 'popstate') this.pauseGuided();
+        if (event.navigationTrigger === 'popstate') {
+          this.pauseGuided();
+          this.snapshotReturn = undefined;
+          this.trip.set(undefined);
+        }
       }
     });
     const visibilityChanged = () => {
@@ -613,6 +628,7 @@ export class AtlasPage {
       this.closeSnapshot();
       return;
     }
+    this.snapshotReturn = undefined;
     this.chooseSnapshotList(false);
   }
 
@@ -633,9 +649,15 @@ export class AtlasPage {
     );
   }
 
-  protected chooseSnapshot(id: string): void {
+  protected chooseSnapshot(id: string, fromNotice = false): void {
     const pair = findSnapshotPair(id);
     if (!pair) return;
+    if (fromNotice) {
+      this.snapshotReturn = {
+        date: this.committed(),
+        camera: clampCameraLink(planCamera(this.map().cameraPose())) ?? undefined,
+      };
+    }
     this.pauseGuided();
     this.preview.set(undefined);
     this.trip.set(undefined);
@@ -650,7 +672,7 @@ export class AtlasPage {
         place: null,
         view: null,
       },
-      true,
+      !fromNotice,
       '#historical-snapshot-panel .title',
     );
   }
@@ -676,15 +698,19 @@ export class AtlasPage {
   }
 
   protected closeSnapshot(): void {
-    const camera = this.activeSnapshot()
-      ? clampCameraLink(planCamera(this.map().cameraPose()))
-      : undefined;
+    const origin = this.snapshotReturn;
+    this.snapshotReturn = undefined;
+    const camera = origin
+      ? origin.camera
+      : this.activeSnapshot()
+        ? clampCameraLink(planCamera(this.map().cameraPose()))
+        : undefined;
     this.preview.set(undefined);
     this.trip.set(undefined);
     void this.navigateAtlas(
       {
         ...CLEAR_SPECIAL,
-        t: formatParam(this.committed()),
+        t: formatParam(origin?.date ?? this.committed()),
         cam: camera ? (encodeCameraLink(camera) ?? null) : null,
         place: null,
         view: null,

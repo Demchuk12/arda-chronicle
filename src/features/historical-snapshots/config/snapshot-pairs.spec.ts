@@ -2,7 +2,7 @@ import { crossing, geographyAt, TRANSITIONS } from '@entities/atlas';
 import { formatParam, parseDate, toAbsolute } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { describe, expect, it } from 'vitest';
-import { encodeCameraLink, findSnapshotPair, SNAPSHOT_PAIRS } from '../index';
+import { encodeCameraLink, findSnapshotPair, SNAPSHOT_PAIRS, snapshotPairsForTrip } from '../index';
 
 describe('global historical snapshot pairs', () => {
   it('uses exactly the six stable global presets in timeline order', () => {
@@ -47,6 +47,16 @@ describe('global historical snapshot pairs', () => {
       for (const ref of pair.sources) expect(BOOK_TITLES[ref.book] && ref.section).toBeTruthy();
       expect(pair.focus && encodeCameraLink(pair.focus)).toBeTruthy();
     }
+  });
+
+  it('finds crossed global comparisons in travel order without treating local stories as geography', () => {
+    const ids = (from: string, to: string) =>
+      snapshotPairsForTrip({ from: parseDate(from)!, to: parseDate(to)! }).map((pair) => pair.id);
+    expect(ids('SA-3300', 'TA-3019')).toEqual(['downfall-numenor']);
+    expect(ids('FA-587', 'SA-1')).toEqual(['flooding-beleriand', 'rise-numenor']);
+    expect(ids('SA-1', 'FA-587')).toEqual(['rise-numenor', 'flooding-beleriand']);
+    expect(ids('TA-2941', 'TA-2942')).toEqual([]);
+    expect(ids('TA-3019', 'TA-3019')).toEqual([]);
   });
 
   it('distinguishes atlas state boundaries from the actual in-world event chronology', () => {

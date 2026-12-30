@@ -98,8 +98,40 @@
       </button>
     </div>
   </div>
-  @if (!cinematic() && notice()) {
-    <div role="status" class="notice">{{ notice() }}</div>
+  @if (
+    !cinematic() &&
+    !exploring() &&
+    !city() &&
+    !diving() &&
+    !snapshotPanelOpen() &&
+    !guidedPanelOpen() &&
+    notice()
+  ) {
+    <aside class="notice" [class.static-map]="map.staticView()" aria-label="Зміни між датами">
+      <p role="status">{{ notice() }}</p>
+      @if (comparisonNotices().length === 1) {
+        <button
+          type="button"
+          (click)="chooseSnapshot(comparisonNotices()[0].id, true)"
+          [attr.aria-label]="'Порівняти до і після: ' + comparisonNotices()[0].title"
+        >
+          Порівняти до і після →
+        </button>
+      } @else if (comparisonNotices().length > 1) {
+        <details>
+          <summary>Порівняти до і після ({{ comparisonNotices().length }})</summary>
+          <ul>
+            @for (pair of comparisonNotices(); track pair.id) {
+              <li>
+                <button type="button" (click)="chooseSnapshot(pair.id, true)">
+                  {{ pair.title }} →
+                </button>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </aside>
   }
   @if (!exploring() && !cinematic() && !diving() && !city() && selectedPlace(); as p) {
     <ac-place-panel

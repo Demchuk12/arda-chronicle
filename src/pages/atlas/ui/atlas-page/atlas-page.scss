@@ -115,18 +115,57 @@
   display: none;
 }
 
+// For users without a renderer, or with motion disabled, offer a calm same-view comparison.
+.notice {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: var(--map-ui-gap);
+  inset-block-end: calc(var(--map-footer-offset) + 3.5rem);
+  max-inline-size: min(72%, 23rem);
+  background: var(--ac-surface);
+  padding: 0.45rem 0.65rem;
+  font: 0.82rem/1.35 var(--map-ui-font);
+  border: 1px solid var(--ac-rule);
+
+  p {
+    margin: 0;
+  }
+  button,
+  summary {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    min-block-size: 44px;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  button:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  summary {
+    align-content: center;
+  }
+  ul {
+    max-block-size: 9rem;
+    overflow-y: auto;
+    margin: 0;
+    padding-inline-start: 1.2rem;
+  }
+}
+.notice.static-map {
+  display: block;
+}
 @media (prefers-reduced-motion: reduce) {
   .notice {
     display: block;
-    position: absolute;
-    inset-inline-start: var(--map-ui-gap);
-    inset-block-end: calc(var(--map-footer-offset) + 3.5rem);
-    max-inline-size: min(75%, 24rem);
-    background: var(--ac-surface);
-    padding: 0.5rem 0.7rem;
-    font: 0.82rem/1.35 var(--map-ui-font);
-    pointer-events: none;
-    border: 1px solid var(--ac-rule);
   }
 }
 
