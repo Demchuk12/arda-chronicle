@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { numenorShot } from './camera';
-import { numenorHeight, numenorSubsidence } from './island';
-import { numenorWaterHeight } from './ocean';
+import { numenorHeight, numenorShoreDistance, numenorSubsidence } from './island';
+import { createNumenorOcean, numenorWaterHeight } from './ocean';
+import { createNumenorSettlement } from './settlement';
 
 function projection(phase: number, aspect: number) {
   const shot = numenorShot(phase, aspect);
@@ -88,6 +89,77 @@ describe('Local Númenor shot', () => {
       const aftermath = numenorShot(0.8, aspect);
       expect(aftermath.position[1]).toBeGreaterThan(close.position[1] + 300);
       expect(aftermath.fov).toBeGreaterThan(close.fov + 8);
+    },
+  );
+
+  it.each(aspects)(
+    'reveals the retreating lowlands before the last ridge disappears at aspect %s',
+    (aspect) => {
+      // Sample the authored island on a regular lattice, then apply its actual
+      // subsidence. This is geometric framing above the nominal sea level;
+      // dynamic storm-crest occlusion is deliberately not inferred here.
+      for (const [phase, minimum] of [
+        [0.48, 0.59],
+        [0.5, 0.6],
+        [0.55, 0.49],
+        [0.58, 0.95],
+      ]) {
+        const screen = projection(phase, aspect);
+        let remaining = 0;
+        let framed = 0;
+        for (let x = -610; x <= 610; x += 15) {
+          for (let z = -610; z <= 610; z += 15) {
+            if (numenorShoreDistance(x, z) < 0) continue;
+            const y = numenorHeight(x, z) + numenorSubsidence(phase);
+            if (y <= 0) continue;
+            remaining++;
+            const p = screen([x, y, z]);
+            if (Math.abs(p.x) < 0.96 && p.y > (aspect < 0.9 ? -0.52 : -0.9) && p.y < 0.94) framed++;
+          }
+        }
+        expect(remaining).toBeGreaterThan(200);
+        expect(framed / remaining, `phase ${phase}`).toBeGreaterThan(minimum);
+      }
+      // Rise continuously before the regional subsidence has finished; no
+      // mid-escape dip or new cut is needed to reveal the drowned coast.
+      let last = numenorShot(0.43, aspect).position[1];
+      for (let phase = 0.435; phase <= 0.84; phase += 0.005) {
+        const next = numenorShot(phase, aspect).position[1];
+        expect(next).toBeGreaterThanOrEqual(last);
+        last = next;
+      }
+    },
+  );
+
+  it.each([true, false])(
+    'retains all nine escaping ships on the final sweep (compact %s)',
+    (compact) => {
+      const ocean = createNumenorOcean(compact, numenorHeight, numenorSubsidence);
+      const settlement = createNumenorSettlement(
+        compact,
+        numenorHeight,
+        numenorSubsidence,
+        ocean.surfaceHeight,
+      );
+      try {
+        const fleet = settlement.root.children[1];
+        expect(fleet.children).toHaveLength(9);
+        for (let phase = 0.55; phase <= 0.8; phase += 0.005) {
+          settlement.update(phase, phase * 15);
+          for (const aspect of compact ? [390 / 844, 0.65, 1] : [1.6, 2.05]) {
+            const screen = projection(phase, aspect);
+            for (const ship of fleet.children) {
+              const p = screen(ship.position.toArray());
+              expect(Math.abs(p.x), `phase ${phase}, aspect ${aspect}`).toBeLessThan(0.98);
+              expect(p.y).toBeGreaterThan(aspect < 0.9 ? -0.52 : -0.85);
+              expect(p.y).toBeLessThan(0.9);
+            }
+          }
+        }
+      } finally {
+        settlement.dispose();
+        ocean.dispose();
+      }
     },
   );
 

@@ -25,8 +25,10 @@ const key = (
 
 // An unbroken sweep from the southeast. The wide view establishes the western
 // surge and the distinctive island silhouette; the nearer pass follows the
-// flooding capital and then the eastern harbour. Finally, rise over the last
-// ridge and open into the ocean before the atlas returns through the cloud.
+// flooding capital and then climbs beside the eastern harbour. Start the
+// retreat while the lowlands are still sinking, so the distant ridge and
+// coastline remain in view during the regional inundation, not just afterwards.
+// Finish over the ocean before the atlas returns through the cloud.
 // The island is physically sinking in the stage, not shrinking away with the camera.
 const SHOTS: readonly Keyframe[] = [
   key(0.18, [760, 760, 1330], [-60, 38, 0], 50, [950, 870, 1950], [-25, 10, 0], 70),
@@ -34,11 +36,11 @@ const SHOTS: readonly Keyframe[] = [
   key(0.32, [600, 390, 805], [20, 40, 0], 46, [765, 475, 1150], [25, 20, 0], 60),
   key(0.375, [505, 215, 515], [130, 45, -15], 40, [570, 255, 740], [135, 25, -15], 54),
   key(0.43, [430, 148, 335], [183, 47, -20], 40, [480, 165, 435], [190, 28, -20], 52),
-  key(0.48, [475, 170, 360], [208, 36, -5], 41, [540, 195, 485], [240, 20, 0], 53),
-  key(0.55, [720, 180, 440], [355, 26, 45], 38, [880, 218, 650], [450, 8, 48], 53),
-  key(0.585, [780, 210, 530], [350, 20, 48], 41, [945, 240, 745], [425, 8, 48], 56),
-  key(0.64, [890, 315, 740], [100, 18, 10], 44, [1000, 340, 910], [92, 8, 10], 60),
-  key(0.71, [970, 490, 955], [15, 18, 0], 48, [1030, 515, 1140], [0, 5, 0], 65),
+  key(0.48, [510, 205, 450], [185, 35, -5], 42, [615, 245, 645], [170, 18, 0], 56),
+  key(0.55, [720, 315, 760], [235, 26, 25], 41, [880, 340, 1075], [315, 8, 20], 58),
+  key(0.585, [830, 420, 970], [200, 20, 23], 44, [975, 455, 1310], [235, 8, 22], 61),
+  key(0.64, [940, 520, 1120], [80, 18, 10], 47, [1050, 550, 1460], [65, 8, 10], 63),
+  key(0.71, [1020, 625, 1230], [15, 18, 0], 49, [1100, 630, 1500], [0, 5, 0], 65),
   key(0.84, [1110, 710, 1340], [0, 8, 0], 51, [1150, 745, 1540], [0, 0, 0], 67),
 ];
 
@@ -90,7 +92,7 @@ export function numenorShot(phase: number, aspect: number): NumenorShot {
     const t = clamp((phase - a) / (b - a));
     return t * t * (3 - 2 * t);
   };
-  const fleetFocus = weight * focusEase(0.595, 0.635) * (1 - focusEase(0.8, 0.84));
+  const fleetFocus = weight * focusEase(0.58, 0.635) * (1 - focusEase(0.8, 0.84));
   target[0] += 205 * fleetFocus + 70 * weight * focusEase(0.69, 0.74) * (1 - focusEase(0.8, 0.84));
   target[2] += 32 * fleetFocus;
   return {
