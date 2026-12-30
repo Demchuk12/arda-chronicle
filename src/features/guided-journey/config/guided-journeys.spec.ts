@@ -1,4 +1,6 @@
 import { ATLAS_GEOGRAPHY, WORLD } from '@entities/atlas';
+import { battleBySlug } from '@entities/battle';
+import { ERA_ENTRIES } from '@entities/era';
 import { eventBySlug } from '@entities/event';
 import { figureBySlug } from '@entities/figure';
 import { placeBySlug, placeVisibleAt } from '@entities/place';
@@ -11,9 +13,78 @@ import {
   journeyStopBySlug,
   journeysVisitingPlace,
   journeysForFigure,
+  journeysForChronicleEntry,
+  journeyEpisodeReferences,
 } from '../index';
 
 describe('guided journeys', () => {
+  it('connects only explicitly related battle/event records with matching historical dates', () => {
+    const visits = (kind: 'event' | 'battle', slug: string) =>
+      journeysForChronicleEntry(kind, slug).map(({ journey, stop }) => [
+        journey.slug,
+        stop.slug,
+        formatParam(stop.date),
+      ]);
+    expect(visits('battle', 'five-armies')).toEqual([['bilbo', 'bilbo-ravenhill', 'TA-2941']]);
+    expect(visits('battle', 'pelennor')).toEqual([
+      ['aragorn-grey-company', 'aragorn-harlond', 'TA-3019'],
+    ]);
+    expect(visits('event', 'event-kinslaying')).toEqual([
+      ['feanor-exile', 'feanor-alqualonde', 'YT-1495'],
+      ['fingolfin-ice', 'fingolfin-alqualonde', 'YT-1495'],
+    ]);
+    expect(visits('event', 'event-first-sunrise')).toEqual([
+      ['fingolfin-ice', 'fingolfin-mithrim', 'FA-1'],
+    ]);
+    expect(visits('event', 'event-smaug-esgaroth')).toEqual([['bilbo', 'bilbo-erebor', 'TA-2941']]);
+    expect(visits('event', 'event-fellowship-lorien')).toEqual([
+      ['frodo-sam', 'frodo-lorien', 'TA-3019'],
+    ]);
+    expect(visits('event', 'event-ring-destroyed')).toEqual([
+      ['frodo-sam', 'frodo-orodruin', 'TA-3019'],
+    ]);
+    expect(visits('event', 'event-pelargir-fleet')).toEqual([
+      ['aragorn-grey-company', 'aragorn-pelargir', 'TA-3019'],
+    ]);
+    for (const slug of ['morannon', 'hornburg', 'bywater-battle', 'unknown'])
+      expect(visits('battle', slug)).toEqual([]);
+    for (const slug of [
+      'event-assaults-lorien',
+      'event-ring-forged',
+      'event-fall-of-amon-sul',
+      'unknown',
+    ])
+      expect(visits('event', slug)).toEqual([]);
+    let total = 0;
+    for (const journey of GUIDED_JOURNEYS)
+      for (const stop of journey.stops) {
+        const refs = stop.related ?? [];
+        total += refs.length;
+        expect(journeyEpisodeReferences(stop)).toHaveLength(refs.length);
+        for (const ref of refs) {
+          const entry = ref.kind === 'battle' ? battleBySlug(ref.slug) : eventBySlug(ref.slug);
+          expect(entry, ref.slug).toBeDefined();
+          expect(compareDates(entry!.date, stop.date), ref.slug).toBe(0);
+          expect(
+            entry!.sources.some((s) => stop.sources.some((t) => s.book === t.book)),
+            ref.slug,
+          ).toBe(true);
+          expect(ref.note).toBeTruthy();
+          expect(journeysForChronicleEntry(ref.kind, ref.slug).some((x) => x.stop === stop)).toBe(
+            true,
+          );
+          if (ref.kind === 'event')
+            expect(
+              ERA_ENTRIES.some((e) => e.keyEvents.includes(ref.slug)),
+              ref.slug,
+            ).toBe(true);
+        }
+      }
+    expect(total).toBe(17);
+    const good = findGuidedJourney('bilbo')!.stops.find((s) => s.slug === 'bilbo-ravenhill')!;
+    expect(journeyEpisodeReferences({ ...good, date: { era: 'TA', year: 3019 } })).toEqual([]);
+  });
+
   it('links registered participants to their own entry episodes without unrelated mentions', () => {
     const entries = (figure: string) =>
       journeysForFigure(figure).map(({ journey, stop }) => [

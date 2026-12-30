@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ERA_ENTRIES, eraEntryBySlug } from '@entities/era';
 import { battleBySlug } from '@entities/battle';
 import { eventBySlug } from '@entities/event';
+import { journeysForChronicleEntry } from '@features/guided-journey';
 import { compareDates, eraOf, formatParam, formatShort, nameTab } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
@@ -38,6 +39,15 @@ export class EraDetailPage {
         return {
           event,
           battle,
+          journeyLinks: journeysForChronicleEntry('event', event.slug).map(
+            ({ journey, stop, reference }) => ({
+              id: journey.slug + ':' + stop.slug,
+              title: journey.title,
+              episode: stop.title,
+              note: reference.note,
+              params: { journey: journey.slug, stop: stop.slug, t: formatParam(stop.date) },
+            }),
+          ),
           target: chronicleMapTarget(event.date, event.placeSlug ?? battle?.placeSlug),
           endTarget: event.endDate
             ? chronicleMapTarget(event.endDate, event.placeSlug ?? battle?.placeSlug)

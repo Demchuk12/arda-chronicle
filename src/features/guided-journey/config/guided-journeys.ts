@@ -1,5 +1,7 @@
+import { battleBySlug } from '@entities/battle';
+import { eventBySlug } from '@entities/event';
 import { placeBySlug } from '@entities/place';
-import type { ArdaDate } from '@shared/lib';
+import { compareDates, type ArdaDate } from '@shared/lib';
 import type { BookId, Point, SourceRef } from '@shared/model';
 import type { GuidedJourney, JourneyStop, JourneyWaypoint } from '../model/guided-journey.types';
 
@@ -206,6 +208,13 @@ const FRODO: GuidedJourney = {
     }),
     stop({
       slug: 'frodo-rivendell',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-council-of-elrond',
+          note: 'Рада Елронда й рішення про знищення Персня.',
+        },
+      ],
       placeSlug: 'rivendell',
       date: ta(3018),
       dateLabel: '25 жовтня — 25 грудня 3018',
@@ -247,6 +256,13 @@ const FRODO: GuidedJourney = {
     }),
     stop({
       slug: 'frodo-lorien',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-fellowship-lorien',
+          note: 'Перебування Братства в Лотлорієні до відплиття Андуїном.',
+        },
+      ],
       placeSlug: 'lorien',
       date: ta(3019),
       dateLabel: '17 січня — 16 лютого 3019',
@@ -275,6 +291,13 @@ const FRODO: GuidedJourney = {
     }),
     stop({
       slug: 'frodo-parth-galen',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-breaking-fellowship',
+          note: 'Розпад Братства біля Парта-Ґалена.',
+        },
+      ],
       placeSlug: 'parth-galen',
       date: ta(3019),
       dateLabel: '26 лютого 3019',
@@ -352,6 +375,13 @@ const FRODO: GuidedJourney = {
     }),
     stop({
       slug: 'frodo-orodruin',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-ring-destroyed',
+          note: 'Знищення Єдиного Персня в Тріщині Долі.',
+        },
+      ],
       placeSlug: 'orodruin',
       date: ta(3019),
       dateLabel: '25 березня 3019',
@@ -370,6 +400,9 @@ const FRODO: GuidedJourney = {
     }),
     stop({
       slug: 'frodo-minas-tirith',
+      related: [
+        { kind: 'event', slug: 'event-coronation-elessar', note: 'Коронація Араґорна 1 травня.' },
+      ],
       placeSlug: 'minas-tirith',
       date: ta(3019),
       dateLabel: '1 травня 3019',
@@ -511,6 +544,18 @@ const BILBO: GuidedJourney = {
     }),
     stop({
       slug: 'bilbo-erebor',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-quest-of-erebor',
+          note: 'Етап походу в Ереборі, де Більбо знаходить дракона.',
+        },
+        {
+          kind: 'event',
+          slug: 'event-smaug-esgaroth',
+          note: 'Епізод описує загибель Смоґа в Озерному місті; сам Більбо був біля Еребору.',
+        },
+      ],
       placeSlug: 'erebor',
       date: ta(2941),
       title: 'Скарб і дракон',
@@ -520,6 +565,13 @@ const BILBO: GuidedJourney = {
     }),
     stop({
       slug: 'bilbo-ravenhill',
+      related: [
+        {
+          kind: 'battle',
+          slug: 'five-armies',
+          note: 'Погляд Більбо з Воронячого пагорба під час битви біля Еребору.',
+        },
+      ],
       placeSlug: 'ravenhill',
       date: ta(2941),
       title: 'Битва П’яти Військ',
@@ -573,6 +625,9 @@ const ELVES: GuidedJourney = {
   stops: [
     stop({
       slug: 'elves-cuivienen',
+      related: [
+        { kind: 'event', slug: 'event-great-journey', note: 'Початок Великого походу ельфів.' },
+      ],
       placeSlug: 'cuivienen',
       date: yt(1105),
       title: 'Великий похід починається',
@@ -613,6 +668,13 @@ const ELVES: GuidedJourney = {
     }),
     stop({
       slug: 'elves-tirion',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-tirion-built',
+          note: 'Заснування Тіріона після приходу першої хвилі переселенців.',
+        },
+      ],
       placeSlug: 'tirion',
       date: yt(1140),
       title: 'Нова оселя в Амані',
@@ -691,6 +753,13 @@ const BEREN: GuidedJourney = {
     }),
     stop({
       slug: 'beren-tol-in-gaurhoth',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-tol-sirion-freed',
+          note: 'Визволення полонених Лутієн і Гуаном.',
+        },
+      ],
       placeSlug: 'tol-sirion',
       date: fa(465),
       title: 'Тол-ін-Ґаурхот: острів Перевертнів',
@@ -701,6 +770,13 @@ const BEREN: GuidedJourney = {
     }),
     stop({
       slug: 'beren-angband',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-silmaril-taken',
+          note: 'Здобуття Сильмарила з корони Морґота.',
+        },
+      ],
       placeSlug: 'angband',
       date: fa(466),
       title: 'Сильмарил із корони Морґота',
@@ -770,6 +846,13 @@ const FEANOR_EXILE: GuidedJourney = {
     }),
     stop({
       slug: 'feanor-alqualonde',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-kinslaying',
+          note: 'Захоплення кораблів прибічниками Феанора.',
+        },
+      ],
       placeSlug: 'alqualonde',
       date: yt(1495),
       title: 'Захоплення кораблів',
@@ -854,6 +937,13 @@ const FINGOLFIN_ICE: GuidedJourney = {
   stops: [
     stop({
       slug: 'fingolfin-alqualonde',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-kinslaying',
+          note: 'Прибуття частини війська Фінґолфіна до сутички в Альквалонде.',
+        },
+      ],
       placeSlug: 'alqualonde',
       date: yt(1495),
       title: 'Слідом за Феанором',
@@ -908,6 +998,13 @@ const FINGOLFIN_ICE: GuidedJourney = {
     }),
     stop({
       slug: 'fingolfin-mithrim',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-first-sunrise',
+          note: 'Прихід війська Фінґолфіна до Гітлуму зі сходом Сонця; табір у Мітрімі, не біля брами Анґбанда.',
+        },
+      ],
       placeSlug: 'mithrim-north-bank',
       date: fa(1),
       title: 'Схід Сонця над Гітлумом',
@@ -1166,6 +1263,13 @@ const ARAGORN_GREY_COMPANY: GuidedJourney = {
     }),
     stop({
       slug: 'aragorn-pelargir',
+      related: [
+        {
+          kind: 'event',
+          slug: 'event-pelargir-fleet',
+          note: 'Захоплення флоту корсарів і звільнення Мертвих від клятви.',
+        },
+      ],
       placeSlug: 'pelargir',
       date: ta(3019),
       dateLabel: '13 березня 3019',
@@ -1177,6 +1281,13 @@ const ARAGORN_GREY_COMPANY: GuidedJourney = {
     }),
     stop({
       slug: 'aragorn-harlond',
+      related: [
+        {
+          kind: 'battle',
+          slug: 'pelennor',
+          note: 'Прибуття підкріплення Араґорна через гавань Гарлонд до Пеленнорських полів.',
+        },
+      ],
       placeSlug: 'harlond-gondor',
       date: ta(3019),
       dateLabel: '15 березня 3019',
@@ -1264,4 +1375,25 @@ export function journeysForFigure(figureSlug: string) {
     const stop = participant && journeyStopBySlug(journey, participant.entryStopSlug);
     return participant && stop ? [{ journey, participant, stop }] : [];
   });
+}
+
+/** Date check guards stale registry links; no inference from same place or year. */
+export function journeyEpisodeReferences(stop: JourneyStop) {
+  return (stop.related ?? []).flatMap((reference) => {
+    const entry =
+      reference.kind === 'battle' ? battleBySlug(reference.slug) : eventBySlug(reference.slug);
+    return entry && compareDates(entry.date, stop.date) === 0
+      ? [{ ...reference, title: entry.name.uk }]
+      : [];
+  });
+}
+
+export function journeysForChronicleEntry(kind: 'battle' | 'event', slug: string) {
+  return GUIDED_JOURNEYS.flatMap((journey) =>
+    journey.stops.flatMap((stop) =>
+      journeyEpisodeReferences(stop)
+        .filter((reference) => reference.kind === kind && reference.slug === slug)
+        .map((reference) => ({ journey, stop, reference })),
+    ),
+  );
 }

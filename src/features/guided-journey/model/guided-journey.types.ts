@@ -14,6 +14,13 @@ export interface JourneyWaypoint {
 }
 
 /** One attested episode or explicitly marked representative geographic anchor. */
+export interface JourneyEpisodeReference {
+  readonly kind: 'battle' | 'event';
+  readonly slug: string;
+  /** Explains the episode's relationship to the article, not an assumed coordinate match. */
+  readonly note: string;
+}
+
 export interface JourneyStop {
   readonly slug: string;
   readonly placeSlug: string;
@@ -29,6 +36,7 @@ export interface JourneyStop {
   readonly coords: Point;
   /** Incoming leg, in narrative order; omitted where there are no safe anchors. */
   readonly via?: readonly JourneyWaypoint[];
+  readonly related?: readonly JourneyEpisodeReference[];
 }
 
 /** A documented participant and the episode that introduces their own path.

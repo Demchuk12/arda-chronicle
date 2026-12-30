@@ -28,7 +28,8 @@
   border-inline-start: 2px solid var(--ac-cinnabar);
 }
 
-.sources {
+.sources,
+.related-battles {
   border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
   padding-block-start: 0.5rem;
   margin-block-start: 0.7rem;
@@ -227,4 +228,13 @@
       color 130ms ease,
       border-color 130ms ease;
   }
+}
+
+.related-battles a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--ac-cinnabar);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
 }

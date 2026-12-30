@@ -82,6 +82,18 @@
                     >
                   }
                 </div>
+                @if (entry.journeyLinks.length) {
+                  <ul class="ac-sources event-journeys" aria-label="Історичні подорожі">
+                    @for (link of entry.journeyLinks; track link.id) {
+                      <li>
+                        <a class="ac-link" routerLink="/" [queryParams]="link.params"
+                          >Подорож на карті: {{ link.title }} · {{ link.episode }} →</a
+                        >
+                        <div class="ac-note">{{ link.note }}</div>
+                      </li>
+                    }
+                  </ul>
+                }
                 <details class="event-sources">
                   <summary>Джерела події</summary>
                   <ul class="ac-sources">

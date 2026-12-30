@@ -365,6 +365,33 @@ html:has(ac-atlas-page.cinematic) {
   font: 0.875rem/1.6 var(--ac-editorial-ui-font, system-ui, sans-serif);
 }
 
+.event-journeys,
+.battle-journeys {
+  display: grid;
+  gap: var(--vd-space-3);
+  list-style: none;
+  padding-inline-start: 0;
+  font-size: 0.95rem;
+
+  li {
+    border-inline-start: 2px solid var(--ac-divider, var(--ac-rule));
+    padding-inline-start: var(--vd-space-3);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+
+  .ac-note {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+  }
+}
+
 .ac-back {
   display: inline-block;
   margin-block-end: var(--vd-space-3);

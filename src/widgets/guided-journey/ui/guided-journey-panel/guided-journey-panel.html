@@ -124,6 +124,20 @@
           @if (stop.note) {
             <p class="source-note">{{ stop.note }}</p>
           }
+          @if (relatedBattles().length) {
+            <div class="related-battles">
+              <h4>Пов’язані битви</h4>
+              <ul>
+                @for (battle of relatedBattles(); track battle.slug) {
+                  <li>
+                    <a class="ac-link" [routerLink]="['/bytvy', battle.slug]"
+                      >Схема битви: {{ battle.title }} →</a
+                    >
+                  </li>
+                }
+              </ul>
+            </div>
+          }
           <div class="sources">
             <h4>Джерела</h4>
             <ul>

@@ -10,13 +10,19 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { placeBySlug, placeNameAt } from '@entities/place';
-import { GUIDED_JOURNEYS, type GuidedJourney } from '@features/guided-journey';
+import {
+  GUIDED_JOURNEYS,
+  journeyEpisodeReferences,
+  type GuidedJourney,
+} from '@features/guided-journey';
 import { formatShort } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 
 @Component({
   selector: 'ac-guided-journey-panel',
+  imports: [RouterLink],
   templateUrl: './guided-journey-panel.html',
   styleUrls: [
     './guided-journey-panel.scss',
@@ -41,6 +47,10 @@ export class GuidedJourneyPanel {
   protected readonly journeys = GUIDED_JOURNEYS;
   protected readonly bookTitles = BOOK_TITLES;
   protected readonly currentStop = computed(() => this.journey()?.stops[this.stopIndex()]);
+  protected readonly relatedBattles = computed(() => {
+    const stop = this.currentStop();
+    return stop ? journeyEpisodeReferences(stop).filter((entry) => entry.kind === 'battle') : [];
+  });
   // Track the disclosure by stop slug: moving to another episode closes the
   // previous step's potentially long bibliography without hiding playback.
   protected readonly incomingLeg = computed(() => {

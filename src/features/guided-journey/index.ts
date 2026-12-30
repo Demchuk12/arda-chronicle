@@ -3,6 +3,7 @@ export type {
   JourneyStop,
   JourneyWaypoint,
   JourneyParticipant,
+  JourneyEpisodeReference,
 } from './model/guided-journey.types';
 export {
   GUIDED_JOURNEYS,
@@ -10,4 +11,6 @@ export {
   journeyStopBySlug,
   journeysVisitingPlace,
   journeysForFigure,
+  journeyEpisodeReferences,
+  journeysForChronicleEntry,
 } from './config/guided-journeys';

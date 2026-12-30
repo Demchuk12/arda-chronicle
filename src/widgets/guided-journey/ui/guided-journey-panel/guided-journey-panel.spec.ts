@@ -1,10 +1,27 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { findGuidedJourney } from '@features/guided-journey';
 import { BOOK_TITLES } from '@shared/model';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { GuidedJourneyPanel } from './guided-journey-panel';
 
 describe('guided journey map key and leg disclosure', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+  it('offers the exact battle article only during its related episode', () => {
+    const f = TestBed.createComponent(GuidedJourneyPanel);
+    f.componentRef.setInput('journey', findGuidedJourney('bilbo'));
+    f.componentRef.setInput('stopIndex', 8);
+    f.detectChanges();
+    const host: HTMLElement = f.nativeElement;
+    expect(host.querySelector('.related-battles a')?.getAttribute('href')).toBe(
+      '/bytvy/five-armies',
+    );
+    f.componentRef.setInput('stopIndex', 7);
+    f.detectChanges();
+    expect(host.querySelector('.related-battles')).toBeNull();
+    f.destroy();
+  });
+
   it('explains line progress rather than certainty and shows no disclosure at the first stop', () => {
     const fixture = TestBed.createComponent(GuidedJourneyPanel);
     fixture.componentRef.setInput('journey', findGuidedJourney('frodo-sam'));

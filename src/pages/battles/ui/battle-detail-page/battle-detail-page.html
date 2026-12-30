@@ -8,6 +8,21 @@
       <p class="ac-subtitle">{{ b.name.original }}</p>
     </header>
 
+    @if (guidedJourneys().length) {
+      <section class="ac-section" aria-labelledby="battle-journeys-title">
+        <h2 class="small-caps" id="battle-journeys-title">Історичні подорожі</h2>
+        <ul class="ac-sources battle-journeys">
+          @for (link of guidedJourneys(); track link.id) {
+            <li>
+              <a class="ac-link" routerLink="/" [queryParams]="link.params"
+                >Подорож на карті: {{ link.title }} · {{ link.episode }} →</a
+              >
+              <div class="ac-note">{{ link.note }}</div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
     <ac-battle-map [battle]="b" />
     @if (b.slug === 'five-armies') {
       <p class="ac-prose">
