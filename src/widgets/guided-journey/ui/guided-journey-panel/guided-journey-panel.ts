@@ -29,10 +29,12 @@ export class GuidedJourneyPanel {
   readonly journey = input<GuidedJourney>();
   readonly stopIndex = input(0);
   readonly playing = input(false);
+  readonly overview = input(false);
 
   readonly journeySelected = output<string>();
   readonly stopSelected = output<number>();
   readonly playbackToggle = output<void>();
+  readonly overviewToggle = output<void>();
   readonly closed = output<void>();
   readonly backToList = output<void>();
 

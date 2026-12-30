@@ -139,9 +139,11 @@
       [journey]="activeJourney()"
       [stopIndex]="guidedIndex()"
       [playing]="guidedPlaying()"
+      [overview]="guidedOverview()"
       (journeySelected)="chooseJourney($event)"
       (stopSelected)="goToGuidedStop($event)"
       (playbackToggle)="toggleGuidedPlayback()"
+      (overviewToggle)="toggleGuidedOverview()"
       (backToList)="chooseJourneyList()"
       (closed)="closeGuided()"
     />

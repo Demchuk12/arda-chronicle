@@ -1,3 +1,4 @@
+import { placeBySlug, placeVisibleAt } from '@entities/place';
 import type { GuidedJourney } from '@features/guided-journey';
 import { compareDates, type ArdaDate } from '@shared/lib';
 import type { Point } from '@shared/model';
@@ -5,6 +6,7 @@ import type { Point } from '@shared/model';
 export interface ActiveGuidedRoute {
   journey: GuidedJourney;
   stopIndex: number;
+  overview?: boolean;
 }
 
 /** Consecutive visits and sourced intermediate geographic bends form a diagram. */
@@ -100,7 +102,7 @@ export function guidedMarkers(route: ActiveGuidedRoute, unitsPerPixel = 1) {
 export function guidedRouteKey(route: ActiveGuidedRoute | undefined, date: ArdaDate) {
   const stop = route?.journey.stops[route.stopIndex];
   return route && stop && compareDates(stop.date, date) === 0
-    ? `${route.journey.slug}:${route.stopIndex}:${date.era}-${date.year}`
+    ? `${route.journey.slug}:${route.stopIndex}:${date.era}-${date.year}${route.overview ? ':overview' : ''}`
     : undefined;
 }
 
@@ -117,4 +119,75 @@ export function guidedContextWidth(route: ActiveGuidedRoute, narrow: boolean): n
     .filter((distance) => distance > 1);
   const distance = neighbors.length ? Math.min(...neighbors) : 200;
   return narrow ? Math.min(640, 380 + distance * 0.23) : Math.min(870, 540 + distance * 0.34);
+}
+
+/** Date-valid route anchors and connecting waypoints for a geographic overview. */
+export function guidedOverviewPoints(route: ActiveGuidedRoute, date: ArdaDate): Point[] {
+  const stops = route.journey.stops;
+  const visible = stops.map((stop, index) => {
+    const place = placeBySlug(stop.placeSlug);
+    return index === route.stopIndex || (!!place && placeVisibleAt(place, date));
+  });
+  return stops.flatMap((stop, index) => {
+    if (!visible[index]) return [];
+    const via =
+      index && visible[index - 1]
+        ? (stop.via ?? [])
+            .filter(({ placeSlug }) => {
+              if (!placeSlug) return true;
+              const place = placeBySlug(placeSlug);
+              return !!place && placeVisibleAt(place, date);
+            })
+            .map(({ coords }) => coords)
+        : [];
+    return [...via, stop.coords];
+  });
+}
+
+type FrameRect = readonly [Point, Point];
+/** Fit available geographical points into the unobstructed map viewport. */
+export function guidedOverviewFit(
+  points: readonly Point[],
+  visible: FrameRect,
+  size: Point,
+  panel: FrameRect | undefined,
+  narrow: boolean,
+  scales: Point,
+  localScale: number,
+) {
+  if (!points.length) return undefined;
+  const [[left, top], [right, bottom]] = visible;
+  const [width, height] = size;
+  if (width <= 0 || height <= 0) return undefined;
+  const freeRight = narrow ? width : Math.min(width, panel?.[0][0] ?? width * 0.72);
+  const freeBottom = narrow ? Math.min(height, panel?.[0][1] ?? height * 0.56) : height;
+  const padX = Math.min(66, freeRight * 0.19);
+  const padY = Math.min(66, freeBottom * 0.19);
+  const screenLeft = padX,
+    screenRight = freeRight - padX,
+    screenTop = padY,
+    screenBottom = freeBottom - padY;
+  const unitX = (right - left) / width,
+    unitY = (bottom - top) / height;
+  const minX = Math.min(...points.map(([x]) => x)),
+    maxX = Math.max(...points.map(([x]) => x));
+  const minY = Math.min(...points.map(([, y]) => y)),
+    maxY = Math.max(...points.map(([, y]) => y));
+  const spanX = Math.max(1, maxX - minX),
+    spanY = Math.max(1, maxY - minY);
+  const center: Point = [(minX + maxX) / 2, (minY + maxY) / 2];
+  const target: Point = [
+    left + ((screenLeft + screenRight) / 2) * unitX,
+    top + ((screenTop + screenBottom) / 2) * unitY,
+  ];
+  const scale = Math.max(
+    scales[0],
+    Math.min(
+      scales[1],
+      localScale,
+      ((screenRight - screenLeft) * unitX) / spanX,
+      ((screenBottom - screenTop) * unitY) / spanY,
+    ),
+  );
+  return { center, target, scale };
 }

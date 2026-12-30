@@ -529,3 +529,41 @@ test('Grey Company route opens from Aragorn and preserves the dated river journe
   await selected(page, 'aragorn-grey-company', 'aragorn-harlond', 'TA-3019', 8, 9);
   expect(errors).toEqual([]);
 });
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(
+    'route overview retains the current visit and restores its camera at ' + viewport.width,
+    async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.addInitScript(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+          return type === 'webgl2' ? null : Reflect.apply(original, this, [type, ...args]);
+        } as typeof original;
+      });
+      await page.goto('/?t=TA-3019&journey=frodo-sam&stop=frodo-bywater');
+      await selected(page, 'frodo-sam', 'frodo-bywater', 'TA-3019', 23, 24);
+      const original = await layer(page).getAttribute('transform');
+      const url = page.url();
+      const whole = panel(page).getByRole('button', { name: 'Увесь маршрут', exact: true });
+      await whole.focus();
+      await whole.press('Enter');
+      const back = panel(page).getByRole('button', { name: 'До поточної зупинки', exact: true });
+      await expect(back).toBeFocused();
+      await expect.poll(() => layer(page).getAttribute('transform')).not.toBe(original);
+      expect(page.url()).toBe(url);
+      await layout(page);
+      await back.click();
+      await expect.poll(() => layer(page).getAttribute('transform')).toBe(original);
+      expect(page.url()).toBe(url);
+      await whole.click();
+      await prev(page).click();
+      await selected(page, 'frodo-sam', 'frodo-minas-tirith', 'TA-3019', 22, 24);
+      await expect(whole).toBeVisible();
+    },
+  );
+}

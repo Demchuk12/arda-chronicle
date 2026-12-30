@@ -122,7 +122,7 @@ svg {
 
 .playback {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem minmax(0, 1fr);
   flex: 0 0 auto;
   gap: 0.4rem;
   padding: 0.5rem 0.6rem;
@@ -135,6 +135,12 @@ svg {
 }
 
 .play-button {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.83rem;
+  svg {
+    display: none;
+  }
   display: flex;
   justify-content: center;
   align-items: center;
@@ -162,4 +168,32 @@ svg {
   scrollbar-width: thin;
   scrollbar-color: var(--ac-control-rule, var(--ac-rule)) transparent;
   padding: 0.65rem 0.9rem 0.95rem;
+}
+
+.overview-button {
+  min-inline-size: 0;
+  padding: 0.2rem 0.25rem;
+  border-color: var(--ac-control-rule, var(--ac-rule));
+  font-size: 0.79rem;
+  line-height: 1.2;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  &:hover {
+    color: var(--ac-cinnabar);
+  }
+}
+@media (width < 48rem) {
+  .play-button {
+    font-size: 0.77rem;
+    overflow-wrap: anywhere;
+    min-inline-size: 0;
+    padding-inline: 0.15rem;
+    svg {
+      display: none;
+    }
+  }
+  .playback {
+    gap: 0.22rem;
+    padding-inline: 0.4rem;
+  }
 }

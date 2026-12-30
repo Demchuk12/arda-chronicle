@@ -72,4 +72,27 @@ describe('guided journey map key and leg disclosure', () => {
     expect(next.textContent).not.toContain('Едорас');
     fixture.destroy();
   });
+
+  it('toggles overview without changing the selected stop and retains a native button', () => {
+    const fixture = TestBed.createComponent(GuidedJourneyPanel);
+    fixture.componentRef.setInput('journey', findGuidedJourney('frodo-sam'));
+    fixture.componentRef.setInput('stopIndex', 3);
+    fixture.detectChanges();
+    let viewEvents = 0,
+      stopEvents = 0;
+    fixture.componentInstance.overviewToggle.subscribe(() => viewEvents++);
+    fixture.componentInstance.stopSelected.subscribe(() => stopEvents++);
+    const host: HTMLElement = fixture.nativeElement;
+    const button = host.querySelector<HTMLButtonElement>('.overview-button')!;
+    expect(button.getAttribute('aria-label')).toBe('Увесь маршрут');
+    button.click();
+    fixture.componentRef.setInput('overview', true);
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-label')).toBe('До поточної зупинки');
+    button.click();
+    expect(viewEvents).toBe(2);
+    expect(stopEvents).toBe(0);
+    expect(host.querySelector('.counter')?.textContent).toContain('Зупинка 4 з 24');
+    fixture.destroy();
+  });
 });

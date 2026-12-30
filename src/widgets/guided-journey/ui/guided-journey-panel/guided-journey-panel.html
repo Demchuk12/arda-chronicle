@@ -64,6 +64,19 @@
           <path d="M19 6v12M5 6l10 6-10 6Z" />
         </svg>
       </button>
+      <button
+        type="button"
+        class="overview-button"
+        [attr.aria-label]="overview() ? 'До поточної зупинки' : 'Увесь маршрут'"
+        [title]="
+          overview()
+            ? 'Повернутися до поточної зупинки'
+            : 'Показати орієнтири маршруту, доступні на цю дату'
+        "
+        (click)="overviewToggle.emit()"
+      >
+        {{ overview() ? 'До зупинки' : 'Увесь маршрут' }}
+      </button>
     </div>
 
     <div #scroller class="scroll-area">

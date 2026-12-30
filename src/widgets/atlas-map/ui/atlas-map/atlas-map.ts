@@ -44,6 +44,8 @@ import {
   type ActiveGuidedRoute,
   guidedContextWidth,
   guidedMarkers,
+  guidedOverviewFit,
+  guidedOverviewPoints,
   guidedRouteKey,
   guidedSegments,
 } from './guided-route';
@@ -729,14 +731,36 @@ export class AtlasMap {
           maxScale,
           Math.max(minScale, (right - left) / guidedContextWidth(route, narrow)),
         );
-        const [x, y] = stop.coords;
+        const sheet = svg.getBoundingClientRect();
+        const panel = svg
+          .closest('.area')
+          ?.querySelector('#guided-journey-panel')
+          ?.getBoundingClientRect();
+        const overview = route.overview
+          ? guidedOverviewFit(
+              guidedOverviewPoints(route, untracked(this.date)),
+              extent,
+              [sheet.width, sheet.height],
+              panel
+                ? [
+                    [panel.left - sheet.left, panel.top - sheet.top],
+                    [panel.right - sheet.left, panel.bottom - sheet.top],
+                  ]
+                : undefined,
+              narrow,
+              [minScale, maxScale],
+              k,
+            )
+          : undefined;
+        const [x, y] = overview?.center ?? stop.coords;
+        const [targetX, targetY] = overview?.target ?? [
+          left + (right - left) * (narrow ? 0.5 : 0.39),
+          top + (bottom - top) * (narrow ? 0.34 : 0.51),
+        ];
         const target = zoomer.constrain()(
           zoomIdentity
-            .translate(
-              left + (right - left) * (narrow ? 0.5 : 0.39),
-              top + (bottom - top) * (narrow ? 0.34 : 0.51),
-            )
-            .scale(k)
+            .translate(targetX, targetY)
+            .scale(overview?.scale ?? k)
             .translate(-x, -y),
           extent,
           zoomer.translateExtent(),

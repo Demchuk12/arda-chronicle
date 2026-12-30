@@ -121,6 +121,7 @@ export class AtlasPage {
   );
   protected readonly flightUnavailable = signal(false);
   protected readonly guidedPlaying = signal(false);
+  protected readonly guidedOverview = signal(false);
   private readonly committed = computed(
     () => this.activeStop()?.date ?? this.comparisonDate() ?? parseDate(this.t()) ?? DEFAULT_DATE,
   );
@@ -137,7 +138,9 @@ export class AtlasPage {
   private shareOpener?: HTMLElement;
   protected readonly guidedRoute = computed(() => {
     const journey = this.activeJourney();
-    return journey && !this.preview() ? { journey, stopIndex: this.guidedIndex() } : undefined;
+    return journey && !this.preview()
+      ? { journey, stopIndex: this.guidedIndex(), overview: this.guidedOverview() }
+      : undefined;
   });
   protected readonly trip = signal<AtlasTrip | undefined>(undefined);
   protected readonly notice = computed(() => {
@@ -194,6 +197,7 @@ export class AtlasPage {
         this.shareLink.set('');
         this.shareMessage.set('');
         this.shareOpener = undefined;
+        this.guidedOverview.set(false);
         if (event.navigationTrigger === 'popstate') this.pauseGuided();
       }
     });
@@ -574,6 +578,12 @@ export class AtlasPage {
       if (!restarted || this.activeJourney() !== journey) return;
     }
     this.guidedPlaying.set(true);
+  }
+
+  protected toggleGuidedOverview(): void {
+    if (!this.activeJourney()) return;
+    this.pauseGuided();
+    this.guidedOverview.update((value) => !value);
   }
 
   protected pauseGuided(): void {

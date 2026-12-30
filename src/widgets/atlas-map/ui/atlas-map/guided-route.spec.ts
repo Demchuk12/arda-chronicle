@@ -1,6 +1,14 @@
+import { placeBySlug, placeVisibleAt } from '@entities/place';
 import { findGuidedJourney, GUIDED_JOURNEYS } from '@features/guided-journey';
 import { describe, expect, it } from 'vitest';
-import { guidedContextWidth, guidedMarkers, guidedRouteKey, guidedSegments } from './guided-route';
+import {
+  guidedContextWidth,
+  guidedMarkers,
+  guidedOverviewFit,
+  guidedOverviewPoints,
+  guidedRouteKey,
+  guidedSegments,
+} from './guided-route';
 
 describe('guided map diagram', () => {
   it('keeps every stop ID, exact active pin and stable readable numbers, including return visits', () => {
@@ -62,5 +70,78 @@ describe('guided map diagram', () => {
     );
     expect(guidedRouteKey({ journey, stopIndex: 0 }, { era: 'TA', year: 3019 })).toBeUndefined();
     expect(guidedRouteKey(undefined, journey.stops[0].date)).toBeUndefined();
+  });
+
+  it('includes only available geographical anchors without changing the route diagram', () => {
+    for (const journey of GUIDED_JOURNEYS) {
+      for (const [stopIndex, stop] of journey.stops.entries()) {
+        const route = { journey, stopIndex, overview: true };
+        const points = guidedOverviewPoints(route, stop.date);
+        expect(points).toContain(stop.coords);
+        for (const candidate of journey.stops) {
+          if (placeVisibleAt(placeBySlug(candidate.placeSlug)!, stop.date))
+            expect(points).toContain(candidate.coords);
+        }
+        const ordinary = { journey, stopIndex };
+        expect(guidedRouteKey(route, stop.date)).toBe(
+          guidedRouteKey(ordinary, stop.date) + ':overview',
+        );
+        expect(guidedSegments(route)).toEqual(guidedSegments(ordinary));
+      }
+    }
+    const journey = findGuidedJourney('aragorn-grey-company')!;
+    const points = guidedOverviewPoints({ journey, stopIndex: 7 }, journey.stops[7].date);
+    expect(points).toContainEqual([980, 1000]);
+    expect(points).toContainEqual([1219, 1163]);
+  });
+
+  it('fits the full date-valid route within the unobscured viewport on desktop and phone', () => {
+    const journey = findGuidedJourney('frodo-sam')!;
+    const stopIndex = journey.stops.length - 1;
+    const points = guidedOverviewPoints({ journey, stopIndex }, journey.stops[stopIndex].date);
+    for (const { size, extent, panel, narrow } of [
+      {
+        size: [1440, 900],
+        extent: [
+          [-120, 0],
+          [2120, 1400],
+        ],
+        panel: [
+          [1000, 12],
+          [1364, 556],
+        ],
+        narrow: false,
+      },
+      {
+        size: [390, 690],
+        extent: [
+          [0, -1069.23],
+          [2000, 2469.23],
+        ],
+        panel: [
+          [12, 385],
+          [378, 678],
+        ],
+        narrow: true,
+      },
+    ] as const) {
+      const fit = guidedOverviewFit(points, extent, size, panel, narrow, [0.36, 6], 3)!;
+      expect(fit.scale).toBeGreaterThanOrEqual(0.36);
+      expect(fit.scale).toBeLessThanOrEqual(3);
+      const [[left, top], [right, bottom]] = extent;
+      for (const [x, y] of points) {
+        const px =
+          ((fit.target[0] + (x - fit.center[0]) * fit.scale - left) * size[0]) / (right - left);
+        const py =
+          ((fit.target[1] + (y - fit.center[1]) * fit.scale - top) * size[1]) / (bottom - top);
+        expect(px).toBeGreaterThan(0);
+        expect(px).toBeLessThan(narrow ? size[0] : panel[0][0]);
+        expect(py).toBeGreaterThan(0);
+        expect(py).toBeLessThan(narrow ? panel[0][1] : size[1]);
+      }
+      expect(
+        guidedOverviewFit([points[0]], extent, size, panel, narrow, [0.36, 6], 3)?.center,
+      ).toEqual(points[0]);
+    }
   });
 });
