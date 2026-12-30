@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Mesh, InstancedMesh } from 'three';
+import { Mesh, InstancedMesh, Matrix4 } from 'three';
 import {
   createLampsEnvironment,
   lampDamageProgress,
+  lampLocalDamage,
+  LAMP_RUPTURE_SETTLING_WIDTH,
   lampShockRadius,
   lampSiteHeight,
   lampSiteAftermathHeight,
@@ -52,6 +54,70 @@ describe('two local Spring of Arda lamp landscapes', () => {
       expect(lampSiteHeightAt(site, 0, -1900, 0.76)).toBeCloseTo(lampSiteHeight(site, 0, -1900));
       expect(lampSiteHeightAt(site, x, z, 0.76)).toBeCloseTo(lampSiteAftermathHeight(site, x, z));
     }
+  });
+  it('starts permanent deformation at bowl contact and propagates through a finite settling band', () => {
+    for (const site of [0, 1] as const) {
+      const sign = site === 0 ? 1 : -1;
+      const impact = site === 0 ? 0.41 : 0.68;
+      const duration = site === 0 ? 0.045 : 0.12;
+      const near = [492 * sign, 9 * sign] as const;
+      const far = [650 * sign, 480] as const;
+      const distance = Math.hypot(far[0] - near[0], far[1] - near[1]);
+      const phaseForRadius = (radius: number) => impact + duration * (radius / 1800) ** (1 / 0.78);
+      const before = phaseForRadius(distance - 1);
+      const arriving = phaseForRadius(distance + LAMP_RUPTURE_SETTLING_WIDTH / 2);
+      const after = phaseForRadius(distance + LAMP_RUPTURE_SETTLING_WIDTH + 1);
+      expect(lampLocalDamage(site, ...near, impact - 0.001)).toBe(0);
+      expect(lampLocalDamage(site, ...far, before)).toBe(0);
+      expect(lampSiteHeightAt(site, ...far, before)).toBe(lampSiteHeight(site, ...far));
+      expect(lampLocalDamage(site, ...near, before)).toBeGreaterThan(0);
+      expect(lampLocalDamage(site, ...far, arriving)).toBeCloseTo(
+        lampDamageProgress(site, arriving) * 0.5,
+      );
+      expect(lampLocalDamage(site, ...far, after)).toBeCloseTo(lampDamageProgress(site, after));
+      expect(lampSiteHeightAt(site, ...far, impact + duration)).toBeCloseTo(
+        lampSiteAftermathHeight(site, ...far),
+      );
+    }
+  });
+  it('roots existing plants and stones to the same local deformation field and supports reverse seeks', () => {
+    const env = createLampsEnvironment(true);
+    const matrix = new Matrix4();
+    for (const site of [0, 1] as const) {
+      const start = site === 0 ? 0.32 : 0.62;
+      const impact = site === 0 ? 0.41 : 0.68;
+      const moving = site === 0 ? 0.422 : 0.714;
+      const group = env.root.children[site];
+      const meshes: InstancedMesh[] = [];
+      group.traverse((object) => {
+        if (object instanceof InstancedMesh) meshes.push(object);
+      });
+      env.update(start, 2);
+      const initial = meshes.map((mesh) => Array.from(mesh.instanceMatrix.array));
+      env.update(impact - 0.001, 3);
+      expect(meshes.map((mesh) => Array.from(mesh.instanceMatrix.array))).toEqual(initial);
+      env.update(moving, 5);
+      let moved = 0;
+      let unchanged = 0;
+      for (const [m, mesh] of meshes.entries()) {
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, matrix);
+          const [x, y, z] = matrix.elements.slice(12, 15);
+          const displacement = lampSiteHeightAt(site, x, z, moving) - lampSiteHeight(site, x, z);
+          expect(y - initial[m][i * 16 + 13]).toBeCloseTo(displacement, 2);
+          if (Math.abs(displacement) > 0.01) moved++;
+          else if (lampLocalDamage(site, x, z, moving) === 0) unchanged++;
+        }
+      }
+      expect(moved).toBeGreaterThan(20);
+      expect(unchanged).toBeGreaterThan(20);
+      const changed = meshes.map((mesh) => Array.from(mesh.instanceMatrix.array));
+      env.update(start, 2);
+      expect(meshes.map((mesh) => Array.from(mesh.instanceMatrix.array))).toEqual(initial);
+      env.update(moving, 5);
+      expect(meshes.map((mesh) => Array.from(mesh.instanceMatrix.array))).toEqual(changed);
+    }
+    env.dispose();
   });
   it('deforms a deep regional scar, not merely a painted surface mark', () => {
     for (const site of [0, 1] as const) {

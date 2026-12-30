@@ -36,6 +36,7 @@ async function forward(page: Page) {
 interface LampFrameTrace {
   directions: number[];
   covers: number[];
+  shockRadii: number[];
   progress: number | null;
 }
 
@@ -51,17 +52,25 @@ async function installLampsEditAudit(page: Page) {
     Object.assign(window, { __lampEditFrames: trace });
     const locations = new WeakMap<
       WebGLUniformLocation,
-      { program: WebGLProgram; name: 'lampsDirection' | 'cover' }
+      { program: WebGLProgram; name: 'lampsDirection' | 'lampsShockRadius' | 'cover' }
     >();
-    const values = new WeakMap<WebGLProgram, { lampsDirection?: number; cover?: number }>();
+    interface Draw {
+      lampsDirection?: number;
+      lampsShockRadius?: number;
+      cover?: number;
+    }
+    const values = new WeakMap<WebGLProgram, Draw>();
     const active = new WeakMap<WebGL2RenderingContext, WebGLProgram | null>();
-    const draws: { lampsDirection?: number; cover?: number }[] = [];
+    const draws: Draw[] = [];
     const gl = WebGL2RenderingContext.prototype;
 
     const getLocation = gl.getUniformLocation;
     gl.getUniformLocation = function (program, name) {
       const location = getLocation.call(this, program, name);
-      if (location && (name === 'lampsDirection' || name === 'cover'))
+      if (
+        location &&
+        (name === 'lampsDirection' || name === 'lampsShockRadius' || name === 'cover')
+      )
         locations.set(location, { program, name });
       return location;
     };
@@ -108,10 +117,14 @@ async function installLampsEditAudit(page: Page) {
           draw.lampsDirection === undefined ? [] : [draw.lampsDirection],
         );
         const covers = current.flatMap((draw) => (draw.cover === undefined ? [] : [draw.cover]));
+        const shockRadii = current.flatMap((draw) =>
+          draw.lampsShockRadius === undefined ? [] : [draw.lampsShockRadius],
+        );
         if (directions.length || covers.length)
           trace.push({
             directions,
             covers,
+            shockRadii,
             progress: document.querySelector('ac-scene-caption progress')?.value ?? null,
           });
       });
@@ -285,6 +298,18 @@ for (const [device, viewport] of [
           rendered.slice(firstSouth + 1).some((frame) => isSouth(frame) && !frame.covers.length),
         ).toBe(true);
         expect(rendered.slice(firstSouth).some(isNorth)).toBe(false);
+        // Each site starts with an intact field, then the real terrain
+        // program receives a growing front radius before the site ends.
+        for (const siteFrames of [
+          rendered.slice(0, firstSouth).filter(isNorth),
+          rendered.slice(firstSouth).filter(isSouth),
+        ]) {
+          const radii = siteFrames.flatMap((frame) => frame.shockRadii);
+          expect(radii[0]).toBe(0);
+          expect(radii.some((radius) => radius > 0)).toBe(true);
+          expect(radii.every((radius) => radius >= 0 && radius <= 1800)).toBe(true);
+          expect(radii.every((radius, i) => i === 0 || radius >= radii[i - 1])).toBe(true);
+        }
       }
       await test.info().attach('lamps-' + device + '-gl-profile', {
         body: JSON.stringify({
