@@ -9,6 +9,7 @@ water, beyond it a steep brown bank with a winding path; the flood comes down wi
 """
 
 import math
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -25,41 +26,72 @@ AUTUMN = ((0.26, 0.16, 0.035), (0.20, 0.17, 0.04), (0.30, 0.13, 0.03), (0.12, 0.
 SLATES = (ROOF, (0.12, 0.15, 0.135), (0.15, 0.185, 0.19), (0.105, 0.135, 0.155))
 
 
-def build():
-    c = City(1697)
-    noise = c.noise
-    run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(RIVER, axis=0), axis=1))]
-    share = run / run[-1]
-    fall_line = 9 - 26 * share
-    # Pools widen between rock bars; the same width function shapes both bed and water.
-    channel_width = lambda t: 17 + 2.6 * np.sin(TAU * t * 2.6) + 1.2 * np.sin(TAU * t * 7.5)
-    brook = [spline(p, 3) for p in (
+def mileage(line):
+    runs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    return runs, runs / runs[-1]
+
+
+def channel_width(t):
+    """Vary pool and riffle widths, without moving the authored river course."""
+    t = np.asarray(t, float)
+    width = 16.2 + 3.5*np.sin(TAU*(2.3*t+0.05)) + 2.0*np.sin(TAU*(5.9*t+0.16))
+    width += 2.5*np.exp(-((t-0.43)/0.065)**2) + 4.0*np.exp(-((t-0.70)/0.052)**2)
+    width += 1.35*np.sin(TAU*(12.7*t+0.11))
+    return np.clip(width, 11.5, 25.5)
+
+
+def main_level(t):
+    return 9.0 - 26.0 * np.asarray(t)
+
+
+@dataclass(frozen=True)
+class Waterway:
+    line: np.ndarray
+    level: np.ndarray
+    width: np.ndarray
+    share: np.ndarray
+    role: str
+
+
+def valley_plan(noise):
+    """Authored streams share a measured longitudinal profile and carved bed."""
+    run, share = mileage(RIVER)
+    fall_line = main_level(share)
+    brook = [spline(p, 2.5) for p in (
         [(-26, 200), (-40, 170), (-52, 130), (-62, 80), (-70, 20), (-60, -20), (-60, -56)],
         [(136, 190), (128, 160), (112, 120), (104, 70), (88, 20), (74, -30)],
     )]
-    # The two reconstructed tributaries have monotone water levels. Their
-    # channels cut the terrace and rest on its broad northern extensions.
-    brook_bed = lambda k, t: 26.0 - (10.3 if k == 0 else 7.5) * t ** 1.32
-    feeders = [spline(p, 4) for p in (
+    feeders = [spline(p, 3) for p in (
         [(-40, 370), (-18, 317), (-32, 280), (-14, 238), (-22, 214), (-26, 200)],
         [(189, 388), (173, 326), (151, 268), (150, 226), (142, 206), (136, 190)],
     )]
+    # Source geometry: preserve the original locations of the low tributary
+    # mouths and two outer hillside falls. Every visible fall meets the river.
+    mouths = []
+    for line, bend in zip(brook, [(-67, -78), (86, -41)]):
+        k = int(np.argmin(np.linalg.norm(RIVER - np.asarray(bend), axis=1)))
+        mouths.append((spline([line[-1], bend, RIVER[k]], 2.5), k))
+    outer = []
+    for points, wide in (
+        ([(390, 230), (353, 214), (320, 190), (287, 178), (257, 171), (229, 186)], 5.8),
+        ([(350, 65), (310, 57), (268, 58), (240, 60), (196, 60)], 6.2),
+    ):
+        k = int(np.argmin(np.linalg.norm(RIVER - np.asarray(points[-1]), axis=1)))
+        outer.append((spline([*points[:-1], RIVER[k]], 3), k, wide))
 
-    def height(x, y):
+    def raw(x, y):
+        # The same shape of the hidden valley and house terrace, before
+        # erosion at the watercourses. No other architectural plan changes.
         x, y = np.asarray(x, float), np.asarray(y, float)
         river, along = gap(x, y, RIVER)
-        water = 9 - 26 * along
+        water = main_level(along)
         edge, _ = gap(x, y, [*SHELF, SHELF[0]])
         signed = np.where(inside(x, y, SHELF), edge, -edge) + 9 * noise(x, y, 34)
-        # The house stands on an old river terrace, whose uneven rim sheds into
-        # wooded talus rather than a single vertical, rectangular rock face.
         skirt = 18 + 12 * smooth(0, 100, y) + 9 * noise(x, y, 65)
         shelf = 20 * smooth(-skirt, 9, signed) + 5 * smooth(20, 90, signed)
         r = np.hypot((x + 18 * noise(x, y, 220)) / 1.12, y - 28)
         wild = noise.broken(x, y, 130, 5)
         out = np.maximum(0, r - 202 - 48 * noise(x, y, 150) - 190 * smooth(-20, -150, y))
-        # Glacial valley: irregular foothills lead up to alternating rocky faces
-        # and gentler scree fans, with deeply cut gullies between projecting spurs.
         gate = 1 - 0.85 * smooth(130, 40, gap(x, y, RIVER[-60:])[0])
         spur = smooth(0.16, 0.92, wild)
         cliff = (smooth(0, 100, out) * (30 + 30 * spur)
@@ -69,20 +101,164 @@ def build():
         upland = cliff * gate * (1 - 0.50 * smooth(-60, -260, y))
         for feeder in feeders:
             dist, t = gap(x, y, feeder)
-            # Erosion deepens the feeder ravines uphill, but leaves a shallow
-            # stream bed at the entrance to the gardens.
             upland -= np.minimum(upland * 0.6, 14 + 14 * spur) * smooth(26, 3, dist) * (1 - 0.65 * t)
         half = channel_width(along) / 2
         near = water + 2.4 + 6 * smooth(0, 65, river - half) + 3.1 * noise.soft(x, y, 46)
-        z = np.maximum(near + upland, shelf)
-        for k, line in enumerate(brook):
-            dist, t = gap(x, y, line)
-            bed = brook_bed(k, t)
-            z += (np.maximum(z, bed + 1.5) - z) * smooth(26, 6, dist)
-            z += (bed - z) * smooth(9, 3, dist)
-        gorge = smooth(half - 1.4, half + 16 + 3 * noise(x, y, 55), river)
-        riverbed = water - (1.9 + 0.5 * noise(x, y, 22))
-        return riverbed + (z - riverbed) * gorge
+        return np.maximum(near + upland, shelf)
+
+    def riverbed(x, y, z):
+        river, along = gap(x, y, RIVER)
+        water = main_level(along)
+        half = channel_width(along) / 2
+        # Main-channel bed rises into irregular shallow shingle banks at the
+        # actual water's edge. The steep ravine starts beyond this wet skirt.
+        bank = half + 1.2 * noise(x, y, 15) + 1.4 * noise(x, y, 42)
+        depth = 1.7 + 0.45*noise(x, y, 22) + 0.3*np.cos(TAU*along*5.8)
+        # The distant exits use a slightly wider mesh contact basin while the
+        # width of the water itself remains unchanged.
+        safety = 2.8 * smooth(315, 550, np.maximum(abs(x), abs(y)))
+        lower = water - depth + (depth + 0.46) * smooth(bank-2.8+safety, bank+2.9+safety, river)
+        gorge = smooth(bank+2.2+safety, bank+17.0+3*noise(x, y, 55)+safety, river)
+        return lower + (z-lower)*gorge
+
+    waterways = []
+    for k, line in enumerate(brook):
+        _, t = mileage(line)
+        level = 26.58 - (10.3 if k == 0 else 7.5)*t**1.32
+        width = 2.65 + 0.59*np.sin(TAU*(3.45*t+0.15*k)) + 0.29*np.sin(TAU*(8.1*t+0.3))
+        waterways.append(Waterway(line, level, width, t, 'brook'))
+
+    def profile(line, end, wide, role, head=None):
+        distance, t = mileage(line)
+        values = raw(line[:, 0], line[:, 1])
+        if role in ('mouth', 'side'):
+            values = riverbed(line[:, 0], line[:, 1], values)
+        values = values - 0.62
+        if head is not None:
+            # The outflow starts at the identical level of its preceding brook.
+            values = np.minimum(values, head - 0.01*distance)
+            values[0] = head
+        if role in ('mouth', 'side'):
+            # Descend into the receiving river before reaching its wetted
+            # width. A tributary must not retain a perched level over the
+            # neighbouring river channel as its path approaches the bank.
+            near, at_ = gap(line[:, 0], line[:, 1], RIVER)
+            downstream = main_level(at_)
+            half = channel_width(at_)*0.5
+            join = smooth(half+0.4, half+23, near)
+            values = downstream + (values-downstream)*join
+            if head is not None:
+                values[0] = head
+        values = np.maximum(values, end)
+        values[-1] = end
+        # Monotone interpolated bed, retaining terrain ledges; flatten only
+        # where the natural ground would otherwise run uphill.
+        level = np.minimum.accumulate(values)
+        if head is not None:
+            level[0] = head
+        # Small low-flow pools on the longer grade, without stringing out
+        # a constant-width white ribbon over the whole hill.
+        width = wide * (0.78 + 0.22*t + 0.12*np.sin(TAU*(2.9*t+0.17)) + 0.07*np.sin(TAU*7.2*t))
+        return Waterway(line, level, width, t, role)
+
+    for k, line in enumerate(feeders):
+        waterways.append(profile(line, waterways[k].level[0], 4.2, 'feeder'))
+    for k, (line, join) in enumerate(mouths):
+        waterways.append(profile(line, fall_line[join], 5.0, 'mouth', waterways[k].level[-1]))
+    for line, join, wide in outer:
+        waterways.append(profile(line, fall_line[join], wide, 'side'))
+
+    def height(x, y):
+        z = raw(x, y)
+        for w in waterways:
+            dist, t = gap(x, y, w.line)
+            level = np.interp(t, w.share, w.level)
+            wide = np.interp(t, w.share, w.width)
+            # Incised gravel gullies gather the hillside flow. Their core is
+            # a little wider than the visible water so the sampled triangles
+            # cannot close the narrow channels after meshing.
+            core = np.maximum(3.7, 0.76*wide)
+            outer_ = core + (5.3 if w.role == 'brook' else 10.0)
+            depth = 2.1 if w.role == 'brook' else 2.8
+            bed = level - depth + (depth+0.4) * smooth(core-1.5, core+2.0, dist)
+            # A shallow supported approach bed meets the garden terrace;
+            # the confluence with the main river is cut separately below.
+            z = z + (bed-z) * smooth(outer_, core, dist)
+        # Where the feeder fan and garden reach touch, retain the lower
+        # channel bed rather than letting the feeder raise the brook bottom.
+        for w in waterways:
+            if w.role != 'brook':
+                continue
+            dist, t = gap(x, y, w.line)
+            level = np.interp(t, w.share, w.level)
+            cut = z + (level-1.9-z) * smooth(5.2, 3.4, dist)
+            z = np.minimum(z, cut)
+            # A gentle alluvial shoulder supports the garden brooks' banks
+            # beyond the fine visible water ribbon instead of a hanging sheet.
+            collar = smooth(3.0, 4.8, dist) * smooth(10.0, 6.0, dist) * smooth(0.04, 0.16, t) * smooth(0.96, 0.84, t)
+            z += (np.maximum(z, level+0.36)-z) * collar
+        z = riverbed(x, y, z)
+        for w in waterways:
+            if w.role not in ('mouth', 'side'):
+                continue
+            dist, t = gap(x, y, w.line)
+            end = np.interp(t, w.share, w.level)
+            # Open a small outlet in the main river's bank at each confluence.
+            river, at_ = gap(x, y, RIVER)
+            half = channel_width(at_)*0.5
+            contact = np.maximum(smooth(0.40, 0.85, t), smooth(half+24, half+6, river))
+            cut = z + (end-1.5-z) * smooth(10.5, 5.2, dist) * contact
+            z = np.minimum(z, cut)
+        return z
+
+    def extra(x, y, z, slope):
+        river, along = gap(x, y, RIVER)
+        half = channel_width(along)/2
+        # Damp gravel, silt and moss emerge in bands as the channel widens.
+        gravel = smooth(half+8, half+0.3, river) * smooth(half-5, half+0.8, river)
+        yield smooth(half+2.4, half-3.1, river), (0.19, 0.19, 0.166), ROCK
+        yield gravel * (0.65 + 0.25*noise(x, y, 12)), (0.34, 0.315, 0.265), ROCK
+        yield 0.62 * smooth(0.35, 0.86, slope) * smooth(1.3, 0.6, slope) * smooth(20, 65, z), (0.245, 0.22, 0.175), ROCK
+        yield 0.68 * smooth(0.82, 0.35, slope) * smooth(half+14, half+3, river) * smooth(-0.5, 0.5, noise(x, y, 17)), (0.085, 0.12, 0.055), GRASS
+        for w in waterways:
+            d, t = gap(x, y, w.line)
+            halfw = np.interp(t, w.share, w.width)*0.5
+            yield 0.54*smooth(halfw+9, halfw+2, d)*smooth(0.78, 0.32, slope), (0.085, 0.12, 0.058), GRASS
+            yield 0.83*smooth(halfw+2.7, halfw+0.15, d), (0.235, 0.215, 0.176), ROCK
+        yield 0.5 * smooth(0.0, 0.7, noise(x, y, 19)) * smooth(26, 60, river) * smooth(70, 30, z), (0.17, 0.13, 0.05), GRASS
+
+    return waterways, height, extra
+
+
+def terrain_grid():
+    # Fine foreground and approach; sample the far river exits too. Coarse
+    # mountain heights remain unchanged in density beyond these courses.
+    xs = np.concatenate([np.arange(-1000, -340, 52), np.arange(-320, 321, 4.9),
+                         np.arange(330, 407, 6.6), np.arange(420, 560, 14), np.arange(570, 1000, 52)])
+    ys = np.concatenate([np.arange(-1000, -680, 52), np.arange(-670, -330, 16),
+                         np.arange(-320, 321, 4.9), np.arange(330, 415, 4.6),
+                         np.arange(425, 1000, 52)])
+    return xs, ys
+
+
+def mesh_height(bed, x, y):
+    """Exact height on the two ground triangles, not a bilinear quad."""
+    xs, ys, z = bed
+    x, y = np.broadcast_arrays(np.clip(x, xs[0], xs[-1]), np.clip(y, ys[0], ys[-1]))
+    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+    j = np.clip(np.searchsorted(ys, y) - 1, 0, len(ys) - 2)
+    u, v = (x - xs[i]) / (xs[i+1] - xs[i]), (y - ys[j]) / (ys[j+1] - ys[j])
+    a, b, c, d = z[j, i], z[j, i+1], z[j+1, i], z[j+1, i+1]
+    return np.where(u >= v, a + (b-a)*u + (d-b)*v, a + (d-c)*u + (c-a)*v)
+
+
+def build():
+    c = City(1697)
+    noise = c.noise
+    waterways, height, extra = valley_plan(noise)
+    brook = [w.line for w in waterways if w.role == 'brook']
+    run, share = mileage(RIVER)
+    fall_line = main_level(share)
 
     path = spline([(-330, -300), (-230, -230), (-152, -176), (-112, -158), (-87, -147), (-89, -135)], 5)
     drive = spline([(-107, -99), (-92, -72), (-66, -44), (-46, 4), (-20, 26), (6, 34)], 4)
@@ -96,42 +272,29 @@ def build():
         [(70, 20), (68, 9)],
     )]
 
-    def extra(x, y, z, slope):
-        river, _ = gap(x, y, RIVER)
-        # Damp gravels, moss at the foot of rocks, and warmer exposed scree.
-        yield 0.85 * smooth(21, 12, river), (0.28, 0.27, 0.24), ROCK
-        yield 0.62 * smooth(0.35, 0.86, slope) * smooth(1.3, 0.6, slope) * smooth(20, 65, z), (0.245, 0.22, 0.175), ROCK
-        yield 0.70 * smooth(0.8, 0.35, slope) * smooth(23, 9, river) * smooth(-0.5, 0.5, noise(x, y, 17)), (0.085, 0.12, 0.055), GRASS
-        for line in brook:
-            yield 0.65 * smooth(6.5, 2, gap(x, y, line)[0]), (0.25, 0.24, 0.205), ROCK
-        yield 0.5 * smooth(0.0, 0.7, noise(x, y, 19)) * smooth(26, 60, river) * smooth(70, 30, z), (0.17, 0.13, 0.05), GRASS
-
-    grid = np.concatenate([np.arange(-1000, -330, 26), np.arange(-320, 321, 4.6), np.arange(340, 1000, 26)])
-    c.ground(grid, grid, height, c.land((0.125, 0.165, 0.048), (0.27, 0.26, 0.23), snow=350, extra=extra, steep=(0.56, 1.12)), loose=lambda x, y: np.hypot(x, y - 20) > 290)
-    # Let trees, roads and shallow streams follow the actual meshed surface, not
-    # an unsampled curve that can put props above or below a coarse triangle.
-    xs, ys, mesh = c.bed
-    def mesh_height(x, y):
-        x, y = np.broadcast_arrays(np.clip(x, xs[0], xs[-1]), np.clip(y, ys[0], ys[-1]))
-        i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
-        j = np.clip(np.searchsorted(ys, y) - 1, 0, len(ys) - 2)
-        u, v = (x - xs[i]) / (xs[i + 1] - xs[i]), (y - ys[j]) / (ys[j + 1] - ys[j])
-        return mesh[j, i] * (1-u) * (1-v) + mesh[j, i+1] * u * (1-v) + mesh[j+1, i] * (1-u) * v + mesh[j+1, i+1] * u * v
-    c.height = mesh_height
-    c.river(np.column_stack([RIVER, fall_line]), channel_width(share), color=(0.045, 0.095, 0.09))
-    # Rapids break white between boulders.
-    side = np.gradient(RIVER, axis=0)
-    side = np.stack([side[:, 1], -side[:, 0]], 1) / np.linalg.norm(side, axis=1, keepdims=True)
-    for k in range(6, len(RIVER) - 14, 3):
-        n = int(c.rng.integers(5, 11))
-        p = RIVER[k : k + n] + side[k : k + n] * c.rng.uniform(-6, 6)
-        width = 0.1 + c.rng.uniform(1.5, 4.5) * np.sin(np.linspace(0, math.pi, n)) ** 0.7
-        c.river(np.column_stack([p, fall_line[k : k + n] + 0.14 + 0.02 * (k % 5)]), width, color=(0.42, 0.48, 0.48), kind=FALLS)
-    for _ in range(230):
-        k = c.rng.integers(4, len(RIVER) - 4)
-        x, y = RIVER[k] + c.rng.normal(0, 7, 2)
-        c.boulder(x, y, c.rng.uniform(0.8, 2.8), fall_line[k] - 0.3, (0.30, 0.29, 0.265))
-    c.road(path, 4, (0.32, 0.29, 0.23), lift=0.25)
+    xs, ys = terrain_grid()
+    beginning = len(c.parts)
+    c.ground(xs, ys, height, c.land((0.125, 0.165, 0.048), (0.27, 0.26, 0.23), snow=350, extra=extra, steep=(0.56, 1.12)),
+             loose=lambda x, y: np.hypot(x, y - 20) > 290)
+    # The small subset of rock triangles touching water cannot be moved or
+    # removed by phone LOD; the surrounding terrain still simplifies normally.
+    for i in range(beginning, len(c.parts)):
+        p, n, uv, color, marks = c.parts[i]
+        if not len(p) or marks[0, 0, 0] != ROCK:
+            continue
+        x, y = p.mean(1)[:, :2].T
+        d, t = gap(x, y, RIVER)
+        near = d < channel_width(t)*0.5 + 3.5
+        for w in waterways:
+            d, t = gap(x, y, w.line)
+            near |= d < np.interp(t, w.share, w.width)*0.5 + 3.2
+        marks = marks.copy()
+        marks[near, :, 3] |= WHOLE
+        c.parts[i] = p, n, uv, color, marks
+    bed = c.bed
+    c.height = lambda x, y: mesh_height(bed, x, y)
+    river_detail(c, share, fall_line, waterways)
+    c.road(path, 3.2, (0.25, 0.195, 0.12), GRASS, lift=0.25)
     for line in (drive, *walks):
         c.road(line, 3.4, (0.42, 0.38, 0.30), lift=0.25)
     for line in sidepaths:
@@ -141,39 +304,13 @@ def build():
     a, b = path[-1], drive[0]
     c.bridge((*a, c.at(*a) + 0.3), (*b, c.at(*b) + 0.3), 3.4, 1.0, (0.44, 0.42, 0.37), 1, 2.4, 0, foot=-12, pier=3.6)
 
-    # Water descends in connected cascades instead of isolated white ribbons.
-    def cascade(line, start_width, end_width, lift=0.68, end_level=None):
-        levels = np.array([c.at(*q) for q in line])
-        if end_level is not None:
-            levels = np.maximum(levels, end_level)
-            levels[-1] = end_level
-        levels = np.minimum.accumulate(levels)
-        c.fall(np.column_stack([line, levels]), np.linspace(start_width, end_width, len(line)), lift=lift)
-    for k, line in enumerate(feeders):
-        cascade(line, 3.6, 4.2, end_level=brook_bed(k, 0))
-    mouths = []
-    for line, bend in zip(brook, [(-67, -78), (86, -41)]):
-        k = np.argmin(np.linalg.norm(RIVER - np.asarray(bend), axis=1))
-        end = RIVER[k]
-        trail = spline([line[-1], bend, end], 2.5)
-        cascade(trail, 3.8, 5.4, lift=0.62, end_level=fall_line[k] - 0.4)
-        mouths.append(trail)
-    for line, width in (
-        ([(322, 280), (290, 250), (262, 214), (238, 200), (229, 186)], 5.8),
-        ([(350, 65), (310, 57), (268, 58), (240, 60), (196, 60)], 6.2),
-    ):
-        c.fall(line, width, lift=0.68)
-    for k, line in enumerate(brook):
-        run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-        t = run / run[-1]
-        widths = 2.6 + 0.5 * np.sin(TAU * t * 4) + 0.3 * np.sin(TAU * t * 11)
-        level = brook_bed(k, t) + 0.58
-        c.river(np.column_stack([line, level]), widths, color=(0.065, 0.13, 0.12))
+    for waterway in waterways:
+        draw_waterway(c, waterway)
     garden_bridges(c, [drive, *walks, *sidepaths], brook)
 
     house(c)
     people(c, [path, drive, *walks])
-    busy = [path, drive, *walks, *sidepaths, *brook, *feeders, *mouths]
+    busy = [path, drive, *walks, *sidepaths, *(w.line for w in waterways)]
     busy_dist = nearest(busy)
     river_dist = nearest([RIVER])
     bridge_view = nearest([[(-226, -164), (-98, -117)]])
@@ -206,7 +343,12 @@ def build():
         young = c.rng.random() < 0.32
         r = c.rng.uniform(2.0, 4.5) if young else c.rng.uniform(4.6, 7.4)
         c.tree(x, y, r * (0.77 if pine else 1), z - 0.24, tone, pine, tall=c.rng.uniform(0.85, 1.3), detail=0 if young or math.hypot(x, y - 40) > 145 else 1)
-    c.spread(1400, (-810, 810, -810, 810), lambda x, y: math.hypot(x, y) > 345 and c.at(x, y) < 335 and noise(x, y, 145) > -0.38, (3.5, 7.4), 1.0, steep=1.35)
+    outer_trees = lambda x, y: math.hypot(x, y) > 345 and c.at(x, y) < 335 and noise(x, y, 145) > -0.38
+    c.spread(1110, (-810, 810, -810, 810), outer_trees, (3.5, 7.4), 1.0, steep=1.35)
+    # The farthest backdrop still has the original number of trees on
+    # desktop; the final fraction is optional on compact hardware.
+    with c.spare():
+        c.spread(290, (-810, 810, -810, 810), outer_trees, (3.5, 7.4), 1.0, steep=1.35)
     # Talus and stones along the terrace and spur bases, with patches of grass
     # around the streams. Fine tufts are optional on the phone model.
     with c.spare():
@@ -223,6 +365,135 @@ def build():
     ford(c)
     c.reach = 16
     return c
+
+
+def river_detail(c, share, fall_line, waterways):
+    water_sheet(c, RIVER, fall_line, channel_width(share), rows=9, tone=(0.047, 0.093, 0.088))
+    d = np.gradient(RIVER, axis=0)
+    side = np.stack([d[:, 1], -d[:, 0]], 1) / np.linalg.norm(d, axis=1, keepdims=True)
+    # Short white patches appear mainly at constrictions and downstream of
+    # exposed rocks; the older doubled white ribbons masked the water surface.
+    for k in range(6, len(RIVER) - 14, 3):
+        n = int(c.rng.integers(5, 11))
+        off = c.rng.uniform(-6, 6)
+        amp = c.rng.uniform(1.5, 4.5)
+        # Retain the original random number stream for subsequent scenery.
+        if k % 12 != 6:
+            continue
+        n = min(n, 4)
+        p = RIVER[k:k+n] + side[k:k+n] * off * 0.72
+        wide = 0.1 + (1.0 + amp * 0.66) * np.sin(np.linspace(0, math.pi, n))**1.3
+        c.river(np.column_stack([p, fall_line[k:k+n]+0.11]), wide, color=(0.35, 0.44, 0.44), kind=FALLS)
+    # Group shingle and rock bars near fluctuating edges; isolated headwater
+    # rocks retain their real bed contact rather than floating on the sheet.
+    for i in range(230):
+        k = c.rng.integers(4, len(RIVER)-4)
+        angle = c.rng.normal(0, 7, 2)
+        radius = c.rng.uniform(0.8, 2.8)
+        if i % 5:
+            off = (1 if angle[0] > 0 else -1) * (channel_width(share[k])*0.51 + angle[1]*0.27)
+            radius *= 0.62
+        else:
+            off = float(np.clip(angle[0], -5, 5))
+        x, y = RIVER[k] + side[k]*off + d[k]/np.linalg.norm(d[k])*angle[1]*0.24
+        if i % 7 == 0:
+            # A few of the same stones become small gravel bars at the
+            # garden brooks rather than piling randomly into the larger river.
+            w = waterways[(i//7) % 2]
+            kk = k % (len(w.line)-2) + 1
+            dd = w.line[kk+1] - w.line[kk-1]
+            dd /= np.linalg.norm(dd)
+            q = w.line[kk] + np.array([dd[1],-dd[0]])*(1 if angle[0]>0 else -1)*(0.56*w.width[kk]+0.6)
+            x, y = q
+            radius *= 0.53
+        elif i % 5 == 0 and radius > 1.1 and k+3 < len(RIVER):
+            # A short ragged wake follows a boulder actually exposed in the
+            # channel, rather than tracing a white stripe down the whole run.
+            p = RIVER[k:k+3] + side[k:k+3]*np.array([off, off*0.95, off*0.75])[:, None]
+            width = np.array([0.24, radius*1.18, 0.1])
+            c.river(np.column_stack([p, fall_line[k:k+3]+0.12]), width, color=(0.37, 0.45, 0.45), kind=FALLS)
+        z = c.at(x, y) + 0.18*radius
+        with c.spare(i % 3 == 0):
+            c.boulder(x, y, radius, z, (0.29, 0.28, 0.255))
+
+
+def water_sheet(c, line, level, width, rows, tone):
+    """A depth-tinted sheet: shallow edges and deeper pools differ subtly."""
+    direction = np.gradient(line, axis=0)
+    direction /= np.linalg.norm(direction, axis=1, keepdims=True)
+    side = np.stack([direction[:, 1], -direction[:, 0]], 1)
+    run, _ = mileage(line)
+    across = np.linspace(0.5, -0.5, rows)
+    grid = np.stack([np.column_stack([line + side*(width*t)[:, None], level]) for t in across])
+    uv = np.stack([np.column_stack([np.full(len(line), t*width.mean()), run]) for t in across])
+    depth = c.sounding(*c.world(grid[..., 0], grid[..., 1], grid[..., 2]))
+    deep = smooth(0.2, 2.4, depth)[..., None]
+    base = np.asarray(tone)
+    shallow = base * (1.32, 1.16, 0.99)
+    color = shallow + (base-shallow)*deep
+    color *= (1 + 0.07*c.noise(grid[...,0], grid[...,1], 27))[..., None]
+    c.surface(grid, color, WATER, uv=uv, mark=depth_mark(depth))
+
+
+def garden_banks(bed, w):
+    """Actual lateral contact strips for the shallow garden channels.
+
+    The narrow wet edge is joined by a low gravel shoulder to the
+    underlying coarse triangles; a strip is never a detached plane.
+    """
+    direction = np.gradient(w.line, axis=0)
+    direction /= np.linalg.norm(direction, axis=1, keepdims=True)
+    side = np.stack([direction[:, 1], -direction[:, 0]], 1)
+    for sign in (-1, 1):
+        grid = []
+        for offset, rise in ((-0.13, -0.15), (0.92, 0.22), (2.9, None)):
+            rough = (0.16*np.sin(w.share*TAU*8.7 + sign) + 0.11*np.sin(w.share*TAU*15.8)) if offset>0 else 0
+            q = w.line + side*(sign*(0.5*w.width+offset+rough))[:, None]
+            ground = mesh_height(bed, q[:,0], q[:,1])
+            z = ground + 0.035 if rise is None else np.maximum(ground+0.035, w.level+rise)
+            grid.append(np.column_stack([q,z]))
+        yield np.stack(grid)
+
+
+def draw_garden_banks(c, w):
+    # Each bank uses only two strips across its width. Damp shingle touches
+    # the water; the outer strip blends into the actual slope/grass.
+    for i, bank in enumerate(garden_banks(c.bed, w)):
+        tone = np.broadcast_to(np.array([(0.18,0.175,0.15), (0.24,0.215,0.17), (0.125,0.16,0.065)])[:, None, :], bank.shape)
+        with c.marked(WHOLE):
+            # A narrow exposed shingle edge, transitioning to moss/earth.
+            for first, kind in ((0, ROCK), (1, GRASS)):
+                grid = bank[first:first+2]
+                color = tone[first:first+2]
+                if i == 1:
+                    grid, color = grid[::-1], color[::-1]
+                color = color * (1 + 0.14*c.noise(grid[...,0],grid[...,1],12))[..., None]
+                c.surface(grid, color, kind)
+
+
+def draw_waterway(c, w):
+    # An ordinary water surface runs from the head to the receiving channel.
+    # Only the steepest segments get foaming white water.
+    p = np.column_stack([w.line, w.level])
+    water_sheet(c, w.line, w.level, w.width, rows=5, tone=(0.054,0.112,0.102))
+    if w.role == 'brook':
+        draw_garden_banks(c, w)
+        return
+    run = np.linalg.norm(np.diff(w.line, axis=0), axis=1)
+    grade = -np.diff(w.level)/np.maximum(run, 0.001)
+    wet = grade > 0.19
+    first = None
+    for i, rapid in enumerate(np.r_[wet, False]):
+        if rapid and first is None:
+            first = i
+        elif not rapid and first is not None:
+            end = i + 1
+            k = max(0, first-1)
+            j = min(end+1, len(p))
+            if j-k >= 3 and w.level[k]-w.level[j-1] > 1.4:
+                width = w.width[k:j] * (0.87 + 0.13*np.sin(np.linspace(0,math.pi,j-k)))
+                c.fall(p[k:j], width, color=(0.40, 0.50, 0.51), lift=0.13, spray=True)
+            first = None
 
 
 LODGES = [(-128, 34, 21), (128, 118, 22), (130, 34, 19), (-104, 112, 21), (66, -2, 14), (-34, 156, 20), (-104, -28, 16)]
