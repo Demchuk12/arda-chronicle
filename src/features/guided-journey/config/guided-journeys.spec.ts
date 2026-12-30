@@ -8,6 +8,53 @@ import { describe, expect, it } from 'vitest';
 import { findGuidedJourney, GUIDED_JOURNEYS, journeyStopBySlug } from '../index';
 
 describe('guided journeys', () => {
+  it('follows the Grey Company through the mountain pass, southern Gondor and upriver to Harlond', () => {
+    const route = findGuidedJourney('aragorn-grey-company')!;
+    expect(route.stops.map(({ placeSlug }) => placeSlug)).toEqual([
+      'helms-deep',
+      'dunharrow',
+      'dark-door',
+      'erech',
+      'calembel',
+      'ethring',
+      'linhir',
+      'pelargir',
+      'harlond-gondor',
+    ]);
+    expect(route.stops.map(({ dateLabel }) => dateLabel)).toEqual([
+      '7 березня 3019',
+      '7 березня 3019',
+      '8 березня 3019',
+      '8 березня 3019, опівночі',
+      '9 березня 3019',
+      '10 березня 3019',
+      '11 березня 3019',
+      '13 березня 3019',
+      '15 березня 3019',
+    ]);
+    expect(
+      route.stops.every(
+        ({ date, sources }) =>
+          formatParam(date) === 'TA-3019' &&
+          sources.some(({ book }) => book === 'lotr-appendices') &&
+          sources.some(({ book }) => book === 'lotr-rotk'),
+      ),
+    ).toBe(true);
+    expect(route.stops[2].via?.map(({ placeSlug }) => placeSlug)).toEqual(['dimholt']);
+    expect(route.stops[3].via).toBeUndefined();
+    expect(route.stops[3].note).toContain('підземну трасу не реконструйовано');
+    expect(route.note).toContain('не прибувають на Пеленнор');
+    expect(route.stops[7].summary).toContain('відпускає їх');
+    const river = route.stops[8].via!;
+    expect(river.every(({ certainty }) => certainty === 'approximate')).toBe(true);
+    expect(river.every(({ coords }, i) => i === 0 || coords[1] < river[i - 1].coords[1])).toBe(
+      true,
+    );
+    expect(river[0].coords).toEqual([1219, 1163]);
+    expect(river.at(-1)?.coords).toEqual([1274, 1023]);
+    expect(ATLAS_GEOGRAPHY.rivers.find(({ id }) => id === 'anduin')!.d).toContain('1219 1163');
+  });
+
   it('keeps Tuor on the 495 land itinerary and uses the actual Sirion ford', () => {
     const route = findGuidedJourney('tuor-gondolin')!;
     expect(route.stops.map(({ placeSlug }) => placeSlug)).toEqual([
@@ -53,6 +100,7 @@ describe('guided journeys', () => {
       'feanor-exile',
       'fingolfin-ice',
       'tuor-gondolin',
+      'aragorn-grey-company',
     ]);
     const slugs = GUIDED_JOURNEYS.flatMap(({ stops }) => stops.map(({ slug }) => slug));
     expect(new Set(slugs).size).toBe(slugs.length);

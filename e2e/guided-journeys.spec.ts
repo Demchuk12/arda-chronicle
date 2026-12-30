@@ -175,7 +175,7 @@ test('Frodo route opens from atlas, follows real camera and dated route, and res
   const initialUrl = page.url();
   await launch(page).click();
   await expect(page).toHaveURL(/journey=list/);
-  await expect(panel(page).locator('.journey-choice')).toHaveCount(7);
+  await expect(panel(page).locator('.journey-choice')).toHaveCount(8);
   await panel(page)
     .getByRole('button', { name: /Шлях Фродо і Сема/ })
     .click();
@@ -494,5 +494,38 @@ test('Noldor ship voyage and grinding-ice passage are distinct, with the last Tr
   await visibleMarker(page);
   await capture(page, 'fingolfin-mithrim');
   await sameRenderer(page, before, original);
+  expect(errors).toEqual([]);
+});
+
+test('Grey Company route opens from Aragorn and preserves the dated river journey deep link on phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      return type === 'webgl2' ? null : Reflect.apply(original, this, [type, ...args]);
+    } as typeof original;
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/postati/aragorn');
+  await page.getByRole('link', { name: /Подорож на карті: Араґорн і Сіра дружина/ }).click();
+  await selected(page, 'aragorn-grey-company', 'aragorn-hornburg', 'TA-3019', 0, 9);
+  await selectItinerary(page, 3);
+  await selected(page, 'aragorn-grey-company', 'aragorn-erech', 'TA-3019', 3, 9);
+  await expect(panel(page)).toContainText('підземну трасу не реконструйовано');
+  await selectItinerary(page, 7);
+  await selected(page, 'aragorn-grey-company', 'aragorn-pelargir', 'TA-3019', 7, 9);
+  await next(page).click();
+  await selected(page, 'aragorn-grey-company', 'aragorn-harlond', 'TA-3019', 8, 9);
+  await expect(page.locator('.guided-route-line').last()).toHaveAttribute(
+    'd',
+    /L1219 1163.*L1274 1023L1266 1017$/,
+  );
+  await expect(next(page)).toBeDisabled();
+  await layout(page);
+  await page.reload();
+  await selected(page, 'aragorn-grey-company', 'aragorn-harlond', 'TA-3019', 8, 9);
   expect(errors).toEqual([]);
 });

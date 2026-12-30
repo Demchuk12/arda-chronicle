@@ -40,7 +40,9 @@ export class FigureDetailPage {
                 ? 'fingolfin-ice'
                 : slug === 'tuor'
                   ? 'tuor-gondolin'
-                  : '',
+                  : ['aragorn', 'legolas', 'gimli'].includes(slug)
+                    ? 'aragorn-grey-company'
+                    : '',
     );
     const first = journey?.stops[0];
     return journey && first
