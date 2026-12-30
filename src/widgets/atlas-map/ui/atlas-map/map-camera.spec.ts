@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { mapCameraFromTransform, sameCameraPosition, transformForCamera } from './map-camera';
+import {
+  mapCameraFromTransform,
+  mapKeyboardAction,
+  sameCameraPosition,
+  transformForCamera,
+} from './map-camera';
 
 describe('world-space atlas camera links', () => {
   it('restores the same world centre and span on different viewport shapes', () => {
@@ -43,5 +48,23 @@ describe('world-space atlas camera links', () => {
     expect(
       sameCameraPosition({ x: 12.03, y: -50, span: 1900 }, { x: 12, y: -50, span: 1900 }),
     ).toBe(false);
+  });
+});
+
+describe('2D map keyboard actions', () => {
+  it('moves the camera toward the arrow by a constant viewport fraction', () => {
+    expect(mapKeyboardAction('ArrowLeft')).toEqual({ kind: 'pan', x: -0.15, y: 0 });
+    expect(mapKeyboardAction('ArrowRight')).toEqual({ kind: 'pan', x: 0.15, y: 0 });
+    expect(mapKeyboardAction('ArrowUp')).toEqual({ kind: 'pan', x: 0, y: -0.15 });
+    expect(mapKeyboardAction('ArrowDown')).toEqual({ kind: 'pan', x: 0, y: 0.15 });
+  });
+
+  it('matches the existing zoom controls and leaves other keys unhandled', () => {
+    for (const key of ['+', '='])
+      expect(mapKeyboardAction(key)).toEqual({ kind: 'zoom', factor: 1.6 });
+    for (const key of ['-', '−'])
+      expect(mapKeyboardAction(key)).toEqual({ kind: 'zoom', factor: 1 / 1.6 });
+    for (const key of ['Tab', 'Escape', 'Enter', ' ', 'a', 'Home'])
+      expect(mapKeyboardAction(key)).toBeUndefined();
   });
 });

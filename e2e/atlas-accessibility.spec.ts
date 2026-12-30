@@ -173,3 +173,53 @@ test('ordinary phone, desktop and 640×360 zoom-equivalent layouts retain their 
     await expect.poll(() => new URL(page.url()).searchParams.get('t')).toBe('TA-3018');
   }
 });
+
+test('focused 2D map pans and zooms with the keyboard without stealing text or stop navigation', async ({
+  page,
+}) => {
+  await engraving(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/?t=TA-3019&cam=1200,880,480');
+  const map = page.getByRole('group', { name: 'Карта Арди', exact: true });
+  const layer = page.locator('svg.map > g[transform]');
+  const pose = () =>
+    layer.evaluate((g: SVGGElement) => {
+      const rect = g.ownerSVGElement!.getBoundingClientRect();
+      const inverse = g.getScreenCTM()!.inverse();
+      const centre = new DOMPoint(
+        rect.x + rect.width / 2,
+        rect.y + rect.height / 2,
+      ).matrixTransform(inverse);
+      const edge = new DOMPoint(rect.x, rect.y + rect.height / 2).matrixTransform(inverse);
+      return { x: centre.x, y: centre.y, span: (centre.x - edge.x) * 2 };
+    });
+  await expect(map).toHaveAttribute('tabindex', '0');
+  await expect.poll(async () => (await pose()).span).toBeCloseTo(480, 1);
+  await map.focus();
+  await expect(map).toBeFocused();
+  const before = await pose();
+  await page.keyboard.press('ArrowRight');
+  const right = await pose();
+  expect(right.x - before.x).toBeCloseTo(before.span * 0.15, 1);
+  expect(right.y).toBeCloseTo(before.y, 1);
+  await page.keyboard.press('ArrowDown');
+  expect((await pose()).y).toBeGreaterThan(right.y);
+  await page.keyboard.press('+');
+  const zoomed = await pose();
+  expect(zoomed.span).toBeCloseTo(before.span / 1.6, 1);
+  await page.keyboard.press('-');
+  expect((await pose()).span).toBeCloseTo(before.span, 1);
+  const current = await pose();
+  await page.keyboard.press('Control+ArrowRight');
+  expect(await pose()).toEqual(current);
+  await search(page).fill('Мінас');
+  await search(page).press('ArrowDown');
+  expect(await pose()).toEqual(current);
+  await search(page).press('Escape');
+  await expect(page).toHaveURL(/t=TA-3019/);
+
+  await page.goto('/?journey=three-hunters&t=TA-3019&stop=hunters-parth-galen');
+  await page.getByRole('button', { name: 'Зупинка 1: Розпад Братства' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/stop=hunters-fangorn/);
+});

@@ -34,3 +34,28 @@ export function sameCameraPosition(a: CameraLink, b: CameraLink): boolean {
     Math.abs(a.x - b.x) <= 0.01 && Math.abs(a.y - b.y) <= 0.01 && Math.abs(a.span - b.span) <= 0.01
   );
 }
+
+type MapKeyboardAction = { kind: 'pan'; x: number; y: number } | { kind: 'zoom'; factor: number };
+
+/** Keyboard directions move the camera by a fixed fraction of the visible
+ * viewport, independent of its aspect ratio and current D3 scale. */
+export function mapKeyboardAction(key: string): MapKeyboardAction | undefined {
+  switch (key) {
+    case 'ArrowLeft':
+      return { kind: 'pan', x: -0.15, y: 0 };
+    case 'ArrowRight':
+      return { kind: 'pan', x: 0.15, y: 0 };
+    case 'ArrowUp':
+      return { kind: 'pan', x: 0, y: -0.15 };
+    case 'ArrowDown':
+      return { kind: 'pan', x: 0, y: 0.15 };
+    case '+':
+    case '=':
+      return { kind: 'zoom', factor: 1.6 };
+    case '-':
+    case '−':
+      return { kind: 'zoom', factor: 1 / 1.6 };
+    default:
+      return undefined;
+  }
+}

@@ -22,6 +22,8 @@
       #svg
       (pointerdown)="skip()"
       (focusin)="skip()"
+      (keydown)="mapKey($event)"
+      [attr.tabindex]="caption() || flightActive() ? -1 : 0"
       class="map"
       [style.visibility]="caption() || flightActive() ? 'hidden' : null"
       [style.pointer-events]="caption() || flightActive() ? 'none' : null"
@@ -29,6 +31,8 @@
       [attr.viewBox]="west() + ' 0 ' + (atlas().width - west()) + ' ' + atlas().height"
       role="group"
       aria-label="Карта Арди"
+      aria-description="Стрілки переміщують карту, плюс і мінус змінюють масштаб. Tab переходить до позначок."
+      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
     >
       <defs>
         <linearGradient

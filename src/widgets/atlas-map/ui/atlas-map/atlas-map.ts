@@ -35,7 +35,12 @@ import {
 } from '@entities/atlas';
 import { NAMES } from '@shared/config';
 import { encodeCameraLink, type CameraLink } from '@features/historical-snapshots';
-import { mapCameraFromTransform, sameCameraPosition, transformForCamera } from './map-camera';
+import {
+  mapCameraFromTransform,
+  mapKeyboardAction,
+  sameCameraPosition,
+  transformForCamera,
+} from './map-camera';
 import { compareDates, type ArdaDate } from '@shared/lib';
 import { select } from 'd3-selection';
 import { zoom, zoomIdentity, zoomTransform, type ZoomTransform, type ZoomBehavior } from 'd3-zoom';
@@ -1312,6 +1317,41 @@ export class AtlasMap {
       this.guidedFrame = t < 1 ? requestAnimationFrame(step) : 0;
     };
     this.guidedFrame = requestAnimationFrame(step);
+  }
+
+  protected mapKey(event: KeyboardEvent): void {
+    const svg = this.svg().nativeElement;
+    const zoomer = this.zoomer;
+    // Descendant marker keys, input fields, browser shortcuts and the 3D
+    // flight surface all retain their existing, separate keyboard behavior.
+    if (
+      event.target !== svg ||
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      this.caption() ||
+      this.flightActive() ||
+      !zoomer
+    )
+      return;
+    const action = mapKeyboardAction(event.key);
+    if (!action) return;
+    event.preventDefault();
+    if (action.kind === 'zoom') {
+      this.zoomBy(action.factor);
+      return;
+    }
+    this.noteGuidedInteraction();
+    this.skip();
+    const [[left, top], [right, bottom]] = zoomer.extent().call(svg, undefined);
+    const scale = zoomTransform(svg).k;
+    // translateBy moves map content, opposite to the intended camera direction.
+    select(svg).call(
+      zoomer.translateBy,
+      -((right - left) * action.x) / scale,
+      -((bottom - top) * action.y) / scale,
+    );
   }
 
   protected zoomBy(factor: number): void {
