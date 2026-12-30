@@ -185,6 +185,191 @@ function house(
   }
 }
 
+/** The five authored terraces remain fixed. Their neighbourhood plans are
+ * artistic reconstructions, not assertions about historical street layout. */
+export const ARMENELOS_TERRACES = [
+  [219, 247, 38],
+  [193, 219, 44],
+  [168, 193, 40],
+  [143, 168, 34],
+  [115, 143, 27],
+] as const;
+
+export interface ArmenelosPlot {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  height: number;
+  side: -1 | 1;
+  type: 'house' | 'hall' | 'court';
+  roof: 'tile' | 'slate';
+  hip: number;
+  pitch: number;
+  pale: boolean;
+}
+
+/** The same inhabited footprint in compact and desktop versions. Individual
+ * plots keep the processional avenue open, leave lanes between overhanging
+ * roofs, and reserve a courtyard and a larger hall in lower wards. */
+export function armenelosWardPlots(terrace: number): ArmenelosPlot[] {
+  if (terrace < 0 || terrace > 2) return [];
+  const [west, east, width] = ARMENELOS_TERRACES[terrace];
+  const xCell = (east - west - 6) / 3;
+  const zCell = (width - 12.5) / 4;
+  const random = chance(28319 + terrace * 9);
+  const plots: ArmenelosPlot[] = [];
+  for (const side of [-1, 1] as const) {
+    if (terrace === 2 && side === 1) continue; // Temple precinct untouched.
+    for (let ix = 0; ix < 3; ix++) {
+      for (let j = 0; j < 4; j++) {
+        const hallRow = terrace === 1 ? 1 : 3;
+        const hall = ix === 0 && j === hallRow && (terrace + side) % 2 !== 0;
+        if (ix === 1 && j === hallRow && (terrace + side) % 2 !== 0) continue;
+        const court = j === 0 && ix === (terrace === 0 ? 2 : 1);
+        const span = hall ? 2 : 1;
+        const w = xCell * span - 1.65 - random() * 0.36;
+        const d = zCell - 1.65 - random() * 0.3;
+        const x = west + 3 + xCell * (ix + span / 2) + (random() - 0.5) * 0.17;
+        const z = -20 + side * (9.5 + zCell * (j + 0.5));
+        const height = hall
+          ? 7.3 + random() * 1.2
+          : (j === 0 ? 6.4 : 4.1) + random() * (terrace === 0 ? 2.3 : 3.4);
+        plots.push({
+          x,
+          z,
+          width: w,
+          depth: d,
+          height,
+          side,
+          type: hall ? 'hall' : court ? 'court' : 'house',
+          roof: random() < 0.28 ? 'slate' : 'tile',
+          hip: hall ? 0.08 : 0.2 + random() * 0.58,
+          pitch: 0.26 + random() * 0.2,
+          pale: random() > 0.33,
+        });
+      }
+    }
+  }
+  return plots;
+}
+
+/** Irregular working suburbs outside the walled platforms, within the
+ * originally cleared capital footprint. Their lane bends around the hill
+ * and meets the eastern road; the historic Temple and citadel stay put. */
+export function armenelosApproachPlots(): ArmenelosPlot[] {
+  const random = chance(3319007),
+    plots: ArmenelosPlot[] = [];
+  for (const side of [-1, 1] as const) {
+    for (let i = 0; i < 7; i++) {
+      const x = 186 + i * 9 + (random() - 0.5) * 0.65;
+      const z = side === 1 ? [38, 43, 37, 44.5, 39, 43.5, 37.5][i] : -76 + (i % 3) * 0.8;
+      const hall = i === (side === 1 ? 3 : 5);
+      plots.push({
+        x,
+        z,
+        width: 6.1 + random() * 1.4,
+        depth: 5.1 + random() * 0.9,
+        height: hall ? 6.5 : 3.4 + random() * 2.7,
+        side,
+        type: hall ? 'hall' : 'house',
+        roof: random() < 0.18 ? 'slate' : 'tile',
+        hip: hall ? 0.04 : 0.28 + random() * 0.42,
+        pitch: 0.27 + random() * 0.2,
+        pale: random() < 0.36,
+      });
+    }
+  }
+  return plots;
+}
+
+/** A dark reveal at the wall plane costs two triangles rather than a box
+ * for each tiny window. Framing and eaves retain real depth. */
+function wardReveal(
+  m: Masonry,
+  x: number,
+  y: number,
+  z: number,
+  width: number,
+  height: number,
+  side: -1 | 1,
+) {
+  const vertices = [
+    [x - width / 2, y, z],
+    [x + width / 2, y, z],
+    [x + width / 2, y + height, z],
+    [x - width / 2, y + height, z],
+  ];
+  m.add(meshGeometry(vertices, side === 1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]), VOID, 0.03);
+}
+
+function wardBuilding(m: Masonry, plot: ArmenelosPlot, y: number, compact: boolean) {
+  const { x, z, width: w, depth: d, height: h, side, type } = plot;
+  if (type === 'court') {
+    m.add(box([x, y + 0.09, z], w, 0.18, d), PALE);
+    m.add(box([x - w * 0.27, y + 0.31, z + d * 0.24], w * 0.31, 0.44, d * 0.26), STONE);
+    return;
+  }
+  const hall = type === 'hall';
+  m.add(box([x, y + h / 2, z], w, h, d), plot.pale ? PALE : STONE);
+  m.add(
+    roof(x, y + h, z, w, d, Math.min(d, w) * plot.pitch, 0, plot.hip),
+    plot.roof === 'tile' ? TILE : BLUE,
+  );
+  m.add(box([x, y + h - 0.13, z], w + 0.16, 0.3, d + 0.16), PALE);
+  for (const facing of [-1, 1] as const) {
+    const edge = z + facing * (d / 2 + 0.024);
+    wardReveal(m, x, y + 0.06, edge, Math.min(1.06, w * 0.27), Math.min(2.2, h * 0.43), facing);
+    const twoStoreys = h > 6.0,
+      width = Math.min(0.75, w * 0.18);
+    for (const u of [-0.29, 0.29]) {
+      if (twoStoreys) wardReveal(m, x + w * u, y + 1.05, edge, width, 1.18, facing);
+      wardReveal(
+        m,
+        x + w * u,
+        y + h * (twoStoreys ? 0.64 : 0.51),
+        edge,
+        width,
+        hall ? 1.56 : 1.13,
+        facing,
+      );
+      if (!compact)
+        m.add(
+          box(
+            [x + w * u, y + h * (twoStoreys ? 0.64 : 0.51) - 0.09, edge],
+            width + 0.15,
+            0.17,
+            0.31,
+          ),
+          PALE,
+        );
+    }
+    if (hall) wardReveal(m, x, y + h * 0.65, edge, 1, 1.6, facing);
+  }
+  if (hall) {
+    const porticoZ = z - side * (d / 2 - 0.12);
+    m.add(box([x, y + 3.75, porticoZ], w + 0.3, 0.44, 0.9), PALE);
+    for (const u of [-0.4, -0.13, 0.13, 0.4])
+      m.add(box([x + w * u, y + 1.85, porticoZ], 0.35, 3.7, 0.38), PALE);
+  }
+}
+
+/** Modest square watch bastions leave the gate and historic towers
+ * recognisably taller, replacing the repeated golden round towers. */
+function wardBastion(m: Masonry, x: number, y: number, z: number, h: number, roofed: boolean) {
+  const w = 3.9;
+  m.add(box([x, y + h / 2, z], w, h, w), STONE);
+  m.add(box([x, y + 0.48, z], w + 0.5, 0.96, w + 0.5), PALE);
+  m.add(box([x, y + h - 0.2, z], w + 0.55, 0.55, w + 0.55), PALE);
+  if (roofed) m.add(roof(x, y + h + 0.08, z, w, w, 1.45, 0, 0.8), TILE);
+  else
+    for (const a of [-1, 1])
+      for (const b of [-1, 1])
+        m.add(box([x + a * 1.55, y + h + 0.38, z + b * 1.55], 0.86, 0.76, 0.86), PALE);
+  for (const side of [-1, 1] as const)
+    wardReveal(m, x, y + h * 0.54, z + side * (w / 2 + 0.024), 0.38, 1.35, side);
+}
+
 function wallSegment(m: Masonry, a: XYZ, b: XYZ, h: number, depth: number, crenel: boolean) {
   const dx = b[0] - a[0];
   const dz = b[2] - a[2];
@@ -547,7 +732,7 @@ export function createNumenorSettlement(
   const land = new Group();
   land.name = 'Settlements attached to the island';
   root.add(land);
-  const rng = chance(3319);
+  let rng = chance(3319);
   const material = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.79,
@@ -561,17 +746,9 @@ export function createNumenorSettlement(
     metalness: 0,
   });
   applyCinematicSurface(clothMaterial, texture, { kind: 'attribute', period: 5.0 });
-  const roofs = [GOLD, GOLD, TILE, BLUE, TILE];
-  const terraces = [
-    [219, 247, 38],
-    [193, 219, 44],
-    [168, 193, 40],
-    [143, 168, 34],
-    [115, 143, 27],
-  ] as const;
   const levels: number[] = [];
   const failures: Failure[] = [];
-  for (const [i, [west, east, width]] of terraces.entries()) {
+  for (const [i, [west, east, width]] of ARMENELOS_TERRACES.entries()) {
     const m = new Masonry(rng);
     const center = (west + east) / 2;
     const z = -20;
@@ -597,7 +774,14 @@ export function createNumenorSettlement(
       const edge = z + side * (width - 0.4);
       wallSegment(m, [west + 0.8, top, edge], [east - 0.8, top, edge], 3.0, 1.5, true);
       wallSegment(m, [front, top, edge], [front, top, z + side * 5.5], 2.8, 1.5, true);
-      tower(m, front - 0.8, top, edge - side * 1.2, 2.1, 7.7 + (i % 2), true, compact);
+      wardBastion(
+        m,
+        front - 1.2,
+        top,
+        edge - side * 1.9,
+        5.1 + ((i + (side === 1 ? 1 : 0)) % 3) * 0.75,
+        (i + side) % 2 === 0,
+      );
     }
     // An avenue wide enough for carts, guarded at the lower eastern gate.
     if (i === 0) {
@@ -614,40 +798,8 @@ export function createNumenorSettlement(
         m.add(box([east + 4 - (k * 4.5) / steps, y - 0.38, z], 0.86 + 4.5 / steps, 0.8, 8.1), PALE);
       }
     }
-    // Densely inhabited lower terraces; reserved courtyards for monuments.
-    if (i < 3) {
-      const nx = 3;
-      const nz = compact ? 4 : 5;
-      for (const side of [-1, 1]) {
-        for (let ix = 0; ix < nx; ix++) {
-          for (let j = 0; j < nz; j++) {
-            const x = west + 5.0 + ((east - west - 10) * (ix + 0.5)) / nx;
-            const pz = z + side * (10 + ((width - 15) * (j + 0.5)) / nz);
-            // The great Temple occupies a separate southern precinct.
-            if (i === 2 && side === 1) continue;
-            if (rng() < 0.065) {
-              tree(m, x, top, pz, 2.6, rng);
-              continue;
-            }
-            const w = Math.min(6.2, (east - west - 9) / nx - 0.9);
-            const d = Math.min(5.5, (width - 14) / nz - 0.65);
-            house(
-              m,
-              x,
-              top,
-              pz,
-              w,
-              d,
-              3.5 + rng() * 2.6,
-              (((ix + j) % 2) * Math.PI) / 2,
-              PALE,
-              compact,
-              roofs[Math.floor(rng() * roofs.length)],
-            );
-          }
-        }
-      }
-    }
+    // Individually composed lower wards, open courtyards and larger halls.
+    for (const plot of armenelosWardPlots(i)) wardBuilding(m, plot, top, compact);
     if (i === 3) {
       // Open stone courts and gardens; Nimloth no longer stands in late Númenor.
       for (const side of [-1, 1]) {
@@ -674,6 +826,10 @@ export function createNumenorSettlement(
 
   // The Citadel and Tower of Elros upon the western hill, with colonnades and
   // gilded roofs. Its actual architecture was never specified in the text.
+  // Preserve the previous authored palace and harbour appearance streams,
+  // independently from new district details; neither historic structure
+  // changes colour or pose.
+  rng = chance(compact ? 1048207462 : 780620871);
   const palace = new Masonry(rng);
   const pY = levels[4];
   palace.add(box([130, pY + 1.6, -20], 22, 3.2, 39), PALE);
@@ -755,6 +911,41 @@ export function createNumenorSettlement(
   const connection = new Masonry(rng);
   road(connection, pathBetween(247, -20, 350, 70, -12), height, 3.2);
   connection.finish(material, land, 'Road to Rómenna');
+
+  // Connected lower working quarter and hill-side streets. All plinths
+  // use sampled corner heights and move with the original island.
+  const approach = new Masonry(chance(331901));
+  road(approach, pathBetween(247, -20, 253, -17, -0.5), height, 3.1);
+  road(approach, pathBetween(253, -17, 253, 30, 0), height, 2.5);
+  road(approach, pathBetween(253, -17, 253, -69, 0), height, 2.5);
+  road(approach, pathBetween(253, 30, 180, 30, 1.1), height, 2.8);
+  road(approach, pathBetween(253, -69, 180, -69, -0.7), height, 2.5);
+  for (const plot of armenelosApproachPlots()) {
+    const { x, z, width: w, depth: d } = plot;
+    const samples = [
+      height(x, z),
+      ...[-1, 1].flatMap((a) => [-1, 1].map((b) => height(x + a * w * 0.5, z + b * d * 0.5))),
+    ];
+    const low = Math.min(...samples),
+      high = Math.max(...samples);
+    if (low < 2 || high - low > 8) continue;
+    const top = high + 0.17,
+      bottom = low - 0.35;
+    approach.add(box([x, (top + bottom) / 2, z], w + 0.13, top - bottom, d + 0.13), STONE);
+    wardBuilding(approach, plot, top, compact);
+    const lane = plot.side === 1 ? 30 : -69,
+      door = z - plot.side * d * 0.5;
+    road(
+      approach,
+      [
+        [x, door],
+        [x, lane],
+      ],
+      height,
+      1.3,
+    );
+  }
+  approach.finish(material, land, 'Armenelos lower approach wards');
 
   // Coastal ward: low warehouses, paved curved quay, fan of lanes and raised
   // light towers. All land buildings are supported by the sampled terrain.
@@ -923,6 +1114,9 @@ export function createNumenorSettlement(
   }
   const cursor = new Object3D();
 
+  // Locked legacy fleet streams preserve all nine original ships, their
+  // appearance, sailing paths and buoyancy in both geometry budgets.
+  rng = chance(compact ? -610932863 : -363659081);
   const fleet = new Group();
   fleet.name = 'The nine ships of the Faithful';
   root.add(fleet);
