@@ -18,6 +18,7 @@ import {
   UnsignedByteType,
 } from 'three';
 import { applyCinematicSurface, surfaceKind } from '../cinematic-surface';
+import { NISINEN, nunduineZ, numenorHydrologyGLSL, sirilX } from './hydrology';
 
 const TAU = Math.PI * 2;
 const LIMIT = 770;
@@ -160,13 +161,6 @@ function coastalCliffs(x: number, z: number) {
 
 // The Siril springs south of the central mountain, between the southern roots.
 // Nunduinë takes a quieter, western valley toward Eldanna.
-function sirilX(z: number) {
-  return 15 + 10 * Math.sin(z / 45) + 7 * Math.sin(z / 27);
-}
-function nunduineZ(x: number) {
-  return 21 + 10 * Math.sin(x / 39) - 5 * Math.sin(x / 18);
-}
-
 function riverCut(x: number, z: number, d: number) {
   const siril =
     10 * Math.exp(-(((x - sirilX(z)) / 11) ** 2)) * smooth(80, 117, z) * (1 - smooth(276, 330, z));
@@ -175,7 +169,7 @@ function riverCut(x: number, z: number, d: number) {
     Math.exp(-(((z - nunduineZ(x)) / 9) ** 2)) *
     smooth(55, 90, -x) *
     (1 - smooth(165, 201, -x));
-  const lake = 9 * elongated(x, z, -143, 25, 27, 11, 0.19);
+  const lake = 9 * elongated(x, z, NISINEN.x, NISINEN.z, 27, 11, NISINEN.angle);
   return (siril + nunduine + lake) * smooth(0, 15, d);
 }
 
@@ -430,17 +424,18 @@ function groundMaterial(tex: DataTexture) {
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float fieldMask; varying vec3 islandP; varying vec3 islandN; varying float islandFields;',
+        '#include <common>\nattribute float fieldMask; varying vec3 islandP; varying vec3 islandN; varying float islandFields; varying float islandClearance;',
       )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nislandP=position; islandN=normal; islandFields=fieldMask;',
+        '#include <begin_vertex>\nislandP=position; islandN=normal; islandFields=fieldMask; islandClearance=(modelMatrix*vec4(position,1.)).y;',
       );
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nuniform sampler2D numenorDetail; varying vec3 islandP; varying vec3 islandN; varying float islandFields;
-${cinematicGroundGLSL}`,
+        `#include <common>\nuniform sampler2D numenorDetail; varying vec3 islandP; varying vec3 islandN; varying float islandFields; varying float islandClearance;
+${cinematicGroundGLSL}
+${numenorHydrologyGLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -487,20 +482,10 @@ ${cinematicGroundGLSL}`,
         float cultivation=smoothstep(.44,.72,id)*smoothstep(.36,.61,district)*islandFields;
         diffuseColor.rgb*=1.+cultivation*(id*.44-.23-hedge*.19+crops*.035);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(.79,.94,.76),vec3(1.42,1.17,.70),smoothstep(.55,.78,id)),cultivation*.68);
-        // Narrow, subdued river-water colours follow the sculpted valleys. The
-        // low-lying Siril mouth vanishes gradually under the independent sea.
-        float sirilC=15.+10.*sin(islandP.z/45.)+7.*sin(islandP.z/27.);
-        float sirilWidth=1.2+1.8*smoothstep(140.,303.,islandP.z);
-        float siril=(1.-smoothstep(sirilWidth,sirilWidth+1.3,abs(islandP.x-sirilC)))
-          *smoothstep(99.,130.,islandP.z)*(1.-smoothstep(287.,312.,islandP.z));
-        float nundC=21.+10.*sin(islandP.x/39.)-5.*sin(islandP.x/18.);
-        float nund=(1.-smoothstep(1.6,3.1,abs(islandP.z-nundC)))
-          *smoothstep(70.,103.,-islandP.x)*(1.-smoothstep(166.,188.,-islandP.x));
-        float lake=1.-smoothstep(.78,1.0,length(vec2((islandP.x+143.)/24.,(islandP.z-25.)/6.8)));
-        float rivers=max(siril,max(nund,lake))*smoothstep(.1,1.5,islandP.y);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.091,.087),rivers*.88);
-        terrainRelief*=1.-rivers*.91;
-        terrainRoughness=mix(terrainRoughness,.62,max(rivers,wet*.29));
+        // The finish follows the same carved valleys as the island's emergence.
+        float rivers=numenorInlandWater(islandP,islandClearance);
+        terrainRoughness=mix(terrainRoughness,.62,wet*.29);
+        numenorWaterFinish(diffuseColor.rgb,terrainRelief,terrainRoughness,rivers);
 
       `,
       )
@@ -513,7 +498,7 @@ ${cinematicGroundGLSL}`,
         '#include <normal_fragment_maps>\nnormal=cinematicGroundNormal(-vViewPosition,normal,terrainRelief);',
       );
   };
-  mat.customProgramCacheKey = () => 'numenor-terrain-v4-relief';
+  mat.customProgramCacheKey = () => 'numenor-terrain-v5-hydrology';
   return mat;
 }
 

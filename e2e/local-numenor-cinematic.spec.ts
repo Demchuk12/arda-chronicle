@@ -10,6 +10,7 @@ import {
   scene,
   twoPaints,
 } from './support/local-stage';
+import { hydrologyDraws, installHydrologyDrawAudit } from './support/numenor-hydrology';
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -157,6 +158,7 @@ for (const [device, viewport] of [
       const lazy = observeStageModule(page, MODULE);
       const mordor = observeStageModule(page, 'arda-local-mordor-stage');
       await installRidgeDrawAudit(page);
+      await installHydrologyDrawAudit(page);
       await openAtlas(page, STAGE, before, viewport);
       expect(await lazy()).toEqual([]);
       expect(await mordor()).toEqual([]);
@@ -230,6 +232,7 @@ for (const [device, viewport] of [
       const restored = await audit(page);
       expect(restored.contexts).toBe(initial.contexts);
       expect(restored.lost).toBe(initial.lost);
+      expect((await hydrologyDraws(page)).length).toBeGreaterThan(0);
       const offsets = await ridgeOffsets(page);
       expect(offsets.length).toBeGreaterThan(2);
       expect(offsets.some((offset) => offset > -30)).toBe(true);

@@ -18,6 +18,7 @@ import {
   UnsignedByteType,
 } from 'three';
 import { numenorHeight, numenorShoreDistance } from '../local-numenor/island';
+import { numenorHydrologyGLSL } from '../local-numenor/hydrology';
 
 const TAU = Math.PI * 2;
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -237,7 +238,8 @@ function riseMaterial(texture: DataTexture) {
       .replace(
         '#include <common>',
         `#include <common>\nuniform sampler2D riseDetail; uniform float riseOffset; uniform float risePhase; varying vec3 risePoint; varying vec3 riseNormal;
-${cinematicGroundGLSL}`,
+${cinematicGroundGLSL}
+${numenorHydrologyGLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -277,6 +279,11 @@ ${cinematicGroundGLSL}`,
         diffuseColor.rgb=mix(original,soaked,islandWet*.82);
         terrainRelief*=1.-islandWet*.34;
         float terrainRoughness=mix(mix(.84+.14*turf,.70+.25*stone,side),.30,islandWet*.78);
+        // Let draining seawater and moving runoff remain the sole water picture
+        // until the low valleys have emerged. The same inland water as in the
+        // later island then remains after the temporary runoff disappears.
+        float rivers=numenorInlandWater(risePoint,clearAboveSea)*smoothstep(.62,.73,risePhase);
+        numenorWaterFinish(diffuseColor.rgb,terrainRelief,terrainRoughness,rivers);
       `,
       )
       .replace(
@@ -288,7 +295,7 @@ ${cinematicGroundGLSL}`,
         '#include <normal_fragment_maps>\nnormal=cinematicGroundNormal(-vViewPosition,normal,terrainRelief);',
       );
   };
-  mat.customProgramCacheKey = () => 'numenor-rise-wetland-v2-relief';
+  mat.customProgramCacheKey = () => 'numenor-rise-wetland-v3-hydrology';
   return {
     mat,
     update(phase: number, offset: number) {

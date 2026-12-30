@@ -9,6 +9,7 @@ import {
   scene,
   twoPaints,
 } from './support/local-stage';
+import { hydrologyDraws, installHydrologyDrawAudit } from './support/numenor-hydrology';
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -162,6 +163,7 @@ for (const [device, viewport] of [
       const trees = observeStageModule(page, 'arda-local-two-trees-stage');
       const wrath = observeStageModule(page, 'arda-local-war-of-wrath-stage');
       if (device === 'desktop') await installRisePhaseAudit(page);
+      await installHydrologyDrawAudit(page);
       await openAtlas(page, STAGE, before, viewport);
       expect(await lazy()).toEqual([]);
       expect(await mordor()).toEqual([]);
@@ -209,6 +211,16 @@ for (const [device, viewport] of [
       const restored = await audit(page);
       expect(restored.contexts).toBe(initial.contexts);
       expect(restored.lost).toBe(initial.lost);
+      const waterDraws = await hydrologyDraws(page);
+      expect(waterDraws.some(({ phase }) => phase !== null && phase < 0.62)).toBe(true);
+      if (device === 'desktop') {
+        expect(
+          waterDraws.some(
+            ({ phase, offset }) =>
+              phase !== null && phase >= 0.72 && offset !== null && Math.abs(offset) < 0.001,
+          ),
+        ).toBe(true);
+      }
       const rendered = device === 'desktop' ? await renderedRisePhases(page) : [];
       if (device === 'desktop') {
         // Assert each mandatory action phase actually reached the local ocean
