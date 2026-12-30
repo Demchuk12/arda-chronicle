@@ -113,3 +113,30 @@ test('the dated gallery chooses an actual historical poster and city name withou
   await expect(card.locator('img')).toHaveAttribute('src', 'models/minas-morgul.webp');
   expect(requests).toEqual([]);
 });
+
+test('explicit article return restores the catalog date, query, kind and gallery mode after reload', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/mistsia?t=TA-3019&q=Gondolin&kind=city&mode=gallery');
+  await expect(page.locator('.gallery li')).toHaveCount(1);
+  await page.locator('.gallery-detail').click();
+  await expect(page).toHaveURL(/\/mistsia\/gondolin\?t=FA-510/);
+  await expect(page).toHaveURL(/catalogT=TA-3019/);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ґондолін');
+  await expect(page.getByRole('link', { name: 'До карти →' }).first()).toHaveAttribute(
+    'href',
+    /t=FA-510/,
+  );
+  await page.getByRole('link', { name: /До каталогу місць/ }).click();
+  await expect(page).toHaveURL(/t=TA-3019/);
+  await expect(page).not.toHaveURL(/catalogT=/);
+  await expect(page.getByRole('searchbox')).toHaveValue('Gondolin');
+  await expect(page.getByRole('combobox', { name: 'Вид місця' })).toHaveValue('city');
+  await expect(page.getByRole('button', { name: /3D-галерея/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.gallery li')).toHaveCount(1);
+});

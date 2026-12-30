@@ -71,6 +71,17 @@ export class PlacesListPage {
     this.update({ kind: (event.target as HTMLSelectElement).value || null });
   }
 
+  /** The article uses the nearest valid date; the catalogue retains its own date and filters. */
+  protected detailParams(hit: PlaceSearchHit) {
+    return {
+      t: formatParam(hit.date),
+      catalogT: formatParam(this.date()),
+      q: this.q() || null,
+      kind: this.selectedKind() ?? null,
+      mode: this.gallery() ? 'gallery' : null,
+    };
+  }
+
   protected mapParams(hit: PlaceSearchHit) {
     return { place: hit.place.slug, t: formatParam(hit.date) };
   }

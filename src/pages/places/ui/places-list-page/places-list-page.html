@@ -59,7 +59,7 @@
             <a
               class="gallery-detail ac-link"
               [routerLink]="['/mistsia', hit.place.slug]"
-              [queryParams]="{ t: formatParam(hit.date) }"
+              [queryParams]="detailParams(hit)"
             >
               <img
                 [src]="posterFor(hit)"
@@ -106,7 +106,7 @@
             <a
               class="ac-link"
               [routerLink]="['/mistsia', hit.place.slug]"
-              [queryParams]="{ t: formatParam(hit.date) }"
+              [queryParams]="detailParams(hit)"
               >{{ name.uk }}</a
             >
             <div class="ac-orig">{{ name.original }}</div>

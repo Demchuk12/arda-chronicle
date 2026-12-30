@@ -22,6 +22,10 @@ import { OuterWorldSchema, showsOuterWorldSchema } from '@widgets/outer-world-sc
 export class PlaceDetailPage {
   readonly slug = input.required<string>();
   readonly t = input<string>();
+  readonly catalogT = input<string>();
+  readonly q = input<string>();
+  readonly kind = input<string>();
+  readonly mode = input<string>();
 
   protected readonly kindLabels = PLACE_KIND_LABELS;
   protected readonly bookTitles = BOOK_TITLES;
@@ -36,6 +40,10 @@ export class PlaceDetailPage {
   protected readonly displayName = computed(() => {
     const place = this.place();
     return place ? placeNameAt(place, this.date()) : undefined;
+  });
+  protected readonly catalogParams = computed(() => {
+    const date = parseDate(this.catalogT());
+    return date ? { t: formatParam(date), q: this.q(), kind: this.kind(), mode: this.mode() } : {};
   });
   protected readonly backParams = computed(() => {
     const date = this.date();
