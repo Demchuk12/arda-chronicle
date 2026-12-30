@@ -4,7 +4,7 @@ import { ARTIFACTS } from '@entities/artifact';
 import { BATTLES, BATTLE_MARKERS } from '@entities/battle';
 import { FIGURES } from '@entities/figure';
 import { PLACE_KIND_LABELS, placeBySlug, placeDateWindow, placeNameAt } from '@entities/place';
-import { findGuidedJourney } from '@features/guided-journey';
+import { journeysVisitingPlace } from '@features/guided-journey';
 import { formatParam, formatShort, nameTab, parseDate } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { ChronicleText } from '@widgets/chronicle-text';
@@ -16,6 +16,7 @@ import { OuterWorldSchema, showsOuterWorldSchema } from '@widgets/outer-world-sc
   selector: 'ac-place-detail-page',
   imports: [RouterLink, ChronicleText, ModelViewer, RouteMap, OuterWorldSchema],
   templateUrl: './place-detail-page.html',
+  styleUrl: './place-detail-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlaceDetailPage {
@@ -41,14 +42,17 @@ export class PlaceDetailPage {
     return date ? { t: formatParam(date), place: this.slug() } : {};
   });
 
-  protected readonly tuorJourney = computed(() => {
-    if (this.slug() !== 'gondolin') return undefined;
-    const journey = findGuidedJourney('tuor-gondolin');
-    const first = journey?.stops[0];
-    return journey && first
-      ? { journey: journey.slug, stop: first.slug, t: formatParam(first.date) }
-      : undefined;
-  });
+  protected readonly journeyVisits = computed(() =>
+    journeysVisitingPlace(this.slug()).map((visit) => ({
+      ...visit,
+      date: visit.dateLabel ?? formatShort(visit.stop.date),
+      params: {
+        journey: visit.journey.slug,
+        stop: visit.stop.slug,
+        t: formatParam(visit.stop.date),
+      },
+    })),
+  );
 
   protected readonly dateWindow = placeDateWindow;
 

@@ -1066,3 +1066,42 @@ export function findGuidedJourney(slug: string): GuidedJourney | undefined {
 export function journeyStopBySlug(journey: GuidedJourney, slug: string): JourneyStop | undefined {
   return journey.stops.find((item) => item.slug === slug);
 }
+
+/** Reverse index derived from the actual itinerary. A named, attested waypoint
+ * belongs to its incoming stop; unnamed schematic bends are not visits. */
+export function journeysVisitingPlace(placeSlug: string) {
+  if (!placeSlug) return [];
+  return GUIDED_JOURNEYS.flatMap((journey) =>
+    journey.stops.flatMap((stop) => {
+      const visits =
+        stop.placeSlug === placeSlug
+          ? [
+              {
+                id: `${journey.slug}:${stop.slug}`,
+                journey,
+                stop,
+                kind: 'stop' as const,
+                title: stop.title,
+                dateLabel: stop.dateLabel,
+              },
+            ]
+          : [];
+      const waypoints = (stop.via ?? []).flatMap((waypoint, index) =>
+        waypoint.certainty === 'attested' && waypoint.placeSlug === placeSlug
+          ? [
+              {
+                id: `${journey.slug}:${stop.slug}:via:${index}`,
+                journey,
+                stop,
+                kind: 'waypoint' as const,
+                title: waypoint.title,
+                dateLabel: waypoint.dateLabel,
+              },
+            ]
+          : [],
+      );
+      // A via point occurs before the numbered destination.
+      return [...waypoints, ...visits];
+    }),
+  );
+}

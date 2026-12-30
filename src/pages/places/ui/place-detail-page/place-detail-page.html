@@ -18,10 +18,28 @@
       </p>
     </header>
 
-    @if (tuorJourney(); as target) {
-      <a class="ac-back" routerLink="/" [queryParams]="target"
-        >Подорож Туора до Ґондоліна на карті →</a
-      >
+    @if (journeyVisits().length) {
+      <section class="ac-section" aria-labelledby="place-journeys-title">
+        <h2 class="small-caps" id="place-journeys-title">Історичні подорожі</h2>
+        <ul class="ac-sources place-journeys">
+          @for (visit of journeyVisits(); track visit.id) {
+            <li>
+              <a class="ac-link" routerLink="/" [queryParams]="visit.params">
+                {{ visit.journey.title }} · {{ visit.title }} →
+              </a>
+              <div class="place-journey-meta">
+                @if (visit.kind === 'waypoint') {
+                  Проміжний орієнтир ·
+                  {{ visit.dateLabel ? visit.date : 'рік маршруту: ' + visit.date }} · до зупинки
+                  «{{ visit.stop.title }}»
+                } @else {
+                  Зупинка · {{ visit.date }}
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
     }
 
     @if (city(); as model) {

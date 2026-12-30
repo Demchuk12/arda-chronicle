@@ -1,0 +1,12 @@
+.place-journeys {
+  li + li {
+    margin-block-start: var(--vd-space-2);
+  }
+  a {
+    overflow-wrap: anywhere;
+  }
+}
+.place-journey-meta {
+  color: var(--ac-muted);
+  font-size: 0.82rem;
+}

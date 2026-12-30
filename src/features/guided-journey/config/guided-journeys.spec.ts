@@ -5,9 +5,61 @@ import { placeBySlug, placeVisibleAt } from '@entities/place';
 import { compareDates, formatParam, parseDate } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 import { describe, expect, it } from 'vitest';
-import { findGuidedJourney, GUIDED_JOURNEYS, journeyStopBySlug } from '../index';
+import {
+  findGuidedJourney,
+  GUIDED_JOURNEYS,
+  journeyStopBySlug,
+  journeysVisitingPlace,
+} from '../index';
 
 describe('guided journeys', () => {
+  it('finds repeated stops and attested via anchors without treating schematic bends as visits', () => {
+    const r = journeysVisitingPlace('rivendell');
+    expect(
+      r
+        .filter((x) => x.journey.slug === 'bilbo')
+        .map((x) => [x.kind, x.stop.slug, formatParam(x.stop.date)]),
+    ).toEqual([
+      ['stop', 'bilbo-rivendell', 'TA-2941'],
+      ['stop', 'bilbo-return-rivendell', 'TA-2942'],
+    ]);
+    expect(
+      r.filter((x) => x.journey.slug === 'frodo-sam').map((x) => [x.kind, x.stop.slug]),
+    ).toEqual([
+      ['stop', 'frodo-rivendell'],
+      ['waypoint', 'frodo-bywater'],
+    ]);
+    const [pass] = journeysVisitingPlace('tarlangs-neck');
+    expect(pass).toMatchObject({
+      kind: 'waypoint',
+      title: 'Шия Тарланґа',
+      dateLabel: '9 березня 3019',
+      journey: { slug: 'aragorn-grey-company' },
+      stop: { slug: 'aragorn-calembel' },
+    });
+    expect(journeysVisitingPlace('gondolin').map((x) => [x.kind, x.stop.slug])).toEqual([
+      ['stop', 'tuor-gondolin'],
+    ]);
+    expect(journeysVisitingPlace('ringlo-vale')).toEqual([]);
+    expect(journeysVisitingPlace('')).toEqual([]);
+    expect(journeysVisitingPlace('not-a-place')).toEqual([]);
+    for (const journey of GUIDED_JOURNEYS)
+      for (const stop of journey.stops) {
+        const hits = journeysVisitingPlace(stop.placeSlug);
+        expect(
+          hits.some((x) => x.kind === 'stop' && x.stop === stop && x.journey === journey),
+        ).toBe(true);
+        expect(new Set(hits.map((x) => x.id)).size).toBe(hits.length);
+        for (const waypoint of stop.via ?? [])
+          if (waypoint.certainty === 'attested' && waypoint.placeSlug)
+            expect(
+              journeysVisitingPlace(waypoint.placeSlug).some(
+                (x) => x.kind === 'waypoint' && x.stop === stop && x.title === waypoint.title,
+              ),
+            ).toBe(true);
+      }
+  });
+
   it('follows the Grey Company through the mountain pass, southern Gondor and upriver to Harlond', () => {
     const route = findGuidedJourney('aragorn-grey-company')!;
     expect(route.stops.map(({ placeSlug }) => placeSlug)).toEqual([
