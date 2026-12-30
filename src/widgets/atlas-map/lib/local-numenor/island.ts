@@ -1,12 +1,11 @@
 import { cinematicGroundGLSL } from '../cinematic-ground';
+import { clusteredBroadleafGeometry, whorledTreeGeometry } from '../cinematic-vegetation';
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  ConeGeometry,
   DataTexture,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -518,51 +517,12 @@ ${cinematicGroundGLSL}`,
   return mat;
 }
 
-/** Crown plus a slim angular trunk, 26 triangles per broad-canopy tree. */
-function broadTreeGeometry() {
-  const crown = new IcosahedronGeometry(1, 0);
-  const source = crown.attributes['position'];
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const colors: number[] = [];
-  for (let i = 0; i < source.count; i++) {
-    const x = source.getX(i),
-      y = source.getY(i),
-      z = source.getZ(i);
-    const ripple = 1 + 0.16 * Math.sin(x * 9 + y * 7 + z * 13);
-    positions.push(x * 0.66 * ripple, 0.64 + y * 0.39 * ripple, z * 0.59 * ripple);
-    normals.push(x, y, z);
-    const light = 0.78 + 0.22 * (y * 0.5 + 0.5);
-    colors.push(light, light, light);
-  }
-  // Three-sided bark prism, tapered into the canopy.
-  for (let i = 0; i < 3; i++) {
-    const a = (TAU * i) / 3,
-      b = (TAU * (i + 1)) / 3;
-    const p0 = [Math.cos(a) * 0.078, 0, Math.sin(a) * 0.078];
-    const p1 = [Math.cos(b) * 0.078, 0, Math.sin(b) * 0.078];
-    const p2 = [Math.cos(a) * 0.04, 0.63, Math.sin(a) * 0.04];
-    const p3 = [Math.cos(b) * 0.04, 0.63, Math.sin(b) * 0.04];
-    for (const p of [p0, p2, p1, p1, p2, p3]) {
-      positions.push(...p);
-      normals.push(Math.cos((a + b) * 0.5), 0, Math.sin((a + b) * 0.5));
-      colors.push(0.37, 0.27, 0.18);
-    }
-  }
-  crown.dispose();
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
-  geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
-  return geometry;
-}
-
 function makeGrove(compact: boolean, texture: DataTexture) {
   const group = new Group();
-  const broad = broadTreeGeometry();
-  const fir = new ConeGeometry(1, 1.8, 5, 1);
+  const broad = clusteredBroadleafGeometry(compact);
+  const fir = whorledTreeGeometry(compact, false);
   const broadMaterial = new MeshStandardMaterial({ roughness: 1, vertexColors: true });
-  const firMaterial = new MeshStandardMaterial({ roughness: 1, flatShading: true });
+  const firMaterial = new MeshStandardMaterial({ roughness: 1, vertexColors: true });
   // The island's existing mipmapped detail field also breaks up smooth crown
   // silhouettes optically; no extra forest geometry or separate texture.
   applyCinematicSurface(broadMaterial, texture, { kind: surfaceKind.foliage, period: 2.4 });
@@ -601,8 +561,8 @@ function makeGrove(compact: boolean, texture: DataTexture) {
     const h = 3.6 + 4.9 * hash(i, 39);
     obj.rotation.set(0, hash(i, 52) * TAU, 0);
     if (isFir) {
-      obj.position.set(x, y + h * 0.4, z);
-      obj.scale.set(h * 0.24, h * 0.67, h * 0.24);
+      obj.position.set(x, y - 0.13, z);
+      obj.scale.set(h * (0.84 + 0.15 * hash(i, 51)), h, h * (0.81 + 0.17 * hash(i, 53)));
     } else {
       obj.position.set(x, y - 0.13, z);
       obj.scale.set(h * (0.78 + 0.27 * hash(i, 51)), h, h * (0.76 + 0.27 * hash(i, 53)));

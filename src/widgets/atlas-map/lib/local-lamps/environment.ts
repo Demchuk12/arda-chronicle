@@ -1,4 +1,5 @@
 import { cinematicGroundGLSL } from '../cinematic-ground';
+import { archedFernGeometry, whorledTreeGeometry } from '../cinematic-vegetation';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -564,100 +565,6 @@ ${cinematicGroundGLSL}`,
   };
 }
 
-/** Primitive tall fern crown: no flowers or modern broadleaf planting. */
-function fernGeometry(tall: boolean) {
-  const positions: number[] = [],
-    colors: number[] = [];
-  const triangle = (a: number[], b: number[], c: number[], shade: number[]) => {
-    positions.push(...a, ...b, ...c);
-    colors.push(...shade, ...shade, ...shade);
-  };
-  if (tall) {
-    for (let i = 0; i < 5; i++) {
-      const a = (TAU * i) / 5,
-        b = (TAU * (i + 1)) / 5;
-      const p0 = [Math.cos(a) * 0.055, 0, Math.sin(a) * 0.055],
-        p1 = [Math.cos(b) * 0.055, 0, Math.sin(b) * 0.055];
-      const p2 = [Math.cos(a) * 0.025, 0.78, Math.sin(a) * 0.025],
-        p3 = [Math.cos(b) * 0.025, 0.78, Math.sin(b) * 0.025];
-      triangle(p0, p2, p1, [0.35, 0.26, 0.16]);
-      triangle(p1, p2, p3, [0.35, 0.26, 0.16]);
-    }
-  }
-  const fronds = tall ? 7 : 6,
-    rootY = tall ? 0.76 : 0.05;
-  for (let i = 0; i < fronds; i++) {
-    const a = (TAU * i) / fronds + hash(i, 31) * 0.28,
-      span = (tall ? 0.43 : 0.58) * (0.8 + 0.32 * hash(i, 7));
-    const xx = Math.cos(a),
-      zz = Math.sin(a),
-      wx = -zz,
-      wz = xx;
-    const base = [0, rootY, 0];
-    const middle = [xx * span * 0.55, rootY + (tall ? 0.22 : 0.5), zz * span * 0.55];
-    const tip = [xx * span, rootY + (tall ? 0.04 : 0.3), zz * span];
-    const left = [middle[0] + wx * span * 0.19, middle[1] - 0.06, middle[2] + wz * span * 0.19];
-    const right = [middle[0] - wx * span * 0.19, middle[1] - 0.06, middle[2] - wz * span * 0.19];
-    triangle(base, middle, left, [0.69, 0.82, 0.6]);
-    triangle(base, right, middle, [0.61, 0.74, 0.53]);
-    triangle(middle, tip, left, [0.78, 0.91, 0.67]);
-    triangle(middle, right, tip, [0.72, 0.86, 0.6]);
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
-  g.computeVertexNormals();
-  return g;
-}
-
-/** Stout ancestral tree with irregular, layered conifer-like whorls. */
-function ancientTreeGeometry() {
-  const positions: number[] = [],
-    colors: number[] = [];
-  const triangle = (a: number[], b: number[], c: number[], shade: number[]) => {
-    positions.push(...a, ...b, ...c);
-    colors.push(...shade, ...shade, ...shade);
-  };
-  for (let i = 0; i < 5; i++) {
-    const a = (TAU * i) / 5,
-      b = (TAU * (i + 1)) / 5;
-    const p0 = [Math.cos(a) * 0.071, 0, Math.sin(a) * 0.071],
-      p1 = [Math.cos(b) * 0.071, 0, Math.sin(b) * 0.071];
-    const p2 = [Math.cos(a) * 0.035, 0.92, Math.sin(a) * 0.035],
-      p3 = [Math.cos(b) * 0.035, 0.92, Math.sin(b) * 0.035];
-    triangle(p0, p2, p1, [0.4, 0.3, 0.22]);
-    triangle(p1, p2, p3, [0.4, 0.3, 0.22]);
-  }
-  for (let tier = 0; tier < 3; tier++) {
-    const y = 0.46 + tier * 0.17,
-      r = 0.37 - tier * 0.082;
-    for (let i = 0; i < 7; i++) {
-      const a = (TAU * i) / 7 + tier * 0.6,
-        b = (TAU * (i + 1)) / 7 + tier * 0.6;
-      const p0 = [
-        Math.cos(a) * r * (0.86 + 0.19 * hash(i, tier)),
-        y - 0.04,
-        Math.sin(a) * r * (0.86 + 0.19 * hash(i, tier)),
-      ];
-      const p1 = [
-        Math.cos(b) * r * (0.86 + 0.19 * hash(i + 1, tier)),
-        y - 0.04,
-        Math.sin(b) * r * (0.86 + 0.19 * hash(i + 1, tier)),
-      ];
-      const apex = [0, y + 0.28, 0],
-        base = [0, y - 0.065, 0];
-      const shade = [0.7 + tier * 0.075, 0.82 + tier * 0.055, 0.59 + tier * 0.07];
-      triangle(p0, apex, p1, shade);
-      triangle(p0, p1, base, [0.51, 0.64, 0.43]);
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
-  g.computeVertexNormals();
-  return g;
-}
-
 interface Plant {
   x: number;
   z: number;
@@ -672,9 +579,9 @@ interface Plant {
 }
 function vegetation(site: LampSite, compact: boolean) {
   const group = new Group();
-  const trees = ancientTreeGeometry(),
-    ferns = fernGeometry(true),
-    low = fernGeometry(false);
+  const trees = whorledTreeGeometry(compact, true),
+    ferns = archedFernGeometry(compact, true),
+    low = archedFernGeometry(compact, false);
   const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.99, side: DoubleSide });
   const amount = compact ? (site === 0 ? 205 : 255) : site === 0 ? 550 : 790;
   const lowAmount = compact ? 380 : 920;
