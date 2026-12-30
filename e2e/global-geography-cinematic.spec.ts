@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  WRATH_IMPACT_CHECKPOINT,
+  wrathCollapseScenePhase,
+} from '../src/widgets/atlas-map/lib/local-wrath/timing';
 import { canvas, controlStageModule, openAtlas, scene } from './support/local-stage';
 
 test.describe.configure({ timeout: 180_000 });
@@ -370,8 +374,12 @@ for (const item of cases) {
         );
         // Mandatory visible local shots must actually be submitted, not just a
         // covered entry followed by the map when a slow GPU leaps in time.
-        for (const phase of [0.24, 0.36, 0.45, 0.55, 0.6]) {
-          expect(localPhases.some((actual) => Math.abs(actual - phase) < 0.001)).toBe(true);
+        for (const phase of [0.24, 0.36, WRATH_IMPACT_CHECKPOINT, 0.45, 0.55, 0.6]) {
+          // The fortress shader now receives its own destruction clock, not
+          // the actual camera/dragon clock. Assert its submitted corresponding
+          // value, including the mandatory nose-contact frame.
+          const mapped = wrathCollapseScenePhase(phase);
+          expect(localPhases.some((actual) => Math.abs(actual - mapped) < 0.001)).toBe(true);
         }
         const ratios = await waterRatios(
           page,

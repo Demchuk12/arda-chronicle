@@ -2,6 +2,7 @@ import type { WorldTransition } from '@entities/atlas';
 import { ease } from './atmosphere';
 import { localStageWindow, localSceneForTransition } from './local-mordor/transition';
 import { LAMPS_STORY_CHECKPOINTS } from './local-lamps/timing';
+import { WRATH_IMPACT_CHECKPOINT } from './local-wrath/timing';
 
 /** A long driver/main-thread stall is not an intentional jump in the story. Healthy frames
  * retain their real duration; only excess time above this gap is eligible for absorption. */
@@ -147,7 +148,9 @@ export function chapterCheckpoints(
           // The covered entry alone is not a visible reconstruction. Even a
           // severely stalled GPU must paint establishment, failure, contact,
           // and aftermath before returning to the continental scene.
-          ...(sceneId === 'wrath-local' ? [window.reveal, 0.36, 0.45, 0.55, window.departure] : []),
+          ...(sceneId === 'wrath-local'
+            ? [window.reveal, 0.36, WRATH_IMPACT_CHECKPOINT, 0.45, 0.55, window.departure]
+            : []),
           ...(sceneId === 'barad-dur-local'
             ? [window.reveal, 0.45, 0.6, 0.7, window.departure]
             : []),

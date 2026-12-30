@@ -5,6 +5,8 @@ import { createWrathDragon } from './dragon';
 import { createWrathAtmosphere, WRATH_FOG_COLOR, WRATH_FOG_DENSITY } from './atmosphere';
 import { wrathShot } from './camera';
 
+import { wrathCollapseScenePhase } from './timing';
+
 export function createWrathStage(compact: boolean) {
   return createLocalCinematicStage({
     name: 'arda-local-war-of-wrath-stage',
@@ -21,10 +23,11 @@ export function createWrathStage(compact: boolean) {
       const dragon = own(createWrathDragon(compact));
       const atmosphere = own(createWrathAtmosphere(compact, wrathHeight, environment.heightAt));
       return (phase, time, camera) => {
-        environment.update(phase, time);
-        fortress.update(phase, time);
+        const collapsePhase = wrathCollapseScenePhase(phase);
+        environment.update(collapsePhase, time);
+        fortress.update(collapsePhase, time);
         dragon.update(phase, time);
-        atmosphere.update(phase, time, camera);
+        atmosphere.update(collapsePhase, time, camera);
       };
     },
   });

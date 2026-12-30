@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TRANSITIONS } from '@entities/atlas';
 import { localSceneFor, localStageFrame, localStageWindow } from './local-mordor/transition';
 import { lampSiteAt, lampsInternalVeil, LAMPS_STORY_CHECKPOINTS } from './local-lamps/timing';
+import { WRATH_IMPACT_CHECKPOINT } from './local-wrath/timing';
 import {
   AmbientClock,
   archivePhase,
@@ -94,7 +95,7 @@ describe('cinematic timing', () => {
     if (event.to === 'remnants' || event.to === 'renewed') {
       const visible =
         event.to === 'remnants'
-          ? [window.reveal, 0.36, 0.45, 0.55, window.departure]
+          ? [window.reveal, 0.36, WRATH_IMPACT_CHECKPOINT, 0.45, 0.55, window.departure]
           : [window.reveal, 0.45, 0.6, 0.7, window.departure];
       for (const phase of visible) {
         const actual = sample();
