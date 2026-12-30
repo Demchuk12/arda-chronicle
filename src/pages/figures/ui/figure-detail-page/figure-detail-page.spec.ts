@@ -17,6 +17,7 @@ describe('figure journey links', () => {
     expect(query().map((p) => [p.get('journey'), p.get('stop'), p.get('t')])).toEqual([
       ['frodo-sam', 'frodo-bree', 'TA-3018'],
       ['aragorn-grey-company', 'aragorn-hornburg', 'TA-3019'],
+      ['three-hunters', 'hunters-parth-galen', 'TA-3019'],
     ]);
     expect(host.querySelector('.figure-journeys')?.textContent).toContain('Від зустрічі в Брі');
     fixture.componentRef.setInput('slug', 'luthien');

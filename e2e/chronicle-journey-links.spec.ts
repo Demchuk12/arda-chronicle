@@ -150,10 +150,10 @@ test('journey catalog search opens exact repeated visits and named anchors at th
   await expect(page).toHaveURL(/t=TA-3019/);
   await catalog.getByRole('button', { name: 'До списку подорожей' }).click();
   await search.fill('Mithrandir');
-  await expect(catalog.locator('.journey-hit')).toHaveCount(2);
+  await expect(catalog.locator('.journey-hit')).toHaveCount(3);
   await search.fill('no match');
   await expect(catalog.getByRole('status')).toContainText('Нічого не знайдено');
   await search.press('Escape');
   await expect(search).toHaveValue('');
-  await expect(catalog.locator('.journey-choice')).toHaveCount(8);
+  await expect(catalog.locator('.journey-choice')).toHaveCount(9);
 });

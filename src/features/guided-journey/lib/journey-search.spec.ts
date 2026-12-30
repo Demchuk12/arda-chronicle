@@ -40,6 +40,7 @@ describe('journey catalog search', () => {
     ).toEqual([
       ['frodo-sam', ['frodo-rivendell']],
       ['bilbo', ['bilbo-shire']],
+      ['three-hunters', ['hunters-fangorn']],
     ]);
     expect(searchGuidedJourneys('Мітрандір')).toEqual(results);
     expect(searchGuidedJourneys('Olorin')).toEqual(results);

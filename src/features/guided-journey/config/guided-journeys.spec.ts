@@ -46,7 +46,17 @@ describe('guided journeys', () => {
     expect(visits('event', 'event-pelargir-fleet')).toEqual([
       ['aragorn-grey-company', 'aragorn-pelargir', 'TA-3019'],
     ]);
-    for (const slug of ['morannon', 'hornburg', 'bywater-battle', 'unknown'])
+    expect(visits('battle', 'hornburg')).toEqual([
+      ['three-hunters', 'hunters-hornburg', 'TA-3019'],
+    ]);
+    expect(visits('event', 'event-breaking-fellowship')).toEqual([
+      ['frodo-sam', 'frodo-parth-galen', 'TA-3019'],
+      ['three-hunters', 'hunters-parth-galen', 'TA-3019'],
+    ]);
+    expect(visits('event', 'event-ent-march-isengard')).toEqual([
+      ['three-hunters', 'hunters-isengard', 'TA-3019'],
+    ]);
+    for (const slug of ['morannon', 'bywater-battle', 'unknown'])
       expect(visits('battle', slug)).toEqual([]);
     for (const slug of [
       'event-assaults-lorien',
@@ -80,7 +90,7 @@ describe('guided journeys', () => {
             ).toBe(true);
         }
       }
-    expect(total).toBe(17);
+    expect(total).toBe(20);
     const good = findGuidedJourney('bilbo')!.stops.find((s) => s.slug === 'bilbo-ravenhill')!;
     expect(journeyEpisodeReferences({ ...good, date: { era: 'TA', year: 3019 } })).toEqual([]);
   });
@@ -95,14 +105,17 @@ describe('guided journeys', () => {
     expect(entries('aragorn')).toEqual([
       ['frodo-sam', 'frodo-bree', 'TA-3018'],
       ['aragorn-grey-company', 'aragorn-hornburg', 'TA-3019'],
+      ['three-hunters', 'hunters-parth-galen', 'TA-3019'],
     ]);
     expect(entries('legolas')).toEqual([
       ['frodo-sam', 'frodo-rivendell', 'TA-3018'],
       ['aragorn-grey-company', 'aragorn-hornburg', 'TA-3019'],
+      ['three-hunters', 'hunters-parth-galen', 'TA-3019'],
     ]);
     expect(entries('gandalf')).toEqual([
       ['frodo-sam', 'frodo-rivendell', 'TA-3018'],
       ['bilbo', 'bilbo-shire', 'TA-2941'],
+      ['three-hunters', 'hunters-fangorn', 'TA-3019'],
     ]);
     expect(entries('merry')).toEqual([['frodo-sam', 'frodo-bucklebury-ferry', 'TA-3018']]);
     expect(entries('gollum')).toEqual([['frodo-sam', 'frodo-emyn-muil', 'TA-3019']]);
@@ -131,7 +144,7 @@ describe('guided journeys', () => {
         ).toBe(true);
       }
     }
-    expect(total).toBe(27);
+    expect(total).toBe(32);
   });
 
   it('finds repeated stops and attested via anchors without treating schematic bends as visits', () => {
@@ -179,6 +192,49 @@ describe('guided journeys', () => {
               ),
             ).toBe(true);
       }
+  });
+
+  it('keeps the Three Hunters on the west bank and records the documented Rohan itinerary', () => {
+    const route = findGuidedJourney('three-hunters')!;
+    expect(route.stops.map(({ placeSlug }) => placeSlug)).toEqual([
+      'parth-galen',
+      'fangorn',
+      'edoras',
+      'helms-deep',
+      'isengard',
+    ]);
+    expect(route.stops.map(({ dateLabel }) => dateLabel)).toEqual([
+      '26 лютого 3019',
+      '30 лютого – 1 березня 3019',
+      '2 березня 3019',
+      '3–4 березня 3019',
+      '5 березня 3019',
+    ]);
+    expect(
+      route.stops.every(
+        ({ date, sources }) =>
+          formatParam(date) === 'TA-3019' &&
+          sources.some(({ book }) => book === 'lotr-appendices') &&
+          sources.some(({ book }) => book === 'lotr-tt'),
+      ),
+    ).toBe(true);
+    expect(route.note).toContain('календаря Гобітанії');
+    expect(route.stops[1].note).toContain('не точне місце');
+    expect(route.stops[1].coords[0]).toBeLessThan(route.stops[0].coords[0]);
+    expect(route.stops[2].coords[1]).toBeGreaterThan(route.stops[1].coords[1]);
+    expect(route.stops[3].coords[0]).toBeLessThan(route.stops[2].coords[0]);
+    expect(route.stops[3].via).toBeUndefined();
+    const ford = route.stops[4].via![0];
+    expect(ford.coords).toBe(placeBySlug('fords-of-isen')!.coords);
+    expect(ford.certainty).toBe('attested');
+    expect(ford.coords[1]).toBeLessThan(route.stops[3].coords[1]);
+    expect(ford.coords[1]).toBeGreaterThan(route.stops[4].coords[1]);
+    expect(
+      journeysVisitingPlace('fords-of-isen').some(
+        (entry) => entry.journey === route && entry.kind === 'waypoint',
+      ),
+    ).toBe(true);
+    expect(journeysForFigure('merry').some((entry) => entry.journey === route)).toBe(false);
   });
 
   it('follows the Grey Company through the mountain pass, southern Gondor and upriver to Harlond', () => {
@@ -282,6 +338,7 @@ describe('guided journeys', () => {
       'fingolfin-ice',
       'tuor-gondolin',
       'aragorn-grey-company',
+      'three-hunters',
     ]);
     const slugs = GUIDED_JOURNEYS.flatMap(({ stops }) => stops.map(({ slug }) => slug));
     expect(new Set(slugs).size).toBe(slugs.length);

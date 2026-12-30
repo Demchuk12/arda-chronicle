@@ -175,7 +175,7 @@ test('Frodo route opens from atlas, follows real camera and dated route, and res
   const initialUrl = page.url();
   await launch(page).click();
   await expect(page).toHaveURL(/journey=list/);
-  await expect(panel(page).locator('.journey-choice')).toHaveCount(8);
+  await expect(panel(page).locator('.journey-choice')).toHaveCount(9);
   await panel(page)
     .getByRole('button', { name: /Шлях Фродо і Сема/ })
     .click();
@@ -573,7 +573,7 @@ for (const viewport of [
 test('figure pages link to documented episodes in each applicable journey', async ({ page }) => {
   await page.goto('/postati/aragorn');
   const region = page.getByRole('region', { name: 'Історичні подорожі' });
-  await expect(region.getByRole('link')).toHaveCount(2);
+  await expect(region.getByRole('link')).toHaveCount(3);
   await expect(region).toContainText('Від зустрічі в Брі');
   await region.getByRole('link', { name: /Шлях Фродо і Сема/ }).click();
   await selected(page, 'frodo-sam', 'frodo-bree', 'TA-3018', 6, 24);
@@ -582,4 +582,38 @@ test('figure pages link to documented episodes in each applicable journey', asyn
   await selected(page, 'aragorn-grey-company', 'aragorn-hornburg', 'TA-3019', 0, 9);
   await page.goto('/postati/elrond');
   await expect(region).toHaveCount(0);
+});
+
+test('Three Hunters catalog route follows the western pursuit and reaches Isengard on phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      return type === 'webgl2' ? null : Reflect.apply(original, this, [type, ...args]);
+    } as typeof original;
+  });
+  await page.goto('/?journey=list&t=TA-3019');
+  await panel(page).getByRole('searchbox', { name: 'Знайти подорож' }).fill('Трьох Мисливців');
+  await panel(page)
+    .getByRole('button', { name: /Похід Трьох Мисливців/ })
+    .click();
+  await selected(page, 'three-hunters', 'hunters-parth-galen', 'TA-3019', 0, 5);
+  await next(page).click();
+  await selected(page, 'three-hunters', 'hunters-fangorn', 'TA-3019', 1, 5);
+  await expect(panel(page)).toContainText('30 лютого');
+  await expect(panel(page)).toContainText('не точне місце');
+  await selectItinerary(page, 3);
+  await selected(page, 'three-hunters', 'hunters-hornburg', 'TA-3019', 3, 5);
+  await expect(panel(page).locator('.related-battles a')).toHaveAttribute(
+    'href',
+    '/bytvy/hornburg',
+  );
+  await next(page).click();
+  await selected(page, 'three-hunters', 'hunters-isengard', 'TA-3019', 4, 5);
+  await expect(page.locator('.guided-route-line').last()).toHaveAttribute('d', /L876 840L892 796$/);
+  await layout(page);
+  await page.reload();
+  await selected(page, 'three-hunters', 'hunters-isengard', 'TA-3019', 4, 5);
 });

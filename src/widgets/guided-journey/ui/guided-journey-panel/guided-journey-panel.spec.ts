@@ -17,7 +17,7 @@ describe('guided journey map key and leg disclosure', () => {
       input.dispatchEvent(new Event('input'));
       fixture.detectChanges();
     };
-    expect(host.querySelectorAll('.journey-choice')).toHaveLength(8);
+    expect(host.querySelectorAll('.journey-choice')).toHaveLength(9);
     query('Imladris');
     expect(host.querySelectorAll('.journey-choice')).toHaveLength(2);
     const hits = Array.from(host.querySelectorAll<HTMLButtonElement>('.journey-hit'));
@@ -32,7 +32,7 @@ describe('guided journey map key and leg disclosure', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
     expect(input.value).toBe('');
-    expect(host.querySelectorAll('.journey-choice')).toHaveLength(8);
+    expect(host.querySelectorAll('.journey-choice')).toHaveLength(9);
     query('Tarlang’s Neck');
     host.querySelector<HTMLButtonElement>('.journey-hit')!.click();
     expect(selected[1]).toEqual({
@@ -42,7 +42,7 @@ describe('guided journey map key and leg disclosure', () => {
     host.querySelector<HTMLButtonElement>('.search-reset')!.click();
     fixture.detectChanges();
     expect(input.value).toBe('');
-    expect(host.querySelectorAll('.journey-choice')).toHaveLength(8);
+    expect(host.querySelectorAll('.journey-choice')).toHaveLength(9);
     fixture.destroy();
   });
 
