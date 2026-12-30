@@ -87,6 +87,14 @@
             <h3 #stopTitle tabindex="-1" class="stop-title">{{ stop.title }}</h3>
           </div>
           <p class="stop-summary">{{ stop.summary }}</p>
+          @if (stopPlace(); as place) {
+            <a
+              class="ac-link journey-place-link stop-place-link"
+              [routerLink]="['/mistsia', place.slug]"
+              [queryParams]="place.params"
+              >Опис місця: {{ place.name }} →</a
+            >
+          }
           @for (leg of incomingLeg(); track leg.slug) {
             <details class="incoming-leg">
               <summary>
@@ -109,8 +117,18 @@
                       }
                       @if (waypoint.dateLabel) {
                         · {{ waypoint.dateLabel }}
+                      } @else if (waypoint.place) {
+                        · рік маршруту: {{ currentYear() }}
                       }
                     </span>
+                    @if (waypoint.place; as place) {
+                      <a
+                        class="ac-link journey-place-link waypoint-place-link"
+                        [routerLink]="['/mistsia', place.slug]"
+                        [queryParams]="place.params"
+                        >Опис місця: {{ place.name }} →</a
+                      >
+                    }
                     <ul class="waypoint-sources">
                       @for (source of waypoint.sources; track source) {
                         <li>{{ bookTitles[source.book] }} · {{ source.section }}</li>

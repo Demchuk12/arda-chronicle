@@ -80,3 +80,44 @@ test('battle article and related journey episode link back to each other', async
   await page.goto('/bytvy/morannon');
   await expect(page.getByRole('region', { name: 'Історичні подорожі' })).toHaveCount(0);
 });
+
+test('journey place links carry the visit year and return to the exact stop', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const placeLink = page.locator('.stop-place-link');
+  for (const [slug, year] of [
+    ['bilbo-rivendell', 2941],
+    ['bilbo-return-rivendell', 2942],
+  ]) {
+    await page.goto('/?journey=bilbo&stop=' + slug + '&t=TA-' + year);
+    await expect(placeLink).toHaveAttribute('href', '/mistsia/rivendell?t=TA-' + year);
+    await placeLink.click();
+    await expect(page).toHaveURL('/mistsia/rivendell?t=TA-' + year);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Рівендел');
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp('stop=' + slug));
+    await expect(page).toHaveURL(new RegExp('t=TA-' + year));
+    await expect(page.locator('.guided-stop[aria-current="step"]')).toHaveAttribute(
+      'data-guided-stop-slug',
+      slug,
+    );
+  }
+
+  await page.goto('/?journey=aragorn-grey-company&stop=aragorn-calembel&t=TA-3019');
+  await page.locator('.incoming-leg summary').click();
+  const via = page.locator('.waypoint-place-link');
+  await expect(via).toHaveAttribute('href', '/mistsia/tarlangs-neck?t=TA-3019');
+  await via.click();
+  await expect(page).toHaveURL('/mistsia/tarlangs-neck?t=TA-3019');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Шия Тарланґа');
+  await page.goBack();
+  await expect(page).toHaveURL(/stop=aragorn-calembel/);
+  await expect(page).toHaveURL(/t=TA-3019/);
+  await expect(page.locator('.guided-stop[aria-current="step"]')).toHaveAttribute(
+    'data-guided-stop-slug',
+    'aragorn-calembel',
+  );
+  await page.goto('/?journey=aragorn-grey-company&stop=aragorn-dunharrow&t=TA-3019');
+  await page.locator('.incoming-leg summary').click();
+  await expect(page.locator('[data-certainty=approximate]')).not.toHaveCount(0);
+  await expect(page.locator('.waypoint-place-link')).toHaveCount(0);
+});

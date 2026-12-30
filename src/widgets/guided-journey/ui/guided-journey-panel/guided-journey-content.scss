@@ -231,6 +231,7 @@
   }
 }
 
+.journey-place-link,
 .related-events a,
 .related-battles a {
   display: inline-flex;
@@ -244,4 +245,10 @@
 .related-events .reference-note {
   margin-block-end: 0.3rem;
   line-height: 1.42;
+}
+
+.journey-place-link {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
 }

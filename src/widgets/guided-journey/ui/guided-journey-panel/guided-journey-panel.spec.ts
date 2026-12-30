@@ -61,6 +61,79 @@ describe('guided journey map key and leg disclosure', () => {
     fixture.destroy();
   });
 
+  it('links each Rivendell visit to its own year without changing the stop heading', () => {
+    const fixture = TestBed.createComponent(GuidedJourneyPanel);
+    const journey = findGuidedJourney('bilbo')!;
+    fixture.componentRef.setInput('journey', journey);
+    const host: HTMLElement = fixture.nativeElement;
+    for (const [slug, year] of [
+      ['bilbo-rivendell', 2941],
+      ['bilbo-return-rivendell', 2942],
+    ]) {
+      const index = journey.stops.findIndex((stop) => stop.slug === slug);
+      fixture.componentRef.setInput('stopIndex', index);
+      fixture.detectChanges();
+      expect(host.querySelector('.stop-place-link')?.getAttribute('href')).toBe(
+        '/mistsia/rivendell?t=TA-' + year,
+      );
+      expect(host.querySelector('.stop-heading .date')?.textContent).toContain('Рівендел');
+      expect(host.querySelector('.stop-title')?.textContent).toBe(journey.stops[index].title);
+      expect(host.querySelector('.stop-place-link')?.textContent).toContain('Опис місця: Рівендел');
+    }
+    fixture.destroy();
+  });
+
+  it('links only existing named and attested waypoints, retaining the route caveat and date', () => {
+    const fixture = TestBed.createComponent(GuidedJourneyPanel);
+    const journey = findGuidedJourney('aragorn-grey-company')!;
+    const index = journey.stops.findIndex((stop) => stop.slug === 'aragorn-calembel');
+    const stop = journey.stops[index];
+    fixture.componentRef.setInput('journey', journey);
+    fixture.componentRef.setInput('stopIndex', index);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('.waypoint-place-link')?.getAttribute('href')).toBe(
+      '/mistsia/tarlangs-neck?t=TA-3019',
+    );
+    expect(host.querySelector('.waypoint-kind')?.textContent).toContain('9 березня 3019');
+    expect(host.querySelector('.waypoint-explainer')?.textContent).toContain(
+      'Координати реконструйовані',
+    );
+    const known = stop.via![0];
+    fixture.componentRef.setInput('journey', {
+      ...journey,
+      stops: [
+        {
+          ...stop,
+          placeSlug: 'unknown-stop',
+          via: [
+            known,
+            { ...known, certainty: 'approximate' },
+            { ...known, placeSlug: 'nonexistent-waypoint' },
+            { ...known, placeSlug: undefined },
+            { ...known, dateLabel: undefined },
+          ],
+        },
+      ],
+    });
+    fixture.componentRef.setInput('stopIndex', 0);
+    fixture.detectChanges();
+    expect(host.querySelector('.stop-place-link')).toBeNull();
+    const rows = Array.from(host.querySelectorAll('.waypoints > li'));
+    expect(
+      rows.map((row) => row.querySelector('.waypoint-place-link')?.getAttribute('href')),
+    ).toEqual([
+      '/mistsia/tarlangs-neck?t=TA-3019',
+      undefined,
+      undefined,
+      undefined,
+      '/mistsia/tarlangs-neck?t=TA-3019',
+    ]);
+    expect(rows[1].textContent).toContain('Умовний орієнтир');
+    expect(rows[4].textContent).toContain('рік маршруту:');
+    fixture.destroy();
+  });
+
   it('explains line progress rather than certainty and shows no disclosure at the first stop', () => {
     const fixture = TestBed.createComponent(GuidedJourneyPanel);
     fixture.componentRef.setInput('journey', findGuidedJourney('frodo-sam'));

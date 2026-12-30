@@ -18,7 +18,7 @@ import {
   journeyEpisodeReferences,
   type GuidedJourney,
 } from '@features/guided-journey';
-import { formatShort } from '@shared/lib';
+import { formatParam, formatShort, type ArdaDate } from '@shared/lib';
 import { BOOK_TITLES } from '@shared/model';
 
 @Component({
@@ -48,6 +48,10 @@ export class GuidedJourneyPanel {
   protected readonly journeys = GUIDED_JOURNEYS;
   protected readonly bookTitles = BOOK_TITLES;
   protected readonly currentStop = computed(() => this.journey()?.stops[this.stopIndex()]);
+  protected readonly stopPlace = computed(() => {
+    const stop = this.currentStop();
+    return stop ? this.placeLink(stop.placeSlug, stop.date) : undefined;
+  });
   protected readonly relatedBattles = computed(() => {
     const stop = this.currentStop();
     return stop ? journeyEpisodeReferences(stop).filter((entry) => entry.kind === 'battle') : [];
@@ -65,7 +69,20 @@ export class GuidedJourneyPanel {
   // previous step's potentially long bibliography without hiding playback.
   protected readonly incomingLeg = computed(() => {
     const stop = this.currentStop();
-    return stop?.via?.length ? [{ slug: stop.slug, waypoints: stop.via }] : [];
+    return stop?.via?.length
+      ? [
+          {
+            slug: stop.slug,
+            waypoints: stop.via.map((waypoint) => ({
+              ...waypoint,
+              place:
+                waypoint.certainty === 'attested'
+                  ? this.placeLink(waypoint.placeSlug, stop.date)
+                  : undefined,
+            })),
+          },
+        ]
+      : [];
   });
   protected readonly lastStop = computed(
     () => this.stopIndex() === (this.journey()?.stops.length ?? 0) - 1,
@@ -74,11 +91,11 @@ export class GuidedJourneyPanel {
     const stop = this.currentStop();
     return stop ? (stop.dateLabel ?? formatShort(stop.date)) : '';
   });
-  protected readonly stopLocation = computed(() => {
+  protected readonly currentYear = computed(() => {
     const stop = this.currentStop();
-    const place = stop ? placeBySlug(stop.placeSlug) : undefined;
-    return stop && place ? placeNameAt(place, stop.date).uk : '';
+    return stop ? formatShort(stop.date) : '';
   });
+  protected readonly stopLocation = computed(() => this.stopPlace()?.name ?? '');
   protected readonly playLabel = computed(() =>
     this.playing()
       ? 'Призупинити подорож'
@@ -114,6 +131,13 @@ export class GuidedJourneyPanel {
       },
       { injector: this.injector },
     );
+  }
+
+  private placeLink(slug: string | undefined, date: ArdaDate) {
+    const place = slug ? placeBySlug(slug) : undefined;
+    return place
+      ? { slug: place.slug, name: placeNameAt(place, date).uk, params: { t: formatParam(date) } }
+      : undefined;
   }
 
   private focusAfterRender(target: () => ElementRef<HTMLElement> | undefined): void {
