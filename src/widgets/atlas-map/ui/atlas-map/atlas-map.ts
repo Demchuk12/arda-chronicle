@@ -137,6 +137,7 @@ export class AtlasMap {
   private mapView: CameraKeyframe = { x: 1000, y: 700, span: 2000, tilt: 0 };
   private view: CameraKeyframe = this.mapView;
   readonly cameraRequest = input<CameraLink>();
+  readonly comparisonFocus = input<CameraLink>();
   private applyMapCamera?: (camera: CameraLink, force?: boolean) => void;
   private lastCameraRequest?: string;
 
@@ -448,7 +449,11 @@ export class AtlasMap {
     this.skip();
     if (this.planOpen()) this.togglePlan();
     const guided = this.noteGuidedInteraction();
-    this.fitEra?.();
+    const comparison = this.comparisonFocus();
+    // Reset both sides to the shared framing, even when the URL already
+    // contains that camera but the reader has panned or zoomed manually.
+    if (comparison) this.applyMapCamera?.(comparison, true);
+    else this.fitEra?.();
     if (!guided) this.viewReset.emit();
   }
 

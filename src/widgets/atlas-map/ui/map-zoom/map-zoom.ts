@@ -29,6 +29,7 @@ export class MapZoom {
   readonly styleChoice = input.required<MapStyle>();
   readonly reliefAvailable = input.required<boolean>();
   readonly exploreAvailable = input(false);
+  readonly comparisonActive = input(false);
   readonly layers = input.required<Readonly<Record<MapLayer, boolean>>>();
 
   readonly changeScale = output<number>();

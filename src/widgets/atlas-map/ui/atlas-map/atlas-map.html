@@ -452,6 +452,7 @@
       [reliefAvailable]="reliefAvailable()"
       [exploreAvailable]="exploreAvailable()"
       [layers]="layers()"
+      [comparisonActive]="!!comparisonFocus()"
       (changeScale)="zoomBy($event)"
       (resetRequested)="resetView()"
       (exploreRequested)="requestExplore()"

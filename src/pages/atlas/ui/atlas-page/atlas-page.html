@@ -22,6 +22,7 @@
     [guidedRoute]="guidedRoute()"
     [exploring]="exploring()"
     [cameraRequest]="cameraRequest()"
+    [comparisonFocus]="activeSnapshot()?.focus"
     (placeSelect)="togglePlace($event)"
     (viewReset)="clearPlace()"
     (cinematicChange)="setCinematic($event)"

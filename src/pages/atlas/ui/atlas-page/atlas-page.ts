@@ -478,8 +478,13 @@ export class AtlasPage {
 
   protected clearPlace(): void {
     this.pauseGuided();
-    // In a comparison, overview is a genuine manual reframe. Keep the
-    // selected pair and capture the new pose when the other side is opened.
+    // A comparison reset restores the canonical shared view, not an
+    // era-specific overview. Persist it without changing the selected side.
+    const focus = this.activeSnapshot()?.focus;
+    if (focus) {
+      this.update({ place: null, view: null, cam: encodeCameraLink(planCamera(focus)) ?? null });
+      return;
+    }
     this.update(
       this.snapshotPanelOpen() || this.guidedPanelOpen()
         ? { place: null, view: null }

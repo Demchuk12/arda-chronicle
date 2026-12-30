@@ -477,3 +477,44 @@ test('short 320×568 comparison sheet scrolls through all six presets and restor
     await expect(choices(page)).toHaveCount(6);
   }
 });
+
+test('comparison reset repeatedly restores one shared framing without changing the selected side', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type === 'webgl2') return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/?snapshot=downfall-numenor&side=after&t=SA-3320');
+  const reset = page.getByRole('button', { name: 'Початковий ракурс порівняння' });
+  await expect(reset).toBeVisible();
+  await expect.poll(() => params(page).get('cam')).toBe('100,745,3450');
+  await twoPaints(page);
+  const initial = await pose(page);
+
+  for (let i = 0; i < 2; i++) {
+    const moved = await panZoom(page);
+    expect(distance(moved, initial)).toBeGreaterThan(5);
+    await reset.click();
+    await waitPose(page, initial);
+    expect(params(page).get('cam')).toBe('100,745,3450');
+    expect(params(page).get('side')).toBe('after');
+    expect(params(page).get('t')).toBe('SA-3320');
+  }
+  await sides(page).first().click();
+  await expect.poll(() => params(page).get('side')).toBe('before');
+  await waitPose(page, initial);
+  await panel(page).getByRole('button', { name: 'Поділитися видом' }).click();
+  const link = await getShare(page);
+  expect(link.searchParams.get('side')).toBe('before');
+  expect(distance(link.searchParams.get('cam')!.split(',').map(Number), initial)).toBeLessThan(
+    0.035,
+  );
+  await page.getByRole('button', { name: 'Закрити посилання' }).click();
+  await panel(page).getByRole('button', { name: 'Закрити порівняння' }).click();
+  await expect(page.getByRole('button', { name: 'Огляд епохи' })).toBeVisible();
+});
