@@ -81,7 +81,12 @@ export function arrangeLabels(layer: SVGGElement, cartouche: HTMLElement) {
     return;
   });
   labels.forEach((label, i) => {
-    label.style.visibility = placements[i] ? '' : 'hidden';
-    label.setAttribute('transform', placements[i] ?? '');
+    // Pan frames often keep the same screen-relative offsets. Avoid thousands
+    // of redundant SVG attribute/style mutations, which also invalidate the
+    // browser's rendering state, while retaining a full collision pass.
+    const visibility = placements[i] ? '' : 'hidden';
+    const transform = placements[i] ?? '';
+    if (label.style.visibility !== visibility) label.style.visibility = visibility;
+    if (label.getAttribute('transform') !== transform) label.setAttribute('transform', transform);
   });
 }
