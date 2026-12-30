@@ -123,7 +123,7 @@ describe('guided journeys', () => {
   it('preserves the original itinerary URLs and adds the documented return corridors', () => {
     const frodo = findGuidedJourney('frodo-sam')!;
     const returning = journeyStopBySlug(frodo, 'frodo-bywater')!;
-    expect(frodo.stops).toHaveLength(22);
+    expect(frodo.stops).toHaveLength(24);
     expect(
       returning.via
         ?.filter(({ certainty }) => certainty === 'attested')
@@ -161,6 +161,10 @@ describe('guided journeys', () => {
     expect(journeyStopBySlug(frodo, 'frodo-bucklebury-ferry')?.dateLabel).toBe('25 вересня 3018');
     expect(journeyStopBySlug(frodo, 'frodo-barrow-downs')?.dateLabel).toBe('28 вересня 3018');
     expect(journeyStopBySlug(frodo, 'frodo-orodruin')?.dateLabel).toBe('25 березня 3019');
+    expect(journeyStopBySlug(frodo, 'frodo-henneth-annun')?.dateLabel).toBe('7 березня 3019');
+    expect(journeyStopBySlug(frodo, 'frodo-ithilien-crossroads')?.dateLabel).toBe(
+      '10 березня 3019',
+    );
     expect(journeyStopBySlug(frodo, 'frodo-black-gate')?.note).toContain('не проходять');
     expect(journeyStopBySlug(frodo, 'frodo-morgul')?.note).toContain('не входять');
     expect(frodo.stops.at(-1)?.placeSlug).toBe('bywater');

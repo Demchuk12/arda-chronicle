@@ -105,6 +105,9 @@ export const NAMES = {
     original: 'Glittering Caves',
     aliases: [{ uk: 'Аґларонд', original: 'Aglarond' }],
   },
+  'henneth-annun': { uk: 'Геннет-Аннун', original: 'Henneth Annûn' },
+  'ithilien-crossroads': { uk: 'Перехрестя Ітілієну', original: 'Cross-roads' },
+  morgulduin: { uk: 'Морґулдуїн', original: 'Morgulduin' },
   'emyn-arnen': { uk: 'Емін-Арнен', original: 'Emyn Arnen' },
   beleriand: { uk: 'Белеріанд', original: 'Beleriand' },
   menegroth: {

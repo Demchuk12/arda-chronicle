@@ -29,6 +29,13 @@ import {
   GONDOR_RIVER_LABELS,
   GONDOR_RIVERS,
 } from './southern-gondor';
+import {
+  ITHILIEN_JUNCTIONS,
+  ITHILIEN_RIVERS,
+  ITHILIEN_NORTH_ROAD,
+  ITHILIEN_RANGES,
+  ITHILIEN_LABELS,
+} from './ithilien';
 import { SPRING_FORESTS, SPRING_RIVERS } from './spring';
 import {
   MIRKWOOD_FORESTS,
@@ -231,6 +238,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
         'M1132 1188 Q1090 1178 1076 1196 T1040 1206',
     },
     GONDOR_CROSSINGS_ROAD,
+    ITHILIEN_NORTH_ROAD,
     ...HARROWDALE_ROADS,
     ...MIRKWOOD_ROADS,
     ...FOREST_WITNESS_PATHS,
@@ -241,7 +249,12 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     {
       id: 'harad-road',
       exists: [{ from: { era: 'SA', year: 3320 } }],
-      d: 'M1318 1106 Q1358 1188 1386 1274 T1422 1384 Q1444 1446 1422 1498 Q1416 1506 1413 1515',
+      d:
+        'M' +
+        ITHILIEN_JUNCTIONS.crossroads +
+        ' L' +
+        ITHILIEN_JUNCTIONS.southRoadRiver +
+        ' Q1344 970 1341 1001 Q1325 1040 1328 1073 Q1318 1092 1318 1106 Q1358 1188 1386 1274 T1422 1384 Q1444 1446 1422 1498 Q1416 1506 1413 1515',
     },
     {
       id: 'east-road',
@@ -271,7 +284,12 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     {
       id: 'gondor-road',
-      d: 'M1236 940 C1250 939 1268 958 1280 950 L1286 945.5 M1290 942.5 L1296 938 Q1304 932 1324 944 T1372 956',
+      d:
+        'M1236 940 C1250 939 1268 958 1280 950 L1286 945.5 M1290 942.5 L1296 938 Q1304 932 1324 941 Q1329 943 ' +
+        ITHILIEN_JUNCTIONS.crossroads +
+        ' Q1351 942 1359 945 L' +
+        ITHILIEN_JUNCTIONS.morgulBridge +
+        ' Q1368 955 1372 956',
       exists: span(at('SA', 3320)),
     },
   ],
@@ -343,6 +361,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     },
     ...MIRKWOOD_RIVERS,
     ...GONDOR_RIVERS,
+    ...ITHILIEN_RIVERS,
     // Unnamed Forlindon stream shown on Tolkien’s map at Forlond.
     {
       id: 'forlond-stream',
@@ -512,6 +531,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...BELERIAND_RANGES,
     ...WEST_RANGES,
     ...GONDOR_RANGES,
+    ...ITHILIEN_RANGES,
     ...MIRKWOOD_RANGES,
     {
       id: 'angmar',
@@ -831,6 +851,7 @@ export const ATLAS_GEOGRAPHY: Omit<Atlas, 'places' | 'battles'> = {
     ...SHIRE_EAST_LABELS,
     ...NORTHERN_LABELS,
     ...GONDOR_RIVER_LABELS,
+    ...ITHILIEN_LABELS,
     DEEPING_LABEL,
     SIRANNON_LABEL,
     ADORN_LABEL,

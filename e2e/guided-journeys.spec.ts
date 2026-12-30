@@ -179,7 +179,7 @@ test('Frodo route opens from atlas, follows real camera and dated route, and res
   await panel(page)
     .getByRole('button', { name: /Шлях Фродо і Сема/ })
     .click();
-  await selected(page, 'frodo-sam', 'frodo-shire', 'TA-3018', 0, 22);
+  await selected(page, 'frodo-sam', 'frodo-shire', 'TA-3018', 0, 24);
   await expect(panel(page).locator('.date')).toContainText('Гобітанія');
   await expect(prev(page)).toBeDisabled();
   await visibleMarker(page);
@@ -193,16 +193,16 @@ test('Frodo route opens from atlas, follows real camera and dated route, and res
   const firstView = await layer(page).getAttribute('transform');
   await marker(page).focus();
   await marker(page).press('ArrowRight');
-  await selected(page, 'frodo-sam', 'frodo-bucklebury-ferry', 'TA-3018', 1, 22);
+  await selected(page, 'frodo-sam', 'frodo-bucklebury-ferry', 'TA-3018', 1, 24);
   await expect(marker(page)).toBeFocused();
   await selectItinerary(page, 4);
-  await selected(page, 'frodo-sam', 'frodo-bombadil', 'TA-3018', 4, 22);
+  await selected(page, 'frodo-sam', 'frodo-bombadil', 'TA-3018', 4, 24);
   await visibleMarker(page);
   await capture(page, 'frodo-bombadil-desktop');
   await selectItinerary(page, 9);
-  await selected(page, 'frodo-sam', 'frodo-rivendell', 'TA-3018', 9, 22);
+  await selected(page, 'frodo-sam', 'frodo-rivendell', 'TA-3018', 9, 24);
   await next(page).click();
-  await selected(page, 'frodo-sam', 'frodo-redhorn', 'TA-3019', 10, 22);
+  await selected(page, 'frodo-sam', 'frodo-redhorn', 'TA-3019', 10, 24);
   await expect.poll(() => layer(page).getAttribute('transform')).not.toBe(firstView);
   await visibleMarker(page);
   await capture(page, 'frodo-redhorn-desktop');
@@ -212,11 +212,11 @@ test('Frodo route opens from atlas, follows real camera and dated route, and res
   await expect(panel(page)).toHaveCount(0);
   await expect(page.locator('.guided-route')).toHaveCount(0);
   await page.goForward();
-  await selected(page, 'frodo-sam', 'frodo-redhorn', 'TA-3019', 10, 22);
+  await selected(page, 'frodo-sam', 'frodo-redhorn', 'TA-3019', 10, 24);
   await expect(play(page)).toBeVisible();
   await sameRenderer(page, before, original);
   await page.reload();
-  await selected(page, 'frodo-sam', 'frodo-redhorn', 'TA-3019', 10, 22);
+  await selected(page, 'frodo-sam', 'frodo-redhorn', 'TA-3019', 10, 24);
   await expect(play(page)).toBeVisible();
   await expect(page.locator('.sheet.relief')).toBeVisible({ timeout: 60_000 });
   await close(page).click();

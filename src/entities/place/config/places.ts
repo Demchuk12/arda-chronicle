@@ -18,6 +18,7 @@ import { OUTER_WORLD_PLACES } from './outer-world';
 import { DISTANT_RANGES } from './distant-ranges';
 import { SHIRE_EAST_PLACES } from './shire-east';
 import { NOLDOR_EXILE_PLACES } from './noldor-exile';
+import { ITHILIEN_PLACES } from './ithilien';
 import { TUOR_JOURNEY_PLACES } from './tuor-journey';
 
 const at = (era: EraId, year: number): ArdaDate => ({ era, year });
@@ -577,7 +578,7 @@ export const PLACES: readonly PlaceEntry[] = [
     exists: span(at('SA', 3320), at('TA', 3019)),
     summary: 'Фортеця Мінас Ітіль, захоплена назґулами й перетворена на Вежу Чорного Чаклунства.',
     retelling:
-      'Колись прекрасне місто [[isildur|Ісілдура]], Мінас Ітіль впав під ударом назґулів у 2002 році Третьої епохи й став лігвом [[witch-king|Короля-чарівника]]. Звідси він викликав на поєдинок короля [[earnur|Еарнура]], а у 3019 році повів військо на [[minas-tirith|Мінас-Тіріт]]. Після перемоги король [[aragorn|Елессар]] наказав зруйнувати фортецю дощенту.',
+      'Колись прекрасне місто [[isildur|Ісілдура]], Мінас Ітіль впав під ударом назґулів у 2002 році Третьої епохи й став лігвом [[witch-king|Короля-чарівника]]. Звідси він викликав на поєдинок короля [[earnur|Еарнура]], а у 3019 році повів військо на [[minas-tirith|Мінас-Тіріт]]. Після перемоги король [[aragorn|Елессар]] наказав зруйнувати фортецю дощенту. Дорога від [[osgiliath|Осґіліата]] вела через [[ithilien-crossroads|Перехрестя Ітілієну]] й білий міст через [[morgulduin|Морґулдуїн]].',
     sources: [
       { book: 'lotr-tt', section: 'кн. IV, розд. 8 «Сходи Кіріт Унґолу»' },
       { book: 'lotr-appendices', section: 'Додаток Б (ДЕ 3320, 3429; ТЕ 2002)' },
@@ -1004,6 +1005,7 @@ export const PLACES: readonly PlaceEntry[] = [
   ...SHIRE_EAST_PLACES,
   ...NORTHERN_REALM_PLACES,
   ...SOUTHERN_GONDOR_PLACES,
+  ...ITHILIEN_PLACES,
   ...ROHAN_HIGHLAND_PLACES,
   ...HELM_HIGHLAND_PLACES,
   ...EREBOR_HIGHLAND_PLACES,

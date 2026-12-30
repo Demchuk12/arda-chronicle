@@ -35,7 +35,7 @@ REGIONS = [
         (42, "pelori-northern-spurs pelori-southern-spurs")]),
     ("muil", "TA-3019", 1040, 688, 304, 192, 2, [(24, "emyn-muil emyn-muil-east"), (26, "tol-brandir")]),
     ("gondor", "TA-3019", 672, 808, 608, 544, 2, [(80, "white"), (26, "belfalas-hills"), (18, "pinnath-gelin"), (14, "ciril-source")]),
-    ("mordor", "TA-3019", 1280, 608, 688, 672, 2, [(72, "ash shadow"), (56, "orodruin")]),
+    ("mordor", "TA-3019", 1280, 608, 688, 672, 2, [(72, "ash shadow"), (56, "orodruin"), (20, "emyn-arnen")]),
     ("north", "TA-3019", 1024, -96, 896, 416, 2, [
         (68, "grey"), (84, "erebor"), (34, "erebor-west-arm erebor-east-arm"), (40, "iron-hills"), (25, "emyn-duir")]),
     ("lindon", "TA-3019", 288, 128, 384, 688, 2, [(62, "blue blue-south"), (28, "emyn-uial")]),
