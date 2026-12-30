@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TRANSITIONS } from '@entities/atlas';
 import { localSceneFor, localStageFrame, localStageWindow } from './local-mordor/transition';
 import { lampSiteAt, lampsInternalVeil, LAMPS_STORY_CHECKPOINTS } from './local-lamps/timing';
+import { valinorLight } from './local-trees/atmosphere';
 import { WRATH_IMPACT_CHECKPOINT } from './local-wrath/timing';
 import {
   AmbientClock,
@@ -85,6 +86,22 @@ describe('cinematic timing', () => {
     expect(localStageFrame(enter, window).veil).toBeCloseTo(1);
     let now = 300_000;
     const sample = () => chapterPhase(timing, clock.advance((now += 100_000), checkpoints));
+    if (event.to === 'beleriand') {
+      const lights = [0.24, 0.46, 0.56, 0.65, 0.72].map((phase) => {
+        const actual = sample();
+        expect(actual).toBeCloseTo(phase);
+        expect(localStageFrame(actual, window)).toEqual({ local: true, veil: 0 });
+        return valinorLight(actual);
+      });
+      expect(lights[0]).toEqual({ silver: 1, gold: 1, shadow: 0, darkness: 0 });
+      expect(lights[1].shadow).toBeCloseTo(1);
+      expect(lights[2].silver).toBeLessThan(lights[2].gold);
+      expect(lights[3].silver).toBe(0);
+      expect(lights[3].gold).toBeGreaterThan(0);
+      expect(lights[4].silver).toBe(0);
+      expect(lights[4].gold).toBe(0);
+      expect(lights[4].darkness).toBe(1);
+    }
     if (event.to === 'numenor') {
       for (const phase of [0.24, 0.48, 0.72]) {
         const actual = sample();

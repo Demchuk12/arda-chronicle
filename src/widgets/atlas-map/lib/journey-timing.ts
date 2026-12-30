@@ -145,6 +145,9 @@ export function chapterCheckpoints(
           // The new island needs visible submerged, emerging, and dry-land
           // poses even when a slow GPU leaps through most of its chapter.
           ...(sceneId === 'numenor-rise-local' ? [window.reveal, 0.48, 0.72] : []),
+          // The two luminous crowns drain separately. Paint their mingled
+          // light, advancing shadow, fading crowns and extinguished state.
+          ...(sceneId === 'two-trees-local' ? [window.reveal, 0.46, 0.56, 0.65, 0.72] : []),
           // The covered entry alone is not a visible reconstruction. Even a
           // severely stalled GPU must paint establishment, failure, contact,
           // and aftermath before returning to the continental scene.

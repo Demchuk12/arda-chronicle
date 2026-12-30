@@ -28,7 +28,7 @@ async function forward(page: Page) {
   });
 }
 
-async function pauseFirstRevealedFrame(page: Page) {
+async function prepareLocalPicture(page: Page) {
   // If the optional scene is still compiling when the first map picture is
   // painted, pause with the genuine UI before its intentional deadline.
   const prepared = await page.waitForFunction(
@@ -55,6 +55,10 @@ async function pauseFirstRevealedFrame(page: Page) {
     });
     await resume(page).click();
   }
+}
+
+async function pauseFirstRevealedFrame(page: Page) {
+  await prepareLocalPicture(page);
   // One browser-frame observation is important on software GPUs: an independent
   // Playwright actionability wait can run after the entire visible local window.
   // This clicks the genuine pause control, without changing the application clock.
@@ -146,6 +150,152 @@ for (const [device, viewport] of [
       });
 
       expect(errors).toEqual([]);
+    },
+  );
+}
+
+interface TreeLight {
+  silver: number;
+  gold: number;
+  shadow: number;
+  darkness: number;
+}
+interface TreeFrame {
+  light: TreeLight;
+  covers: number[];
+}
+const treeBeats = [
+  ['mingled', { silver: 1, gold: 1, shadow: 0, darkness: 0 }],
+  ['shadow', { silver: 0.808704, gold: 0.981824, shadow: 1, darkness: 0.230073 }],
+  ['fading', { silver: 0.241664, gold: 0.529984, shadow: 1, darkness: 0.668191 }],
+  ['last-light', { silver: 0, gold: 0.068608, shadow: 0.95703125, darkness: 0.9702922 }],
+  ['extinguished', { silver: 0, gold: 0, shadow: 0.406738, darkness: 1 }],
+] as const;
+
+async function observeTreeLights(page: Page) {
+  await page.addInitScript((beats) => {
+    type State = Partial<TreeLight> & { cover?: number };
+    const frames: TreeFrame[] = [];
+    const pictures: Record<string, string> = {};
+    Object.assign(window, { __treeFrames: frames, __treePictures: pictures });
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
+      if (type === 'webgl2')
+        args[0] = { ...(args[0] as object | undefined), preserveDrawingBuffer: true };
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+    const gl = WebGL2RenderingContext.prototype;
+    const locations = new WeakMap<
+      WebGLUniformLocation,
+      { program: WebGLProgram; name: keyof State }
+    >();
+    const values = new WeakMap<WebGLProgram, State>();
+    const active = new WeakMap<WebGL2RenderingContext, WebGLProgram | null>();
+    const draws: State[] = [];
+    const getLocation = gl.getUniformLocation;
+    gl.getUniformLocation = function (program, name) {
+      const location = getLocation.call(this, program, name);
+      if (location && ['silver', 'gold', 'shadow', 'darkness', 'cover'].includes(name))
+        locations.set(location, { program, name: name as keyof State });
+      return location;
+    };
+    const useProgram = gl.useProgram;
+    gl.useProgram = function (program) {
+      useProgram.call(this, program);
+      active.set(this, program);
+    };
+    const uniform = gl.uniform1f;
+    gl.uniform1f = function (location, value) {
+      const field = location && locations.get(location);
+      if (field) {
+        const state = values.get(field.program) ?? {};
+        state[field.name] = value;
+        values.set(field.program, state);
+      }
+      return uniform.call(this, location, value);
+    };
+    const methods = gl as unknown as Record<string, (...args: unknown[]) => unknown>;
+    for (const name of [
+      'drawElements',
+      'drawArrays',
+      'drawElementsInstanced',
+      'drawArraysInstanced',
+    ]) {
+      const actual = methods[name];
+      methods[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+        const result = Reflect.apply(actual, this, args);
+        const program = active.get(this);
+        const state = program && values.get(program);
+        if (state) draws.push({ ...state });
+        return result;
+      };
+    }
+    const frame = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) =>
+      frame.call(window, (now) => {
+        draws.length = 0;
+        callback(now);
+        const surface = document.querySelector<HTMLCanvasElement>(
+          'canvas[data-cinematic-stage="two-trees-local"]',
+        );
+        if (!surface) return;
+        const light = draws.find(
+          (draw): draw is TreeLight =>
+            draw.silver !== undefined &&
+            draw.gold !== undefined &&
+            draw.shadow !== undefined &&
+            draw.darkness !== undefined,
+        );
+        if (!light) return;
+        const covers = draws.flatMap((draw) => (draw.cover === undefined ? [] : [draw.cover]));
+        frames.push({ light, covers });
+        if (!covers.every((cover) => cover < 0.001)) return;
+        for (const [name, target] of beats) {
+          if (
+            !pictures[name] &&
+            (Object.keys(target) as (keyof TreeLight)[]).every(
+              (key) => Math.abs(light[key] - target[key]) < 0.001,
+            )
+          )
+            pictures[name] = surface.toDataURL('image/png');
+        }
+      });
+  }, treeBeats);
+}
+
+for (const [device, viewport] of [
+  ['desktop', { width: 1100, height: 690 }],
+  ['portrait', { width: 390, height: 844 }],
+] as const) {
+  test(
+    'Both Trees visibly extinguish before the continental act on ' + device,
+    async ({ page }) => {
+      await observeTreeLights(page);
+      await openAtlas(page, STAGE, before, viewport);
+      await forward(page);
+      await prepareLocalPicture(page);
+      await expect(scene(page).getByText('Світ після згасання Дерев', { exact: true })).toBeVisible(
+        { timeout: 90_000 },
+      );
+      const { frames, pictures } = await page.evaluate(() => ({
+        frames: (window as unknown as { __treeFrames: TreeFrame[] }).__treeFrames,
+        pictures: (window as unknown as { __treePictures: Record<string, string> }).__treePictures,
+      }));
+      const { writeFile } = await import('node:fs/promises');
+      await writeFile(test.info().outputPath('light-trace.json'), JSON.stringify(frames));
+      for (const [name, picture] of Object.entries(pictures)) {
+        const body = Buffer.from(picture.split(',')[1], 'base64');
+        await writeFile(test.info().outputPath(name + '.png'), body);
+        await test.info().attach(name, { body, contentType: 'image/png' });
+      }
+      for (const [name] of treeBeats)
+        expect(pictures[name], 'missing actual uncovered light beat: ' + name).toBeDefined();
+      expect(pictures['mingled']).not.toBe(pictures['extinguished']);
+      await restore(page, after, 90_000);
     },
   );
 }
