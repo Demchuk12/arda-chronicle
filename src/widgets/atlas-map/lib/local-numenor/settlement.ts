@@ -12,9 +12,15 @@ import {
   Quaternion,
   SphereGeometry,
   Vector3,
+  Uint8BufferAttribute,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { chance } from '@shared/lib';
+import {
+  applyCinematicSurface,
+  createCinematicSurfaceTexture,
+  surfaceKind,
+} from '../cinematic-surface';
 
 type XYZ = readonly [number, number, number];
 type Tone = readonly [number, number, number];
@@ -111,6 +117,20 @@ class Masonry {
       colors[i * 3 + 2] = color[2] * tint;
     }
     g.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    // A byte per vertex keeps each original material type explicit after merging.
+    const kind =
+      color === TILE || color === BLUE
+        ? surfaceKind.tile
+        : color === GOLD || color === SILVER
+          ? surfaceKind.metal
+          : color === WOOD || color === DARKWOOD
+            ? surfaceKind.timber
+            : color === IVORY
+              ? surfaceKind.canvas
+              : color === VOID || color[1] > color[0]
+                ? surfaceKind.plain
+                : surfaceKind.stone;
+    g.setAttribute('surfaceKind', new Uint8BufferAttribute(new Uint8Array(n).fill(kind), 1));
     this.parts.push(g);
   }
   finish(material: MeshStandardMaterial, parent: Group, name: string) {
@@ -533,69 +553,14 @@ export function createNumenorSettlement(
     roughness: 0.79,
     metalness: 0.045,
   });
-  // Fine ashlar courses and weathered stone grain; world-coordinate geometry
-  // keeps the detailing coherent across different terraces and roof sizes.
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying vec3 vAshlar; varying vec3 vWallNormal;`,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        vAshlar=position; vWallNormal=normal;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying vec3 vAshlar; varying vec3 vWallNormal;
-        float grit(vec3 p){return fract(sin(dot(floor(p),vec3(127.1,311.7,74.7)))*43758.5453);}
-        float grain(vec3 p){
-          vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
-          return mix(mix(mix(grit(i),grit(i+vec3(1,0,0)),u.x),
-            mix(grit(i+vec3(0,1,0)),grit(i+vec3(1,1,0)),u.x),u.y),
-            mix(mix(grit(i+vec3(0,0,1)),grit(i+vec3(1,0,1)),u.x),
-            mix(grit(i+vec3(0,1,1)),grit(i+vec3(1,1,1)),u.x),u.y),u.z);}`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        vec3 wallNormal=abs(normalize(vWallNormal));
-        float broad=grain(vAshlar*.11),coarse=grain(vAshlar*.72),fine=grit(vAshlar*7.3);
-        float wall=1.-smoothstep(.14,.53,wallNormal.y);
-        // Stone has restrained chroma; red/blue roofs and timber retain their
-        // own grain rather than wearing ashlar mortar across every surface.
-        float red=diffuseColor.r-diffuseColor.g,blue=diffuseColor.b-diffuseColor.r;
-        float ceramic=max(smoothstep(.14,.27,red),smoothstep(.06,.18,blue));
-        float stone=(1.-ceramic)*smoothstep(.10,.23,diffuseColor.r);
-        float course=fract(vAshlar.y*.96+.058*broad);
-        float seam=1.-smoothstep(.021,.09,min(course,1.-course));
-        float along=wallNormal.x>wallNormal.z?vAshlar.z:vAshlar.x;
-        float row=floor(vAshlar.y*.96+.058*broad);
-        float joint=fract(along*.52+.5*mod(row,2.)+.07*coarse);
-        float mortar=1.-smoothstep(.018,.06,min(joint,1.-joint));
-        float block=grit(vec3(floor(along*.52+.5*mod(row,2.)),row,floor(vAshlar.x*.05+vAshlar.z*.04)));
-        float stoneGrain=(.84+.16*coarse+.08*fine)*(.86+.23*broad+.15*block);
-        diffuseColor.rgb*=mix(1.,stoneGrain*(1.-wall*(.17*seam+.11*mortar)),stone);
-        float tileRow=fract(vAshlar.y*1.72+(vAshlar.x+vAshlar.z)*.21);
-        float tileJoint=fract(along*1.31+.5*mod(floor(vAshlar.y*1.72),2.));
-        float tileSeam=(1.-smoothstep(.03,.13,min(tileRow,1.-tileRow)))+
-          .45*(1.-smoothstep(.02,.09,min(tileJoint,1.-tileJoint)));
-        diffuseColor.rgb*=mix(1.,(.81+.23*coarse+.09*fine)*(1.-.18*tileSeam),ceramic*(1.-wall*.55));
-        // Damp mottling is subtle and confined to the lowest faces.
-        float tide=1.-smoothstep(1.5,15.,vAshlar.y);
-        diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.83,.85),stone*tide*(.22+.37*broad));`,
-      );
-  };
-  material.customProgramCacheKey = () => 'arda-numenor-ashlar-v2-natural';
+  const texture = createCinematicSurfaceTexture();
+  applyCinematicSurface(material, texture, { kind: 'attribute', period: 7.5, course: 1.05 });
   const clothMaterial = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.89,
     metalness: 0,
   });
+  applyCinematicSurface(clothMaterial, texture, { kind: 'attribute', period: 5.0 });
   const roofs = [GOLD, GOLD, TILE, BLUE, TILE];
   const terraces = [
     [219, 247, 38],
@@ -917,6 +882,11 @@ export function createNumenorSettlement(
   // in the island's local coordinate system and settle under gravity (no
   // splash particles masquerading as masonry).
   const rubbleMaterial = new MeshStandardMaterial({ color: 0xa28e72, roughness: 0.92 });
+  applyCinematicSurface(rubbleMaterial, texture, {
+    kind: surfaceKind.stone,
+    period: 1.7,
+    vein: true,
+  });
   const rubbleGeometry = new DodecahedronGeometry(1, 0);
   const chipsPerTower = compact ? 10 : 16;
   const rubble = new InstancedMesh(rubbleGeometry, rubbleMaterial, failures.length * chipsPerTower);
@@ -1020,6 +990,7 @@ export function createNumenorSettlement(
       material.dispose();
       clothMaterial.dispose();
       rubbleMaterial.dispose();
+      texture.dispose();
       root.clear();
     },
   };

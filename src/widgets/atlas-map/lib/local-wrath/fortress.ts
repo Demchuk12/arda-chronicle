@@ -15,6 +15,11 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { chance } from '@shared/lib';
+import {
+  applyCinematicSurface,
+  createCinematicSurfaceTexture,
+  surfaceKind,
+} from '../cinematic-surface';
 
 type XYZ = readonly [number, number, number];
 type XY = readonly [number, number];
@@ -145,32 +150,19 @@ function stoneMaterial(phase: { value: number }) {
         '#include <common>',
         `#include <common>
         attribute vec2 furnace;
-        varying vec2 vFurnace; varying vec3 vMasonry; varying vec3 vStoneNormal;`,
+        varying vec2 vFurnace;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        vFurnace=furnace; vMasonry=position; vStoneNormal=normal;`,
+        vFurnace=furnace;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
         uniform float wrathPhase;
-        varying vec2 vFurnace; varying vec3 vMasonry; varying vec3 vStoneNormal;
-        float grain(vec3 p){return fract(sin(dot(floor(p),vec3(127.1,311.7,74.7)))*43758.5453);}`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        float macro=grain(vMasonry*.34),fine=grain(vMasonry*2.7);
-        float vertical=1.-smoothstep(.15,.65,abs(normalize(vStoneNormal).y));
-        float course=vMasonry.y*.21+.06*macro;
-        float joint=1.-smoothstep(.018,.080,abs(fract(course)-.04));
-        float lateral=vMasonry.x*.097+vMasonry.z*.123+mod(floor(course),2.)*.5;
-        float upright=1.-smoothstep(.018,.065,abs(fract(lateral)-.04));
-        float mortar=max(joint,upright*.71);
-        diffuseColor.rgb*=mix((.71+.24*macro+.19*fine)*(1.-vertical*mortar*.20),1.,step(.01,vFurnace.x));`,
+        varying vec2 vFurnace;`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -274,6 +266,14 @@ export function createWrathFortress(
   const rng = chance(587);
   const phase = { value: 0 };
   const material = stoneMaterial(phase);
+  const texture = createCinematicSurfaceTexture();
+  applyCinematicSurface(material, texture, {
+    kind: surfaceKind.stone,
+    period: 32,
+    course: 4.8,
+    vein: true,
+    mask: '1.-step(.01,vFurnace.x)',
+  });
   const geometries: BufferGeometry[] = [];
   const fragments: Fragment[] = [];
 
@@ -654,6 +654,11 @@ export function createWrathFortress(
     roughness: 0.93,
     metalness: 0.03,
   });
+  applyCinematicSurface(debrisMaterial, texture, {
+    kind: surfaceKind.stone,
+    period: 1.8,
+    vein: true,
+  });
   const count = compact ? 90 : 170;
   const rubble = new InstancedMesh(debrisGeometry, debrisMaterial, count);
   rubble.name = 'Loose masonry fragments';
@@ -733,6 +738,7 @@ export function createWrathFortress(
       for (const geometry of geometries) geometry.dispose();
       material.dispose();
       debrisMaterial.dispose();
+      texture.dispose();
       rubble.dispose();
       root.clear();
     },

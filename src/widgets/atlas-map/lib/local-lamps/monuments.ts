@@ -15,6 +15,11 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  applyCinematicSurface,
+  createCinematicSurfaceTexture,
+  surfaceKind,
+} from '../cinematic-surface';
 
 import { raiseLamp } from '../lamps';
 
@@ -156,6 +161,7 @@ export function createLampsMonuments(compact: boolean, height: SiteHeight) {
   const geometries: BufferGeometry[] = [];
   const materials: MeshStandardMaterial[] = [];
   const sides = compact ? 24 : 48;
+  const texture = createCinematicSurfaceTexture();
   const sites = ([0, 1] as const).map((site) => {
     const cold = site === 0;
     const shape = raiseLamp(cold ? 'illuin' : 'ormal');
@@ -184,6 +190,9 @@ export function createLampsMonuments(compact: boolean, height: SiteHeight) {
       emissiveIntensity: 5.2,
       roughness: 0.34,
     });
+    applyCinematicSurface(stone, texture, { kind: surfaceKind.stone, period: 65, vein: true });
+    applyCinematicSurface(detailing, texture, { kind: surfaceKind.metal, period: 39 });
+    applyCinematicSurface(dark, texture, { kind: surfaceKind.stone, period: 25, vein: true });
     materials.push(stone, detailing, dark, luminous);
     const add = (group: Group, geometry: BufferGeometry, material: MeshStandardMaterial) => {
       const mesh = new Mesh(geometry, material);
@@ -366,6 +375,7 @@ export function createLampsMonuments(compact: boolean, height: SiteHeight) {
     dispose() {
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());
+      texture.dispose();
       sites.forEach(({ rubble }) => rubble.dispose());
       root.clear();
     },

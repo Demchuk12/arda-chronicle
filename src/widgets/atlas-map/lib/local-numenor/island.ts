@@ -17,6 +17,7 @@ import {
   RGBAFormat,
   UnsignedByteType,
 } from 'three';
+import { applyCinematicSurface, surfaceKind } from '../cinematic-surface';
 
 const TAU = Math.PI * 2;
 const LIMIT = 770;
@@ -540,12 +541,16 @@ function broadTreeGeometry() {
   return geometry;
 }
 
-function makeGrove(compact: boolean) {
+function makeGrove(compact: boolean, texture: DataTexture) {
   const group = new Group();
   const broad = broadTreeGeometry();
   const fir = new ConeGeometry(1, 1.8, 5, 1);
   const broadMaterial = new MeshStandardMaterial({ roughness: 1, vertexColors: true });
   const firMaterial = new MeshStandardMaterial({ roughness: 1, flatShading: true });
+  // The island's existing mipmapped detail field also breaks up smooth crown
+  // silhouettes optically; no extra forest geometry or separate texture.
+  applyCinematicSurface(broadMaterial, texture, { kind: surfaceKind.foliage, period: 2.4 });
+  applyCinematicSurface(firMaterial, texture, { kind: surfaceKind.foliage, period: 2.4 });
   const amount = compact ? 450 : 1080;
   const broadMesh = new InstancedMesh(broad, broadMaterial, amount);
   const firMesh = new InstancedMesh(fir, firMaterial, amount);
@@ -623,7 +628,7 @@ export function createNumenorIsland(compact: boolean): {
   terrain.name = 'Five promontories with coast cliffs, fields and wooded valleys';
   terrain.receiveShadow = true;
   root.add(terrain);
-  const grove = makeGrove(compact);
+  const grove = makeGrove(compact, texture);
   root.add(grove.group);
   return {
     root,
