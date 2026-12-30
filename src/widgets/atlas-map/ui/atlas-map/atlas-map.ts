@@ -1,5 +1,6 @@
 import { riverChannel } from '../../lib/river-channel';
 import { arrangeLabels } from '../../lib/labels';
+import { nearestPlaceAtPointer } from '../../lib/place-hit-testing';
 import { mapReference } from '../../lib/map-reference';
 import { SceneCaptionComponent } from '../scene-caption/scene-caption';
 import { DEFAULT_LAYERS, MapZoom, type MapLayer, type MapStyle } from '../map-zoom/map-zoom';
@@ -1215,6 +1216,10 @@ export class AtlasMap {
       this.guidedKeyboardFocus = next;
       this.selectGuidedStop(next);
     }
+  }
+
+  protected selectPlaceAtPointer(event: MouseEvent, slug: string): void {
+    this.selectPlace(nearestPlaceAtPointer(this.layer().nativeElement, event, slug));
   }
 
   protected selectPlace(slug: string): void {

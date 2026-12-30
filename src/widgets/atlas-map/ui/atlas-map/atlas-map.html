@@ -283,7 +283,8 @@
             [attr.tabindex]="!hidden().has(place.slug) && !caption() && !guidedActive() ? 0 : -1"
             [attr.aria-hidden]="hidden().has(place.slug) || guidedActive() || null"
             [attr.aria-pressed]="place.slug === selected()"
-            (click)="selectPlace(place.slug)"
+            [attr.data-place-slug]="place.slug"
+            (click)="selectPlaceAtPointer($event, place.slug)"
             (keydown.enter)="selectPlace(place.slug)"
             (keydown.space)="$event.preventDefault(); selectPlace(place.slug)"
           >
