@@ -9,6 +9,7 @@ import {
   Object3D,
 } from 'three';
 import { ease, mix, random } from './timing';
+import { shoreline } from './shoreline';
 
 interface Boat {
   x: number;
@@ -26,20 +27,35 @@ const BOATS: readonly Boat[] = Array.from({ length: 16 }, (_, i) => ({
   delay: rng() * 0.085,
 }));
 
+/** Minimum centre x for the whole rotated hull to remain east of the
+ * western bank, including a small clearance for the moving water edge. */
+export function minimumWetBoatX(z: number, size: number, angle: number) {
+  let bound = -Infinity;
+  for (let u = -4; u <= 4; u++)
+    for (let v = -4; v <= 4; v++) {
+      // For a given z the most landward x is on the rectangle perimeter.
+      if (Math.abs(u) !== 4 && Math.abs(v) !== 4) continue;
+      const localX = (u / 4) * size * 0.215;
+      const localZ = (v / 4) * size * 0.5;
+      const dx = Math.cos(angle) * localX + Math.sin(angle) * localZ;
+      const dz = -Math.sin(angle) * localX + Math.cos(angle) * localZ;
+      bound = Math.max(bound, shoreline(z + dz) - dx + 2.5);
+    }
+  return bound;
+}
+
 export function retreatingBoat(index: number, phase: number) {
   const b = BOATS[index],
     t = ease(0.205 + b.delay, 0.72 + b.delay * 0.4, phase);
   // Stay outside the piles; follow the southern/northern shoreward routes.
   const side = b.north ? -1 : 1;
-  const x = mix(b.x, -244 + 10 * Math.sin(index), t);
   const z = mix(b.z, side * (185 + (index % 6) * 11), t) + side * Math.sin(t * Math.PI) * 19;
-  return {
-    x,
-    z,
-    t,
-    size: b.size,
-    angle: -Math.PI / 2 + (b.north ? -0.14 : 0.14) * Math.sin(t * Math.PI),
-  };
+  const angle = -Math.PI / 2 + (b.north ? -0.14 : 0.14) * Math.sin(t * Math.PI);
+  const intendedX = mix(b.x, -244 + 10 * Math.sin(index), t);
+  // Keep the existing evacuation choreography, correcting only where it
+  // would place the hull into the headland as it approaches the shore.
+  const x = intendedX < -190 ? Math.max(intendedX, minimumWetBoatX(z, b.size, angle)) : intendedX;
+  return { x, z, t, size: b.size, angle };
 }
 
 function hull() {

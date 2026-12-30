@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector2 } from 'three';
 import { FIRE_SITES } from './timing';
+import { shoreline } from './shoreline';
 
 /** Concentrate real mesh vertices where the town meets the impact wake. */
 function axis(extent: number, reach: number, near: number, far: number) {
@@ -17,17 +18,22 @@ export function lakeSurfaceGeometry(compact: boolean) {
   const xs = axis(1700, 330, compact ? 12 : 8, 65);
   const zs = axis(2000, 350, compact ? 12 : 8, 68);
   const positions: number[] = [],
+    shoreDistances: number[] = [],
     indices: number[] = [];
-  for (let j = 0; j < zs.length; j++)
+  for (let j = 0; j < zs.length; j++) {
+    const bank = shoreline(zs[j]);
     for (let i = 0; i < xs.length; i++) {
       positions.push(xs[i], 0, zs[j]);
+      shoreDistances.push(xs[i] - bank);
       if (j + 1 < zs.length && i + 1 < xs.length) {
         const n = j * xs.length + i;
         indices.push(n, n + xs.length, n + 1, n + 1, n + xs.length, n + xs.length + 1);
       }
     }
+  }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  g.setAttribute('shoreDistance', new Float32BufferAttribute(shoreDistances, 1));
   g.setIndex(indices);
   g.computeVertexNormals();
   return g;
@@ -35,6 +41,8 @@ export function lakeSurfaceGeometry(compact: boolean) {
 
 const vertex = `
 uniform float clock,wake,phase;
+attribute float shoreDistance;
+varying float vShoreDistance;
 varying vec3 world;
 varying vec3 ray;
 float swells(vec2 p) {
@@ -49,6 +57,7 @@ void main(){
  p.y+=swells(p.xz);
  p.y+=wake*3.1*sin((d-radius)*.23)*exp(-pow((d-radius)/18.,2.));
  world=p;
+ vShoreDistance=shoreDistance;
  ray=cameraPosition-p;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }
@@ -57,6 +66,7 @@ void main(){
 const fragment = `
 uniform float clock,wake,phase,heat[7];
 uniform vec2 sources[7];
+varying float vShoreDistance;
 varying vec3 world;
 varying vec3 ray;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -72,6 +82,9 @@ vec2 irregularSlope(vec2 p) {
  return vec2(mix(b-a,d-c,u.y),mix(c-a,d-b,u.x))*du;
 }
 void main(){
+ // The authored lake ends at the western bank, not at every terrain
+ // depression below the water plane. Keep isolated inland hollows dry.
+ if(vShoreDistance<0.) discard;
  vec2 p=world.xz;
  vec3 eye=normalize(ray);
  float distanceToEye=length(ray);
@@ -105,7 +118,7 @@ void main(){
  sky+=vec3(.014,.021,.030)*smoothstep(.33,.72,cloud);
  vec3 water=vec3(.008,.020,.035)*(1.-fresnel)+sky*fresnel;
  // Soft depth cues on the west shallows. The shore itself is real geometry.
- float shallows=exp(-pow((p.x+248.)/40.,2.))*smoothstep(.35,.72,noise(p*.025));
+ float shallows=exp(-pow(vShoreDistance/40.,2.))*smoothstep(-2.,4.,vShoreDistance)*smoothstep(.35,.72,noise(p*.025));
  water+=shallows*vec3(.009,.016,.014)*(1.-fresnel);
  vec3 moon=normalize(vec3(-.46,.25,-.84));
  float moonFacing=max(0.,dot(reflected,moon));

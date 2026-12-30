@@ -5,7 +5,7 @@ import { smaugShot } from './camera';
 import { breathAt, createSmaugDragon, dragonPosition } from './dragon';
 import { disasterState, FIRE_SITES, ignitionAt, LAKE_IMPACT } from './timing';
 import { createSmaugTown, townPlan } from './town';
-import { lakeSurfaceGeometry } from './surface';
+import { lakeSurfaceGeometry, lakeSurfaceMaterial } from './surface';
 import { shoreline, terrainHeight } from './environment';
 
 describe('Smaug and old Lake-town cinematic', () => {
@@ -177,6 +177,52 @@ describe('Smaug and old Lake-town cinematic', () => {
       expect(end.x).toBeLessThan(start.x);
       expect(Math.abs(retreatingBoat(i, 0.43).z)).toBeGreaterThan(133);
       expect(retreatingBoat(i, 0.43)).toEqual(retreatingBoat(i, 0.43));
+    }
+  });
+
+  it('keeps every yawed evacuation hull clear of the irregular western cape throughout the shot', () => {
+    let smallestClearance = Infinity;
+    for (let i = 0; i < 16; i++) {
+      for (let tick = 18; tick <= 80; tick++) {
+        const boat = retreatingBoat(i, tick / 100);
+        const cos = Math.cos(boat.angle);
+        const sin = Math.sin(boat.angle);
+        // Sample a conservative rectangle containing the entire boat outline,
+        // with more samples than the actual positioning constraint uses.
+        for (let u = -8; u <= 8; u++)
+          for (let v = -8; v <= 8; v++) {
+            const dx = (u / 8) * boat.size * 0.215;
+            const dz = (v / 8) * boat.size * 0.5;
+            const x = boat.x + cos * dx + sin * dz;
+            const z = boat.z - sin * dx + cos * dz;
+            smallestClearance = Math.min(smallestClearance, x - shoreline(z));
+          }
+      }
+    }
+    expect(smallestClearance).toBeGreaterThan(2.3);
+  });
+
+  it('maps lake-bed shading and wet coverage to the actual bank in both water meshes', () => {
+    // This real land hollow was visibly filled by the old infinite water
+    // plane despite being disconnected and 98 units west of the bank.
+    expect(terrainHeight(-370, -60)).toBeLessThan(-5);
+    expect(-370 - shoreline(-60)).toBeLessThan(-90);
+    const material = lakeSurfaceMaterial();
+    expect(material.fragmentShader).toContain('if(vShoreDistance<0.) discard;');
+    expect(material.fragmentShader).toContain('exp(-pow(vShoreDistance/40.,2.))');
+    material.dispose();
+    for (const compact of [false, true]) {
+      const geometry = lakeSurfaceGeometry(compact);
+      const position = geometry.getAttribute('position');
+      const shoreDistance = geometry.getAttribute('shoreDistance');
+      expect(shoreDistance.count).toBe(position.count);
+      for (let i = 0; i < position.count; i += 13) {
+        expect(shoreDistance.getX(i)).toBeCloseTo(
+          position.getX(i) - shoreline(position.getZ(i)),
+          3,
+        );
+      }
+      geometry.dispose();
     }
   });
 
