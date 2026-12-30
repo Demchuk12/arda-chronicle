@@ -14,3 +14,5 @@ export {
   journeyEpisodeReferences,
   journeysForChronicleEntry,
 } from './config/guided-journeys';
+
+export { searchGuidedJourneys } from './lib/journey-search';

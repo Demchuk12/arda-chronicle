@@ -121,3 +121,39 @@ test('journey place links carry the visit year and return to the exact stop', as
   await expect(page.locator('[data-certainty=approximate]')).not.toHaveCount(0);
   await expect(page.locator('.waypoint-place-link')).toHaveCount(0);
 });
+
+test('journey catalog search opens exact repeated visits and named anchors at the correct year', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?journey=list&t=TA-3019');
+  const catalog = page.locator('#guided-journey-panel');
+  const search = catalog.getByRole('searchbox', { name: 'Знайти подорож' });
+  await search.fill('Imladris');
+  await expect(catalog.locator('.journey-choice')).toHaveCount(2);
+  await expect(catalog.locator('.journey-hit')).toHaveCount(4);
+  const secondVisit = catalog.getByRole('button', { name: /Зупинка 10: Рівендел.*2942/ });
+  await secondVisit.press('Enter');
+  await expect(page).toHaveURL(/journey=bilbo/);
+  await expect(page).toHaveURL(/stop=bilbo-return-rivendell/);
+  await expect(page).toHaveURL(/t=TA-2942/);
+  await expect(page.locator('.guided-stop[aria-current="step"]')).toHaveAttribute(
+    'data-guided-stop-slug',
+    'bilbo-return-rivendell',
+  );
+  await catalog.getByRole('button', { name: 'До списку подорожей' }).click();
+  await expect(search).toHaveValue('Imladris');
+  await search.fill('Tarlang’s Neck');
+  await catalog.getByRole('button', { name: /Проміжний орієнтир: Шия Тарланґа/ }).click();
+  await expect(page).toHaveURL(/journey=aragorn-grey-company/);
+  await expect(page).toHaveURL(/stop=aragorn-calembel/);
+  await expect(page).toHaveURL(/t=TA-3019/);
+  await catalog.getByRole('button', { name: 'До списку подорожей' }).click();
+  await search.fill('Mithrandir');
+  await expect(catalog.locator('.journey-hit')).toHaveCount(2);
+  await search.fill('no match');
+  await expect(catalog.getByRole('status')).toContainText('Нічого не знайдено');
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(catalog.locator('.journey-choice')).toHaveCount(8);
+});

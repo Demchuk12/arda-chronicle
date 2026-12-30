@@ -7,6 +7,45 @@ import { GuidedJourneyPanel } from './guided-journey-panel';
 
 describe('guided journey map key and leg disclosure', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+  it('filters the catalog, emits an exact visit, and supports clearing an empty result', () => {
+    const fixture = TestBed.createComponent(GuidedJourneyPanel);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const input = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const query = (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    expect(host.querySelectorAll('.journey-choice')).toHaveLength(8);
+    query('Imladris');
+    expect(host.querySelectorAll('.journey-choice')).toHaveLength(2);
+    const hits = Array.from(host.querySelectorAll<HTMLButtonElement>('.journey-hit'));
+    expect(hits).toHaveLength(4);
+    const selected: { journeySlug: string; stopSlug: string }[] = [];
+    fixture.componentInstance.journeyEntrySelected.subscribe((entry) => selected.push(entry));
+    hits.find((hit) => hit.textContent?.includes('2942'))!.click();
+    expect(selected).toEqual([{ journeySlug: 'bilbo', stopSlug: 'bilbo-return-rivendell' }]);
+    query('no results please');
+    expect(host.querySelectorAll('.journey-choice')).toHaveLength(0);
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('Нічого не знайдено');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(input.value).toBe('');
+    expect(host.querySelectorAll('.journey-choice')).toHaveLength(8);
+    query('Tarlang’s Neck');
+    host.querySelector<HTMLButtonElement>('.journey-hit')!.click();
+    expect(selected[1]).toEqual({
+      journeySlug: 'aragorn-grey-company',
+      stopSlug: 'aragorn-calembel',
+    });
+    host.querySelector<HTMLButtonElement>('.search-reset')!.click();
+    fixture.detectChanges();
+    expect(input.value).toBe('');
+    expect(host.querySelectorAll('.journey-choice')).toHaveLength(8);
+    fixture.destroy();
+  });
+
   it('offers the exact battle article only during its related episode', () => {
     const f = TestBed.createComponent(GuidedJourneyPanel);
     f.componentRef.setInput('journey', findGuidedJourney('bilbo'));

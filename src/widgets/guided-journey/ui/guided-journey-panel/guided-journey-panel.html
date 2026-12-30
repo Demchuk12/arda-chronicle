@@ -239,8 +239,35 @@
     </header>
     <div #scroller class="scroll-area list-scroll">
       <p class="list-intro">Історії Середзем'я на мапі: від місця до місця, від події до події.</p>
+      <div class="journey-search">
+        <label for="journey-search">Знайти подорож</label>
+        <div class="journey-search-controls">
+          <input
+            #journeySearch
+            type="search"
+            id="journey-search"
+            [value]="searchQuery()"
+            placeholder="Постать, назва або місце"
+            (input)="setSearch($event)"
+            (keydown.escape)="handleSearchEscape($event)"
+          />
+          @if (searchQuery()) {
+            <button type="button" class="search-reset" (click)="clearSearch()">Очистити</button>
+          }
+        </div>
+        <p class="journey-search-status" role="status">
+          @if (searchActive()) {
+            @if (catalogResults().length) {
+              Знайдено подорожей: {{ catalogResults().length }}
+            } @else {
+              Нічого не знайдено. Спробуйте іншу назву або місце.
+            }
+          }
+        </p>
+      </div>
       <ul class="journey-list">
-        @for (item of journeys; track item.slug) {
+        @for (result of catalogResults(); track result.journey.slug) {
+          @let item = result.journey;
           <li>
             <button type="button" class="journey-choice" (click)="selectJourney(item.slug)">
               <span class="choice-text">
@@ -250,6 +277,22 @@
               </span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
             </button>
+            @if (result.hits.length) {
+              <ul class="journey-search-hits" [attr.aria-label]="'Збіги: ' + item.title">
+                @for (hit of result.hits; track hit.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="journey-hit"
+                      (click)="selectJourneyEntry(item.slug, hit.stopSlug)"
+                    >
+                      <strong>{{ hit.title }}</strong>
+                      <span>{{ hit.detail }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
           </li>
         }
       </ul>

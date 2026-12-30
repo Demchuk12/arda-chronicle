@@ -8,14 +8,15 @@ import {
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ERA_ENTRIES } from '@entities/era';
-import { placeBySlug, placeNameAt } from '@entities/place';
+import { normalizePlaceName, placeBySlug, placeNameAt } from '@entities/place';
 import {
-  GUIDED_JOURNEYS,
   journeyEpisodeReferences,
+  searchGuidedJourneys,
   type GuidedJourney,
 } from '@features/guided-journey';
 import { formatParam, formatShort, type ArdaDate } from '@shared/lib';
@@ -28,6 +29,7 @@ import { BOOK_TITLES } from '@shared/model';
   styleUrls: [
     './guided-journey-panel.scss',
     './guided-journey-content.scss',
+    './guided-journey-search.scss',
     './guided-route-disclosure.scss',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,13 +41,16 @@ export class GuidedJourneyPanel {
   readonly overview = input(false);
 
   readonly journeySelected = output<string>();
+  readonly journeyEntrySelected = output<{ journeySlug: string; stopSlug: string }>();
   readonly stopSelected = output<number>();
   readonly playbackToggle = output<void>();
   readonly overviewToggle = output<void>();
   readonly closed = output<void>();
   readonly backToList = output<void>();
 
-  protected readonly journeys = GUIDED_JOURNEYS;
+  protected readonly searchQuery = signal('');
+  protected readonly searchActive = computed(() => !!normalizePlaceName(this.searchQuery()));
+  protected readonly catalogResults = computed(() => searchGuidedJourneys(this.searchQuery()));
   protected readonly bookTitles = BOOK_TITLES;
   protected readonly currentStop = computed(() => this.journey()?.stops[this.stopIndex()]);
   protected readonly stopPlace = computed(() => {
@@ -106,9 +111,31 @@ export class GuidedJourneyPanel {
 
   private readonly injector = inject(Injector);
   private readonly title = viewChild<ElementRef<HTMLElement>>('panelTitle');
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('journeySearch');
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly panelScroller = viewChild<ElementRef<HTMLElement>>('panelScroller');
   private readonly stopTitle = viewChild<ElementRef<HTMLElement>>('stopTitle');
+
+  protected setSearch(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  protected clearSearch(): void {
+    this.searchQuery.set('');
+    this.searchInput()?.nativeElement.focus();
+  }
+
+  protected handleSearchEscape(event: Event): void {
+    if (!this.searchQuery()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.clearSearch();
+  }
+
+  protected selectJourneyEntry(journeySlug: string, stopSlug: string): void {
+    this.journeyEntrySelected.emit({ journeySlug, stopSlug });
+    this.focusAfterRender(this.title);
+  }
 
   protected selectJourney(slug: string): void {
     this.journeySelected.emit(slug);

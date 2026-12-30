@@ -141,6 +141,7 @@
       [playing]="guidedPlaying()"
       [overview]="guidedOverview()"
       (journeySelected)="chooseJourney($event)"
+      (journeyEntrySelected)="chooseJourney($event.journeySlug, $event.stopSlug)"
       (stopSelected)="goToGuidedStop($event)"
       (playbackToggle)="toggleGuidedPlayback()"
       (overviewToggle)="toggleGuidedOverview()"

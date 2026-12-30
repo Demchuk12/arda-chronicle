@@ -508,9 +508,11 @@ export class AtlasPage {
     );
   }
 
-  protected chooseJourney(slug: string): void {
+  protected chooseJourney(slug: string, stopSlug?: string): void {
     const journey = findGuidedJourney(slug);
-    const stop = journey?.stops[0];
+    const stop = stopSlug
+      ? journey?.stops.find((item) => item.slug === stopSlug)
+      : journey?.stops[0];
     if (!journey || !stop) return;
     this.pauseGuided();
     this.preview.set(undefined);
