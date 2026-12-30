@@ -124,6 +124,24 @@
           @if (stop.note) {
             <p class="source-note">{{ stop.note }}</p>
           }
+          @if (relatedEvents().length) {
+            <div class="related-events">
+              <h4>Пов’язані події</h4>
+              <ul>
+                @for (event of relatedEvents(); track event.slug) {
+                  <li>
+                    <a
+                      class="ac-link"
+                      [routerLink]="['/epokhy', event.eraSlug]"
+                      [fragment]="event.slug"
+                      >У хроніці: {{ event.title }} →</a
+                    >
+                    <div class="reference-note">{{ event.note }}</div>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
           @if (relatedBattles().length) {
             <div class="related-battles">
               <h4>Пов’язані битви</h4>

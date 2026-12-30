@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ERA_ENTRIES } from '@entities/era';
 import { placeBySlug, placeNameAt } from '@entities/place';
 import {
   GUIDED_JOURNEYS,
@@ -50,6 +51,15 @@ export class GuidedJourneyPanel {
   protected readonly relatedBattles = computed(() => {
     const stop = this.currentStop();
     return stop ? journeyEpisodeReferences(stop).filter((entry) => entry.kind === 'battle') : [];
+  });
+  protected readonly relatedEvents = computed(() => {
+    const stop = this.currentStop();
+    if (!stop) return [];
+    return journeyEpisodeReferences(stop).flatMap((entry) => {
+      if (entry.kind !== 'event') return [];
+      const era = ERA_ENTRIES.find((item) => item.keyEvents.includes(entry.slug));
+      return era ? [{ ...entry, eraSlug: era.slug }] : [];
+    });
   });
   // Track the disclosure by stop slug: moving to another episode closes the
   // previous step's potentially long bibliography without hiding playback.

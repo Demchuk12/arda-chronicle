@@ -46,7 +46,14 @@
         </p>
         <ol class="timeline">
           @for (entry of events(); track entry.event.slug) {
-            <li class="timeline-entry" [id]="entry.event.slug">
+            <li
+              #eventEntry
+              class="timeline-entry"
+              [id]="entry.event.slug"
+              [class.fragment-target]="entry.event.slug === fragment()"
+              tabindex="-1"
+              [attr.aria-label]="entry.event.name.uk"
+            >
               <div class="timeline-date">
                 <span>{{ formatShort(entry.event.date) }}</span>
                 @if (entry.event.endDate; as endDate) {

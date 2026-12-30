@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  viewChildren,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ERA_ENTRIES, eraEntryBySlug } from '@entities/era';
 import { battleBySlug } from '@entities/battle';
 import { eventBySlug } from '@entities/event';
@@ -18,6 +28,12 @@ import { chronicleMapTarget } from '@widgets/route-map';
 })
 export class EraDetailPage {
   readonly slug = input.required<string>();
+
+  private readonly route = inject(ActivatedRoute);
+  protected readonly fragment = toSignal(this.route.fragment, {
+    initialValue: this.route.snapshot.fragment,
+  });
+  private readonly eventEntries = viewChildren<ElementRef<HTMLElement>>('eventEntry');
 
   protected readonly allEras = ERA_ENTRIES;
   protected readonly bookTitles = BOOK_TITLES;
@@ -65,5 +81,15 @@ export class EraDetailPage {
 
   constructor() {
     nameTab(() => this.era()?.name.uk);
+    // The reading page uses its own scrolling container and is lazy-loaded.
+    // Wait for the actual timeline rows instead of scrolling the window on navigation.
+    afterRenderEffect(() => {
+      const fragment = this.fragment();
+      const entries = this.eventEntries();
+      const row = entries.find((entry) => entry.nativeElement.id === fragment)?.nativeElement;
+      if (!row) return;
+      row.scrollIntoView?.({ block: 'start', inline: 'nearest', behavior: 'instant' });
+      row.focus({ preventScroll: true });
+    });
   }
 }

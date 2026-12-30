@@ -22,6 +22,45 @@ describe('guided journey map key and leg disclosure', () => {
     f.destroy();
   });
 
+  it('offers only the chronicle rows genuinely related to the current episode', () => {
+    const fixture = TestBed.createComponent(GuidedJourneyPanel);
+    const journey = findGuidedJourney('bilbo')!;
+    fixture.componentRef.setInput('journey', journey);
+    fixture.componentRef.setInput('stopIndex', 7);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const links = Array.from(host.querySelectorAll('.related-events a'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/epokhy/third-age#event-quest-of-erebor',
+      '/epokhy/third-age#event-smaug-esgaroth',
+    ]);
+    expect(host.querySelector('.related-events')?.textContent).toContain(
+      'сам Більбо був біля Еребору',
+    );
+    fixture.componentRef.setInput('stopIndex', 8);
+    fixture.detectChanges();
+    expect(host.querySelector('.related-events')).toBeNull();
+    expect(host.querySelector('.related-battles a')?.getAttribute('href')).toBe(
+      '/bytvy/five-armies',
+    );
+    for (const [route, stop] of [
+      ['feanor-exile', 'feanor-alqualonde'],
+      ['fingolfin-ice', 'fingolfin-alqualonde'],
+    ]) {
+      const next = findGuidedJourney(route)!;
+      fixture.componentRef.setInput('journey', next);
+      fixture.componentRef.setInput(
+        'stopIndex',
+        next.stops.findIndex(({ slug }) => slug === stop),
+      );
+      fixture.detectChanges();
+      expect(host.querySelector('.related-events a')?.getAttribute('href')).toBe(
+        '/epokhy/years-of-the-trees#event-kinslaying',
+      );
+    }
+    fixture.destroy();
+  });
+
   it('explains line progress rather than certainty and shows no disclosure at the first stop', () => {
     const fixture = TestBed.createComponent(GuidedJourneyPanel);
     fixture.componentRef.setInput('journey', findGuidedJourney('frodo-sam'));

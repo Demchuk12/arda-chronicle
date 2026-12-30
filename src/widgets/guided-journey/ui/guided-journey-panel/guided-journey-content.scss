@@ -29,6 +29,7 @@
 }
 
 .sources,
+.related-events,
 .related-battles {
   border-block-start: 1px solid var(--ac-divider, var(--ac-rule));
   padding-block-start: 0.5rem;
@@ -230,6 +231,7 @@
   }
 }
 
+.related-events a,
 .related-battles a {
   display: inline-flex;
   align-items: center;
@@ -237,4 +239,9 @@
   color: var(--ac-cinnabar);
   text-decoration: underline;
   text-underline-offset: 0.14em;
+}
+
+.related-events .reference-note {
+  margin-block-end: 0.3rem;
+  line-height: 1.42;
 }

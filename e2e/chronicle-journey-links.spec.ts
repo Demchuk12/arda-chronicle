@@ -26,11 +26,38 @@ test('event timeline opens the narrated episode rather than a same-place episode
     'data-guided-stop-slug',
     'bilbo-erebor',
   );
+  await page
+    .locator('.related-events')
+    .getByRole('link', { name: /У хроніці:.*Смоґ/ })
+    .click();
+  await expect(page).toHaveURL(/\/epokhy\/third-age#event-smaug-esgaroth$/);
+  await expect(attack).toBeFocused();
+  await expect(attack.getByRole('heading')).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL(/journey=bilbo/);
+  await expect(page).toHaveURL(/stop=bilbo-erebor/);
+  await expect(page).toHaveURL(/t=TA-2941/);
+  await expect(page.locator('.guided-stop[aria-current="step"]')).toHaveAttribute(
+    'data-guided-stop-slug',
+    'bilbo-erebor',
+  );
   await page.goto('/epokhy/years-of-the-trees');
   const k = page.locator('#event-kinslaying .event-journeys');
   await expect(k.getByRole('link')).toHaveCount(2);
   await k.getByRole('link', { name: /Фінґолфін через Гелкараксе/ }).click();
   await expect(page).toHaveURL(/stop=fingolfin-alqualonde/);
+  await expect(page).toHaveURL(/t=YT-1495/);
+  const row = page.locator('#event-kinslaying');
+  await page.locator('.related-events a').click();
+  await expect(page).toHaveURL(/\/epokhy\/years-of-the-trees#event-kinslaying$/);
+  await expect(row).toBeFocused();
+  await expect(row.getByRole('heading')).toBeInViewport();
+  await k.getByRole('link', { name: /Феанор/ }).click();
+  await expect(page).toHaveURL(/stop=feanor-alqualonde/);
+  await page.locator('.related-events a').click();
+  await expect(row).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(/stop=feanor-alqualonde/);
   await expect(page).toHaveURL(/t=YT-1495/);
 });
 
