@@ -56,8 +56,12 @@ describe('FreeFlightControls', () => {
     fixture.detectChanges();
     expect(host.querySelector('.city-button')).toBeNull();
     fixture.componentRef.setInput('landmark', 'Мінас-Тіріт');
+    fixture.componentRef.setInput('landmarkGuide', '≈ 30 од. карти · праворуч');
     fixture.detectChanges();
     expect(host.querySelector('.landmark')?.textContent).toContain('Мінас-Тіріт');
+    expect(host.querySelector('.landmark-guide')?.textContent).toContain(
+      '≈ 30 од. карти · праворуч',
+    );
     expect(host.querySelector('.city-button')).toBeNull();
     fixture.componentRef.setInput('cityAvailable', true);
     fixture.detectChanges();

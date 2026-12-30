@@ -477,6 +477,35 @@ test('selected historical landmark can open the existing 3D city viewer and retu
   expect(errors).toEqual([]);
 });
 
+test('nearby guidance follows the actual atlas target and heading without claiming distance in kilometres', async ({
+  page,
+}) => {
+  await observeFlight(page);
+  await openAtlas(page, 'flight-audit', 'TA-3019&view=flight&cam=1230,940,180,0.66,0', {
+    width: 390,
+    height: 844,
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let state = await perspective(page);
+  const guide = hud(page).locator('.landmark-guide');
+  await expect(hud(page).locator('.landmark')).toContainText('Мінас-Тіріт');
+  await expect(guide).toHaveText('≈ 5 од. карти · праворуч');
+  await compact(page);
+  await screenshot(page, 'flight-landmark-east-phone');
+  for (let i = 0; i < 6; i++) {
+    await hud(page).getByRole('button', { name: 'Повернути праворуч' }).click();
+    state = await changed(page, state, 'flightAzimuth');
+  }
+  await expect(hud(page).locator('.landmark')).toContainText('Мінас-Тіріт');
+  await expect(guide).toHaveText('≈ 5 од. карти · попереду');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await compact(page);
+  await screenshot(page, 'flight-landmark-forward-compact');
+  await hud(page).getByRole('button', { name: 'Повернутися до карти' }).click();
+  await normal(page);
+  expect(new URL(page.url()).searchParams.get('t')).toBe('TA-3019');
+});
+
 test('an unavailable WebGL context gracefully canonicalizes direct flight to ordinary engraving', async ({
   page,
 }) => {

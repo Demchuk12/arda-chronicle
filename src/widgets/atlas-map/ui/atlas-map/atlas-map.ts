@@ -46,7 +46,12 @@ import {
   guidedRouteKey,
   guidedSegments,
 } from './guided-route';
-import { FreeFlightController, flightKeyAction, type FreeFlightAction } from './free-flight';
+import {
+  FreeFlightController,
+  flightKeyAction,
+  flightLandmarkGuide,
+  type FreeFlightAction,
+} from './free-flight';
 import type { ExplorationView } from '../../lib/exploration-lens';
 
 const LABEL_GAP = 16;
@@ -172,6 +177,7 @@ export class AtlasMap {
       zoom: 1000 / span,
       span,
       landmark: landmark?.name,
+      landmarkGuide: view && landmark ? flightLandmarkGuide(view, landmark) : undefined,
       landmarkSlug: landmark?.slug,
     };
   });

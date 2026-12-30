@@ -69,6 +69,37 @@ export function panFlight(view: ExplorationView, right: number, up: number): Exp
   });
 }
 
+/** An approximate orientation from the atlas target, not from the elevated eye.
+ * This is a plan offset, never a projected screen marker or surveyed distance. */
+export function flightLandmarkGuide(
+  view: ExplorationView,
+  point: { x: number; y: number },
+): string {
+  const dx = point.x - view.x;
+  const dy = point.y - view.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 5) return 'Біля центру огляду';
+
+  // Inverse of panFlight: convert the map vector to camera-relative right/up.
+  const c = Math.cos(view.bearing);
+  const s = Math.sin(view.bearing);
+  const right = c * dx - s * dy;
+  const up = -s * dx - c * dy;
+  const angle = Math.atan2(right, up);
+  const directions = [
+    'попереду',
+    'попереду праворуч',
+    'праворуч',
+    'позаду праворуч',
+    'позаду',
+    'позаду ліворуч',
+    'ліворуч',
+    'попереду ліворуч',
+  ];
+  const direction = directions[(Math.round(angle / (Math.PI / 4)) + 8) % 8];
+  return `≈ ${Math.round(distance / 5) * 5} од. карти · ${direction}`;
+}
+
 export function stepFlight(
   view: ExplorationView,
   action: MotionAction,

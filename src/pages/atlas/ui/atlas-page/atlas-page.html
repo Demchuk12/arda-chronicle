@@ -192,6 +192,7 @@
         [pitch]="map.flightState().pitch"
         [zoom]="map.flightState().zoom"
         [landmark]="map.flightState().landmark"
+        [landmarkGuide]="map.flightState().landmarkGuide"
         [cityAvailable]="canOpenFlightCity(map.flightState().landmarkSlug)"
         (action)="map.fly($event)"
         (closed)="leaveFlight()"

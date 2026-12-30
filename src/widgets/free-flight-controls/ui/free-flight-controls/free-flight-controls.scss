@@ -154,6 +154,14 @@ svg {
   }
 }
 
+.landmark-guide {
+  display: block;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .city-button {
   border-color: var(--ac-action-bg);
   color: var(--ac-action-ink);

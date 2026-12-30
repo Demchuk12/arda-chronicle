@@ -93,6 +93,7 @@ export class FreeFlightControls {
   readonly pitch = input(0);
   readonly zoom = input(1);
   readonly landmark = input<string>();
+  readonly landmarkGuide = input<string>();
   readonly cityAvailable = input(false);
 
   readonly action = output<FreeFlightAction>();

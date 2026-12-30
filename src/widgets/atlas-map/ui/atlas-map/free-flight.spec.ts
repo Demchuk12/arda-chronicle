@@ -6,6 +6,7 @@ import {
   flightFromMap,
   flightFromLink,
   flightKeyAction,
+  flightLandmarkGuide,
   FreeFlightController,
   panFlight,
   stepFlight,
@@ -69,6 +70,24 @@ describe('interactive atlas flight', () => {
     const from = { ...north, bearing: Math.PI * 0.95 };
     const to = { ...north, bearing: -Math.PI * 0.95 };
     expect(Math.abs(blendFlight(from, to, 0.5).bearing)).toBeCloseTo(Math.PI);
+  });
+
+  it('describes approximate plan offsets relative to the live flight heading, never the eye', () => {
+    const north = flightFromMap(map);
+    expect(flightLandmarkGuide(north, { x: 1000, y: 700 })).toBe('Біля центру огляду');
+    const east = { x: 1032, y: 700 };
+    expect(flightLandmarkGuide(north, east)).toBe('≈ 30 од. карти · праворуч');
+    expect(flightLandmarkGuide({ ...north, bearing: -Math.PI / 2 }, east)).toBe(
+      '≈ 30 од. карти · попереду',
+    );
+    expect(flightLandmarkGuide({ ...north, bearing: Math.PI / 2 }, east)).toBe(
+      '≈ 30 од. карти · позаду',
+    );
+    const moved = panFlight(north, 30, 0);
+    expect(flightLandmarkGuide(moved, east)).toBe('Біля центру огляду');
+    expect(flightLandmarkGuide(north, { x: 970, y: 670 })).toBe(
+      '≈ 40 од. карти · попереду ліворуч',
+    );
   });
 
   it('responds to taps, drag, zoom and held keyboard motion; settles and cancels cleanly', () => {
