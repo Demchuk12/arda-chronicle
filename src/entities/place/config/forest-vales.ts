@@ -9,6 +9,8 @@ const natural = span(at('FA', 1));
 const fotr6 = { book: 'lotr-fotr', section: 'Кн. II, розд. 6 «Лотлорієн»' } as const;
 const fotr7 = { book: 'lotr-fotr', section: 'Кн. II, розд. 7 «Дзеркало Ґаладріель»' } as const;
 const fotr8 = { book: 'lotr-fotr', section: 'Кн. II, розд. 8 «Прощання з Лорієном»' } as const;
+const pursuit = { book: 'lotr-tt', section: 'Кн. III, розд. 2 «Вершники Рогану»' } as const;
+const eorl = { book: 'unfinished-tales', section: 'Част. III, розд. 2 «Кіріон і Еорл»' } as const;
 const trees = { book: 'lotr-tt', section: 'Кн. III, розд. 4 «Деревобород»' } as const;
 const tales = {
   book: 'unfinished-tales',
@@ -262,12 +264,61 @@ export const FOREST_VALE_PLACES: readonly PlaceEntry[] = [
     exists: natural,
     summary: 'Відкрите височинне плато між Фанґорном та Андуїном, південніше Лімлайту.',
     retelling:
-      'У пізню Третю епоху Волд був північною частиною східного Рогану. У 2510 році Еорл відкинув ворогів за Лімлайт до Волду. У березні 3019 року енти захистили цей край від орків, які прийшли з півночі.',
+      'У пізню Третю епоху Волд був північною частиною [[eastemnet|Істемнету]]. На південний захід від Волду лежали [[eastemnet-downs|неназвані пагорби]]. У 2510 році Еорл відкинув ворогів за Лімлайт до Волду. У березні 3019 року енти захистили цей край від орків, які прийшли з півночі.',
     note: reconstruction,
     sources: [
       map,
       { book: 'unfinished-tales', section: 'Част. III, розд. 2 «Кіріон і Еорл»' },
       wars,
     ],
+  },
+  {
+    slug: 'eastemnet',
+    name: NAMES.eastemnet,
+    kind: 'region',
+    coords: [1090, 810],
+    labelSide: 'end',
+    showOnMap: 'near',
+    exists: span(at('TA', 2510)),
+    dateWindowKind: 'reconstruction',
+    summary: 'Відкриті рівнини східного Рогану між Ентавою та Андуїном.',
+    retelling:
+      'Північним краєм Істемнету був [[wold|Волд]], а на заході рівнини обмежувала [[entwash|Ентава]]. На сході вони сягали Андуїну та [[east-wall-rohan|Східної стіни Рогану]]. Тут мешкали скотарі, які переганяли стада між пасовищами. Трьом Мисливцям у лютому 3019 року трапився безлюдний степ.',
+    note: '2510 рік — утворення Рогану, не дата виникнення рівнин. ' + reconstruction,
+    sources: [map, pursuit, eorl],
+  },
+  {
+    slug: 'east-wall-rohan',
+    name: NAMES['east-wall-rohan'],
+    kind: 'region',
+    coords: [1115, 793],
+    labelSide: 'start',
+    showOnMap: 'near',
+    exists: span(at('TA', 2510)),
+    dateWindowKind: 'reconstruction',
+    summary: 'Крутий західний уступ Емін-Муїлу, на межі з рівнинами Рогану.',
+    retelling:
+      'Західна гряда [[emyn-muil|Емін-Муїлу]] обривається над [[eastemnet|Істемнетом]]. Уступ став частиною східного кордону Рогану. В урвищі існували проходи: на світанку 27 лютого 3019 року [[aragorn|Араґорн]], [[legolas|Леґолас]] і [[gimli|Ґімлі]] зійшли на рівнину слідом за орками.',
+    note:
+      '2510 рік — утворення Рогану. Маркер на західній гряді представляє протяжний уступ, а не точну точку спуску. ' +
+      reconstruction,
+    sources: [pursuit, eorl, wars],
+  },
+  {
+    slug: 'eastemnet-downs',
+    name: NAMES['eastemnet-downs'],
+    kind: 'region',
+    coords: [1058, 779],
+    labelSide: 'end',
+    showOnMap: 'near',
+    exists: witnessed,
+    dateWindowKind: 'reconstruction',
+    summary: 'Неназвані округлі пагорби північного Істемнету на шляху Трьох Мисливців.',
+    retelling:
+      'На північний захід від [[east-wall-rohan|Східної стіни Рогану]], між [[wold|Волдом]] і підступами до [[fangorn|Фанґорну]], рівнина переходила у пагорби. Троє Мисливців дісталися пагорбів наприкінці переслідування, а 30 лютого 3019 року побачили вершників Еомера.',
+    note:
+      '«Пагорби Істемнету» — описова назва для каталогу, а не окремий топонім Толкіна; на опублікованих мапах ці пагорби не позначені. Місце зустрічі з Еомером не локалізоване точно. 30 лютого — дата календаря Гобітанії. ' +
+      lateWitness,
+    sources: [pursuit, wars],
   },
 ];

@@ -16,6 +16,19 @@ describe('location search', () => {
     expect(searchPlaces('no-such-place', present)).toEqual([]);
   });
 
+  it('finds eastern Rohan landmarks at their source-aware reconstruction dates', () => {
+    expect(searchPlaces('East Wall of Rohan', present)[0].place.slug).toBe('east-wall-rohan');
+    expect(searchPlaces('Істемнет', present)[0].place.slug).toBe('eastemnet');
+    expect(searchPlaces('Eastemnet Downs', { era: 'TA', year: 3018 })[0]).toMatchObject({
+      place: { slug: 'eastemnet-downs' },
+      date: present,
+    });
+    expect(searchPlaces('Східна стіна Рогану', { era: 'TA', year: 2509 })[0].date).toEqual({
+      era: 'TA',
+      year: 2510,
+    });
+  });
+
   it('ranks a primary name above a historical alias and preserves both records', () => {
     const results = searchPlaces('Minas Tirith', present);
     expect(results[0].place.slug).toBe('minas-tirith');

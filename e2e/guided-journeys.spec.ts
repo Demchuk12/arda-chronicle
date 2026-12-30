@@ -604,6 +604,15 @@ test('Three Hunters catalog route follows the western pursuit and reaches Isenga
   await selected(page, 'three-hunters', 'hunters-fangorn', 'TA-3019', 1, 5);
   await expect(panel(page)).toContainText('30 лютого');
   await expect(panel(page)).toContainText('не точне місце');
+  await panel(page).locator('.incoming-leg summary').click();
+  await expect(panel(page).getByRole('link', { name: /Східна стіна Рогану/ })).toHaveAttribute(
+    'href',
+    '/mistsia/east-wall-rohan?t=TA-3019',
+  );
+  await expect(panel(page).getByRole('link', { name: /Пагорби Істемнету/ })).toHaveAttribute(
+    'href',
+    '/mistsia/eastemnet-downs?t=TA-3019',
+  );
   await selectItinerary(page, 3);
   await selected(page, 'three-hunters', 'hunters-hornburg', 'TA-3019', 3, 5);
   await expect(panel(page).locator('.related-battles a')).toHaveAttribute(

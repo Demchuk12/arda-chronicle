@@ -60,6 +60,20 @@ describe('journey catalog search', () => {
     expect(searchGuidedJourneys('Форност')).toEqual([]);
   });
 
+  it('finds the western Emyn Muil descent and downs as separate attested pursuit waypoints', () => {
+    for (const [query, title] of [
+      ['East Wall of Rohan', 'Східна стіна Рогану'],
+      ['Eastemnet Downs', 'Пагорби Істемнету'],
+    ]) {
+      const results = searchGuidedJourneys(query);
+      expect(results.map(({ journey }) => journey.slug)).toEqual(['three-hunters']);
+      expect(results[0].hits[0]).toMatchObject({
+        stopSlug: 'hunters-fangorn',
+        title: 'Проміжний орієнтир: ' + title,
+      });
+    }
+  });
+
   it('finds actual episode titles and always returns unique hit identities per route', () => {
     const results = searchGuidedJourneys('Короткий перепочинок');
     expect(

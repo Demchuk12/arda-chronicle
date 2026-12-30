@@ -61,6 +61,33 @@ describe('Forest vales source geography', () => {
     const [isengardX, isengardY] = placeBySlug('isengard')!.coords;
     expect(points.every(([x, y]) => Math.hypot(x - isengardX, y - isengardY) > 25)).toBe(true);
   });
+  it('locates the East Wall at the western ridge and the northern downs between Fangorn and the Wold', () => {
+    const wall = placeBySlug('east-wall-rohan')!;
+    const downs = placeBySlug('eastemnet-downs')!;
+    const plain = placeBySlug('eastemnet')!;
+    const wold = placeBySlug('wold')!;
+    const fangorn = ATLAS_GEOGRAPHY.forests.find((f) => f.id === 'fangorn')!;
+    const ridge = ATLAS_GEOGRAPHY.ranges.find((m) => m.id === 'emyn-muil')!;
+    expect(
+      Math.hypot(wall.coords[0] - ridge.points[0][0], wall.coords[1] - ridge.points[0][1]),
+    ).toBeLessThan(4);
+    expect(wall.coords[0]).toBeLessThan(placeBySlug('parth-galen')!.coords[0]);
+    expect(downs.coords[0]).toBeGreaterThan(Math.max(...fangorn.points.map(([x]) => x)));
+    expect(downs.coords[0]).toBeLessThan(wold.coords[0]);
+    expect(downs.coords[1]).toBeGreaterThan(wold.coords[1]);
+    expect(downs.coords[0]).toBeLessThan(wall.coords[0]);
+    expect(downs.coords[1]).toBeLessThan(wall.coords[1]);
+    expect(plain.coords[0]).toBeLessThan(wall.coords[0]);
+    for (const place of [wall, downs, plain]) {
+      expect(place.showOnMap).toBe('near');
+      expect(place.dateWindowKind).toBe('reconstruction');
+      expect(existsAt(place.exists, ta(3019))).toBe(true);
+      expect(place.sources.some(({ book }) => book === 'lotr-tt')).toBe(true);
+    }
+    expect(existsAt(wall.exists, ta(2509))).toBe(false);
+    expect(existsAt(wall.exists, ta(2510))).toBe(true);
+    expect(existsAt(downs.exists, ta(3018))).toBe(false);
+  });
   it('records witnessed events in annual order without inventing a settlement date', () => {
     const pairs = [
       ['event-amroth-departs', ta(1981)],

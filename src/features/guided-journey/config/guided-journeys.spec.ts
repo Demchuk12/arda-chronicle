@@ -224,6 +224,24 @@ describe('guided journeys', () => {
     expect(route.stops[2].coords[1]).toBeGreaterThan(route.stops[1].coords[1]);
     expect(route.stops[3].coords[0]).toBeLessThan(route.stops[2].coords[0]);
     expect(route.stops[3].via).toBeUndefined();
+    const pursuit = route.stops[1].via!;
+    expect(pursuit.map(({ placeSlug }) => placeSlug)).toEqual([
+      'east-wall-rohan',
+      'eastemnet-downs',
+    ]);
+    expect(pursuit.map(({ dateLabel }) => dateLabel)).toEqual([
+      '27 лютого 3019',
+      '29–30 лютого 3019',
+    ]);
+    let lastX = route.stops[0].coords[0];
+    for (const waypoint of pursuit) {
+      expect(waypoint.certainty).toBe('attested');
+      expect(waypoint.coords).toBe(placeBySlug(waypoint.placeSlug!)!.coords);
+      expect(waypoint.coords[0]).toBeLessThan(lastX);
+      lastX = waypoint.coords[0];
+    }
+    expect(route.stops[1].coords[0]).toBeLessThan(lastX);
+
     const ford = route.stops[4].via![0];
     expect(ford.coords).toBe(placeBySlug('fords-of-isen')!.coords);
     expect(ford.certainty).toBe('attested');
