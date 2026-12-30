@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { fiveArmiesShot } from '../src/widgets/atlas-map/lib/local-five-armies/camera';
 import {
   audit,
   canvas,
@@ -246,6 +247,144 @@ for (const [device, viewport, date] of [
       expect(reduced.lost).toBe(initial.lost);
     }
     expect(errors).toEqual([]);
+  });
+}
+
+interface BattlePicture {
+  camera: number[];
+  png: string;
+}
+
+/** Exact authored camera stations, read from actual submitted WebGL draws.
+ * Pause using the real control only after paint so the caption can settle. */
+async function observeBattlePictures(page: Page, aspect: number) {
+  const targets = [0.56, 0.63, 0.7].map((phase) => ({
+    phase,
+    camera: fiveArmiesShot(phase, aspect).position,
+  }));
+  await page.addInitScript((targets) => {
+    const images: Record<string, BattlePicture> = {};
+    Object.assign(window, { __battlePictures: images });
+    const context = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
+      if (type === 'webgl2')
+        args[0] = { ...(args[0] as object | undefined), preserveDrawingBuffer: true };
+      return Reflect.apply(context, this, [type, ...args]);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+    const gl = WebGL2RenderingContext.prototype;
+    const locations = new WeakMap<WebGLUniformLocation, WebGLProgram>();
+    const positions = new WeakMap<WebGLProgram, number[]>();
+    const active = new WeakMap<WebGL2RenderingContext, WebGLProgram | null>();
+    const draws: number[][] = [];
+    const location = gl.getUniformLocation;
+    gl.getUniformLocation = function (program, name) {
+      const address = location.call(this, program, name);
+      if (address && name === 'cameraPosition') locations.set(address, program);
+      return address;
+    };
+    const use = gl.useProgram;
+    gl.useProgram = function (program) {
+      use.call(this, program);
+      active.set(this, program);
+    };
+    const uniform = gl.uniform3f;
+    gl.uniform3f = function (address, x, y, z) {
+      const program = address && locations.get(address);
+      if (program) positions.set(program, [x, y, z]);
+      return uniform.call(this, address, x, y, z);
+    };
+    const methods = gl as unknown as Record<string, (...args: unknown[]) => unknown>;
+    for (const name of [
+      'drawElements',
+      'drawArrays',
+      'drawElementsInstanced',
+      'drawArraysInstanced',
+    ]) {
+      const actual = methods[name];
+      methods[name] = function (this: WebGL2RenderingContext, ...args: unknown[]) {
+        const result = Reflect.apply(actual, this, args);
+        const program = active.get(this);
+        const position = program && positions.get(program);
+        if (position) draws.push(position);
+        return result;
+      };
+    }
+    const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = (callback) =>
+      raf.call(window, (now) => {
+        draws.length = 0;
+        callback(now);
+        const surface = document.querySelector<HTMLCanvasElement>(
+          'canvas[data-cinematic-stage="five-armies-local"]',
+        );
+        if (!surface) return;
+        for (const { phase, camera } of targets) {
+          if (images[phase]) continue;
+          const actual = draws.find((position) =>
+            position.every((value, i) => Math.abs(value - camera[i]) < 0.0001),
+          );
+          if (!actual) continue;
+          const button = [
+            ...document.querySelectorAll<HTMLButtonElement>('ac-scene-caption button'),
+          ].find((candidate) => candidate.textContent?.trim() === 'Призупинити');
+          if (!button || button.disabled) continue;
+          images[phase] = { camera: actual, png: surface.toDataURL('image/png') };
+          button.click();
+        }
+      });
+  }, targets);
+}
+
+for (const [device, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['portrait', { width: 390, height: 844 }],
+] as const) {
+  test('Five Armies frames Eagles before Beorn on ' + device, async ({ page }, info) => {
+    await observeBattlePictures(page, viewport.width / viewport.height);
+    await openAtlas(page, STAGE, 'TA-2941&place=erebor', viewport);
+    const url = page.url();
+    await start(page);
+    await prepare(page);
+    const results: { phase: number; camera: number[]; caption: string; progress: number }[] = [];
+    for (const phase of [0.56, 0.63, 0.7]) {
+      await page.waitForFunction(
+        (phase) =>
+          !!(window as unknown as { __battlePictures: Record<string, BattlePicture> })
+            .__battlePictures[phase],
+        phase,
+        { timeout: 60_000, polling: 'raf' },
+      );
+      await expect(resume(page)).toBeVisible();
+      await twoPaints(page);
+      const picture = await page.evaluate(
+        (phase) =>
+          (window as unknown as { __battlePictures: Record<string, BattlePicture> })
+            .__battlePictures[phase],
+        phase,
+      );
+      const body = Buffer.from(picture.png.split(',')[1], 'base64');
+      await writeFile(info.outputPath('phase-' + phase + '.png'), body);
+      await info.attach('phase-' + phase, { body, contentType: 'image/png' });
+      results.push({
+        phase,
+        camera: picture.camera,
+        caption: (await scene(page).locator('.active-beat').textContent())?.trim() ?? '',
+        progress: Number(await progress(page).getAttribute('value')),
+      });
+      await resume(page).click();
+    }
+    await writeFile(info.outputPath('cue-trace.json'), JSON.stringify(results, null, 2));
+    expect(results.map(({ caption }) => caption)).toEqual([
+      'Над Еребором з’являються Орли',
+      'Над Еребором з’являються Орли',
+      'Беорн вступає в битву',
+    ]);
+    await restore(page, 'TA-2941', 90_000);
+    await expect(page).toHaveURL(url);
   });
 }
 

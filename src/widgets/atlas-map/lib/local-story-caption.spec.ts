@@ -17,11 +17,12 @@ describe('local story captions', () => {
 
   it('names the movement of the Five Armies without changing the historical date', () => {
     expect(
-      [0.2, 0.4, 0.52, 0.59, 0.68, 0.76].map((p) => localStoryCaption(FIVE_ARMIES_BATTLE, p)),
+      [0.2, 0.4, 0.52, 0.56, 0.63, 0.7, 0.76].map((p) => localStoryCaption(FIVE_ARMIES_BATTLE, p)),
     ).toEqual([
       'Долина перед битвою',
       'Битва біля відрогів гори',
       'Торін виходить із брами',
+      'Над Еребором з’являються Орли',
       'Над Еребором з’являються Орли',
       'Беорн вступає в битву',
       'Завершення битви',

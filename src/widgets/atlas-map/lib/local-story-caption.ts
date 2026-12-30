@@ -24,7 +24,8 @@ export function localStoryCaption(event: WorldTransition, phase: number): string
     if (phase < 0.28) return 'Долина перед битвою';
     if (phase < 0.43) return 'Битва біля відрогів гори';
     if (phase < 0.55) return 'Торін виходить із брами';
-    if (phase < 0.62) return 'Над Еребором з’являються Орли';
+    // Arrival in the simulation precedes the shot that actually frames Beorn.
+    if (phase < 0.69) return 'Над Еребором з’являються Орли';
     if (phase < 0.71) return 'Беорн вступає в битву';
     return 'Завершення битви';
   }

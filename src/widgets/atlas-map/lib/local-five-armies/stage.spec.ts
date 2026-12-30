@@ -137,6 +137,90 @@ describe('The Battle of Five Armies local reconstruction', () => {
     expect(Array.from(barricade.instanceMatrix.array)).toEqual(old);
     gate.dispose();
   });
+  it('frames the actual arriving eagle silhouettes and the western slope on portrait, before the bear shot', () => {
+    const phase = 0.56;
+    for (const [aspect, compact] of [
+      [390 / 844, true],
+      [1280 / 800, false],
+    ] as const) {
+      const fx = createBattleEffects(compact, battleHeight);
+      const eagles = fx.root.getObjectByName('Eagles arriving from west')!;
+      const bear = fx.root.getObjectByName('Beorn, separate bear silhouette')!;
+      const flock = eagles.children as InstancedMesh[];
+      const matrix = new Matrix4();
+      const cameraAt = (p: number) => {
+        const shot = fiveArmiesShot(p, aspect);
+        const camera = new PerspectiveCamera(shot.fov, aspect, 1.5, 8500);
+        camera.position.set(...shot.position);
+        camera.lookAt(...shot.target);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        return camera;
+      };
+      try {
+        fx.update(phase, 1.3 + phase * 20);
+        const camera = cameraAt(phase);
+        expect(eagles.visible).toBe(true);
+        expect(bear.visible).toBe(false);
+        let wholeBirds = 0;
+        for (let i = 0; i < flock[0].count; i++) {
+          const fits = flock.every((mesh) => {
+            mesh.getMatrixAt(i, matrix);
+            mesh.geometry.computeBoundingBox();
+            const { min, max } = mesh.geometry.boundingBox!;
+            return [min.x, max.x].every((x) =>
+              [min.y, max.y].every((y) =>
+                [min.z, max.z].every((z) => {
+                  const projected = new Vector3(x, y, z).applyMatrix4(matrix).project(camera);
+                  return (
+                    Math.abs(projected.x) < 1 &&
+                    Math.abs(projected.y) < 1 &&
+                    Math.abs(projected.z) < 1
+                  );
+                }),
+              ),
+            );
+          });
+          if (fits) wholeBirds++;
+          if (compact) {
+            flock[2].getMatrixAt(i, matrix);
+            const center = new Vector3().setFromMatrixPosition(matrix);
+            // All the arriving bodies have direct sightlines above the landscape.
+            for (let n = 1; n < 100; n++) {
+              const ray = camera.position.clone().lerp(center, n / 100);
+              expect(ray.y).toBeGreaterThan(battleHeight(ray.x, ray.z));
+            }
+          }
+        }
+        // Portrait formerly clipped the entire flock. Wide composition stays
+        // as authored, with some of the incoming wings still beyond its edge.
+        expect(wholeBirds).toBeGreaterThanOrEqual(compact ? flock[0].count : 14);
+        if (compact) {
+          for (const [x, z] of [RAVENHILL, [-555, -540]]) {
+            const context = new Vector3(x, battleHeight(x, z), z).project(camera);
+            expect(Math.abs(context.x)).toBeLessThan(0.85);
+            expect(Math.abs(context.y)).toBeLessThan(0.85);
+          }
+        }
+        // The next shot still follows the Eagles, not Beorn behind the eye.
+        fx.update(0.63, 1.3 + 0.63 * 20);
+        expect(bear.visible).toBe(true);
+        expect(bear.position.clone().project(cameraAt(0.63)).z).toBeGreaterThan(1);
+        for (const p of [0.69, 0.7]) {
+          fx.update(p, 1.3 + p * 20);
+          const center = bear.position
+            .clone()
+            .add(new Vector3(0, 4.6, 0))
+            .project(cameraAt(p));
+          expect(Math.abs(center.x)).toBeLessThan(0.5);
+          expect(Math.abs(center.y)).toBeLessThan(0.5);
+          expect(Math.abs(center.z)).toBeLessThan(1);
+        }
+      } finally {
+        fx.dispose();
+      }
+    }
+  });
   it('has finite independent landscape and portrait camera stations', () => {
     for (const aspect of [1200 / 700, 480 / 800])
       for (let phase = 0.19; phase <= 0.8; phase += 0.01) {
