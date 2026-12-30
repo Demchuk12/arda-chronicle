@@ -31,6 +31,84 @@ describe('Smaug and old Lake-town cinematic', () => {
     }
   });
 
+  it('gives the same old waterfront three building forms with grounded timber floors', () => {
+    // Round very small floating point differences before fingerprinting the
+    // old action plan. No original fire site, bridge segment, pile or piece of
+    // flotsam is allowed to move when the architecture is restyled.
+    const fingerprint = (value: unknown) => {
+      let hash = 2166136261;
+      const serialized = JSON.stringify(value, (_, v) =>
+        typeof v === 'number' ? Math.round(v * 1e5) : v,
+      );
+      for (const c of serialized) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+      return hash >>> 0;
+    };
+    const wide = townPlan(false),
+      compact = townPlan(true);
+    expect(wide.homes).toEqual(compact.homes);
+    expect(wide.decks).toEqual(compact.decks);
+    expect(wide.piles).toEqual(compact.piles);
+    expect(wide.homes).toHaveLength(118);
+    expect(
+      fingerprint(wide.homes.map((h) => [h.x, h.z, h.angle, h.ignition, h.delay, !!h.hall])),
+    ).toBe(1258464169);
+    expect(fingerprint(wide.decks.slice(0, 271))).toBe(3094006284);
+    expect(fingerprint(wide.piles.slice(0, 564))).toBe(809810049);
+    expect(fingerprint(wide.fragments)).toBe(803251273);
+    expect(fingerprint(compact.fragments)).toBe(1415560938);
+    expect(wide.homes.filter((h) => h.form === 'merchant')).toHaveLength(43);
+    expect(wide.homes.filter((h) => h.form === 'storehouse')).toHaveLength(33);
+    expect(wide.homes.filter((h) => h.form === 'dwelling')).toHaveLength(41);
+    expect(wide.decks).toHaveLength(288);
+    expect(wide.piles).toHaveLength(588);
+    for (const h of wide.homes) {
+      expect(h.y - h.h / 2).toBeCloseTo(3.5);
+      for (const u of [-0.43, 0.43])
+        for (const v of [-0.43, 0.43]) {
+          const x = h.x + u * h.w * Math.cos(h.angle) + v * h.d * Math.sin(h.angle);
+          const z = h.z - u * h.w * Math.sin(h.angle) + v * h.d * Math.cos(h.angle);
+          expect(
+            wide.decks.some((d) => {
+              const dx = x - d.x,
+                dz = z - d.z;
+              return (
+                Math.abs(dx * Math.cos(d.angle) - dz * Math.sin(d.angle)) <= d.w / 2 &&
+                Math.abs(dx * Math.sin(d.angle) + dz * Math.cos(d.angle)) <= d.d / 2
+              );
+            }),
+          ).toBe(true);
+        }
+    }
+    // New support poles never intrude into the central harbour basin or the
+    // outer escape-boat lanes. The exact pre-existing boat path is untouched.
+    for (const p of wide.piles.slice(564)) {
+      expect(Math.hypot(p.x, p.z)).toBeGreaterThan(32);
+      expect(Math.abs(p.z) + p.d / 2).toBeLessThan(133);
+    }
+  });
+
+  it('bounds instanced geometry and deterministic collapse on both budgets', () => {
+    for (const compact of [false, true]) {
+      const town = createSmaugTown(compact);
+      const meshes = town.root.children.filter(
+        (m): m is InstancedMesh => m instanceof InstancedMesh,
+      );
+      expect(meshes).toHaveLength(11);
+      const triangles = meshes.reduce(
+        (sum, m) =>
+          sum +
+          ((m.geometry.index?.count ?? m.geometry.getAttribute('position').count) / 3) * m.count,
+        0,
+      );
+      expect(triangles).toBeLessThanOrEqual(compact ? 40000 : 45000);
+      for (const phase of [0.19, 0.43, 0.69, 0.76]) {
+        town.update(phase, phase * 12);
+        for (const m of meshes) expect(m.instanceMatrix.array.every(Number.isFinite)).toBe(true);
+      }
+      town.dispose();
+    }
+  });
+
   it('samples the impact wake densely without spending the compact budget on distant water', () => {
     for (const compact of [false, true]) {
       const surface = lakeSurfaceGeometry(compact),

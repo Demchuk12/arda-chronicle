@@ -6,7 +6,8 @@ import {
   LinearMipmapLinearFilter,
   RepeatWrapping,
   RGBAFormat,
-  ConeGeometry,
+  BufferGeometry,
+  Float32BufferAttribute,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
@@ -40,6 +41,8 @@ interface House extends Timber {
   roofHeight: number;
   roofTint: Color;
   hall?: boolean;
+  // The waterfront reconstruction is architectural, not an exact historical plan.
+  form?: 'dwelling' | 'merchant' | 'storehouse';
 }
 const DECK = 3.5;
 const CUTS = [-0.48, 0.77, 1.95, 3.21, 4.54];
@@ -194,6 +197,71 @@ export function townPlan(compact: boolean) {
   for (const z of [-5.7, 1.7])
     piles.push({ ...piece(-260, z, 0.5, 1.2, 8.0, 1.2, 0, 0x72533b), ignition: 0.49 });
   for (let x = -217; x <= -173; x += 7) piles.push(piece(x, -2, -1.5, 1, 3.5, 1, 0, char));
+  // Retain the original RNG stream, all building centres, the fire sites and
+  // every pre-existing wreck. Make the ordinary roofs read as homes and
+  // waterfront storehouses rather than identical tents in concentric rings.
+  for (const [i, h] of homes.entries()) {
+    if (!h.hall) {
+      const choice = random(37041 + i * 193)();
+      const shore = Math.hypot(h.x, h.z) > EDGE[sector(Math.atan2(h.z, h.x))] - 27;
+      h.form = shore && choice < 0.64 ? 'storehouse' : choice > 0.65 ? 'merchant' : 'dwelling';
+      if (h.form === 'storehouse') {
+        h.h = h.h * 0.72;
+        h.roofHeight = Math.min(2.65, h.roofHeight * 0.63);
+        h.roofTint.multiplyScalar(0.9);
+      } else if (h.form === 'merchant') {
+        h.h = Math.max(7.2, h.h * 1.18);
+        h.roofHeight = Math.max(3.7, h.roofHeight);
+        h.tint.multiplyScalar(1.1);
+      }
+      h.y = DECK + h.h / 2;
+    }
+  }
+  // A dry house may overhang a quay, but never float unsupported across a
+  // boat lane. Add small, individually piled landing stages only under
+  // footprint corners without existing deck; keep the pool and bridge gap.
+  const existing = decks.slice();
+  const point = (h: House, u: number, v: number) => ({
+    x: h.x + u * Math.cos(h.angle) + v * Math.sin(h.angle),
+    z: h.z - u * Math.sin(h.angle) + v * Math.cos(h.angle),
+  });
+  const covered = (x: number, z: number) =>
+    existing.some((s) => {
+      const dx = x - s.x,
+        dz = z - s.z;
+      return (
+        Math.abs(dx * Math.cos(s.angle) - dz * Math.sin(s.angle)) <= s.w / 2 &&
+        Math.abs(dx * Math.sin(s.angle) + dz * Math.cos(s.angle)) <= s.d / 2
+      );
+    });
+  for (const h of homes) {
+    const corners = [-0.43, 0.43].flatMap((u) =>
+      [-0.43, 0.43].map((v) => point(h, u * h.w, v * h.d)),
+    );
+    const missing = corners.filter((c) => !covered(c.x, c.z));
+    if (!missing.length) continue;
+    // Below the original deck surface, so overlapping timber does not z-fight.
+    decks.push({
+      ...h,
+      y: DECK - 0.27,
+      w: h.w + 0.35,
+      h: 0.44,
+      d: h.d + 0.35,
+      tint: brown.clone().multiplyScalar(0.92),
+    });
+    for (const c of missing)
+      piles.push({
+        ...c,
+        y: 0.03,
+        w: 1.1,
+        h: 7.1,
+        d: 1.1,
+        angle: 0,
+        tint: new Color(0x68503b),
+        ignition: h.ignition,
+        delay: h.delay,
+      });
+  }
   return {
     decks,
     piles,
@@ -205,11 +273,28 @@ export function townPlan(compact: boolean) {
 function roofGeometry() {
   const shape = new Shape();
   shape.moveTo(-0.5, 0);
-  shape.lineTo(0.5, 0);
   shape.lineTo(0, 1);
+  shape.lineTo(0.5, 0);
+  shape.lineTo(0.44, 0);
+  shape.lineTo(0, 0.88);
+  shape.lineTo(-0.44, 0);
   shape.closePath();
   const g = new ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
   g.translate(0, 0, -0.5);
+  return g;
+}
+
+function gableGeometry() {
+  const g = new BufferGeometry();
+  g.setAttribute(
+    'position',
+    new Float32BufferAttribute(
+      [-0.44, 0, 0.5, 0.44, 0, 0.5, 0, 0.88, 0.5, 0.44, 0, -0.5, -0.44, 0, -0.5, 0, 0.88, -0.5],
+      3,
+    ),
+  );
+  g.setAttribute('uv', new Float32BufferAttribute([0, 0, 1, 0, 0.5, 1, 0, 0, 1, 0, 0.5, 1], 2));
+  g.computeVertexNormals();
   return g;
 }
 
@@ -244,7 +329,7 @@ export function createSmaugTown(compact: boolean) {
     pole = new CylinderGeometry(0.5, 0.68, 1, compact ? 5 : 7),
     roof = roofGeometry(),
     lantern = new BoxGeometry(1, 1, 1),
-    chimney = new ConeGeometry(0.52, 1, 4);
+    gable = gableGeometry();
   // Prepare original sawn boards with enough seam scale to read from the
   // lake camera. The UVs and structural poses remain unchanged through fire.
   const rng = random(441),
@@ -329,11 +414,7 @@ export function createSmaugTown(compact: boolean) {
     course: 0.3,
   });
   const windows = new MeshBasicMaterial({ color: 0xffffff });
-  const mesh = (
-    g: BoxGeometry | CylinderGeometry | ExtrudeGeometry | ConeGeometry,
-    n: number,
-    m = material,
-  ) => {
+  const mesh = (g: BufferGeometry, n: number, m = material) => {
     const inst = new InstancedMesh(g, m, n);
     inst.frustumCulled = false;
     root.add(inst);
@@ -343,12 +424,13 @@ export function createSmaugTown(compact: boolean) {
     pile = mesh(pole, plan.piles.length, pileMat),
     walls = mesh(box, plan.homes.length),
     roofs = mesh(roof, plan.homes.length, roofMat),
-    caps = mesh(chimney, plan.homes.length, chimneyMat),
+    caps = mesh(box, plan.homes.length, chimneyMat),
+    gables = mesh(gable, plan.homes.length),
     debris = mesh(box, plan.fragments.length);
   const lamps = new InstancedMesh(lantern, windows, plan.homes.length * 3);
   lamps.frustumCulled = false;
   root.add(lamps);
-  const trim = mesh(box, plan.homes.length * 7),
+  const trim = mesh(box, plan.homes.length * 8),
     braces = mesh(box, Math.ceil(plan.decks.length / 2)),
     shards = mesh(box, plan.homes.length);
   const local = new Object3D(),
@@ -374,7 +456,7 @@ export function createSmaugTown(compact: boolean) {
     trim.setMatrixAt(idx, product.multiplyMatrices(parent, local.matrix));
     trim.setColorAt(idx, color.copy(tint).lerp(char, burn));
   };
-  const parts = [deck, pile, walls, roofs, caps, debris, lamps, trim, braces, shards];
+  const parts = [deck, pile, walls, roofs, caps, debris, lamps, trim, braces, shards, gables];
   const lit = new Color(0xffc27d),
     dim = new Color(0x5b3a26);
   function update(phase: number, time: number) {
@@ -471,13 +553,16 @@ export function createSmaugTown(compact: boolean) {
       const burn = ease(h.ignition, h.ignition + 0.11, phase);
       // Corner posts, two horizontal sill beams and an inset human-scale door.
       // They inherit the entire collapsing wall pose rather than floating in place.
-      detail(i * 7, -0.49, 0, 0.49, 0.055, 1.04, 0.065, beamTint, burn);
-      detail(i * 7 + 1, 0.49, 0, 0.49, 0.055, 1.04, 0.065, beamTint, burn);
-      detail(i * 7 + 2, -0.49, 0, -0.49, 0.055, 1.04, 0.065, beamTint, burn);
-      detail(i * 7 + 3, 0.49, 0, -0.49, 0.055, 1.04, 0.065, beamTint, burn);
-      detail(i * 7 + 4, 0, -0.43, 0.51, 1.02, 0.064, 0.04, beamTint, burn);
-      detail(i * 7 + 5, 0, 0.42, 0.51, 1.04, 0.054, 0.04, beamTint, burn);
-      detail(i * 7 + 6, 0.12, -0.29, 0.522, 0.13, 0.41, 0.045, doorTint, burn);
+      detail(i * 8, -0.49, 0, 0.49, 0.055, 1.04, 0.065, beamTint, burn);
+      detail(i * 8 + 1, 0.49, 0, 0.49, 0.055, 1.04, 0.065, beamTint, burn);
+      detail(i * 8 + 2, -0.49, 0, -0.49, 0.055, 1.04, 0.065, beamTint, burn);
+      detail(i * 8 + 3, 0.49, 0, -0.49, 0.055, 1.04, 0.065, beamTint, burn);
+      detail(i * 8 + 4, 0, -0.43, 0.51, 1.02, 0.064, 0.04, beamTint, burn);
+      detail(i * 8 + 5, 0, 0.42, 0.51, 1.04, 0.054, 0.04, beamTint, burn);
+      detail(i * 8 + 6, 0.12, -0.29, 0.522, 0.13, 0.41, 0.045, doorTint, burn);
+      // The floor is a continuous timber sill projecting just beyond the
+      // boards. It ties the cantilevered ends into the added support piles.
+      detail(i * 8 + 7, 0, -0.49, 0, 1.04, 0.065, 1.05, beamTint, burn);
       // A heavy rafter breaks free during roof failure, arcs then floats or sinks.
       const lift = 4 * fall * (1 - fall),
         visible = ease(0.05, 0.29, fall),
@@ -512,6 +597,21 @@ export function createSmaugTown(compact: boolean) {
         -turn * 0.7,
         turn,
       );
+      place(
+        gables,
+        i,
+        o,
+        x + fall * 2,
+        h.y + h.h / 2 - slump * 0.93,
+        z + fall * 2,
+        (h.w + 1.5) * scale,
+        h.roofHeight * scale,
+        h.d * scale,
+        h.angle,
+        -turn * 0.7,
+        turn,
+      );
+      gables.setColorAt(i, color.copy(h.tint).lerp(char, burn));
       roofs.setColorAt(
         i,
         color.copy(h.roofTint).lerp(char, ease(h.ignition + 0.02, h.ignition + 0.13, phase)),
@@ -523,14 +623,14 @@ export function createSmaugTown(compact: boolean) {
         x - h.w * 0.18,
         h.y + h.h / 2 + h.roofHeight * 0.5 - slump,
         z - 0.5,
-        0.92 * scale,
-        3.4 * scale,
-        0.92 * scale,
+        0.94 * scale,
+        (h.form === 'storehouse' ? 1.9 : 3.1) * scale,
+        0.94 * scale,
         h.angle,
         turn,
         0,
       );
-      caps.setColorAt(i, char);
+      caps.setColorAt(i, color.setHex(0x514a43).lerp(char, burn));
       for (let w = 0; w < 3; w++) {
         const u = (w - 1) * h.w * 0.28;
         const vx = x + u * Math.cos(h.angle) + h.d * 0.502 * Math.sin(h.angle);
@@ -594,7 +694,7 @@ export function createSmaugTown(compact: boolean) {
       pole.dispose();
       roof.dispose();
       lantern.dispose();
-      chimney.dispose();
+      gable.dispose();
       material.dispose();
       pileMat.dispose();
       chimneyMat.dispose();
