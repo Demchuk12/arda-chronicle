@@ -815,3 +815,9 @@ the existing geometry, compression, baked AO and poster pipeline.
   landscapes are staged independently and discarded when superseded. Motion-only resolution
   budgeting leaves the resting atlas crisp. Software-browser timing is useful for regressions,
   but is not a measurement of physical-phone performance.
+- **Planar resting terrain (2026-12-30).** For a level, settled atlas after the Years of the
+  Trees, the orthographic projection sees XY only; depth cannot affect the visible ground
+  because no 3D monuments or plumes are submitted. Reuse its existing per-fragment relief
+  material and world coordinates on a two-triangle plane instead of evaluating the elevation
+  at thousands of vertices. Preserve the displaced grid for the early eras, archival tilts,
+  free exploration and historical scenes; the SVG overlay and engraving fallback are unchanged.

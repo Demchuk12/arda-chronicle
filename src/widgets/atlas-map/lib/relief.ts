@@ -604,6 +604,7 @@ export function createRelief(
       ? new PlaneGeometry(1, 1, 100, 72)
       : new PlaneGeometry(1, 1, upright ? down : across, upright ? across : down);
   // Every vertex runs the whole terrain function. The dense mesh is for flights only.
+  const planarPlain = new PlaneGeometry(1, 1);
   const restingPlain = compact ? plain(144, 104) : plain(260, 180);
   const flyingPlain = compact ? plain(290, 190) : plain(380, 270);
   const terrain = new Mesh(restingPlain, ground);
@@ -861,7 +862,13 @@ export function createRelief(
       clearTimeout(warmUp);
       warmUp = undefined;
     } else if (!cinematic && !software && !warmUp && !warmed) warmFlight(900);
-    terrain.geometry = event || exploring ? flyingPlain : restingPlain;
+    // A level orthographic map sees only XY; terrain elevation affects depth,
+    // not projected coordinates or the fragment shader's world-coordinate relief.
+    // The Lamps and Trees still render depth-tested monuments/plumes overhead,
+    // while archival tilts and flights genuinely need displaced terrain.
+    const planar =
+      !cinematic && !exploring && view.tilt === 0 && from !== 'lamps' && from !== 'trees';
+    terrain.geometry = event || exploring ? flyingPlain : planar ? planarPlain : restingPlain;
     terrain.material = event || exploring ? flyingGround : ground;
     const aspect = resize(cinematic);
     delete canvas.dataset['cinematicStage'];
@@ -1118,6 +1125,7 @@ export function createRelief(
       canopyTexture.dispose();
       foliage.dispose();
       noiseMap.dispose();
+      planarPlain.dispose();
       restingPlain.dispose();
       flyingPlain.dispose();
       ground.dispose();

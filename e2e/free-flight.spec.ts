@@ -15,6 +15,7 @@ interface AtlasDraw {
   eventId?: number[];
   phase?: number[];
   count: number;
+  triangles: number;
 }
 
 interface FlightDraw extends AtlasDraw {
@@ -129,7 +130,7 @@ async function observeFlight(page: Page) {
       record(location, Array.from(value).slice(0, 4));
     };
     let count = 0;
-    const submitted = (context: WebGL2RenderingContext) => {
+    const submitted = (context: WebGL2RenderingContext, mode: number, vertices: number) => {
       const program = active.get(context);
       const state = program && values.get(program);
       const c = context.canvas;
@@ -141,6 +142,7 @@ async function observeFlight(page: Page) {
           ...classification,
           hasLens: !!state['flightLens'],
           count: ++count,
+          triangles: mode === context.TRIANGLES ? vertices / 3 : 0,
         };
         Object.assign(window, { __atlasDraw: sample });
         if (
@@ -156,12 +158,12 @@ async function observeFlight(page: Page) {
     const indexed = gl.drawElements;
     gl.drawElements = function (...args) {
       indexed.call(this, ...args);
-      submitted(this);
+      submitted(this, args[0], args[1]);
     };
     const linear = gl.drawArrays;
     gl.drawArrays = function (...args) {
       linear.call(this, ...args);
-      submitted(this);
+      submitted(this, args[0], args[2]);
     };
   });
 }
@@ -189,6 +191,8 @@ async function perspective(page: Page) {
   const state = (await draw(page))!;
   expect(state.hasLens).toBe(true);
   expect(state.resting).toBe(false);
+  // The actual perspective draw needs the displaced terrain grid.
+  expect(state.triangles).toBeGreaterThan(1000);
   expect(state.constantEventZero).toBe(false);
   expect(state.flightLens.every(Number.isFinite)).toBe(true);
   expect(state.flightAzimuth.every(Number.isFinite)).toBe(true);
@@ -242,6 +246,7 @@ async function flat(page: Page) {
           !!current &&
           current.resting &&
           current.constantEventZero &&
+          current.triangles === 2 &&
           (!current.hasLens || current.flightLens?.[2] === 0) &&
           (!lastFlight || current.count > lastFlight.count)
         );
@@ -533,4 +538,34 @@ test('an unavailable WebGL context gracefully canonicalizes direct flight to ord
   await expect(page.getByRole('complementary', { name: 'Мінас-Тіріт' })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('t')).toBe('TA-3019');
   expect(errors).toEqual([]);
+});
+
+test('flat early atlas retains depth for its actual monuments and plumes', async ({ page }) => {
+  await observeFlight(page);
+  for (const date of ['YL-900', 'YT-1497']) {
+    await page.goto('/?t=' + date + '&cam=400,400,1400,0,0');
+    await expect(page.locator('.sheet.relief')).toBeVisible({ timeout: 60_000 });
+    await expect
+      .poll(async () => (await atlasDraw(page))?.triangles, { timeout: 20_000 })
+      .toBeGreaterThan(1000);
+    const sample = (await atlasDraw(page))!;
+    expect(sample.resting).toBe(true);
+    expect(sample.constantEventZero).toBe(true);
+  }
+});
+
+test('world chapter uses displaced terrain and restores the two-triangle atlas after skip', async ({
+  page,
+}) => {
+  await observeFlight(page);
+  await openAtlas(page, 'world-grid-audit', 'SA-3300', { width: 390, height: 844 });
+  await flat(page);
+  await page.getByRole('button', { name: 'Третя епоха' }).click();
+  await expect(scene(page)).toBeVisible();
+  // Read actual submitted geography, not local-scene geometry or caption state.
+  await expect.poll(async () => (await draw(page))?.eventId[0], { timeout: 90_000 }).toBe(5);
+  expect((await draw(page))!.triangles).toBeGreaterThan(1000);
+  await scene(page).getByRole('button', { name: 'Пропустити' }).click();
+  await expect(scene(page)).toHaveCount(0);
+  await flat(page);
 });
