@@ -13,6 +13,11 @@ import {
   Vector2,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  applyCinematicSurface,
+  createCinematicSurfaceTexture,
+  surfaceKind,
+} from '../cinematic-surface';
 
 type Ground = (x: number, z: number) => number;
 type Palette = 'stone' | 'metal';
@@ -294,6 +299,19 @@ export function createValinorCity(compact: boolean, height: Ground) {
     stone: new MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.01 }),
     metal: new MeshStandardMaterial({ vertexColors: true, roughness: 0.56, metalness: 0.38 }),
   };
+  const grain = createCinematicSurfaceTexture();
+  // Pale worked stone retains the original ivory palette, while fine joints
+  // and mineral marks respond to the silver and gold light from the Trees.
+  applyCinematicSurface(materials.stone, grain, {
+    period: 16,
+    kind: surfaceKind.stone,
+    course: 4.2,
+    vein: true,
+  });
+  applyCinematicSurface(materials.metal, grain, {
+    period: 8,
+    kind: surfaceKind.metal,
+  });
   const city = new Masonry();
   const ring = new Masonry();
   let disposed = false;
@@ -306,6 +324,7 @@ export function createValinorCity(compact: boolean, height: Ground) {
       if (object instanceof Mesh) object.geometry.dispose();
     });
     for (const material of Object.values(materials)) material.dispose();
+    grain.dispose();
     root.clear();
   };
   try {

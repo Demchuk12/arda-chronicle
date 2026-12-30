@@ -303,9 +303,11 @@ export function createValinorAtmosphere(
   starRim.name = 'Faint diffuse starlight silhouette fill';
   starRim.position.set(320, 520, -250);
   root.add(telperion, laurelin, bounce, starRim);
-  const skyBounce = new Color(0x9bacc8);
+  const skyBounce = new Color(0xa6bad9);
+  const goldBounce = new Color(0xd4b891);
   const darkBounce = new Color(0x93a8c7);
-  const grassBounce = new Color(0x6c7357);
+  const grassBounce = new Color(0x708778);
+  const goldGrass = new Color(0x988663);
   const darkGrass = new Color(0x3d4b59);
 
   const haloCount = compact ? 7 : 12;
@@ -398,12 +400,18 @@ export function createValinorAtmosphere(
     // A very small trembling of the wounded crowns only while light
     // remains. The main decay is identical to the tree foliage envelope.
     const tremble = shadow * 0.045;
-    telperion.intensity = 290 * silver * (1 - tremble * (0.5 + 0.5 * Math.sin(time * 2.1)));
-    laurelin.intensity = 258 * gold * (1 - tremble * (0.5 + 0.5 * Math.sin(time * 1.8 + 1.1)));
-    bounce.color.copy(skyBounce).lerp(darkBounce, darkness);
-    bounce.groundColor.copy(grassBounce).lerp(darkGrass, darkness);
-    bounce.intensity = mix(0.78, 0.65, darkness);
-    starRim.intensity = 0.42 * darkness;
+    telperion.intensity = 340 * silver * (1 - tremble * (0.5 + 0.5 * Math.sin(time * 2.1)));
+    laurelin.intensity = 310 * gold * (1 - tremble * (0.5 + 0.5 * Math.sin(time * 1.8 + 1.1)));
+    // The reflected field follows the surviving crown energy: silver and
+    // gold mix across marble/grass, then fade to neutral starlight.
+    const goldenShare = gold / Math.max(0.001, silver + gold);
+    // Colour stays tied to the surviving crown until its light is nearly
+    // gone; overall brightness still decays with the encroaching darkness.
+    const stars = 1 - ease(0.015, 0.18, Math.max(silver, gold));
+    bounce.color.copy(skyBounce).lerp(goldBounce, goldenShare).lerp(darkBounce, stars);
+    bounce.groundColor.copy(grassBounce).lerp(goldGrass, goldenShare).lerp(darkGrass, stars);
+    bounce.intensity = mix(0.76, 0.54, darkness);
+    starRim.intensity = 0.49 * darkness;
 
     // Small irregular pockets of luminous air remain near each crown and
     // its lower branches. They move in world space and never become a

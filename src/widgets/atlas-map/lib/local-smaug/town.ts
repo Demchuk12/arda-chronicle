@@ -18,6 +18,11 @@ import {
   Shape,
 } from 'three';
 import { clamp, ease, fireAt, ignitionAt, random, roofFall, TAU, LAKE_IMPACT } from './timing';
+import {
+  applyCinematicSurface,
+  createCinematicSurfaceTexture,
+  surfaceKind,
+} from '../cinematic-surface';
 
 interface Timber {
   x: number;
@@ -240,17 +245,32 @@ export function createSmaugTown(compact: boolean) {
     roof = roofGeometry(),
     lantern = new BoxGeometry(1, 1, 1),
     chimney = new ConeGeometry(0.52, 1, 4);
-  // Fine, original timber grain rather than an external asset or flat toy plastic.
+  // Prepare original sawn boards with enough seam scale to read from the
+  // lake camera. The UVs and structural poses remain unchanged through fire.
   const rng = random(441),
     pixels = new Uint8Array(128 * 128 * 4);
+  const boardTones = Array.from({ length: 8 }, () => 205 + rng() * 26);
+  const knots = Array.from({ length: 8 }, () => ({ x: rng() * TAU, y: 0.25 + rng() * 0.5 }));
   for (let y = 0; y < 128; y++)
     for (let x = 0; x < 128; x++) {
-      const plank = y % 8,
-        grain = Math.sin(y * 1.4 + Math.sin(x * 0.14) * 2.2) + 0.55 * Math.sin(y * 3.1 + x * 0.08);
+      const plank = Math.floor(y / 16);
+      const v = ((y % 16) + 0.5) / 16;
+      const u = ((x + 0.5) / 128) * TAU;
+      const knot = knots[plank];
+      // Ring distortion around occasional board knots; periodic longitudinal
+      // grain avoids a hard texture repeat across adjoining dock segments.
+      const dx = Math.atan2(Math.sin(u - knot.x), Math.cos(u - knot.x));
+      const r = Math.hypot(dx * 3.2, (v - knot.y) * 8.4);
+      const burl = Math.exp(-r * r * 0.66);
+      const fibre = Math.sin(TAU * (v * 5.5 + 0.14 * Math.sin(u * 2 + v * 3) + 0.28 * burl));
+      const fine = Math.sin(TAU * (v * 12 + 0.1 * Math.cos(u * 3)));
+      const wet = 0.5 + 0.5 * Math.sin(u * 2.0 + plank * 1.3);
+      const seam = 1 - ease(0.04, 0.145, Math.min(v, 1 - v));
       const tone = Math.round(
-        215 + 10 * grain + 15 * rng() - (plank === 0 ? 47 : plank === 1 ? 26 : 0),
+        boardTones[plank] + 12 * fibre + 5 * fine - 13 * wet - 27 * burl - 67 * seam + rng() * 8,
       );
-      pixels.set([tone, tone, tone, 255], (y * 128 + x) * 4);
+      const value = Math.max(0, Math.min(255, tone));
+      pixels.set([value, value, value, 255], (y * 128 + x) * 4);
     }
   const tex = new DataTexture(pixels, 128, 128, RGBAFormat);
   tex.wrapS = tex.wrapT = RepeatWrapping;
@@ -266,13 +286,21 @@ export function createSmaugTown(compact: boolean) {
     bumpScale: 0.1,
   });
   const shinglePixels = new Uint8Array(256 * 256 * 4);
+  const shingleTones = Array.from({ length: 16 * 16 }, () => 196 + rng() * 37);
   for (let y = 0; y < 256; y++)
     for (let x = 0; x < 256; x++) {
-      const row = Math.floor(y / 9),
-        joint = (x + (row % 2) * 9) % 18,
-        edge = (y % 9 === 0 ? 43 : y % 9 === 1 ? 21 : 0) + (joint === 0 ? 23 : 0),
-        patch = Math.sin((Math.floor((x + (row % 2) * 9) / 18) + row * 19) * 31.7) * 16;
-      const value = Math.round(219 - edge + patch + rng() * 18);
+      const row = Math.floor(y / 16);
+      const along = (x + (row % 2) * 8) % 256;
+      const column = Math.floor(along / 16);
+      const v = ((y % 16) + 0.5) / 16;
+      const u = ((along % 16) + 0.5) / 16;
+      const rowEdge = 1 - ease(0.04, 0.18, v);
+      const sideEdge = 1 - ease(0.04, 0.13, Math.min(u, 1 - u));
+      const grain = Math.sin(TAU * (u * 5.0 + 0.12 * Math.sin(v * TAU)));
+      const tone = Math.round(
+        shingleTones[row * 16 + column] + grain * 6 - 53 * rowEdge - 29 * sideEdge + rng() * 9,
+      );
+      const value = Math.max(0, Math.min(255, tone));
       shinglePixels.set([value, value, value, 255], (y * 256 + x) * 4);
     }
   const shingleTex = new DataTexture(shinglePixels, 256, 256, RGBAFormat);
@@ -289,6 +317,17 @@ export function createSmaugTown(compact: boolean) {
     bumpScale: 0.17,
   });
 
+  // A wet round pile is not a siding board, and chimney caps are rough soot-
+  // marked masonry rather than wood. Same instanced geometry and burn poses.
+  const detailTex = createCinematicSurfaceTexture();
+  const pileMat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.91 });
+  const chimneyMat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+  applyCinematicSurface(pileMat, detailTex, { period: 0.58, kind: surfaceKind.timber });
+  applyCinematicSurface(chimneyMat, detailTex, {
+    period: 0.58,
+    kind: surfaceKind.stone,
+    course: 0.3,
+  });
   const windows = new MeshBasicMaterial({ color: 0xffffff });
   const mesh = (
     g: BoxGeometry | CylinderGeometry | ExtrudeGeometry | ConeGeometry,
@@ -301,10 +340,10 @@ export function createSmaugTown(compact: boolean) {
     return inst;
   };
   const deck = mesh(box, plan.decks.length),
-    pile = mesh(pole, plan.piles.length),
+    pile = mesh(pole, plan.piles.length, pileMat),
     walls = mesh(box, plan.homes.length),
     roofs = mesh(roof, plan.homes.length, roofMat),
-    caps = mesh(chimney, plan.homes.length),
+    caps = mesh(chimney, plan.homes.length, chimneyMat),
     debris = mesh(box, plan.fragments.length);
   const lamps = new InstancedMesh(lantern, windows, plan.homes.length * 3);
   lamps.frustumCulled = false;
@@ -557,6 +596,9 @@ export function createSmaugTown(compact: boolean) {
       lantern.dispose();
       chimney.dispose();
       material.dispose();
+      pileMat.dispose();
+      chimneyMat.dispose();
+      detailTex.dispose();
       tex.dispose();
       shingleTex.dispose();
       roofMat.dispose();

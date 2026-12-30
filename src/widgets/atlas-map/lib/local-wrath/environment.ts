@@ -1,3 +1,4 @@
+import { cinematicGroundGLSL } from '../cinematic-ground';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -415,8 +416,6 @@ function terrainMaterial(tex: DataTexture) {
   const mat = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.97,
-    bumpMap: tex,
-    bumpScale: 0.26,
   });
   mat.onBeforeCompile = (s) => {
     s.uniforms['wrathRockDetail'] = { value: tex };
@@ -437,7 +436,8 @@ function terrainMaterial(tex: DataTexture) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D wrathRockDetail; varying vec3 wrathPoint; varying vec3 wrathSurface; varying vec3 wrathNormal;',
+        `#include <common>\nuniform sampler2D wrathRockDetail; varying vec3 wrathPoint; varying vec3 wrathSurface; varying vec3 wrathNormal;
+${cinematicGroundGLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -448,7 +448,8 @@ function terrainMaterial(tex: DataTexture) {
         vec3 strataP=wrathSurface/vec3(34.1,21.7,29.9)+warp*.73;
         vec3 p=wrathSurface/vec3(62.9,51.3,57.7)+warp*.86;
         float stone=texture2D(wrathRockDetail,strataP.yz).r*w.x+texture2D(wrathRockDetail,p.xz).r*w.y+texture2D(wrathRockDetail,strataP.xy).r*w.z;
-        float ash=texture2D(wrathRockDetail,p.xz).g;
+        vec4 ashDetail=texture2D(wrathRockDetail,p.xz);
+        float ash=ashDetail.g;
         float broad=texture2D(wrathRockDetail,wrathPoint.xz/172.3).b;
         float coarse=texture2D(wrathRockDetail,wrathPoint.xz/59.3+warp.xz).r;
         float fines=texture2D(wrathRockDetail,wrathPoint.xz/14.9+warp.xz).g;
@@ -462,7 +463,7 @@ function terrainMaterial(tex: DataTexture) {
         float rockShade=(.43+1.02*stone)*(.78+.33*coarse+.065*bedding)*(.62+.68*broad);
         rockShade*=1.-strata*.17+veins*.25;
         float grit=texture2D(wrathRockDetail,wrathPoint.xz/7.3+warp.xz*.5).r;
-        float ashShade=(.69+.59*ash)*(.70+.57*broad)*(.81+.32*fines)*(.82+.34*grit);
+        float ashShade=(.61+.76*ash)*(.70+.57*broad)*(.73+.49*fines)*(.76+.45*grit);
         diffuseColor.rgb*=mix(ashShade,rockShade,side);
         // Warm-brown scoria and light ash scree occur in patches, distinct
         // from the continuous blue-black slag on the exposed slopes.
@@ -479,10 +480,21 @@ function terrainMaterial(tex: DataTexture) {
         vec3 freshScree=vec3(.13,.102,.082)*(.60+.78*ash+.19*fines);
         diffuseColor.rgb=mix(diffuseColor.rgb,newlyBroken,exposed*(.47+.31*side));
         diffuseColor.rgb=mix(diffuseColor.rgb,freshScree,deposit*.59);
+        float terrainRelief=mix((ash-.5)*1.8+(fines-.5)*.9+(grit-.5)*.45,
+          (stone-.5)*2.8+(coarse-.5)*3.2-strata*.55,side);
+        float terrainRoughness=mix(.88+.11*fines,.74+.23*stone,side);
       `,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor=terrainRoughness;',
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\nnormal=cinematicGroundNormal(-vViewPosition,normal,terrainRelief);',
       );
   };
-  mat.customProgramCacheKey = () => 'wrath-slag-terrain-v3';
+  mat.customProgramCacheKey = () => 'wrath-slag-terrain-v4-relief';
   return mat;
 }
 

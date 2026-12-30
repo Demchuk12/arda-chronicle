@@ -316,8 +316,8 @@ export function createRiseAtmosphere(
   const front = new DirectionalLight(0xc4dce8, 0.93);
   front.position.set(950, 660, 960);
   root.add(sun, sun.target, fill, front);
-  const earlySun = new Color(0xffe5c0);
-  const clearSun = new Color(0xffd79b);
+  const earlySun = new Color(0xf5e6d6);
+  const clearSun = new Color(0xffe0b2);
   const earlyFill = new Color(0xc7ddeb);
   const clearFill = new Color(0xbad8e9);
 
@@ -384,10 +384,12 @@ export function createRiseAtmosphere(
     mistUniforms.fogDensity.value = mix(RISE_FOG_DENSITY, RISE_CLEAR_FOG_DENSITY, clear);
 
     sun.color.copy(earlySun).lerp(clearSun, clear);
-    sun.intensity = mix(1.38, 2.75, clear);
+    // A diffuse, cool maritime morning gives way to a raking dawn key,
+    // letting the new island gain relief as its fog disperses.
+    sun.intensity = mix(0.94, 2.85, clear);
     fill.color.copy(earlyFill).lerp(clearFill, clear);
-    fill.intensity = mix(1.4, 1.28, clear);
-    front.intensity = mix(0.93, 0.86, clear);
+    fill.intensity = mix(1.47, 0.95, clear);
+    front.intensity = mix(0.82, 0.59, clear);
 
     for (const [i, p] of wisps.entries()) {
       const age = fract(p.shift + time * mix(0.043, 0.074, p.speed));

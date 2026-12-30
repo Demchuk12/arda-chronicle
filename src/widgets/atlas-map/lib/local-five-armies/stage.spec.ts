@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { InstancedMesh, Matrix4, Mesh, PerspectiveCamera, ShaderMaterial, Vector3 } from 'three';
 import { battleState, GATE, EAST_SPUR, RAVENHILL } from './timing';
-import { battleHeight, riverGap, onBattleRiver, RIVER_LEVEL, RIVER } from './environment';
+import {
+  battleHeight,
+  riverGap,
+  onBattleRiver,
+  RIVER_LEVEL,
+  RIVER,
+  createBattleEnvironment,
+} from './environment';
 import { formationAt, createArmies } from './armies';
 import { createBattleEffects } from './effects';
 import { fiveArmiesShot } from './camera';
@@ -30,6 +37,42 @@ describe('The Battle of Five Armies local reconstruction', () => {
     expect(formationAt(1, 0.19)[0]).toBeGreaterThan(0);
     expect(formationAt(3, 0.38)[1]).toBeLessThan(formationAt(3, 0.19)[1]);
     expect(formationAt(3, 0.79)[1]).toBeGreaterThan(formationAt(3, 0.6)[1]);
+  });
+  it('advects water along physical river distance without adding triangles or changing banks', () => {
+    const environment = createBattleEnvironment(true);
+    const river = environment.root.getObjectByName('Flowing Dale river') as Mesh;
+    const geometry = river.geometry;
+    const material = river.material as ShaderMaterial;
+    const position = geometry.getAttribute('position');
+    const coordinate = geometry.getAttribute('riverCoord');
+    const tangent = geometry.getAttribute('riverTangent');
+    expect(position.count).toBe(RIVER.length * 2);
+    expect(geometry.index!.count).toBe((RIVER.length - 1) * 6);
+    expect(coordinate.count).toBe(position.count);
+    expect(tangent.count).toBe(position.count);
+    for (let i = 0; i < RIVER.length; i++) {
+      const a = i * 2;
+      expect(position.getY(a)).toBe(RIVER_LEVEL);
+      expect(position.getY(a + 1)).toBe(RIVER_LEVEL);
+      expect(coordinate.getX(a)).toBeCloseTo(-coordinate.getX(a + 1));
+      expect(coordinate.getY(a)).toBe(coordinate.getY(a + 1));
+      expect(Math.hypot(tangent.getX(a), tangent.getY(a))).toBeCloseTo(1, 5);
+      if (i) expect(coordinate.getY(a)).toBeGreaterThan(coordinate.getY(a - 2));
+    }
+    const map = material.uniforms['waterDetailMap'].value;
+    expect(map.image.width).toBe(256);
+    expect(material.fog).toBe(true);
+    environment.update(0.7, 17.4);
+    expect(material.uniforms['time'].value).toBe(17.4);
+    expect(material.uniforms['dusk'].value).toBe(battleState(0.7).sunset);
+    environment.update(0.28, 5);
+    expect(material.uniforms['time'].value).toBe(5);
+    expect(material.uniforms['dusk'].value).toBe(battleState(0.28).sunset);
+    let released = 0;
+    map.addEventListener('dispose', () => released++);
+    environment.dispose();
+    expect(released).toBe(1);
+    expect(environment.root.children).toHaveLength(0);
   });
   it('updates and reverses deterministic instance transforms without rebuilding the scene', () => {
     for (const compact of [true, false]) {

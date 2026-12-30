@@ -1,3 +1,4 @@
+import { cinematicGroundGLSL } from '../cinematic-ground';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -331,8 +332,6 @@ function terrainMaterial(texture: DataTexture) {
     vertexColors: true,
     roughness: 0.95,
     metalness: 0,
-    bumpMap: texture,
-    bumpScale: 1.1,
   });
   // Tri-planar rock coloration keeps the steep plateau faces detailed without stretching a top-down map.
   material.onBeforeCompile = (shader) => {
@@ -349,7 +348,8 @@ function terrainMaterial(texture: DataTexture) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D rockDetail; varying vec3 mordorPoint; varying vec3 mordorNormal;',
+        `#include <common>\nuniform sampler2D rockDetail; varying vec3 mordorPoint; varying vec3 mordorNormal;
+${cinematicGroundGLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -376,7 +376,7 @@ function terrainMaterial(texture: DataTexture) {
         float exposed=max(nearCrag,volcano*.8)*steep;
         float bedding=sin((mordorPoint.y+10.*sediment)*.19+sin(mordorPoint.xz.x*.023)*.54);
         float beddingEdge=(1.-smoothstep(.055,.22,abs(bedding)))*exposed;
-        diffuseColor.rgb *= crust*(.82+.34*fan)*(.73+.54*fineAsh)*(1.-seams*exposed*.27)*(1.-cleft*exposed*.16)*(1.-beddingEdge*.14);
+        diffuseColor.rgb *= crust*(.82+.34*fan)*(.65+.70*fineAsh)*(1.-seams*exposed*.27)*(1.-cleft*exposed*.16)*(1.-beddingEdge*.14);
         // Finer dust follows the creases, while the exposed stone edges retain
         // cooler basalt rather than being covered in uniformly pale sand.
         diffuseColor.rgb *= mix(vec3(1.02,.99,.96),vec3(.90,.97,1.06),exposed*.8);
@@ -389,10 +389,21 @@ function terrainMaterial(texture: DataTexture) {
         float track=(1.-smoothstep(2.8,6.4,abs(mordorPoint.z-route)))*
           smoothstep(216.,228.,-mordorPoint.x)*(1.-smoothstep(900.,1120.,-mordorPoint.x));
         diffuseColor.rgb *= 1.-.23*track*(1.-steep*.62);
+        float terrainRelief=mix((fineAsh-.5)*1.5+(sediment-.5)*1.1,
+          (rock-.5)*2.9-seams*.7-beddingEdge*.5,steep)*(1.-track*.34);
+        float terrainRoughness=mix(.88+.11*fineAsh,.73+.23*rock,steep);
 `,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor=terrainRoughness;',
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\nnormal=cinematicGroundNormal(-vViewPosition,normal,terrainRelief);',
       );
   };
-  material.customProgramCacheKey = () => 'mordor-triplanar-rock-v3';
+  material.customProgramCacheKey = () => 'mordor-triplanar-rock-v4-relief';
   return material;
 }
 

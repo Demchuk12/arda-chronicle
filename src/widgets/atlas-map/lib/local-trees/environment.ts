@@ -1,3 +1,4 @@
+import { cinematicGroundGLSL } from '../cinematic-ground';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -251,8 +252,6 @@ function terrainMaterial(texture: DataTexture) {
   const mat = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.96,
-    bumpMap: texture,
-    bumpScale: 0.75,
   });
   mat.onBeforeCompile = (s) => {
     s.uniforms['meadowDetail'] = { value: texture };
@@ -268,7 +267,8 @@ function terrainMaterial(texture: DataTexture) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D meadowDetail; varying vec3 meadowP; varying vec3 meadowNormal;',
+        `#include <common>\nuniform sampler2D meadowDetail; varying vec3 meadowP; varying vec3 meadowNormal;
+${cinematicGroundGLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -276,22 +276,34 @@ function terrainMaterial(texture: DataTexture) {
         vec3 weights=pow(abs(normalize(meadowNormal)),vec3(3.));weights/=max(dot(weights,vec3(1.)),.001);
         vec3 p=meadowP/11.;vec3 rockP=meadowP/vec3(23.,10.,21.);
         float stone=texture2D(meadowDetail,rockP.yz).r*weights.x+texture2D(meadowDetail,rockP.xz).r*weights.y+texture2D(meadowDetail,rockP.xy).r*weights.z;
-        float grass=texture2D(meadowDetail,p.xz).g;
+        vec4 grassDetail=texture2D(meadowDetail,p.xz);
+        float grass=grassDetail.g;
         float macro=texture2D(meadowDetail,meadowP.xz/98.3).b;
         float detailPatch=texture2D(meadowDetail,meadowP.xz/29.7+vec2(.23,.78)).b;
         float slope=1.-abs(normalize(meadowNormal).y);
         float side=smoothstep(.13,.46,slope);
         float bedding=.5+.27*sin(meadowP.y*.49+macro*7.+meadowP.x*.017)+.23*sin(meadowP.y*.86-detailPatch*8.+meadowP.z*.014);
-        diffuseColor.rgb*=mix((.68+grass*.55)*(.77+.37*macro+.13*detailPatch),(.53+stone*.74)*(.80+.24*bedding+.18*macro),side);
+        diffuseColor.rgb*=mix((.58+grass*.74)*(.77+.37*macro+.13*detailPatch)*(.77+.46*grassDetail.r),(.53+stone*.74)*(.80+.24*bedding+.18*macro),side);
         // These are narrow worn sward tracks rather than paved monumental avenues.
         float east=length(vec2(meadowP.z-5.*sin((meadowP.x-420.)/63.),max(max(146.-meadowP.x,meadowP.x-433.),0.)));
         float approach=length(vec2(meadowP.x-(20.+9.*sin(meadowP.z/48.)),max(max(115.-meadowP.z,meadowP.z-370.),0.)));
         float path=1.-smoothstep(2.2+detailPatch*.75,5.0+macro,min(east,approach));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.24,.17)*(.8+grass*.39),path*.73);
+        float terrainRelief=mix((grass-.5)*1.2+(grassDetail.r-.5)*.65,
+          (stone-.5)*2.3+(detailPatch-.5)*1.5,side)*(1.-path*.44);
+        float terrainRoughness=mix(.84+.14*grass,.73+.23*stone,side);
       `,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor=terrainRoughness;',
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\nnormal=cinematicGroundNormal(-vViewPosition,normal,terrainRelief);',
       );
   };
-  mat.customProgramCacheKey = () => 'valinor-meadow-v1';
+  mat.customProgramCacheKey = () => 'valinor-meadow-v2-relief';
   return mat;
 }
 

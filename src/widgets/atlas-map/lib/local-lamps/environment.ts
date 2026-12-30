@@ -1,3 +1,4 @@
+import { cinematicGroundGLSL } from '../cinematic-ground';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -17,6 +18,7 @@ import {
   RGBAFormat,
   UnsignedByteType,
 } from 'three';
+import { createCinematicWaterTexture } from '../cinematic-water-material';
 
 const TAU = Math.PI * 2;
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -400,8 +402,6 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
     vertexColors: true,
     roughness: 0.96,
     metalness: 0,
-    bumpMap: tex,
-    bumpScale: 0.19,
   });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms['lampsDetail'] = { value: tex };
@@ -454,7 +454,8 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D lampsDetail; uniform float lampsDamage; uniform float lampsSpill; uniform float lampsShockRadius; uniform float lampsDirection; varying vec3 lampsPoint; varying vec3 lampsSurface; varying vec3 lampsNormal;',
+        `#include <common>\nuniform sampler2D lampsDetail; uniform float lampsDamage; uniform float lampsSpill; uniform float lampsShockRadius; uniform float lampsDirection; varying vec3 lampsPoint; varying vec3 lampsSurface; varying vec3 lampsNormal;
+${cinematicGroundGLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -469,7 +470,8 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         vec3 drift=texture2D(lampsDetail,lampsPoint.xz/173.7).rgb-.5;
         p+=drift*1.3;rockP+=drift*.85;
         float stone=texture2D(lampsDetail,rockP.yz).r*w.x+texture2D(lampsDetail,p.xz).r*w.y+texture2D(lampsDetail,rockP.xy).r*w.z;
-        float moss=texture2D(lampsDetail,p.xz).g;
+        vec4 mossDetail=texture2D(lampsDetail,p.xz);
+        float moss=mossDetail.g;
         float broad=texture2D(lampsDetail,lampsPoint.xz/183.3).b;
         float fine=texture2D(lampsDetail,lampsPoint.xz/13.9+drift.xz).r;
         float field=texture2D(lampsDetail,lampsPoint.xz/57.9+vec2(.47,.28)+drift.xz).r;
@@ -477,7 +479,7 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         float side=smoothstep(.045,.35,1.-abs(surfaceNormal.y));
         float bedding=sin(lampsSurface.y*.27+drift.z*9.+lampsSurface.x*.009+lampsSurface.z*.012);
         float scree=smoothstep(.37,.68,stone*.60+fine*.25+field*.15);
-        float grassTone=(.72+.53*moss)*(.61+.77*broad)*(.86+.28*fine);
+        float grassTone=(.61+.75*moss)*(.61+.77*broad)*(.73+.52*fine);
         float rockTone=(.45+1.02*stone)*(.78+.44*field+.08*bedding);
         rockTone*=.84+.31*smoothstep(.34,.69,detailField);
         diffuseColor.rgb*=mix(grassTone,rockTone,side);
@@ -517,6 +519,10 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         float gate=smoothstep(15.,120.,lampsShockRadius)*(1.-smoothstep(1350.,1800.,lampsShockRadius));
         float front=(1.-smoothstep(18.,145.,frontDistance))*gate*pedestal;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.17)*(.66+.65*stone),front*.8);
+        float terrainRelief=mix((moss-.5)*1.8+(fine-.5)*.85,
+          (stone-.5)*2.9+(field-.5)*2.8,side);
+        terrainRelief+=injured*((detailField-.5)*1.25-fissureFloor*1.2);
+        float terrainRoughness=mix(.85+.13*moss,.73+.23*stone,side);
       `,
       )
       .replace(
@@ -534,9 +540,17 @@ function terrainMaterial(site: LampSite, tex: DataTexture) {
         float broadSpill=nearby*(.13+.15*field)+invaded*withinScar*(.11+.19*hotPatch)*hotPatch;
         totalEmissiveRadiance+=spilledHue*lampsSpill*broadSpill;
       `,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor=terrainRoughness;',
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\nnormal=cinematicGroundNormal(-vViewPosition,normal,terrainRelief);',
       );
   };
-  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v7-propagating-rupture';
+  mat.customProgramCacheKey = () => 'spring-lamps-terrain-v8-relief';
   return {
     mat,
     update(progress: number, phase: number) {
@@ -769,7 +783,7 @@ function vegetation(site: LampSite, compact: boolean) {
   };
 }
 
-function pond(site: LampSite) {
+function pond(site: LampSite, detail: DataTexture) {
   const p = PONDS[site],
     positions: number[] = [p.x, p.y, p.z],
     indices: number[] = [];
@@ -788,11 +802,12 @@ function pond(site: LampSite) {
   const surge = { value: 0 };
   const mat = new MeshStandardMaterial({
     color: site === 0 ? '#506e77' : '#608178',
-    roughness: 0.32,
-    metalness: 0.08,
+    roughness: 0.23,
+    metalness: 0,
     side: DoubleSide,
   });
   mat.onBeforeCompile = (s) => {
+    s.uniforms['pondWaterDetail'] = { value: detail };
     s.uniforms['pondClock'] = clock;
     s.uniforms['pondSurge'] = surge;
     s.uniforms['pondCenter'] = { value: [p.x, p.z] };
@@ -803,27 +818,40 @@ function pond(site: LampSite) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float pondClock,pondSurge; uniform vec2 pondCenter,pondRadii; varying vec2 pondPoint;',
+        '#include <common>\nuniform sampler2D pondWaterDetail; uniform float pondClock,pondSurge; uniform vec2 pondCenter,pondRadii; varying vec2 pondPoint;',
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float ripple=.5+.26*sin(pondPoint.x*.37+pondPoint.y*.12+pondClock*.55)
-          +.24*sin(pondPoint.y*.24-pondPoint.x*.09-pondClock*.39);
-        diffuseColor.rgb*=.89+.18*ripple;
+        float footprint=max(length(dFdx(pondPoint)),length(dFdy(pondPoint)));
+        vec4 broad=texture2D(pondWaterDetail,pondPoint*.018+vec2(-pondClock*.009,pondClock*.005));
+        vec4 fine=texture2D(pondWaterDetail,pondPoint*.049+vec2(pondClock*.016,-pondClock*.012));
+        vec2 pondSlope=(broad.rg*2.-1.)*(.36+.39*pondSurge)*(1.-smoothstep(2.,12.,footprint))+
+          (fine.rg*2.-1.)*(.19+.22*pondSurge)*(1.-smoothstep(.6,4.2,footprint));
+        diffuseColor.rgb*=.89+.18*broad.a;
         // The pressure pulse travelling through the land agitates the pond.
-        // Crossing wave crests converge on its irregular shore; no distant
-        // wave responds before the compression front arrives.
+        // Crossing wave crests and small bubbles converge on its irregular
+        // shore; no foam or extra roughness before the actual front arrives.
         vec2 relative=(pondPoint-pondCenter)/pondRadii;
         float shore=length(relative);
         float wave=.5+.26*sin(pondPoint.x*.18+pondPoint.y*.07-pondClock*3.)
           +.24*cos(pondPoint.y*.16-pondPoint.x*.035-pondClock*2.5);
-        float foam=smoothstep(.72,.96,wave)*(.25+.75*smoothstep(.66,.94,shore));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.30,.31),pondSurge*foam*.73);
-        diffuseColor.rgb*=1.+pondSurge*(wave-.5)*.52;`,
+        float bubbles=smoothstep(.17,.72,broad.b)*(.50+.50*fine.a);
+        float foam=smoothstep(.59,.92,wave)*(.18+.82*smoothstep(.63,.95,shore))*(.20+.80*bubbles);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.30,.31),pondSurge*foam*.78);
+        diffuseColor.rgb*=1.+pondSurge*(wave-.5)*.22;`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        // Physical lamp/hemisphere lighting now sees the moving water normal,
+        // rather than a flat material with oscillating stripes of pigment.
+        vec3 tx=normalize(mat3(viewMatrix)*vec3(1.,0.,0.));
+        vec3 tz=normalize(mat3(viewMatrix)*vec3(0.,0.,1.));
+        normal=normalize(normal-tx*pondSlope.x-tz*pondSlope.y);`,
       );
   };
-  mat.customProgramCacheKey = () => 'spring-shock-pond-v2';
+  mat.customProgramCacheKey = () => 'spring-shock-pond-v3-water-ripples';
   const mesh = new Mesh(geo, mat);
   mesh.name = 'Ancient quiet inland water';
   return {
@@ -834,6 +862,7 @@ function pond(site: LampSite) {
       const distance = Math.hypot(p.x - 492 * directionToImpact, p.z - 9 * directionToImpact);
       const passage = lampShockRadius(site, phase) - distance;
       surge.value = smooth(-p.rx, 0, passage) * (1 - smooth(140, 680, passage));
+      mat.roughness = 0.23 + 0.12 * surge.value;
       mesh.position.y = ruptureHeight(site, p.x, p.z) * lampLocalDamage(site, p.x, p.z, phase);
     },
     dispose() {
@@ -927,7 +956,7 @@ function stones(site: LampSite, compact: boolean) {
   };
 }
 
-function createSite(site: LampSite, compact: boolean) {
+function createSite(site: LampSite, compact: boolean, pondDetail: DataTexture) {
   const root = new Group();
   root.position.x = LAMP_SITE_ORIGINS[site];
   root.name =
@@ -939,7 +968,7 @@ function createSite(site: LampSite, compact: boolean) {
   ground.name = 'Local terrain with regional impact rupture';
   ground.receiveShadow = true;
   const plants = vegetation(site, compact),
-    water = pond(site),
+    water = pond(site, pondDetail),
     rocks = stones(site, compact);
   root.add(ground, plants.group, water.mesh, rocks.mesh);
   return {
@@ -971,8 +1000,9 @@ export function createLampsEnvironment(compact: boolean): {
 } {
   const root = new Group();
   root.name = 'Two separate spring landscapes before the Sun';
-  const north = createSite(0, compact),
-    south = createSite(1, compact);
+  const pondDetail = createCinematicWaterTexture();
+  const north = createSite(0, compact, pondDetail),
+    south = createSite(1, compact, pondDetail);
   root.add(north.root, south.root);
   const update = (phase: number, time: number) => {
     north.root.visible = phase < 0.47;
@@ -986,6 +1016,7 @@ export function createLampsEnvironment(compact: boolean): {
     dispose() {
       north.dispose();
       south.dispose();
+      pondDetail.dispose();
       root.clear();
     },
   };

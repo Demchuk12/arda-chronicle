@@ -6,6 +6,7 @@ import {
   ShaderMaterial,
   BufferGeometry,
   Float32BufferAttribute,
+  Uint8BufferAttribute,
   Color,
   Group,
   InstancedMesh,
@@ -13,6 +14,11 @@ import {
   Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  applyCinematicSurface,
+  createCinematicSurfaceTexture,
+  surfaceKind,
+} from '../cinematic-surface';
 import { ease, mix, random, GATE, TAU } from './timing';
 import { onBattleRiver } from './environment';
 
@@ -305,6 +311,21 @@ function unit(kind: Kind, compact: boolean) {
     for (let i = 0; i < pos.count; i++)
       gait[i] = leg * Math.max(0, Math.min(1, (top - pos.getY(i)) / Math.max(0.01, top)));
     v.setAttribute('aGait', new Float32BufferAttribute(gait, 1));
+    // Physical surfaces encoded in the same merged geometry: forged fittings,
+    // woven clothing and wooden shields keep distinct roughness and colour.
+    const palette = kind === 'wolf' ? undefined : PALETTE[kind];
+    const surface =
+      !palette || color === palette.skin
+        ? surfaceKind.plain
+        : color === palette.steel
+          ? surfaceKind.metal
+          : color === palette.shield
+            ? surfaceKind.timber
+            : surfaceKind.canvas;
+    v.setAttribute(
+      'surfaceKind',
+      new Uint8BufferAttribute(new Uint8Array(pos.count).fill(surface), 1),
+    );
     parts.push(v);
   }
   if (kind === 'wolf') {
@@ -444,6 +465,8 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
     );
   };
   material.customProgramCacheKey = () => 'five-armies-articulated-ranks-v2';
+  const grain = createCinematicSurfaceTexture();
+  applyCinematicSurface(material, grain, { period: 0.56, kind: 'attribute' });
 
   const o = new Object3D(),
     rng = random(7822);
@@ -460,7 +483,24 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
   );
   flagGeometry.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
   flagGeometry.computeVertexNormals();
+  flagGeometry.setAttribute(
+    'surfaceKind',
+    new Uint8BufferAttribute(
+      [
+        surfaceKind.timber,
+        surfaceKind.timber,
+        surfaceKind.timber,
+        surfaceKind.timber,
+        surfaceKind.canvas,
+        surfaceKind.canvas,
+        surfaceKind.canvas,
+        surfaceKind.canvas,
+      ],
+      1,
+    ),
+  );
   const flagMat = new MeshStandardMaterial({ side: DoubleSide, roughness: 0.92 });
+  applyCinematicSurface(flagMat, grain, { period: 2.8, kind: 'attribute' });
   const formations = F.map((f, i) => {
     if (!geometries.has(f.kind)) geometries.set(f.kind, unit(f.kind, compact));
     const count = compact ? Math.ceil(f.phone * 0.82) : Math.ceil(f.desktop * 0.85),
@@ -596,6 +636,7 @@ export function createArmies(compact: boolean, h: (x: number, z: number) => numb
     dispose() {
       geometries.forEach((g) => g.dispose());
       material.dispose();
+      grain.dispose();
       flagGeometry.dispose();
       flagMat.dispose();
       shadowG.dispose();

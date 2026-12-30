@@ -133,7 +133,9 @@ for (const [device, viewport, date] of [
     let submitted = initial.localFrames.length;
     for (const beat of [
       { name: 'arrival', min: 0.19, max: 0.28, caption: 'Долина перед битвою' },
-      { name: 'assault', min: 0.4, max: 0.52, caption: 'Битва біля відрогів гори' },
+      // The assault caption is authored for .28–.43. Seeking .40–.52
+      // leaves only .03 to reach the genuine pause control on a slow GPU.
+      { name: 'assault', min: 0.3, max: 0.43, caption: 'Битва біля відрогів гори' },
       { name: 'aftermath', min: 0.76, max: 0.799, caption: 'Завершення битви' },
     ]) {
       const frozen = await pauseAtBeat(page, percent(beat.min), percent(beat.max), beat.caption);

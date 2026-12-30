@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Mesh, InstancedMesh, Matrix4 } from 'three';
+import { Mesh, InstancedMesh, Matrix4, MeshStandardMaterial } from 'three';
 import {
   createLampsEnvironment,
   lampDamageProgress,
@@ -139,6 +139,47 @@ describe('two local Spring of Arda lamp landscapes', () => {
     expect(lampShockRadius(0, 0.445)).toBeGreaterThan(1200);
     expect(lampShockRadius(1, 0.52)).toBe(0);
     expect(lampShockRadius(1, 0.73)).toBeGreaterThan(700);
+  });
+  it('shares one textured water map and roughens each pond only when its own pressure front arrives', () => {
+    const env = createLampsEnvironment(true);
+    const ponds = env.root.children.map(
+      (site) => site.getObjectByName('Ancient quiet inland water') as Mesh,
+    );
+    const materials = ponds.map((water) => water.material as MeshStandardMaterial);
+    const shaders = materials.map((material) => {
+      const s = {
+        uniforms: {},
+        vertexShader: '#include <common>\n#include <begin_vertex>',
+        fragmentShader:
+          '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>',
+      } as Parameters<MeshStandardMaterial['onBeforeCompile']>[0];
+      material.onBeforeCompile(s, {} as Parameters<MeshStandardMaterial['onBeforeCompile']>[1]);
+      expect(s.fragmentShader).toContain('pondSlope');
+      expect(s.fragmentShader).toContain('normal=normalize(normal-tx*pondSlope.x-tz*pondSlope.y)');
+      return s;
+    });
+    const map = shaders[0].uniforms['pondWaterDetail'].value;
+    expect(shaders[1].uniforms['pondWaterDetail'].value).toBe(map);
+    expect(map.image.width).toBe(256);
+    expect(materials.every((material) => material.metalness === 0)).toBe(true);
+    for (const [site, before, after] of [
+      [0, 0.29, 0.438],
+      [1, 0.53, 0.76],
+    ] as const) {
+      env.update(before, 2);
+      expect(shaders[site].uniforms['pondSurge'].value).toBe(0);
+      expect(materials[site].roughness).toBeCloseTo(0.23);
+      env.update(after, 5);
+      expect(shaders[site].uniforms['pondSurge'].value).toBeGreaterThan(0);
+      expect(materials[site].roughness).toBeGreaterThan(0.23);
+      env.update(before, 2);
+      expect(shaders[site].uniforms['pondSurge'].value).toBe(0);
+      expect(shaders[site].uniforms['pondClock'].value).toBe(2);
+    }
+    let released = 0;
+    map.addEventListener('dispose', () => released++);
+    env.dispose();
+    expect(released).toBe(1);
   });
   it('separates site transforms, only renders one at a time and applies the local terrain morph', () => {
     const env = createLampsEnvironment(true);

@@ -1,3 +1,4 @@
+import { applyCinematicGroundMap } from '../cinematic-ground';
 import {
   BackSide,
   BufferGeometry,
@@ -311,9 +312,8 @@ export function createSmaugEnvironment(compact: boolean) {
       roughness: 0.98,
       side: DoubleSide,
       map: landTex,
-      bumpMap: landTex,
-      bumpScale: 0.25,
     });
+  applyCinematicGroundMap(landM, 54);
   const land = new Mesh(groundG, landM),
     distant = new Mesh(ridgeG, landM);
   root.add(land, distant);
@@ -338,11 +338,12 @@ export function createSmaugEnvironment(compact: boolean) {
     trees.setColorAt(i, new Color(0x566e54).multiplyScalar(0.72 + rng() * 0.35));
   }
   root.add(trees);
-  const hemisphere = new HemisphereLight(0xb9d4fe, 0x514033, 1.65),
-    moon = new DirectionalLight(0xbccfed, 2.25);
-  moon.position.set(-260, 230, -450);
+  const hemisphere = new HemisphereLight(0xb9d4e8, 0x685044, 1.12),
+    moon = new DirectionalLight(0xc6d7ed, 2.3);
+  // World direction agrees with the visible moon in the sky shader.
+  moon.position.set(-230, 125, -420);
   root.add(hemisphere, moon);
-  const rim = new DirectionalLight(0x8299b6, 0.65);
+  const rim = new DirectionalLight(0x9cb0ca, 0.62);
   rim.position.set(350, 130, 400);
   root.add(rim);
   function update(phase: number, time: number) {
@@ -354,7 +355,10 @@ export function createSmaugEnvironment(compact: boolean) {
     waterM.uniforms['wake'].value = state.wake;
     waterM.uniforms['heat'].value.set(state.burning);
     // Keep intact silhouettes legible and the final wreck moonlit, rather than crushing shadows.
-    moon.intensity = 2.25 - 0.45 * ease(0.37, 0.53, phase) + 0.25 * ease(0.65, 0.8, phase);
+    const smoke = ease(0.37, 0.53, phase) * (1 - ease(0.65, 0.8, phase));
+    moon.intensity = 2.3 - 0.65 * smoke;
+    hemisphere.intensity = 1.12 + 0.12 * smoke;
+    rim.intensity = 0.62 - 0.12 * smoke;
   }
   update(0.19, 0);
   return {

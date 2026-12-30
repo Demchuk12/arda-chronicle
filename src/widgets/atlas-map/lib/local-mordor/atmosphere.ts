@@ -335,9 +335,9 @@ export function createMordorAtmosphere(
 
   // Warm lateral key light separates dark masonry from the smoke. Cooler
   // sky bounce keeps unlit sides readable, rather than a uniformly black ruin.
-  const fill = new HemisphereLight(0xc0cddd, 0x675548, 1.52);
-  const key = new DirectionalLight(0xffe2c8, 2.48);
-  key.position.set(-720, 820, 900);
+  const fill = new HemisphereLight(0xb8c6d2, 0x776052, 1.4);
+  const key = new DirectionalLight(0xe6d4c0, 2.18);
+  key.position.set(-850, 560, 900);
   key.target.position.set(0, 80, 0);
   key.castShadow = true;
   key.shadow.mapSize.set(compact ? 512 : 1024, compact ? 512 : 1024);
@@ -349,9 +349,9 @@ export function createMordorAtmosphere(
   key.shadow.camera.far = 2500;
   key.shadow.bias = -0.00015;
   key.shadow.normalBias = 1.4;
-  const rim = new DirectionalLight(0xa0b7dc, 1.1);
+  const rim = new DirectionalLight(0xa9bdd5, 1.08);
   rim.position.set(1050, 580, 300);
-  const fire = new PointLight(0xff7937, 23000, 620, 2);
+  const fire = new PointLight(0xff874e, 34000, 620, 2);
   fire.position.set(ORODRUIN.x, ventY + 35, ORODRUIN.z);
   root.add(fill, key, key.target, rim, fire);
 
@@ -411,11 +411,13 @@ export function createMordorAtmosphere(
     const fallout = ease(0.61, 0.75, phase);
     skyUniforms.eruption.value = erupt;
     skyUniforms.ash.value = fallout;
-    key.intensity = 2.48 - 0.3 * collapse + 0.15 * fallout;
-    fill.intensity = 1.52 + 0.13 * fallout;
-    rim.intensity = 1.1 - 0.06 * collapse;
+    // Ash attenuates the pale lateral daylight, while the localized vent
+    // and cool sky remain legible. Do not flood the whole scene orange.
+    key.intensity = 2.18 - 0.42 * collapse + 0.29 * fallout;
+    fill.intensity = 1.4 + 0.18 * fallout;
+    rim.intensity = 1.12 - 0.1 * collapse;
     fire.intensity =
-      (23000 + 34000 * erupt) * (0.94 + 0.06 * Math.sin(time * 3.2 + Math.sin(time * 1.3)));
+      (34000 + 42000 * erupt) * (0.94 + 0.06 * Math.sin(time * 3.2 + Math.sin(time * 1.3)));
 
     // Orodruin: the crater emits a narrow rising column which expands into
     // soft billows and drifts away from Barad-dûr, leaving separate silhouettes.

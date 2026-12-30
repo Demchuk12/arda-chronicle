@@ -291,13 +291,13 @@ export function createNumenorAtmosphere(
   const rim = new DirectionalLight(0xb6d1e7, 0.82);
   rim.position.set(1200, 800, -450);
   root.add(key, key.target, fill, rim);
-  const warm = new Color(0xffe3b9);
-  const stormLight = new Color(0xb4c6d6);
+  const warm = new Color(0xffe4c7);
+  const stormLight = new Color(0xbac9d5);
   const late = new Color(0xffe6cc);
   const clearBounce = new Color(0xc9dceb);
-  const stormBounce = new Color(0x9cb8ce);
+  const stormBounce = new Color(0xa8bdcc);
   const sandBounce = new Color(0x8f9278);
-  const stormGround = new Color(0x657886);
+  const stormGround = new Color(0x7b8e97);
 
   const count = compact ? 22 : 38;
   const wisps = makeWisps(count, 3319);
@@ -360,11 +360,13 @@ export function createNumenorAtmosphere(
       .copy(warm)
       .lerp(stormLight, storm)
       .lerp(late, aftermath * 0.48);
-    key.intensity = mix(2.35, 0.96, storm) + flash * 0.86 - aftermath * 0.42;
+    // Storm clouds suppress the directional sun, not the broad reflected
+    // seawater/skylight; lightning remains brief and comes from the same sky.
+    key.intensity = mix(2.4, 0.64, storm) + flash * 1.02 - aftermath * 0.2;
     fill.color.copy(clearBounce).lerp(stormBounce, storm);
     fill.groundColor.copy(sandBounce).lerp(stormGround, storm);
-    fill.intensity = mix(1.36, 1.24, storm) + flash * 0.34;
-    rim.intensity = mix(0.82, 0.78, storm) + aftermath * 0.18;
+    fill.intensity = mix(0.98, 1.42, storm) + flash * 0.22;
+    rim.intensity = mix(0.74, 0.49, storm) + aftermath * 0.3;
 
     // The three moving mist bands follow the actual western swell
     // trajectories. Their elevation is injected from the ocean sampler;

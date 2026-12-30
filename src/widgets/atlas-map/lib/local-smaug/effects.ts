@@ -164,7 +164,7 @@ export function createSmaugEffects(compact: boolean) {
       () => [rng(), rng(), rng(), rng(), rng(), rng()],
     );
   const lights = FIRE_SITES.map(([x, z]) => {
-    const l = new PointLight(0xff7531, 0, 112, 2);
+    const l = new PointLight(0xff9655, 0, 112, 2);
     l.position.set(x, 11, z);
     root.add(l);
     return l;
@@ -184,7 +184,7 @@ export function createSmaugEffects(compact: boolean) {
       const heat = state.burning[i],
         before = ease(start, start + 0.055, phase),
         aftermath = 1 - ease(0.7, 0.81, phase);
-      lights[i].intensity = heat * (1100 + 260 * Math.sin(time * 5 + i * 1.4));
+      lights[i].intensity = heat * (1700 + 360 * Math.sin(time * 5 + i * 1.4));
       for (let k = 0; k < per; k++) {
         const j = i * per + k,
           [a, b, c, d, e, f] = seeds[j],

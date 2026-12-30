@@ -5,6 +5,7 @@ import {
   Color,
   CylinderGeometry,
   DodecahedronGeometry,
+  DataTexture,
   Float32BufferAttribute,
   Group,
   InstancedMesh,
@@ -14,9 +15,11 @@ import {
   PlaneGeometry,
   Quaternion,
   Vector3,
+  Uint8BufferAttribute,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { chance } from '@shared/lib';
+import { createCinematicSurfaceTexture } from '../cinematic-surface';
 import { chipRunout, runoutAt, type GroundPoint, type MasonryContact } from './contact';
 
 type XYZ = readonly [number, number, number];
@@ -96,7 +99,7 @@ function wall(centre: XY, a: XY, b: XY, low: number, high: number, inner: number
 }
 
 /** A slate-dark PBR material. Inset slits have individually timed, warm emissive cores. */
-function stoneMaterial(phase: { value: number }, clock: { value: number }) {
+function stoneMaterial(phase: { value: number }, clock: { value: number }, detail: DataTexture) {
   const material = new MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
@@ -106,12 +109,15 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms['collapsePhase'] = phase;
     shader.uniforms['sceneClock'] = clock;
+    shader.uniforms['masonryDetail'] = { value: detail };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
         attribute vec2 furnace;
         attribute vec3 stoneAtlas;
+        attribute float masonryKind;
+        varying float vMasonryKind;
         varying vec2 vFurnace;
         varying vec3 vMasonry;
         varying vec3 vFace;`,
@@ -121,6 +127,7 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
         `#include <begin_vertex>
         vFurnace=furnace;
         vMasonry=stoneAtlas;
+        vMasonryKind=masonryKind;
         vFace=normal;`,
       );
     shader.fragmentShader = shader.fragmentShader
@@ -129,11 +136,26 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
         `#include <common>
         uniform float collapsePhase;
         uniform float sceneClock;
+        uniform sampler2D masonryDetail;
+        varying float vMasonryKind;
         varying vec2 vFurnace;
         varying vec3 vMasonry;
         varying vec3 vFace;
         float grain(vec3 p){
           return fract(sin(dot(floor(p),vec3(127.1,311.7,74.7)))*43758.5453);
+        }
+        // Sample the *unbroken* coordinates so pores, weathering and joints
+        // retain continuity across rigid pieces instead of sliding as they fall.
+        vec4 stoneSample(vec3 p,vec3 n){
+          vec3 w=pow(abs(normalize(n)),vec3(4.)); w/=max(.001,w.x+w.y+w.z);
+          return texture2D(masonryDetail,p.zy)*w.x+
+            texture2D(masonryDetail,p.xz)*w.y+texture2D(masonryDetail,p.xy)*w.z;
+        }
+        vec3 masonryNormal(vec3 p,vec3 n,float h){
+          vec3 px=dFdx(p),py=dFdy(p),r1=cross(py,n),r2=cross(n,px);
+          float det=dot(px,r1);
+          vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)/max(abs(det),.00001);
+          return normalize(n-g/max(1.,length(g)*4.0));
         }`,
       )
       .replace(
@@ -152,20 +174,48 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
         vec2 aa=fwidth(grid);
         float seamX=(1.-smoothstep(.024,.069+aa.x,dist.x))*(1.-smoothstep(.18,.57,aa.x));
         float seamY=(1.-smoothstep(.025,.074+aa.y,dist.y))*(1.-smoothstep(.16,.54,aa.y));
-        float mortar=max(seamX*.75,seamY);
+        float kind=floor(vMasonryKind+.5);
+        // Iron lattice and rough bedrock are not courses of cut ashlar.
+        float ashlar=1.-step(.5,kind);
+        float iron=1.-step(.5,abs(kind-2.));
+        float aperture=step(2.5,kind);
+        float mortar=max(seamX*.75,seamY)*ashlar;
         float block=grain(vec3(cell,row*.23));
-        float coarse=grain(vMasonry*.36);
-        float fine=grain(vMasonry*2.8);
-        float damp=grain(vec3(floor(along*.32),floor(height*.035),0.));
-        float worn=.88+.12*coarse+.08*fine+.17*(block-.38)-.11*damp;
+        vec4 detail=stoneSample(vMasonry/6.9,n);
+        vec4 weather=stoneSample(vMasonry/24.0+vec3(.17,.43,.71),n);
+        float coarse=weather.r,fine=detail.r;
+        float damp=texture2D(masonryDetail,vec2(along/19.4,height/47.)).b;
+        float worn=.95+.26*(coarse-.5)+.16*(fine-.5)+.14*(block-.5)*ashlar-.09*(damp-.5);
         // Just before a masonry section releases, newly exposed narrow
         // cracks darken instead of pretending the stone is molten.
         float strain=smoothstep(vFurnace.y-.055,vFurnace.y-.014,collapsePhase)*
             (1.-smoothstep(vFurnace.y+.04,vFurnace.y+.13,collapsePhase));
         float cut=abs(sin(along*.37+height*.21+coarse*.91));
-        float fissure=(1.-smoothstep(.012,.075,cut))*strain*(1.-smoothstep(.11,.56,fwidth(cut)));
+        float fissure=(1.-smoothstep(.012,.075,cut))*strain*(1.-smoothstep(.11,.56,fwidth(cut)))*ashlar;
         float stoneTint=worn*(1.-.39*mortar)*(1.-.34*fissure);
-        diffuseColor.rgb*=mix(stoneTint,1.,step(.01,vFurnace.x));`,
+        vec3 stoneColour=vec3(stoneTint)*mix(vec3(.87,.91,1.05),vec3(1.12,1.04,.9),weather.b);
+        float oxide=smoothstep(.54,.84,.65*weather.b+.35*detail.b);
+        vec3 ironColour=mix(vec3(.91,.94,1.02),vec3(1.18,.84,.69),oxide)*(.87+.22*detail.r);
+        vec3 materialColour=mix(stoneColour,ironColour,iron);
+        diffuseColor.rgb*=mix(materialColour,vec3(1.),aperture);
+        float stoneRelief=.21*(coarse-.5)+.09*(fine-.5)-.15*mortar-.11*fissure;
+        float relief=mix(stoneRelief,.048*(detail.r-.5),iron)*(1.-aperture);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor=mix(clamp(.73+.23*detail.r+.16*mortar,.70,.99),.38+.29*oxide,iron);
+        roughnessFactor=mix(roughnessFactor,.94,aperture);`,
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>
+        metalnessFactor=mix(.02,.58-.18*oxide,iron)*(1.-aperture);`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        normal=masonryNormal(-vViewPosition,normal,relief);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -175,7 +225,7 @@ function stoneMaterial(phase: { value: number }, clock: { value: number }) {
         totalEmissiveRadiance+=vec3(1.42,.31,.046)*vFurnace.x*alive*flicker;`,
       );
   };
-  material.customProgramCacheKey = () => 'arda-local-masonry-v2';
+  material.customProgramCacheKey = () => 'arda-local-masonry-v3';
   return material;
 }
 
@@ -208,6 +258,9 @@ class Masonry {
     g.setAttribute('stoneAtlas', new Float32BufferAttribute(unbroken, 3));
     g.setAttribute('color', new Float32BufferAttribute(colors, 3));
     g.setAttribute('furnace', new Float32BufferAttribute(emit, 2));
+    const kind =
+      color === ROCK ? 1 : color === IRON ? 2 : color === VOID || color === EMBER ? 3 : 0;
+    g.setAttribute('masonryKind', new Uint8BufferAttribute(new Uint8Array(n).fill(kind), 1));
     this.parts.push(g);
   }
 
@@ -308,7 +361,8 @@ export function createMordorTower(
   const rng = chance(3019);
   const phase = { value: 0 };
   const clock = { value: 0 };
-  const material = stoneMaterial(phase, clock);
+  const detail = createCinematicSurfaceTexture();
+  const material = stoneMaterial(phase, clock, detail);
   const pieces: Falling[] = [];
   const geometries: BufferGeometry[] = [];
 
@@ -824,6 +878,7 @@ export function createMordorTower(
     dispose() {
       for (const geometry of geometries) geometry.dispose();
       material.dispose();
+      detail.dispose();
       chipMaterial.dispose();
       root.clear();
     },

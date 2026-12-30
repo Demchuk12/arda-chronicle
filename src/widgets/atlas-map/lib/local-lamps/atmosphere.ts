@@ -309,7 +309,10 @@ export function createLampsAtmosphere(
   const northBounce = new Color(0xc1d4e4);
   const southBounce = new Color(0xe1c9ac);
   const darkBounce = new Color(0x9eb0c7);
-  const openGround = new Color(0x778e69);
+  // The huge luminous vessel also lights the terrain beneath it; the
+  // reflected ground gives the lower stone and metal an upward fill.
+  const northGround = new Color(0x8ba8a6);
+  const southGround = new Color(0xa39170);
   const darkGround = new Color(0x596571);
 
   const landing = ([0, 1] as const).map((site) => {
@@ -428,19 +431,19 @@ export function createLampsAtmosphere(
 
     vessel.position.copy(pose.core);
     vessel.color.copy(hue);
-    vessel.intensity = (cold ? 1440 : 1310) * glow * (0.97 + 0.03 * Math.sin(time * 1.2));
+    vessel.intensity = (cold ? 1580 : 1450) * glow * (0.97 + 0.03 * Math.sin(time * 1.2));
     spilled.position.copy(strike);
     spilled.position.y += 32;
     spilled.color.copy(hue);
     const flash = swell(impact - 0.003, impact + 0.003, impact + 0.008, impact + 0.024, phase);
     spilled.intensity = (1250 * spill + 950 * flash) * (0.94 + 0.06 * Math.sin(time * 3.1));
     bounce.color.copy(cold ? northBounce : southBounce).lerp(darkBounce, darkness);
-    bounce.groundColor.copy(openGround).lerp(darkGround, darkness);
-    bounce.intensity = mix(0.94, 0.78, darkness);
+    bounce.groundColor.copy(cold ? northGround : southGround).lerp(darkGround, darkness);
+    bounce.intensity = mix(0.94, 0.63, darkness);
     starFill.position.set(origin + 500, 680, 700);
     starFill.target.position.set(origin, 10, 0);
     // Keep the extinguished landscape readable without reintroducing a sun.
-    starFill.intensity = 0.84 * darkness;
+    starFill.intensity = 0.72 * darkness;
 
     // All effects stay in the active site. The old site's dying light
     // is not interpolated or moved across the hidden inter-site cut.

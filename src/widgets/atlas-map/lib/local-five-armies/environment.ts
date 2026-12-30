@@ -1,3 +1,4 @@
+import { applyCinematicGroundMap } from '../cinematic-ground';
 import {
   BufferGeometry,
   Float32BufferAttribute,
@@ -22,7 +23,10 @@ import {
   RepeatWrapping,
   LinearFilter,
   LinearMipmapLinearFilter,
+  UniformsLib,
+  UniformsUtils,
 } from 'three';
+import { createCinematicWaterTexture } from '../cinematic-water-material';
 import {
   clamp,
   ease,
@@ -315,16 +319,23 @@ function landscape(compact: boolean) {
 function water() {
   const p: number[] = [],
     uv: number[] = [],
+    coordinates: number[] = [],
+    tangents: number[] = [],
     ix: number[] = [];
+  let distance = 0;
   for (let i = 0; i < RIVER.length; i++) {
     const q = RIVER[i],
       a = RIVER[Math.max(0, i - 1)],
       b = RIVER[Math.min(RIVER.length - 1, i + 1)],
       d = new Vector3().subVectors(b, a).normalize();
+    if (i) distance += q.distanceTo(RIVER[i - 1]);
     for (const k of [-1, 1]) {
       const width = channelWidth(q.z) + 1.1;
       p.push(q.x + d.z * k * width, RIVER_LEVEL, q.z - d.x * k * width);
       uv.push((k + 1) / 2, i / 22);
+      // Stable physical-distance flow coordinates around each meander.
+      coordinates.push(k * width, distance);
+      tangents.push(d.x, d.z);
     }
     if (i < RIVER.length - 1) {
       const j = i * 2;
@@ -334,6 +345,8 @@ function water() {
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(p, 3));
   g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  g.setAttribute('riverCoord', new Float32BufferAttribute(coordinates, 2));
+  g.setAttribute('riverTangent', new Float32BufferAttribute(tangents, 2));
   g.setIndex(ix);
   g.computeVertexNormals();
   return g;
@@ -355,21 +368,63 @@ c=mix(c,mix(vec3(.22,.23,.25),vec3(.26,.12,.10),dusk),a*.75);
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`;
-const waterVertex = `varying vec2 uvw; void main(){uvw=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const waterFragment = `varying vec2 uvw;uniform float time,dusk;
-void main(){
- float run=uvw.y*47.-time*1.9;
- float swell=sin(run+sin(uvw.x*16.+uvw.y*5.));
- float crossWave=sin(uvw.x*18.+uvw.y*37.+time*.9);
- float texture=sin(uvw.x*49.+uvw.y*151.-time*3.)*sin(uvw.y*87.-time*2.4);
- float ripple=.012*swell*crossWave+.005*texture;
- vec3 c=mix(vec3(.027,.060,.073),vec3(.075,.066,.063),dusk)+ripple;
- float edge=smoothstep(.32,.49,abs(uvw.x-.5));
- float foam=edge*max(0.,swell*.7+texture*.4-.15)*.23;
- c=mix(c,mix(vec3(.32,.39,.38),vec3(.45,.36,.27),dusk),foam);
- gl_FragColor=vec4(c,1.);
- #include <colorspace_fragment>
-}`;
+const waterVertex = /* glsl */ `
+  attribute vec2 riverCoord,riverTangent;
+  varying vec2 uvw,flowCoord,flowTangent;
+  varying vec3 waterWorld;
+  #include <fog_pars_vertex>
+  void main(){
+    uvw=uv;flowCoord=riverCoord;flowTangent=riverTangent;
+    waterWorld=(modelMatrix*vec4(position,1.)).xyz;
+    vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+    gl_Position=projectionMatrix*mvPosition;
+    #include <fog_vertex>
+  }`;
+const waterFragment = /* glsl */ `
+  varying vec2 uvw,flowCoord,flowTangent;
+  varying vec3 waterWorld;
+  uniform float time,dusk;
+  uniform sampler2D waterDetailMap;
+  #include <fog_pars_fragment>
+  void main(){
+    vec2 along=normalize(flowTangent),across=vec2(along.y,-along.x);
+    vec2 p=flowCoord-vec2(0.,time*4.3);
+    float footprint=max(length(dFdx(waterWorld.xz)),length(dFdy(waterWorld.xz)));
+    // Two stretched, independently advancing bands follow the actual
+    // downstream tangent, including all bends, instead of painted UV lines.
+    vec4 broad=texture2D(waterDetailMap,p*vec2(.033,.012));
+    vec4 finer=texture2D(waterDetailMap,p*vec2(.077,.031)+vec2(.21,-time*.018));
+    vec2 g=(broad.rg*2.-1.)*.64*(1.-smoothstep(1.8,9.,footprint))+
+      (finer.rg*2.-1.)*.34*(1.-smoothstep(.45,2.7,footprint));
+    vec2 slope=across*g.x+along*g.y;
+    vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
+    vec3 V=normalize(cameraPosition-waterWorld),R=reflect(-V,N);
+    float fresnel=.0204+.9796*pow(1.-clamp(dot(N,V),0.,1.),5.);
+    float bank=smoothstep(.24,.49,abs(uvw.x-.5));
+    vec3 river=mix(vec3(.022,.050,.056),vec3(.055,.050,.045),dusk);
+    river=mix(river,mix(vec3(.063,.079,.058),vec3(.097,.069,.045),dusk),bank*.42);
+    river*=.91+.17*broad.a;
+    // Mirror the local sky's directional day/sunset palette, dimmed by
+    // rough water, with warm reflections only facing the actual western sun.
+    float h=max(0.,R.y);
+    vec3 day=mix(vec3(.53,.55,.53),vec3(.19,.27,.35),pow(h,.42));
+    vec3 evening=mix(vec3(.45,.28,.19),vec3(.12,.17,.28),pow(h,.36));
+    vec3 reflected=mix(day,evening,dusk)*(.68+.15*broad.a);
+    vec3 sun=normalize(vec3(-760.,mix(420.,95.,dusk),mix(390.,220.,dusk)));
+    float light=max(0.,dot(R,sun));
+    vec3 sunColor=mix(vec3(1.,.85,.59),vec3(1.,.62,.30),dusk);
+    reflected+=sunColor*pow(light,14.)*.075;
+    vec3 color=mix(river,reflected,fresnel*.88);
+    color+=sunColor*pow(light,mix(55.,36.,dusk))*.095*(.36+.64*finer.a);
+    // Sparse porous bank eddies, not an unbroken white strip along both banks.
+    float eddies=smoothstep(.19,.80,broad.b)*(.45+.55*finer.a);
+    float foam=bank*eddies*.20;
+    color=mix(color,mix(vec3(.36,.43,.41),vec3(.49,.36,.27),dusk),foam);
+    gl_FragColor=vec4(color,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+  }`;
 function groundTexture() {
   const size = 256,
     rgba = new Uint8Array(size * size * 4),
@@ -411,17 +466,27 @@ export function createBattleEnvironment(compact: boolean) {
       roughness: 1,
       side: DoubleSide,
     });
+  applyCinematicGroundMap(landMat, 36);
   const land = new Mesh(g, landMat);
   land.receiveShadow = true;
   root.add(land);
   const wg = water(),
+    waterDetail = createCinematicWaterTexture(),
     wm = new ShaderMaterial({
-      uniforms: { time: { value: 0 }, dusk: { value: 0 } },
+      uniforms: {
+        ...UniformsUtils.clone(UniformsLib.fog),
+        time: { value: 0 },
+        dusk: { value: 0 },
+        waterDetailMap: { value: waterDetail },
+      },
       vertexShader: waterVertex,
       fragmentShader: waterFragment,
       side: DoubleSide,
+      fog: true,
     });
-  root.add(new Mesh(wg, wm));
+  const river = new Mesh(wg, wm);
+  river.name = 'Flowing Dale river';
+  root.add(river);
   const sg = new SphereGeometry(6500, 30, 16),
     sm = new ShaderMaterial({
       side: BackSide,
@@ -517,12 +582,19 @@ export function createBattleEnvironment(compact: boolean) {
   }
   scrub.count = sc;
   root.add(scrub);
-  const hemi = new HemisphereLight(0xe5ebfa, 0x544433, 1.15),
-    sun = new DirectionalLight(0xffe1ad, 2.8),
-    rim = new DirectionalLight(0xb0c1e4, 0.7);
+  const hemi = new HemisphereLight(0xd6e4f5, 0x6f6049, 0.96),
+    sun = new DirectionalLight(0xffe4c2, 2.8),
+    rim = new DirectionalLight(0xb0c1d8, 0.7);
+  // Sun descends towards the same western glow the sky depicts.
   sun.position.set(-760, 420, 390);
   rim.position.set(780, 240, -470);
   root.add(hemi, sun, rim);
+  const daySun = new Color(0xffe4c2);
+  const duskSun = new Color(0xffb37b);
+  const daySky = new Color(0xd6e4f5);
+  const duskSky = new Color(0xb7c7e0);
+  const duskGround = new Color(0x877d70);
+  const dayGround = new Color(0x6f6049);
   return {
     root,
     heightAt,
@@ -532,11 +604,13 @@ export function createBattleEnvironment(compact: boolean) {
       sm.uniforms['time'].value = time;
       wm.uniforms['time'].value = time;
       wm.uniforms['dusk'].value = state.sunset;
-      sun.color.set(0xffe0af).lerp(new Color(0xff9b4e), state.sunset);
-      sun.intensity = mix(2.65, 2.15, state.sunset);
-      hemi.intensity = mix(1.12, 1.15, state.sunset);
-      rim.intensity = mix(0.75, 1.02, state.sunset);
-      sun.position.y = mix(420, 95, state.sunset);
+      sun.color.copy(daySun).lerp(duskSun, state.sunset);
+      sun.intensity = mix(2.8, 1.9, state.sunset);
+      hemi.color.copy(daySky).lerp(duskSky, state.sunset);
+      hemi.groundColor.copy(dayGround).lerp(duskGround, state.sunset);
+      hemi.intensity = mix(0.96, 1.28, state.sunset);
+      rim.intensity = mix(0.68, 0.96, state.sunset);
+      sun.position.set(-760, mix(420, 95, state.sunset), mix(390, 220, state.sunset));
     },
     dispose() {
       g.dispose();
@@ -544,6 +618,7 @@ export function createBattleEnvironment(compact: boolean) {
       detail.dispose();
       wg.dispose();
       wm.dispose();
+      waterDetail.dispose();
       sg.dispose();
       sm.dispose();
       rg.dispose();

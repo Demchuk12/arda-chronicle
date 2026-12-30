@@ -94,6 +94,20 @@ function barkMaterial(golden: boolean, uniforms: TreeUniforms) {
         varying vec2 vBarkGrain;
         ${sagCode}
         float grain(vec2 p){return fract(sin(dot(floor(p),vec2(127.1,311.7)))*43758.5453);}
+        float barkNoise(vec2 p){
+          vec2 q=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+          float n=mix(mix(grain(q),grain(q+vec2(1.,0.)),f.x),
+            mix(grain(q+vec2(0.,1.)),grain(q+vec2(1.)),f.x),f.y);
+          return mix(n,.5,smoothstep(.3,1.2,max(fwidth(p.x),fwidth(p.y))));
+        }
+        // Derivative-based relief follows the deformed branch but stays
+        // indexed to its original bark, including through the withering.
+        vec3 barkNormal(vec3 p,vec3 n,float h){
+          vec3 px=dFdx(p),py=dFdy(p),r1=cross(py,n),r2=cross(n,px);
+          float det=dot(px,r1);
+          vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)/max(abs(det),.00001);
+          return normalize(n-g/max(1.,length(g)*5.6));
+        }
         float wounded(vec3 p){
           // The source describes spear wounds, not their exact location or
           // shape. Irregular bark split on the near-facing low trunk.
@@ -109,13 +123,27 @@ function barkMaterial(golden: boolean, uniforms: TreeUniforms) {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float coarse=grain(vec2(vBarkGrain.x*28.,vBark.y*.33));
-        float fine=grain(vec2(vBarkGrain.x*110.,vBark.y*.84));
-        float fissure=1.-smoothstep(.06,.18,abs(fract(vBarkGrain.x*24.+.18*coarse)-.05));
-        float grainShade=.72+.28*coarse+.18*fine-.30*fissure;
+        float coarse=barkNoise(vec2(vBarkGrain.x*28.,vBark.y*.11));
+        float fine=barkNoise(vec2(vBarkGrain.x*110.,vBark.y*.26));
+        float ridge=vBarkGrain.x*24.+.24*coarse+.045*sin(vBark.y*.43);
+        float dist=abs(fract(ridge-.5)-.5);
+        float aa=max(.015,.7*fwidth(ridge));
+        float fissure=(1.-smoothstep(.045,.14+aa,dist))*(1.-smoothstep(.40,1.2,fwidth(ridge)));
+        float grainShade=.78+.30*coarse+.16*fine-.32*fissure;
+        float barkHeight=.12*(coarse-.5)+.035*(fine-.5)-.085*fissure-.10*wounded(vBark);
         diffuseColor.rgb*=grainShade;
         diffuseColor.rgb*=mix(.60,1.,vigour(treePhase));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.021,.013,.012),wounded(vBark)*.93);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor=clamp(.76+.18*fissure+.10*coarse+.10*(1.-vigour(treePhase)),.7,1.);`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        normal=barkNormal(-vViewPosition,normal,barkHeight);`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -124,7 +152,7 @@ function barkMaterial(golden: boolean, uniforms: TreeUniforms) {
         totalEmissiveRadiance+=sap*wounded(vBark)*vigour(treePhase)*.37;`,
       );
   };
-  material.customProgramCacheKey = () => 'arda-valinor-bark-sag-v1';
+  material.customProgramCacheKey = () => 'arda-valinor-bark-sag-v2';
   return material;
 }
 

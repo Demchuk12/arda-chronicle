@@ -130,6 +130,33 @@ export function applyCinematicSurface(
   const baseCompile = material.onBeforeCompile;
   const baseKey = material.customProgramCacheKey();
   const attribute = kind === 'attribute';
+  // Tiny leaves already have normal/roughness from the mesh, and a single
+  // colour sample can break up broad crowns. Avoid compiling the architecture
+  // shader and six projected reads across entire groves.
+  if (kind === surfaceKind.foliage) {
+    material.onBeforeCompile = (shader, renderer) => {
+      baseCompile.call(material, shader, renderer);
+      shader.uniforms['cinematicMaterialMap'] = { value: texture };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLeafPoint;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeafPoint=position;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform sampler2D cinematicMaterialMap; varying vec3 vLeafPoint;',
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          vec2 leafUV=(vLeafPoint.xz+vLeafPoint.y*vec2(.31,.47))/${period.toFixed(3)};
+          vec4 detail=texture2D(cinematicMaterialMap,leafUV);
+          float leaves=smoothstep(.24,.77,detail.g);
+          diffuseColor.rgb*=mix(vec3(.59,.67,.54),vec3(1.29,1.25,1.08),leaves)*(.80+.39*detail.b);`,
+        );
+    };
+    material.customProgramCacheKey = () => baseKey + ':cinematic-foliage-v2:' + period;
+    return;
+  }
   material.onBeforeCompile = (shader, renderer) => {
     baseCompile.call(material, shader, renderer);
     shader.uniforms['cinematicMaterialMap'] = { value: texture };
@@ -163,7 +190,8 @@ export function applyCinematicSurface(
         vec3 materialN=normalize(vSurfaceNormal);
         vec3 materialP=vSurfacePoint/${period.toFixed(3)};
         vec4 materialGrain=surfaceSample(materialP,materialN);
-        vec4 materialCoarse=surfaceSample(materialP*.32+vec3(.17,.43,.71),materialN);
+        vec2 coarseUV=(materialP.xz+materialP.y*vec2(.39,.27))*.32+vec2(.17,.71);
+        vec4 materialCoarse=texture2D(cinematicMaterialMap,coarseUV);
         float wall=1.-smoothstep(.22,.68,abs(materialN.y));
         // Staggered joints, anti-aliased in screen space. They disappear on
         // distant shots rather than shimmering against the moving camera.
@@ -218,13 +246,6 @@ export function applyCinematicSurface(
           textureHeight=(materialGrain.g-.5)*${(period * 0.008).toFixed(3)};
           textureRoughness=.91+.07*materialGrain.g; textureMetalness=0.;
         }
-        if(materialKind==6.){
-          // Broad clusters with soft leaf-scale flecks, not an outline of each leaf.
-          float leaves=smoothstep(.24,.77,materialGrain.g);
-          textureTint=mix(vec3(.59,.67,.54),vec3(1.29,1.25,1.08),leaves)*(.80+.39*materialCoarse.b);
-          textureRoughness=.91+.07*materialGrain.r;
-          textureMetalness=0.;
-        }
         diffuseColor.rgb*=mix(vec3(1.),textureTint,surfaceMask);
         textureHeight*=surfaceMask;`,
       )
@@ -245,5 +266,5 @@ export function applyCinematicSurface(
       );
   };
   material.customProgramCacheKey = () =>
-    baseKey + ':cinematic-surface-v1:' + [period, kind, course, vein, mask].join(':');
+    baseKey + ':cinematic-surface-v2:' + [period, kind, course, vein, mask].join(':');
 }

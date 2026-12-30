@@ -1,3 +1,4 @@
+import { cinematicGroundGLSL } from '../cinematic-ground';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -424,8 +425,6 @@ function groundMaterial(tex: DataTexture) {
     vertexColors: true,
     roughness: 0.92,
     metalness: 0,
-    bumpMap: tex,
-    bumpScale: 0.84,
   });
   mat.onBeforeCompile = (s) => {
     s.uniforms['numenorDetail'] = { value: tex };
@@ -441,7 +440,8 @@ function groundMaterial(tex: DataTexture) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D numenorDetail; varying vec3 islandP; varying vec3 islandN; varying float islandFields;',
+        `#include <common>\nuniform sampler2D numenorDetail; varying vec3 islandP; varying vec3 islandN; varying float islandFields;
+${cinematicGroundGLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -450,7 +450,8 @@ function groundMaterial(tex: DataTexture) {
         vec3 p=islandP/17.3;
         vec3 layerP=islandP/vec3(20.3,12.6,19.7);
         float rocky=texture2D(numenorDetail,layerP.yz).r*w.x+texture2D(numenorDetail,p.xz).r*w.y+texture2D(numenorDetail,layerP.xy).r*w.z;
-        float grassy=texture2D(numenorDetail,p.xz).g;
+        vec4 meadowDetail=texture2D(numenorDetail,p.xz);
+        float grassy=meadowDetail.g;
         float slope=1.0-abs(normalize(islandN).y);
         float side=smoothstep(.05,.34,slope);
         float broad=texture2D(numenorDetail,islandP.xz/68.4+vec2(.131,.57)).b;
@@ -464,7 +465,12 @@ function groundMaterial(tex: DataTexture) {
         float seams=smoothstep(.26,.58,fracture);
         float scree=smoothstep(.36,.70,texture2D(numenorDetail,islandP.xz/25.7+warpRock*.3).g);
         float stoneShade=(.43+rocky*1.05)*(.72+.39*seams+.20*scree)*(.69+.56*broad);
-        diffuseColor.rgb*=mix(.75+grassy*.43,stoneShade,side);
+        // Subtle clods and meadow patches are visible even outside field parcels.
+        float pastureGrain=(.61+.74*grassy)*(.75+.53*meadowDetail.b);
+        diffuseColor.rgb*=mix(pastureGrain,stoneShade,side);
+        float terrainRelief=mix((grassy-.5)*.85+(meadowDetail.r-.5)*.45,
+          (rocky-.5)*1.55+(fracture-.5)*1.8+(broad-.5)*2.4,side);
+        float terrainRoughness=mix(.83+.15*grassy,.69+.26*rocky,side);
         diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.76,.84,.83),vec3(1.13,1.09,.95),smoothstep(.32,.67,broad)),side*.51);
         float wet=1.-smoothstep(.2,8.5,islandP.y);
         diffuseColor.rgb*=mix(vec3(1.),vec3(.73,.83,.83),wet*.31);
@@ -494,11 +500,21 @@ function groundMaterial(tex: DataTexture) {
         float lake=1.-smoothstep(.78,1.0,length(vec2((islandP.x+143.)/24.,(islandP.z-25.)/6.8)));
         float rivers=max(siril,max(nund,lake))*smoothstep(.1,1.5,islandP.y);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.091,.087),rivers*.88);
+        terrainRelief*=1.-rivers*.91;
+        terrainRoughness=mix(terrainRoughness,.62,max(rivers,wet*.29));
 
       `,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor=terrainRoughness;',
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\nnormal=cinematicGroundNormal(-vViewPosition,normal,terrainRelief);',
       );
   };
-  mat.customProgramCacheKey = () => 'numenor-terrain-v3-natural';
+  mat.customProgramCacheKey = () => 'numenor-terrain-v4-relief';
   return mat;
 }
 

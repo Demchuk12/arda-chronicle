@@ -1,3 +1,4 @@
+import { cinematicGroundGLSL } from '../cinematic-ground';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -218,8 +219,6 @@ function riseMaterial(texture: DataTexture) {
     vertexColors: true,
     roughness: 0.95,
     metalness: 0,
-    bumpMap: texture,
-    bumpScale: 0.93,
   });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms['riseDetail'] = { value: texture };
@@ -237,7 +236,8 @@ function riseMaterial(texture: DataTexture) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D riseDetail; uniform float riseOffset; uniform float risePhase; varying vec3 risePoint; varying vec3 riseNormal;',
+        `#include <common>\nuniform sampler2D riseDetail; uniform float riseOffset; uniform float risePhase; varying vec3 risePoint; varying vec3 riseNormal;
+${cinematicGroundGLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -246,7 +246,8 @@ function riseMaterial(texture: DataTexture) {
         vec3 rockP=risePoint/vec3(17.3,10.5,19.1);
         vec3 p=risePoint/13.;
         float stone=texture2D(riseDetail,rockP.yz).r*weights.x+texture2D(riseDetail,p.xz).r*weights.y+texture2D(riseDetail,rockP.xy).r*weights.z;
-        float turf=texture2D(riseDetail,p.xz).g;
+        vec4 meadowDetail=texture2D(riseDetail,p.xz);
+        float turf=meadowDetail.g;
         float broad=texture2D(riseDetail,risePoint.xz/74.7+vec2(.31,.18)).b;
         float detailField=texture2D(riseDetail,risePoint.xz/33.1+vec2(.13,.69)).r;
         float slope=1.-abs(normalize(riseNormal).y);
@@ -255,7 +256,9 @@ function riseMaterial(texture: DataTexture) {
         float fissure=texture2D(riseDetail,vec2(risePoint.z/15.7+detailField*.5,risePoint.y/39.3)).r*weights.x
           +texture2D(riseDetail,vec2(risePoint.x/14.1-broad*.45,risePoint.y/35.4)).r*weights.z+broad*weights.y;
         float rockShade=(.52+.72*stone)*(.84+.18*strata+.25*smoothstep(.42,.64,fissure))*(.76+.40*broad);
-        float grassShade=(.65+.58*turf)*(.81+.29*broad);
+        float grassShade=(.55+.80*turf)*(.76+.40*meadowDetail.b)*(.81+.29*broad);
+        float terrainRelief=mix((turf-.5)*.85+(meadowDetail.r-.5)*.45,
+          (stone-.5)*1.55+(fissure-.5)*1.8+(broad-.5)*2.4,side);
         diffuseColor.rgb *= mix(grassShade,rockShade,side);
 
         // Newly exposed strata remain slick and dark while water drains. A ridge
@@ -272,14 +275,20 @@ function riseMaterial(texture: DataTexture) {
         vec3 wetStone=vec3(.070,.103,.108)*(0.66+.58*stone+.22*broad);
         soaked=mix(soaked,wetStone,(1.-side)*.50);
         diffuseColor.rgb=mix(original,soaked,islandWet*.82);
+        terrainRelief*=1.-islandWet*.34;
+        float terrainRoughness=mix(mix(.84+.14*turf,.70+.25*stone,side),.30,islandWet*.78);
       `,
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.27,islandWet*.78);',
+        '#include <roughnessmap_fragment>\nroughnessFactor=terrainRoughness;',
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\nnormal=cinematicGroundNormal(-vViewPosition,normal,terrainRelief);',
       );
   };
-  mat.customProgramCacheKey = () => 'numenor-rise-wetland-v1';
+  mat.customProgramCacheKey = () => 'numenor-rise-wetland-v2-relief';
   return {
     mat,
     update(phase: number, offset: number) {

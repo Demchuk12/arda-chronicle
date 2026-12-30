@@ -265,7 +265,7 @@ export function createWrathAtmosphere(
   root.add(sky);
 
   const key = new DirectionalLight(0xd6e5ef, 2.3);
-  key.position.set(-870, 1040, -720);
+  key.position.set(-1120, 840, -720);
   key.target.position.set(0, 70, -180);
   key.castShadow = true;
   key.shadow.mapSize.set(compact ? 512 : 1024, compact ? 512 : 1024);
@@ -278,9 +278,13 @@ export function createWrathAtmosphere(
   key.shadow.bias = -0.00017;
   key.shadow.normalBias = 1.5;
   const fill = new HemisphereLight(0xc3cbd5, 0x746a60, 1.36);
-  const front = new DirectionalLight(0xb8c9db, 1.19);
-  front.position.set(900, 520, 1180);
+  const front = new DirectionalLight(0xc2cbcf, 1.28);
+  front.position.set(900, 400, 1180);
   root.add(key, key.target, fill, front);
+  const clearLight = new Color(0xd6e5ef);
+  const ashLight = new Color(0xc6c3ba);
+  const clearGround = new Color(0x746a60);
+  const dustGround = new Color(0x978572);
 
   const perPeak = compact ? 12 : 21;
   const gateCount = compact ? 13 : 22;
@@ -370,9 +374,11 @@ export function createWrathAtmosphere(
     skyUniforms.collapse.value = turmoil;
     // The bright overcast is unchanged in kind; dust merely reduces the
     // direct light during failure and releases it as the debris settles.
-    key.intensity = 2.5 - 0.46 * turmoil;
-    fill.intensity = 1.12 + 0.12 * turmoil;
-    front.intensity = 1.05 - 0.16 * turmoil;
+    key.color.copy(clearLight).lerp(ashLight, turmoil * 0.6);
+    key.intensity = 2.52 - 0.77 * turmoil;
+    fill.groundColor.copy(clearGround).lerp(dustGround, turmoil);
+    fill.intensity = 1.15 + 0.15 * turmoil;
+    front.intensity = 1.28 - 0.14 * turmoil;
 
     for (const [i, p] of billows.entries()) {
       if (i < perPeak * 3) {

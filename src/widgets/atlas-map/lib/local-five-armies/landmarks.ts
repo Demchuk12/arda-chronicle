@@ -14,6 +14,11 @@ import {
   Float32BufferAttribute,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  applyCinematicSurface,
+  createCinematicSurfaceTexture,
+  surfaceKind,
+} from '../cinematic-surface';
 import { GATE, RAVENHILL, random, ease, mix, TAU } from './timing';
 import { riverGap } from './environment';
 
@@ -125,7 +130,15 @@ export function createLandmarks(h: H, compact: boolean) {
   const g = new BoxGeometry(1, 1, 1),
     stone = new MeshStandardMaterial({ color: 0x918981, roughness: 0.94 }),
     dark = new MeshStandardMaterial({ color: 0x191c1c, roughness: 1 }),
+    rubbleStone = new MeshStandardMaterial({ color: 0x918981, roughness: 0.96 }),
+    watchStone = new MeshStandardMaterial({ color: 0x918981, roughness: 0.94 }),
     o = new Object3D();
+  const grain = createCinematicSurfaceTexture();
+  // Individual unit boxes remain the instanced geometry; use their local
+  // scale for ruins and unjointed fallen stones, not a world-space decal.
+  applyCinematicSurface(stone, grain, { period: 0.8, kind: surfaceKind.stone, course: 0.27 });
+  applyCinematicSurface(rubbleStone, grain, { period: 0.78, kind: surfaceKind.stone });
+  applyCinematicSurface(watchStone, grain, { period: 6, kind: surfaceKind.stone, course: 1.7 });
   const blocks = buildBlocks(h, compact),
     walls = new InstancedMesh(g, stone, blocks.length),
     rng = random(427);
@@ -143,6 +156,9 @@ export function createLandmarks(h: H, compact: boolean) {
     base = Math.max(1, h(gx + 24, gz + 5)),
     masonry = new MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }),
     rockRng = random(1304);
+  // The gate already has authored solid voussoirs and joints. Add stone
+  // microrelief without painting a second, conflicting coursing over them.
+  applyCinematicSurface(masonry, grain, { period: 9, kind: surfaceKind.stone, vein: true });
   // Dressed gray ashlar follows the original Erebor city model, with a
   // darker recessed vault, not an applied flat facade. All pieces share one draw.
   function piece(raw: BufferGeometry, tone: number, variation = 1) {
@@ -320,14 +336,14 @@ export function createLandmarks(h: H, compact: boolean) {
   const [rx, rz] = RAVENHILL,
     watchBase = h(rx, rz);
   const watchG = new CylinderGeometry(6.5, 8, 18, 8),
-    watch = new Mesh(watchG, stone);
+    watch = new Mesh(watchG, watchStone);
   watch.position.set(rx, watchBase + 8, rz);
   root.add(watch);
   const crownG = new CylinderGeometry(8, 6.5, 3, 8),
-    crown = new Mesh(crownG, stone);
+    crown = new Mesh(crownG, watchStone);
   crown.position.set(rx, watchBase + 17, rz);
   root.add(crown);
-  const rubble = new InstancedMesh(g, stone, compact ? 36 : 60),
+  const rubble = new InstancedMesh(g, rubbleStone, compact ? 36 : 60),
     ncol = compact ? 6 : 10;
   const rstate = Array.from({ length: rubble.count }, (_, i) => ({
     x: gx + ((i % ncol) - (ncol - 1) / 2) * 3.25,
@@ -361,6 +377,9 @@ export function createLandmarks(h: H, compact: boolean) {
     dispose() {
       g.dispose();
       stone.dispose();
+      rubbleStone.dispose();
+      watchStone.dispose();
+      grain.dispose();
       dark.dispose();
       arch.dispose();
       masonry.dispose();
