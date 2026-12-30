@@ -5,6 +5,10 @@ export type LampSite = 0 | 1;
 export const LAMPS_INTERNAL_CUT = 0.47;
 export const LAMPS_CUT_APPROACH = 0.445;
 export const LAMPS_CUT_CLEAR = 0.51;
+/** Give the expanding southern rupture a visible beginning, middle and regional
+ * aftermath before the outgoing dust veil. These are sampling checkpoints only;
+ * the authored local window and duration stay unchanged. */
+export const LAMPS_SOUTH_AFTERMATH_CHECKPOINTS = [0.71, 0.735, 0.755] as const;
 export const LAMPS_STORY_CHECKPOINTS = [
   0.24,
   0.41,
@@ -12,6 +16,7 @@ export const LAMPS_STORY_CHECKPOINTS = [
   LAMPS_INTERNAL_CUT,
   LAMPS_CUT_CLEAR,
   0.68,
+  ...LAMPS_SOUTH_AFTERMATH_CHECKPOINTS,
 ] as const;
 
 export function lampSiteAt(phase: number): LampSite {

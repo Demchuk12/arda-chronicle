@@ -33,6 +33,11 @@ async function forward(page: Page) {
   });
 }
 
+interface CapturedLampFrame {
+  radius: number;
+  png: string;
+}
+
 interface LampFrameTrace {
   directions: number[];
   covers: number[];
@@ -46,10 +51,23 @@ interface LampFrameTrace {
  * completely opaque. Read cached values at draw time, not just uploads:
  * Three can skip a uniform write when an already-set value is reused.
  */
-async function installLampsEditAudit(page: Page) {
-  await page.addInitScript(() => {
+async function installLampsEditAudit(page: Page, capture = false) {
+  await page.addInitScript((capture) => {
     const trace: LampFrameTrace[] = [];
-    Object.assign(window, { __lampEditFrames: trace });
+    const pictures: Record<string, CapturedLampFrame> = {};
+    Object.assign(window, { __lampEditFrames: trace, __lampPictures: pictures });
+    if (capture) {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        type: string,
+        ...args: unknown[]
+      ) {
+        if (type === 'webgl2')
+          args[0] = { ...(args[0] as object | undefined), preserveDrawingBuffer: true };
+        return Reflect.apply(getContext, this, [type, ...args]);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    }
     const locations = new WeakMap<
       WebGLUniformLocation,
       { program: WebGLProgram; name: 'lampsDirection' | 'lampsShockRadius' | 'cover' }
@@ -111,7 +129,10 @@ async function installLampsEditAudit(page: Page) {
       frame.call(window, (now) => {
         const first = draws.length;
         callback(now);
-        if (!document.querySelector('canvas[data-cinematic-stage="lamps-local"]')) return;
+        const surface = document.querySelector<HTMLCanvasElement>(
+          'canvas[data-cinematic-stage="lamps-local"]',
+        );
+        if (!surface) return;
         const current = draws.slice(first);
         const directions = current.flatMap((draw) =>
           draw.lampsDirection === undefined ? [] : [draw.lampsDirection],
@@ -120,6 +141,23 @@ async function installLampsEditAudit(page: Page) {
         const shockRadii = current.flatMap((draw) =>
           draw.lampsShockRadius === undefined ? [] : [draw.lampsShockRadius],
         );
+        // Record the exact images actually submitted for the required South
+        // phases, never synthetic frames or a screenshot taken a beat later.
+        if (
+          capture &&
+          directions.some((direction) => direction < -0.9) &&
+          covers.every((cover) => cover < 0.001)
+        ) {
+          for (const [name, target] of [
+            ['ormal-early', 610.471947],
+            ['ormal-middle', 979.476523],
+            ['ormal-regional', 1247.552752],
+          ] as const) {
+            const renderedRadius = shockRadii.find((radius) => Math.abs(radius - target) < 0.02);
+            if (!pictures[name] && renderedRadius !== undefined)
+              pictures[name] = { radius: renderedRadius, png: surface.toDataURL('image/png') };
+          }
+        }
         if (directions.length || covers.length)
           trace.push({
             directions,
@@ -128,7 +166,7 @@ async function installLampsEditAudit(page: Page) {
             progress: document.querySelector('ac-scene-caption progress')?.value ?? null,
           });
       });
-  });
+  }, capture);
 }
 
 async function renderedLampsEdit(page: Page) {
@@ -324,6 +362,58 @@ for (const [device, viewport] of [
       });
 
       expect(errors).toEqual([]);
+    },
+  );
+}
+
+for (const [device, viewport] of [
+  ['desktop', { width: 1100, height: 690 }],
+  ['portrait', { width: 390, height: 844 }],
+] as const) {
+  test(
+    'South Lamp regional shock is visibly submitted before the continental act on ' + device,
+    async ({ page }) => {
+      await installLampsEditAudit(page, true);
+      await openAtlas(page, STAGE, before, viewport);
+      await forward(page);
+      await prepareLocalPicture(page);
+      await expect(canvas(page)).toHaveAttribute('data-cinematic-stage', STAGE, {
+        timeout: 45_000,
+      });
+      await expect(scene(page).getByText('Нові обриси материків', { exact: true })).toBeVisible({
+        timeout: 90_000,
+      });
+      // Read captures while the global chapter is still visible: its later
+      // shader work must not obscure which southern drawings were submitted.
+      const frames = await renderedLampsEdit(page);
+      const pictures = await page.evaluate(
+        () =>
+          (window as unknown as { __lampPictures: Record<string, CapturedLampFrame> })
+            .__lampPictures,
+      );
+      const south = frames.filter(
+        (frame) =>
+          frame.directions.some((value) => value < -0.9) &&
+          frame.covers.every((value) => value < 0.001),
+      );
+      const radii = south.flatMap((frame) => frame.shockRadii);
+      for (const [name, radius] of [
+        ['ormal-early', 610.471947],
+        ['ormal-middle', 979.476523],
+        ['ormal-regional', 1247.552752],
+      ] as const) {
+        expect(
+          radii.some((value) => Math.abs(value - radius) < 0.02),
+          'missing uncovered shock frame: ' + name,
+        ).toBe(true);
+        expect(pictures[name], 'missing genuine terrain picture: ' + name).toBeDefined();
+        const body = Buffer.from(pictures[name].png.split(',')[1], 'base64');
+        const path = test.info().outputPath(name + '.png');
+        await test.info().attach(name, { body, contentType: 'image/png' });
+        await import('node:fs/promises').then(({ writeFile }) => writeFile(path, body));
+      }
+      expect(pictures['ormal-early'].png).not.toBe(pictures['ormal-regional'].png);
+      await restore(page, after, 90_000);
     },
   );
 }
