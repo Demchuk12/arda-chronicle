@@ -134,6 +134,12 @@ describe('Númenor local ocean', () => {
     );
     const mesh = ocean.root.children[0] as Mesh;
     const material = mesh.material as ShaderMaterial;
+    const detail = material.uniforms['waterDetailMap'].value;
+    expect(ocean.root.children).toHaveLength(1);
+    expect(detail.image.width).toBe(256);
+    expect(detail.image.height).toBe(256);
+    expect(material.fragmentShader).toContain('waterFresnel');
+    expect(material.fragmentShader).toContain('waterWindSlope');
     expect(mesh.geometry.index!.count / 3).toBeLessThan(100000);
     ocean.update(0.55, 4.2);
     expect(material.uniforms['phase'].value).toBe(0.55);
@@ -144,11 +150,12 @@ describe('Númenor local ocean', () => {
       material,
       material.uniforms['shoreMap'].value,
       material.uniforms['noiseMap'].value,
+      material.uniforms['waterDetailMap'].value,
     ])
       resource.addEventListener('dispose', () => released++);
     ocean.dispose();
     ocean.dispose();
-    expect(released).toBe(4);
+    expect(released).toBe(5);
     expect(ocean.root.children).toHaveLength(0);
   });
 });

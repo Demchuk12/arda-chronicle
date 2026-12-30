@@ -16,6 +16,7 @@ import {
   UnsignedByteType,
 } from 'three';
 import { terrainNoise, terrainNoiseSize } from '../terrain-noise';
+import { cinematicWaterGLSL, createCinematicWaterTexture } from '../cinematic-water-material';
 import {
   bathymetryGLSL,
   createBathymetry,
@@ -254,13 +255,7 @@ const oceanFragment = /* glsl */ `
   varying float crestStrength,wakeStrength,brokenWake;
   #include <fog_pars_fragment>
   ${bathymetryGLSL}
-  float hashSea(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-  vec3 noiseSlope(vec2 p){
-    vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),du=6.*f*(1.-f);
-    float a=hashSea(i),b=hashSea(i+vec2(1.,0.)),c=hashSea(i+vec2(0.,1.)),d=hashSea(i+vec2(1.));
-    return vec3(mix(mix(a,b,u.x),mix(c,d,u.x),u.y),
-      mix(b-a,d-c,u.y)*du.x,mix(c-a,d-b,u.x)*du.y);
-  }
+  ${cinematicWaterGLSL}
   void main(){
     vec2 p=seaPosition.xz;
     vec3 V=normalize(cameraPosition-seaPosition);
@@ -269,21 +264,14 @@ const oceanFragment = /* glsl */ `
     // ripples supply finer surface slopes. Do not magnify far mesh wave
     // crossings into repeated V-shaped bands on the ocean.
     float footprint=max(length(dFdx(p)),length(dFdy(p)));
-    float detail=(1.-smoothstep(800.,2500.,dist))*(1.-smoothstep(1.9,12.,footprint));
-    float medium=1.-smoothstep(5.,35.,footprint);
     vec2 drift=vec2(clock*.014,-clock*.006);
     vec2 q=p*.007+drift;
-    vec2 warp=texture2D(noiseMap,q*.36+vec2(.15,.43)).rg-.46;
-    vec2 w=p+warp*42.;
-    vec3 s1=noiseSlope(w*.035+vec2(clock*.04,-clock*.015));
-    vec3 s2=noiseSlope(w*vec2(.065,.124)-vec2(clock*.09,-clock*.03));
-    vec3 s3=noiseSlope(w*vec2(.31,.18)+vec2(clock*.23,clock*.07));
-    vec2 ripple=(.032+.037*storm)*s1.yz+medium*(.043+.034*storm)*s2.yz+detail*(.024+.026*storm)*s3.yz;
+    vec2 surfaceUV=waterFaceUV(seaPosition,seaNormal);
+    vec2 ripple=waterWindSlope(surfaceUV,clock,storm,footprint)*mix(1.,.72,smoothstep(.18,.68,1.-seaNormal.y));
     float large=max(smoothstep(.035,.22,1.-seaNormal.y),max(crestStrength,wakeStrength));
     float keep=max(large,1.-smoothstep(840.,2160.,dist));
-    vec3 N=normalize(mix(vec3(0.,1.,0.),seaNormal,keep)+vec3(ripple.x,0.,ripple.y));
-    float facing=clamp(dot(N,V),0.,1.);
-    float fresnel=.027+.973*pow(1.-facing,4.6);
+    vec3 N=waterNormalDetail(normalize(mix(vec3(0.,1.,0.),seaNormal,keep)),ripple);
+    float fresnel=waterFresnel(N,V);
     vec3 n2=texture2D(noiseMap,q*2.4-vec2(clock*.018,.25)).rgb;
     // The texture stores original terrain heights + live subsidence so the
     // breaking surf follows the coastline as the island disappears.
@@ -291,30 +279,34 @@ const oceanFragment = /* glsl */ `
     vec3 bed=bedAt(p,subsidence,-180.);
     float terrain=bed.x;
     float depth=max(0.,seaPosition.y-terrain);
-    float shallow=within*(1.-smoothstep(3.,29.,depth));
+    vec3 transmitted=within*waterTransmission(depth);
     vec3 sea=mix(calmWater,stormWater,storm);
     // Flood water picking up sediment where the moving surge meets the
     // island. Do not tint the whole ocean or conceal the island silhouette.
     float suspended=storm*within*shoalCoupling(terrain)*
       (.30+.70*smoothstep(.03,.35,wakeStrength+crestStrength))*(1.-smoothstep(8.,75.,depth));
-    sea=mix(sea,shallowWater,shallow*(1.-.74*storm));
+    sea=mix(sea,shallowWater,transmitted*(1.-.64*storm));
     sea=mix(sea,vec3(.115,.125,.09),suspended*.68);
     sea=mix(sea,deepWater,.38*smoothstep(20.,95.,depth));
     vec3 sun=normalize(vec3(-.85,.26,.44)),R=reflect(-V,N);
-    float spec=max(0.,dot(R,sun));
-    float glitter=pow(spec,mix(82.,48.,storm));
-    float glimmer=pow(spec,16.);
-    float clouds=texture2D(noiseMap,R.xz/(.25+max(0.,R.y))*.36+drift*.34).r;
+    // A thin, backlit wave lip carries more teal transmitted light than
+    // the deep body. Keep the large storm face dark and the geography legible.
+    float thinCrest=smoothstep(.18,.8,crestStrength)*smoothstep(.12,.60,1.-seaNormal.y);
+    sea=mix(sea,shallowWater*.72,thinCrest*(.17+.18*max(0.,dot(-seaNormal,sun))));
+    float glimmer=pow(max(0.,dot(R,sun)),14.);
+    float clouds=texture2D(noiseMap,R.xz/(.29+max(0.,R.y))*.31+drift*.34).r;
     vec3 reflected=mix(cloudColor,stormReflection,storm);
-    reflected*=mix(.68,1.17,smoothstep(.27,.69,clouds));
+    reflected*=mix(.76,1.16,smoothstep(.29,.68,clouds));
     reflected*=mix(1.04,.69,smoothstep(.01,.82,R.y));
-    reflected+=sunColor*glimmer*(.17+.3*(1.-storm));
-    vec3 color=mix(sea,reflected,fresnel*.91);
-    color+=sunColor*glitter*(.74-.54*storm)*(.27+.73*n2.b);
-    color*=.81+.30*max(0.,dot(N,sun));
+    reflected+=sunColor*glimmer*(.085+.17*(1.-storm));
+    reflected=mix(reflected,mix(cloudColor,stormReflection,storm),smoothstep(2200.,6500.,dist)*.67);
+    vec3 color=mix(sea,reflected,fresnel*.94);
+    float rough=mix(.19,.30,storm)+.10*smoothstep(2.,15.,footprint);
+    color+=sunColor*waterSunSpec(N,V,sun,rough)*(.58-.39*storm)*(.50+.50*n2.b);
+    color*=.87+.20*max(0.,dot(N,sun));
     // Broken spindrift on crest and open, backlit water between patches.
     // Different anisotropic scales avoid a uniform white wall.
-    vec2 advected=vec2(p.x-clock*12.,p.y)-bed.yz*18.*shoalCoupling(terrain);
+    vec2 advected=vec2(surfaceUV.x-clock*12.,surfaceUV.y)-bed.yz*18.*shoalCoupling(terrain);
     vec2 curl=texture2D(noiseMap,p*.012+drift*2.).rg-.44;
     vec2 foamQ=advected+curl*23.;
     float coarse=texture2D(noiseMap,foamQ*vec2(.009,.018)+drift).r;
@@ -322,7 +314,10 @@ const oceanFragment = /* glsl */ `
     float filament=texture2D(noiseMap,foamQ*vec2(.045,.078)-drift*.8).r;
     float foamPatch=smoothstep(.39,.71,.77*coarse+.32*lace);
     float holes=smoothstep(.34,.66,filament+.12*(lace-.45));
-    float fragmented=foamPatch*(.35+.65*holes);
+    vec2 bubbles=waterFoamCells(foamQ*vec2(.027,.041));
+    // Little porous cells interrupt the larger streaks, with mipmaps
+    // softening the network at a distance rather than painted white ribbons.
+    float fragmented=foamPatch*(.29+.49*holes+.22*bubbles.x);
     float crest=smoothstep(.20,.78,crestStrength);
     float breaking=crest*(.07+.93*fragmented);
     float slopeFront=smoothstep(.14,.68,1.-seaNormal.y);
@@ -342,9 +337,15 @@ const oceanFragment = /* glsl */ `
     // wave wall. The effect disappears automatically with the high ground.
     float leeBreak=smoothstep(.09,.65,brokenWake)*(.20+.80*fragmented);
     foam=max(foam,leeBreak*.77);
-    float cap=smoothstep(.70,.91,s2.x+.20*s3.x)*smoothstep(.035,.12,length(ripple))*storm;
-    foam=max(foam,cap*.14*detail);
-    vec3 white=foamColor*mix(.63,1.10,fragmented);
+    // Air entrained into the steep, moving face makes broken vertical
+    // whitewater threads. Keep them sparse and dimmer than the crest;
+    // otherwise the whole wave reads as a flat opaque sheet.
+    float faceFlow=slopeFront*storm*smoothstep(.34,.71,.42*coarse+.58*lace);
+    faceFlow*=.32+.68*holes;
+    foam=max(foam,faceFlow*.36*(.70+.30*bubbles.x));
+    float cap=smoothstep(.13,.31,length(ripple))*smoothstep(.64,.85,bubbles.y)*storm;
+    foam=max(foam,cap*.055*smoothstep(.65,.92,seaNormal.y)*(1.-smoothstep(2.,8.,footprint)));
+    vec3 white=foamColor*mix(.58,1.08,fragmented)*mix(.83,1.12,bubbles.y);
     white=mix(white,vec3(.22,.29,.29),storm*(1.-holes)*.19);
     color=mix(color,white,clamp(foam,0.,.82));
     gl_FragColor=vec4(color,1.);
@@ -377,8 +378,10 @@ export function createNumenorOcean(
   noiseMap.minFilter = LinearMipmapLinearFilter;
   noiseMap.magFilter = LinearFilter;
   noiseMap.needsUpdate = true;
+  const waterDetailMap = createCinematicWaterTexture();
   const uniforms = {
     ...UniformsUtils.clone(UniformsLib.fog),
+    waterDetailMap: { value: waterDetailMap },
     shoreMap: { value: shoreMap },
     noiseMap: { value: noiseMap },
     phase: { value: 0 },
@@ -445,6 +448,7 @@ export function createNumenorOcean(
       material.dispose();
       shoreMap.dispose();
       noiseMap.dispose();
+      waterDetailMap.dispose();
     },
   };
 }

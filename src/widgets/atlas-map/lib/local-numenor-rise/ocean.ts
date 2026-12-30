@@ -15,6 +15,7 @@ import {
   UniformsUtils,
 } from 'three';
 import { terrainNoise, terrainNoiseSize } from '../terrain-noise';
+import { cinematicWaterGLSL, createCinematicWaterTexture } from '../cinematic-water-material';
 import { bathymetryGLSL, createBathymetry } from '../local-numenor/bathymetry';
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -174,44 +175,50 @@ const vertex = /* glsl */ `
 const fragment = /* glsl */ `
   uniform sampler2D shoreMap,noiseMap;
   uniform float phase,clock,offset,uplift;
-  uniform vec3 deepWater,blueWater,shallowWater,skyReflection,sunColor,foamColor;
+  uniform vec3 deepWater,blueWater,shallowWater,skyReflection,upperReflection,sunColor,foamColor;
   varying vec3 waterPosition,waterNormal;
   varying float crest,displaced;
   #include <fog_pars_fragment>
   ${bathymetryGLSL}
+  ${cinematicWaterGLSL}
   void main(){
     vec2 p=waterPosition.xz;
     vec3 V=normalize(cameraPosition-waterPosition);
     float dist=length(cameraPosition-waterPosition);
-    float detail=1.-smoothstep(950.,3100.,dist);
+    float footprint=max(length(dFdx(p)),length(dFdy(p)));
     vec2 drift=vec2(-clock*.008,clock*.004);
     vec2 q=p*.007+drift;
     vec2 n=texture2D(noiseMap,q).rg;
     vec3 n2=texture2D(noiseMap,q*3.2+vec2(.21,-clock*.006)).rgb;
-    vec3 N=normalize(waterNormal+vec3((n.r-.42)*.42+(n2.r-.42)*.15,0.,(n.g-.42)*.42+(n2.g-.42)*.15)*detail);
-    float fresnel=.03+.97*pow(1.-clamp(dot(N,V),0.,1.),4.7);
+    vec2 surfaceUV=waterFaceUV(waterPosition,waterNormal);
+    float keep=max(max(crest,displaced),1.-smoothstep(1050.,3400.,dist));
+    vec3 base=normalize(mix(vec3(0.,1.,0.),waterNormal,keep));
+    vec3 N=waterNormalDetail(base,waterWindSlope(surfaceUV,clock,.18+.24*uplift,footprint));
+    float fresnel=waterFresnel(N,V);
     float inside=1.-smoothstep(720.,800.,max(abs(p.x),abs(p.y)));
     vec3 bed=bedAt(p,offset,-225.);
     float ground=bed.x;
     float depth=waterPosition.y-ground;
-    float visibleShoal=inside*(1.-smoothstep(2.,58.,max(depth,0.)));
-    float shore=inside*(1.-smoothstep(0.,15.,max(depth,0.)));
-    vec3 sea=mix(deepWater,blueWater,.60+.24*n.r);
-    sea=mix(sea,shallowWater,visibleShoal*.85);
-    sea=mix(sea,shallowWater*.91,shore*.43);
+    vec3 visibleShoal=inside*waterTransmission(depth);
+    vec3 sea=mix(deepWater,blueWater,.54+.20*n.r);
+    sea=mix(sea,shallowWater*(.88+.20*n2.r),visibleShoal*.88);
     // Suspended material from newly exposed seabed dissipates seaward.
     float silt=displaced*(1.-smoothstep(8.,49.,depth));
-    sea=mix(sea,vec3(.17,.26,.21),silt*.36);
-    // Low dawn-like reflective direction agrees with the atmospheric light.
-    vec3 sun=normalize(vec3(-.74,.24,-.63));
-    vec3 H=normalize(sun+V);
-    float glow=pow(max(dot(N,H),0.),10.);
-    float sparkle=pow(max(dot(N,H),0.),68.);
-    vec3 reflected=skyReflection+sunColor*glow*.29;
-    vec3 color=mix(sea,reflected,fresnel*.87);
+    sea=mix(sea,vec3(.17,.26,.21),silt*.34);
+    // The low dawn reflection shares the sky's actual direction and a
+    // layered cloud field, so it varies with the moving surface normal.
+    vec3 sun=normalize(vec3(-.74,.24,-.63)),R=reflect(-V,N);
     float clear=smoothstep(.42,.72,phase);
-    color+=sunColor*sparkle*(.22+.68*clear)*(.55+.45*n2.b);
-    color*=.88+.23*max(0.,dot(N,sun));
+    float glow=pow(max(dot(R,sun),0.),13.);
+    float cloud=texture2D(noiseMap,R.xz/(.29+max(0.,R.y))*.28+drift*.45).r;
+    vec3 reflected=mix(skyReflection,upperReflection,smoothstep(.02,.84,R.y)*(.45+.55*clear));
+    reflected=mix(reflected,skyReflection*1.14,smoothstep(.36,.70,cloud)*.60);
+    reflected+=sunColor*glow*(.10+.15*clear);
+    reflected=mix(reflected,skyReflection,smoothstep(2300.,6600.,dist)*.63);
+    vec3 color=mix(sea,reflected,fresnel*.94);
+    float rough=.19+.045*uplift+.095*smoothstep(2.,15.,footprint);
+    color+=sunColor*waterSunSpec(N,V,sun,rough)*(.33+.43*clear)*(.54+.46*n2.b);
+    color*=.88+.20*max(0.,dot(N,sun));
     float mottled=smoothstep(.39,.79,.85*texture2D(noiseMap,p*.024+drift).r+.44*n2.r);
     float edge=inside*(1.-smoothstep(.8,5.2,depth))*smoothstep(-1.,.7,depth);
     // Seaward jets peel away from the moving shoreline as water is pushed
@@ -221,15 +228,17 @@ const fragment = /* glsl */ `
     vec2 direction=normalize(radial*.28-bed.yz+vec2(.001,0.));
     // Stable outward coordinates keep the foam attached to the moving
     // shoreline without rotating world coordinates on a rough gradient.
-    vec2 advected=p-clock*9.*direction-bed.yz*15.;
+    vec2 advected=surfaceUV-clock*9.*direction-bed.yz*15.;
     vec2 fold=texture2D(noiseMap,p*.011+drift).rg-.44;
     float jets=texture2D(noiseMap,advected*.026+fold*.4).g;
-    float broken=smoothstep(.36,.67,jets)*(.3+.7*mottled);
-    float surge=displaced*(1.-smoothstep(13.,38.,depth))*(.12+.88*broken);
-    float foam=edge*(.27+.48*mottled);
-    float radialSpill=smoothstep(.30,.9,crest)*(.28+.72*mottled)*uplift;
-    foam=max(foam,surge*.58+radialSpill*.30);
-    color=mix(color,foamColor*(.77+.23*mottled),clamp(foam,0.,.82));
+    vec2 bubbles=waterFoamCells((advected+fold*16.)*vec2(.025,.037));
+    float broken=smoothstep(.36,.67,jets)*(.22+.50*mottled+.28*bubbles.x);
+    float surge=displaced*(1.-smoothstep(13.,38.,depth))*(.08+.92*broken);
+    float foam=edge*(.12+.34*mottled+.30*bubbles.x);
+    float radialSpill=smoothstep(.30,.9,crest)*(.13+.52*mottled+.35*bubbles.x)*uplift;
+    foam=max(foam,surge*.64+radialSpill*.27);
+    // Lace-like whitewater with dark water gaps at the outlets and shoals.
+    color=mix(color,foamColor*(.58+.25*mottled+.22*bubbles.y),clamp(foam,0.,.82));
     // Edge of the actual mesh is beyond the camera's far plane. Gradual far
     // haze connects the sea to the atmospheric horizon, not a square cut.
     color=mix(color,skyReflection,.25*smoothstep(4500.,12000.,dist));
@@ -257,18 +266,21 @@ export function createRiseOcean(
   noiseMap.magFilter = LinearFilter;
   noiseMap.generateMipmaps = true;
   noiseMap.needsUpdate = true;
+  const waterDetailMap = createCinematicWaterTexture();
   const uniforms = {
     ...UniformsUtils.clone(UniformsLib.fog),
+    waterDetailMap: { value: waterDetailMap },
     shoreMap: { value: shoreMap },
     noiseMap: { value: noiseMap },
     phase: { value: 0 },
     clock: { value: 0 },
     offset: { value: offset(0) },
     uplift: { value: 0 },
-    deepWater: { value: new Color(0x1e4d62) },
-    blueWater: { value: new Color(0x386d80) },
-    shallowWater: { value: new Color(0x529c98) },
+    deepWater: { value: new Color(0x254b5a) },
+    blueWater: { value: new Color(0x3d6978) },
+    shallowWater: { value: new Color(0x56948d) },
     skyReflection: { value: new Color(0xa5bac3) },
+    upperReflection: { value: new Color(0x658faf) },
     sunColor: { value: new Color(0xffdba2) },
     foamColor: { value: new Color(0xe3e5cf) },
   };
@@ -322,6 +334,7 @@ export function createRiseOcean(
       material.dispose();
       shoreMap.dispose();
       noiseMap.dispose();
+      waterDetailMap.dispose();
     },
   };
 }
