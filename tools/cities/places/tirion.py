@@ -5,7 +5,7 @@ down to the sea, a high green hill in it; white walls and terraces on the crown;
 Eldalieva, highest of the towers, whose silver lamp shone far over the sea; Galathilion in the courts
 beneath it; a great square, long white stairs; gems that the Noldor cut and gave away freely, and the
 horses of the house of Finwe. Light falls from the west, where the Two Trees stand.
-The horseshoe of terraces round a stair of water, the houses and the hall of Finwe are ours.
+The horseshoe of terraces round a stair of water, the houses, rooflines, precincts and hall of Finwe are ours.
 """
 
 import math
@@ -34,6 +34,14 @@ WIDE = 2.1
 FOLK = 1.95 / WIDE
 # Houses, trees and stalls grow less than the hill, so that there are more of them.
 HOME = 0.72
+# Preserve the hall and the crown square when laying out the smaller precincts.
+FINWE = tuple((-150 + 0.07 * t, -14 + t, 17) for t in (-22, 0, 22))
+PRECINCT_FORMS = {
+    "spire": (17, 17),
+    "rotunda": (15, 15),
+    "hall": (23, 13),
+    "court": (20, 12),
+}
 
 
 def beside(off):
@@ -48,6 +56,19 @@ def valley(x):
     """The floor of the hollow steps down beside the pools."""
     k = np.clip((np.asarray(x, float) + 52) / 47, 0, 7.6)
     return 86 - 10.6 * (np.floor(k) + smooth(0.14, 0.42, k - np.floor(k))) - 0.4
+
+
+def crown_shoulder(z, x, y, off, noise):
+    """A restrained rock/grass shoulder outside the square's retaining wall.
+
+    The central stair corridor includes the fountains, their steps and their
+    flanking lamp towers. Keep its baseline ground exactly unchanged: raising
+    it would cover the feet of the reconstructed stairs or lights.
+    """
+    square = np.hypot(x - SQUARE[0], y - SQUARE[1])
+    shoulder = smooth(96, 64, square) * smooth(STEPS[1] + 2, STEPS[1] + 20, off)
+    shoulder *= smooth(46, 70, np.abs(y)) * (0.78 + 0.10 * noise(x, y, 24))
+    return z + np.maximum(0, 118 - z) * shoulder
 
 
 def build():
@@ -79,6 +100,11 @@ def build():
         near = smooth(420, 330, off)
         z = z + (np.maximum(hill, z - 2) - z) * near
         square = np.hypot(x - SQUARE[0], y - SQUARE[1])
+        # Where the square overlooks the green hollow, a natural shoulder
+        # meets the retaining stone beneath it. Keep the level streets and
+        # white terraces themselves untouched; unlike a free-standing plinth
+        # the square should rise out of the hillside.
+        z = crown_shoulder(z, x, y, off, noise)
         return z + (128 - z) * smooth(58, 54, square)
 
     height = lambda x, y: WIDE * shape(np.asarray(x, float) / WIDE, np.asarray(y, float) / WIDE)
@@ -101,6 +127,90 @@ def build():
     return c
 
 
+def precinct_layout():
+    """Deterministic street-facing forms, subordinate to the Mindon.
+
+    The dimensions include porches and roofs; clearances are conservative
+    bounding circles. Setting out the major buildings separately from the
+    houses preserves open streets and the documented square.
+    """
+    chosen = [(*SQUARE, 57), *FINWE]
+    roads = (RIDGE, beside(41)[2:-2, :2], beside(-41)[2:-2, :2])
+    for k, s in enumerate(np.linspace(0.04, 0.97, 21)):
+        i = int(s * (len(CREST) - 1))
+        delta = RIDGE[min(i + 1, len(RIDGE) - 1)] - RIDGE[max(0, i - 1)]
+        a = math.atan2(delta[1], delta[0])
+        # The lower shelves carry their own roads at ±41. Keep broad civic
+        # buildings on the upper terrace, not directly over those road axes.
+        for n, off in enumerate((-15, 15)):
+            x, y, _ = beside(off)[i]
+            # Tall towers punctuate both arms, with lower civil buildings
+            # between them. Their shapes and exact sites are reconstruction.
+            form = ("spire", "hall", "court", "rotunda", "court", "hall")[(k + n * 3) % 6]
+            w, d = PRECINCT_FORMS[form]
+            radius = math.hypot(w, d) / 2
+            run, cross = np.meshgrid(np.linspace(-w / 2, w / 2, 9), np.linspace(-d / 2, d / 2, 7))
+            px = x + run * math.cos(a) - cross * math.sin(a)
+            py = y + run * math.sin(a) + cross * math.cos(a)
+            if min(np.min(gap(px, py, road)[0]) for road in roads) < 3.6:
+                continue
+            if np.max(gap(px, py, RIDGE)[0]) > STEPS[0] - 1.2:
+                continue
+            if any(math.hypot(x - u, y - v) < radius + r + 1.5 for u, v, r in chosen):
+                continue
+            chosen.append((x, y, radius))
+            yield k, form, float(x), float(y), a, w, d, radius
+
+
+def mesh_height(c, x, y):
+    """Height of the actual rendered ground triangle, in city-local metres."""
+    xs, ys, z = c.bed
+    x, y = np.broadcast_arrays(np.asarray(x) * WIDE, np.asarray(y) * WIDE)
+    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+    j = np.clip(np.searchsorted(ys, y) - 1, 0, len(ys) - 2)
+    u, v = (x - xs[i]) / (xs[i + 1] - xs[i]), (y - ys[j]) / (ys[j + 1] - ys[j])
+    a, b, d, e = z[j, i], z[j, i + 1], z[j + 1, i], z[j + 1, i + 1]
+    return np.where(v <= u, a + u * (b - a) + v * (e - b), a + v * (d - a) + u * (e - d)) / WIDE
+
+
+def plinth(c, x, y, a, w, d):
+    """A low base follows the terrain under the whole rectangular footprint."""
+    # Use both the actual tessellated ground and analytical height, so central
+    # terrain ridges cannot pierce a wall and dropped corners never float.
+    run, cross = np.meshgrid(np.linspace(-w / 2, w / 2, 7), np.linspace(-d / 2, d / 2, 5))
+    px = x + run * math.cos(a) - cross * math.sin(a)
+    py = y + run * math.sin(a) + cross * math.cos(a)
+    heights = np.stack([mesh_height(c, px, py), c.height(px, py)])
+    top, bottom = float(heights.max()) + 0.28, float(heights.min()) - 1.8
+    c.box(x, y, a, w, d, bottom, top, PAVE, ASHLAR, top_kind=PAVING)
+    return top
+
+
+def precinct(c, k, form, x, y, a, w, d):
+    z = plinth(c, x, y, a, w, d)
+    roof = ROOFS[(k + 1) % 3]
+    walls = np.asarray(WHITE_) * (0.96 + 0.025 * (k % 4))
+    if form == "spire":
+        r = 3.2 + 0.3 * (k % 3)
+        h = 29 + 5 * (k % 4)
+        elven.tower(c, x, y, z, r, h, walls, roof, levels=2, fins=4 + 2 * (k % 2), steep=3.6, foot=1)
+    elif form == "rotunda":
+        elven.dome(c, x, y, z, 5.5, 7.6 + 0.8 * (k % 3), walls, roof, bays=8, foot=1, rise=0.8)
+    elif form == "hall":
+        elven.hall(c, x, y, a, w - 5, d - 5, z, 7.3 + k % 3,
+                   roof, walls, rise=5 + k % 2, porch=1.5, plinth=0.3, bay=4, fronts=False)
+    else:
+        # An open court between two short houses, set back from its street.
+        wing = (w - 3.5) / 2
+        for side in (-1, 1):
+            u, v = polar(side * (wing + 2.5) / 2, a, x, y)
+            elven.house(c, u, v, a, wing, d - 3, z, 6.6 + (side > 0) * 1.6,
+                        roof if side < 0 else ROOFS[0], walls)
+        # A low planted pot in the open gap, not a tower filling it.
+        c.lathe(x, y, [(1.15, z), (1.15, z + 0.45), (0, z + 0.45)], walls, ASHLAR, 10)
+        c.tree(x, y, 1.0, z=z + 0.45, detail=1)
+
+
 def city(c):
     noise, rng = c.noise, c.rng
     streets = [RIDGE, beside(41)[2:-2, :2], beside(-41)[2:-2, :2]]
@@ -113,34 +223,32 @@ def city(c):
     terraces(c)
     water_stair(c)
     crown(c)
-    placed = [(*SQUARE, 57)]
-    # Slender towers crowd towards the crown, domes stand between them.
-    for k, s in enumerate(np.linspace(0.04, 0.97, 21)):
-        x, y, z = CREST[int(s * (len(CREST) - 1))]
-        for off in ((-41, 14) if k % 2 else (41, -14)):
-            i = int(s * (len(CREST) - 1))
-            qx, qy, _ = beside(off)[i]
-            if math.dist((qx, qy), SQUARE) < 66:
-                continue
-            if (k + (off > 0)) % 3:
-                r = 3.1 + 0.75 * (k % 3)
-                elven.tower(c, qx, qy, c.at(qx, qy), r, 26 + 0.22 * z + 8 * (k % 3), WHITE_, ROOFS[k % 4], levels=3)
-                placed.append((qx, qy, r * 2.1 + 2))
-            else:
-                elven.dome(c, qx, qy, c.at(qx, qy), 5.6, 8.2, WHITE_, ROOFS[(k + 1) % 4], bays=8)
-                placed.append((qx, qy, 8.5))
+    # The great Mindon and the terrace-end towers are unchanged. Subordinate
+    # buildings now form distinct precincts along the streets instead of
+    # repeating the same tall silhouette at almost every junction.
+    placed = [(*SQUARE, 57), *FINWE]
+    for k, form, x, y, a, w, d, radius in precinct_layout():
+        precinct(c, k, form, x, y, a, w, d)
+        placed.append((x, y, radius))
     # The hall of Finwe closes the head of the hollow under the square.
     elven.hall(c, -150, -14, 1.5, 58, 17, c.at(-150, -14), 16, SILVER, WHITE_, rise=20, porch=3, bay=4.6)
-    placed += [(-150 + 0.07 * t, -14 + t, 17) for t in (-22, 0, 22)]
 
     def ok(x, y, half):
         off = gap(x, y, RIDGE)[0]
         return off + half < STEPS[0] - 2.5 or (STEPS[0] + 3 + half < off < STEPS[1] - 3 - half)
 
     def home(x, y, a, l, w):
-        z = max(c.at(*p) for p in c.corners(x, y, a, l, w))
-        c.box(x, y, a, l + 1, w + 1, z - 5, z + 0.5, PAVE, ASHLAR)
-        elven.house(c, x, y, a, l, w, z + 0.5, HOME * rng.uniform(7.5, 14), ROOFS[rng.integers(3) if rng.random() < 0.85 else 3], WHITE_)
+        z = plinth(c, x, y, a, l + 1, w + 1)
+        h = HOME * rng.uniform(7.5, 14)
+        roof = ROOFS[rng.integers(3) if rng.random() < 0.85 else 3]
+        # Lower rooflines, leaf-shaped fronts and quieter secondary roofs
+        # share a palette, not the same repeated high gable on every house.
+        if l > 11.3 and int(abs(x * 0.31 + y * 0.17)) % 4 == 0:
+            # Short shop/house row, two joined roof volumes on one grounded base.
+            elven.house(c, *polar(-l * 0.24, a, x, y), a, l * 0.52, w, z, h * 0.94, roof, WHITE_)
+            elven.house(c, *polar(l * 0.24, a, x, y), a, l * 0.48, w * 0.83, z, h * 0.7, ROOFS[0], WHITE_)
+        else:
+            elven.house(c, x, y, a, l, w, z, h, roof, WHITE_)
 
     c.settle(streets, ok, home, size=(8.6, 13.5), aspect=(0.55, 0.75), setback=3.0, spacing=(0.5, 2.6), skip=0.03, placed=placed)
     clear = lambda x, y: ok(x, y, 2) and min(gap(x, y, s)[0] for s in streets) > 4.4 and all(math.hypot(x - u, y - v) > m + 2 for u, v, m in placed)

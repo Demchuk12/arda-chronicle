@@ -16,7 +16,7 @@ if (viewId && (!asked.length || !/^[a-z0-9-]+$/.test(viewId)))
   throw new Error('Pass a slug and a valid --view=ID');
 const size = portrait ? { width: 480, height: 800 } : { width: 1200, height: 640 };
 const all = readFileSync(
-  join(HERE, '../../src/widgets/model-viewer/config/modelled-places.ts'),
+  join(HERE, '../../src/entities/model-catalog/config/modelled-places.ts'),
   'utf8',
 )
   .split('] as const;')[0]
